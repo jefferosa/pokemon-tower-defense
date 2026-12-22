@@ -80,6 +80,8 @@ function startEndlessWave(){
   }else{
     toast("♾️ Onda "+G.wave+"! "+"❤️".repeat(Math.max(0,G.lives)));
   }
+  G.waveTotal=G.spawnQueue.length;
+  G.waveStartedAt=G.time;
   sfx("wave"); updateHUD();
 }
 

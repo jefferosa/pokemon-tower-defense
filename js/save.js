@@ -1,5 +1,6 @@
-/* Salvar/carregar por código + autosave local. */
-/* ================= SALVAR / CARREGAR (código) ================= */
+/* Progresso automático: serialização interna do save + autosave local.
+   Não há salvar/carregar manual na interface; exportSave/importSave são
+   usados pela sincronização com a conta e pela reserva neste aparelho. */
 function exportSave(){
   var state={v:1,coins:META.coins,gems:META.gems,cards:META.cards,heroes:META.heroes,
     deck:META.deck,heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
@@ -31,38 +32,6 @@ function importSave(code){
   selectedPhase=unlockedUpTo;
   genShop();
 }
-$("saveBtn").addEventListener("click",function(){
-  $("saveCode").value=exportSave();
-  $("saveOverlay").classList.add("show");
-});
-$("loadBtn").addEventListener("click",function(){
-  $("saveCode").value="";
-  $("saveOverlay").classList.add("show");
-  $("saveCode").focus();
-});
-$("closeSaveBtn").addEventListener("click",function(){$("saveOverlay").classList.remove("show");});
-$("copySaveBtn").addEventListener("click",function(){
-  if(!$("saveCode").value)$("saveCode").value=exportSave();
-  $("saveCode").select();
-  var done=function(){toast("📋 Código copiado! Guarde num lugar seguro.");};
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText($("saveCode").value).then(done,function(){toast("Selecione o código e copie manualmente.");});
-  }else{
-    try{document.execCommand("copy");done();}catch(e){toast("Selecione o código e copie manualmente.");}
-  }
-});
-$("importSaveBtn").addEventListener("click",function(){
-  try{
-    importSave($("saveCode").value);
-    $("saveOverlay").classList.remove("show");
-    renderMeta(); showTab("home");
-    toast("📂 Progresso carregado! Bem-vindo de volta, treinador!");
-    sfx("chest");
-  }catch(e){
-    toast("Esse código não é válido — confira se copiou ele inteiro.");
-  }
-});
-
 /* ================= AUTOSAVE LOCAL + PONTUAÇÃO DE PROGRESSO ================= */
 /* Decodifica um código de progresso sem aplicar (para comparar saves). */
 function decodeSave(code){

@@ -56,7 +56,7 @@ var Account = {
     }
     /* Sem login: fecha qualquer tela do jogo e para a batalha. */
     if(window.G) G.active = false;
-    ["resultOverlay","chestOverlay","helpOverlay","saveOverlay","accountOverlay"]
+    ["resultOverlay","chestOverlay","helpOverlay","accountOverlay"]
       .forEach(function(id){ var el = $(id); if(el) el.classList.remove("show"); });
     game.classList.add("hidden");
     auth.classList.remove("hidden");
@@ -240,7 +240,9 @@ var Account = {
       var label = (this.user.user_metadata &&
         (this.user.user_metadata.full_name || this.user.user_metadata.name)) ||
         this.user.email || "Minha conta";
-      btn.textContent = "☁️ " + label;
+      btn.textContent = "☁️";
+      btn.title = "Conta conectada: " + label;
+      btn.setAttribute("aria-label", "Abrir minha conta conectada como " + label);
     }
     var emailEl = $("accountEmail");
     if(emailEl && this.user) emailEl.textContent = this.user.email || "";

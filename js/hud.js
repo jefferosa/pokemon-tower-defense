@@ -1,34 +1,107 @@
 /* HUD, interação, loop principal e botões. */
 /* ================= HUD / INTERAÇÃO ================= */
+function formatCountdown(seconds){
+  seconds=Math.max(0,Math.ceil(seconds));
+  var m=Math.floor(seconds/60), s=seconds%60;
+  return m+":"+(s<10?"0":"")+s;
+}
+/* Tempo estimado até uma onda futura começar. Entre ondas usa a contagem
+   real; durante uma onda, estima o restante pela fração de inimigos que
+   falta e pela duração média das ondas já vencidas nesta batalha. */
+function secondsUntilWave(targetWave){
+  if(!G||targetWave<=G.wave)return 0;
+  var cycle=(G.avgWaveDuration||18)+2.2;
+  var remainingWaves=targetWave-G.wave;
+  if(!G.waveActive){
+    return Math.max(0,G.nextWaveTimer)+(remainingWaves-1)*cycle;
+  }
+  var left=G.enemies.length+G.spawnQueue.length;
+  var fraction=G.waveTotal?Math.max(0,Math.min(1,left/G.waveTotal)):0.5;
+  return fraction*(G.avgWaveDuration||18)+2.2+(remainingWaves-1)*cycle;
+}
+function nextMultipleWave(step){
+  var current=G.waveActive?G.wave:G.wave+1;
+  return Math.ceil(current/step)*step;
+}
+function bossCountdownInfo(){
+  var phase=PHASES[G.phase];
+  if(G.mode!=="endless"){
+    var bossWave=phase.waves;
+    var bossInField=G.enemies.some(function(e){return e.kind==="boss";});
+    return {
+      mini:bossInField?"👑 Chefão em campo!":"⭐ Sem mini-chefe nesta fase",
+      boss:bossInField?"👑 Derrote "+phase.boss+"!":
+        "👑 Chefão na onda "+bossWave+" · ~"+formatCountdown(secondsUntilWave(bossWave)),
+      miniImminent:false,
+      bossImminent:!bossInField&&secondsUntilWave(bossWave)<=12
+    };
+  }
+  var miniWave=nextMultipleWave(5);
+  if(miniWave%10===0)miniWave+=5;
+  var bossWave2=nextMultipleWave(10);
+  var miniInField=G.enemies.some(function(e){return e.kind==="miniboss";});
+  var bossInField2=G.enemies.some(function(e){return e.kind==="boss";});
+  var miniSeconds=secondsUntilWave(miniWave);
+  var bossSeconds=secondsUntilWave(bossWave2);
+  return {
+    mini:miniInField?"⭐ Mini-chefe em campo!":
+      "⭐ Mini-chefe: onda "+miniWave+" · ~"+formatCountdown(miniSeconds),
+    boss:bossInField2?"👑 Chefão em campo!":
+      "👑 Chefão: onda "+bossWave2+" · ~"+formatCountdown(bossSeconds),
+    miniImminent:!miniInField&&miniSeconds<=12,
+    bossImminent:!bossInField2&&bossSeconds<=12
+  };
+}
+function updateBossCountdown(){
+  if(!G)return;
+  var info=bossCountdownInfo();
+  $("miniBossCountdown").textContent=info.mini;
+  $("bossCountdownText").textContent=info.boss;
+  $("miniBossCountdown").classList.toggle("boss-imminent",info.miniImminent);
+  $("bossCountdownText").classList.toggle("boss-imminent",info.bossImminent);
+}
 function updateHUD(){
   if(!G)return;
   var phase=PHASES[G.phase], endless=G.mode==="endless";
   $("hudLivesPill").innerHTML=endless
-    ?"❤️ Corações <b>"+("❤️".repeat(Math.max(0,G.lives))+"🖤".repeat(Math.max(0,G.maxLives-G.lives)))+"</b>"
+    ?"<b>"+("❤️".repeat(Math.max(0,G.lives))+"🖤".repeat(Math.max(0,G.maxLives-G.lives)))+"</b>"
     :'💎 Cristal <b id="hudLives">'+G.lives+"</b>";
   $("hudMana").textContent=Math.floor(G.mana);
   $("hudWave").textContent=endless
-    ?("Onda "+G.wave+(META.endlessBest.wave?" · 🏆 "+META.endlessBest.wave:""))
-    :(G.wave+"/"+phase.waves);
+    ?("Onda "+G.wave+(META.endlessBest.wave?" · 🏆 recorde "+META.endlessBest.wave:""))
+    :("Onda "+G.wave+" de "+phase.waves);
   var cost=summonCost(), empties=emptyCells().length;
-  $("summonBtn").innerHTML="🔮 Invocar Pokémon · ✨"+cost;
+  $("summonBtn").innerHTML="🎴 Invocar · 🧪 "+cost;
   $("summonBtn").disabled=G.over||G.mana<cost||empties===0;
   $("summonHint").textContent=empties===0
     ?"Tabuleiro cheio! Funda dois Pokémon do mesmo nível para liberar espaço e evoluir."
-    :"Casas livres: "+empties+" de 15. Vem um Pokémon aleatório do seu deck — funda dois do mesmo nível para evoluir.";
-  var wb=$("waveBtn");
-  if(G.over){wb.textContent="Fim da batalha";wb.disabled=true;}
-  else if(G.waveActive){wb.textContent="🌊 Onda "+G.wave+" em andamento… ("+(G.enemies.length+G.spawnQueue.length)+" restantes)";wb.disabled=true;}
-  else if(endless){
-    var next=G.wave+1;
-    wb.textContent=next%10===0?("👑 Chamar o CHEFÃO (onda "+next+")")
-      :next%5===0?("⭐ Chamar o mini-chefe (onda "+next+")")
-      :("♾️ Chamar onda "+next);
-    wb.disabled=false;
+    :"Casas livres: "+empties+" de 15 · vem um Pokémon aleatório do deck. Funda dois do mesmo nível para evoluir.";
+  var status=$("waveStatus"), banner=$("waveBanner");
+  if(G.over){
+    status.textContent="🏁 Batalha encerrada";
+    banner.textContent="🏁 Batalha encerrada";
+  }else if(G.waveActive){
+    var left=G.enemies.length+G.spawnQueue.length;
+    status.textContent="🌊 Onda "+G.wave+" em andamento · "+left+" inimigo"+(left===1?"":"s")+" restante"+(left===1?"":"s");
+    banner.textContent="🌊 Onda "+G.wave+(endless?" · ♾️":" de "+phase.waves);
+  }else if(!endless&&G.wave>=phase.waves){
+    status.textContent="🏆 Última onda vencida!";
+    banner.textContent="🏆 Vitória!";
+  }else{
+    var next=G.wave+1, secs=Math.max(1,Math.ceil(G.nextWaveTimer));
+    var label=endless&&next%10===0?"👑 Onda do CHEFÃO":endless&&next%5===0?"⭐ Onda do mini-chefe":
+      !endless&&next===phase.waves?"👑 Onda do chefão":"🌊 Próxima onda";
+    status.textContent=label+" "+next+" começa automaticamente em "+secs+"s";
+    banner.textContent="⏳ "+label+" "+next+" em "+secs+"s";
   }
-  else if(G.wave>=phase.waves){wb.textContent="🏆 Última onda vencida!";wb.disabled=true;}
-  else{wb.textContent=G.wave===phase.waves-1?("👑 Chamar o CHEFÃO (onda "+(G.wave+1)+")"):("🌊 Chamar onda "+(G.wave+1));wb.disabled=false;}
-  $("waveFill").style.width=(endless?((G.wave%10)/10*100):(phase.waves?(G.wave/phase.waves*100):0))+"%";
+  var progress;
+  if(G.waveActive&&G.waveTotal){
+    progress=(1-(G.enemies.length+G.spawnQueue.length)/G.waveTotal)*100;
+  }else if(!G.over){
+    progress=(1-Math.max(0,Math.min(1,G.nextWaveTimer/3)))*100;
+  }else progress=100;
+  $("waveFill").style.width=Math.max(0,Math.min(100,progress))+"%";
+  updateBossCountdown();
   refreshUpgrades();
 }
 function updateBossBar(){
@@ -112,7 +185,7 @@ function loop(ts){
   if(G.active&&!G.paused&&!G.over){
     for(var i=0;i<G.speed;i++){update(dt);if(G.over)break;}
     frameCount++;
-    if(frameCount%10===0){updateAbilityBtn();if(G.waveActive)updateHUD();}
+    if(frameCount%6===0){updateAbilityBtn();updateHUD();}
   }
   draw();
 }
@@ -130,14 +203,7 @@ $("startBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);start
 $("helpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});
 $("closeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.remove("show");});
 $("summonBtn").addEventListener("click",summon);
-$("waveBtn").addEventListener("click",startWave);
 $("abilityBtn").addEventListener("click",useAbility);
-$("autoBtn").addEventListener("click",function(){
-  if(!G)return;
-  G.auto=!G.auto;G.autoTimer=0.6;
-  this.textContent="🔁 Ondas automáticas: "+(G.auto?"ligado":"desligado");
-  this.classList.toggle("on",G.auto);
-});
 $("speedBtn").addEventListener("click",function(){
   if(!G)return;
   G.speed=G.speed>=3?1:G.speed+1;

@@ -10,9 +10,10 @@ function startBattle(phaseIdx,mode){
   G={
     mode:mode, phase:phaseIdx, themePhase:phaseIdx,
     active:true, over:false, paused:false, speed:1,
-    auto:mode==="endless", /* na Onda Infinita as ondas vêm sem parar */
+    auto:true, /* Campanha e Onda Infinita: toda onda começa sozinha */
     time:0, mana:80, lives:mode==="endless"?3:20, maxLives:mode==="endless"?3:20,
-    wave:0, waveActive:false, autoTimer:0,
+    wave:0, waveActive:false, nextWaveTimer:3, waveTotal:0, waveStartedAt:0,
+    avgWaveDuration:18, completedWaveDurations:0,
     summons:0, board:{}, enemies:[], projectiles:[], particles:[], floats:[],
     spawnQueue:[], spawnTimer:0, selected:null, flash:0, shake:0,
     upgrades:{}, kills:0, leaked:0,
@@ -29,24 +30,23 @@ function startBattle(phaseIdx,mode){
   $("quitBtn").textContent=mode==="endless"?"🏳️ Encerrar corrida":"← Início";
   $("speedBtn").textContent="⏩ 1x";
   $("pauseBtn").textContent="⏸";
-  $("autoBtn").textContent="🔁 Ondas automáticas: "+(G.auto?"ligado":"desligado");
-  $("autoBtn").classList.toggle("on",G.auto);
   $("heroImg").src=imgSrc(hero.dex); $("heroImg").alt=hero.name;
+  $("heroOrbImg").src=imgSrc(hero.dex); $("heroOrbImg").alt=hero.name;
   $("heroName").textContent="⭐ "+hero.name+" · Nv. "+G.hero.level;
   $("heroAbilityName").textContent=hero.ability;
   $("heroAbilityDesc").textContent=hero.desc;
   var dm=$("deckMini"); dm.innerHTML="";
   META.deck.forEach(function(idx){
-    var d=document.createElement("div"); d.className="dm";
+    var d=document.createElement("div"); d.className="dm r-"+SPECIES[idx].rarity;
     d.innerHTML='<img src="'+imgSrc(SPECIES[idx].dex[0])+'" alt="'+SPECIES[idx].names[0]+'"><span>'+
-      SPECIES[idx].names[0]+" Nv."+META.cards[idx].level+'</span>';
+      SPECIES[idx].names[0]+'</span><span class="dm-cost">'+TYPES[SPECIES[idx].type].icon+" Nv."+META.cards[idx].level+'</span>';
     dm.appendChild(d);
   });
   buildUpgradeGrid();
   updateHUD(); updateSelectedInfo(); updateAbilityBtn();
   toast(mode==="endless"
-    ?"♾️ Sobreviva! Você tem ❤️❤️❤️ — invoque seu deck e chame a onda 1!"
-    :"Invoque Pokémon do seu deck e chame a onda 1!");
+    ?"♾️ Sobreviva! Você tem ❤️❤️❤️ — a onda 1 começa automaticamente!"
+    :"Prepare seu deck: a onda 1 começa automaticamente!");
   window.scrollTo(0,0);
 }
 function key(c,r){return c+","+r;}
@@ -131,6 +131,8 @@ function startWave(){
   } else {
     toast("🌊 Onda "+G.wave+" de "+p.waves+"!");
   }
+  G.waveTotal=G.spawnQueue.length;
+  G.waveStartedAt=G.time;
   sfx("wave"); updateHUD();
 }
 function makeEnemySpec(type,mon,kind,baseHp){
@@ -329,11 +331,13 @@ function updateAbilityBtn(){
   if(!G)return;
   var btn=$("abilityBtn"), cd=G.hero.abilityCd, total=G.hero.def.cd;
   if(cd<=0){
-    btn.textContent="⭐ "+G.hero.def.ability+" — PRONTA!";
+    $("abilityOrbText").textContent="⭐ PRONTA";
+    btn.title=G.hero.def.ability+" — pronta para usar";
     btn.classList.add("ready"); btn.disabled=false;
     $("abilityFill").style.width="100%";
   }else{
-    btn.textContent="⏳ "+G.hero.def.ability+" ("+Math.ceil(cd)+"s)";
+    $("abilityOrbText").textContent="⏳ "+Math.ceil(cd)+"s";
+    btn.title=G.hero.def.ability+" — recarregando";
     btn.classList.remove("ready"); btn.disabled=true;
     $("abilityFill").style.width=((1-cd/total)*100)+"%";
   }
@@ -422,19 +426,23 @@ function update(dt){
   if(G.waveActive&&!G.spawnQueue.length&&!G.enemies.length&&!G.over){
     G.waveActive=false;
     G.wavesSurvived=G.wave;
+    var duration=Math.max(4,G.time-G.waveStartedAt);
+    G.avgWaveDuration=(G.avgWaveDuration*G.completedWaveDurations+duration)/
+      (G.completedWaveDurations+1);
+    G.completedWaveDurations++;
     if(G.mode!=="endless"&&G.wave>=PHASES[G.phase].waves){endBattle(true);return;}
     var bonus=14+G.wave*2;
     G.mana+=bonus;
+    G.nextWaveTimer=2.2;
     toast("✅ Onda "+G.wave+" vencida! Bônus de ✨"+bonus+
       (G.mode==="endless"?" · 💥 "+formatNumber(G.totalDamage)+" de dano":""));
     sfx("coin");
-    if(G.auto)G.autoTimer=2.2;
     updateHUD();
   }
-  if(G.auto&&!G.waveActive&&!G.over&&G.wave>0&&
-     (G.mode==="endless"||G.wave<PHASES[G.phase].waves)){
-    G.autoTimer-=dt;
-    if(G.autoTimer<=0)startWave();
+  /* Todas as ondas, inclusive a primeira, começam automaticamente. */
+  if(!G.waveActive&&!G.over&&(G.mode==="endless"||G.wave<PHASES[G.phase].waves)){
+    G.nextWaveTimer-=dt;
+    if(G.nextWaveTimer<=0)startWave();
   }
   updateBossBar();
 }

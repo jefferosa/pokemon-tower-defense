@@ -94,12 +94,18 @@ function draw(){
   ctx.fillStyle="rgba(255,255,255,.8)";
   ctx.beginPath();ctx.moveTo(0,-46);ctx.lineTo(9,-14);ctx.lineTo(0,30);ctx.lineTo(-9,-14);ctx.closePath();ctx.fill();
   ctx.restore();
-  /* tabuleiro */
+  /* tabuleiro em destaque, com moldura e casas alternadas */
+  ctx.fillStyle="rgba(43,32,24,.72)";
+  roundRect(BX-12,BY-12,COLS*CW+24,ROWS*CH+24,24);ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.72)";ctx.lineWidth=5;
+  roundRect(BX-9,BY-9,COLS*CW+18,ROWS*CH+18,21);ctx.stroke();
   for(var c=0;c<COLS;c++)for(var r=0;r<ROWS;r++){
     var x=BX+c*CW,y=BY+r*CH;
-    ctx.fillStyle=(c+r)%2?"rgba(255,255,255,.20)":"rgba(255,255,255,.30)";
-    roundRect(x+4,y+4,CW-8,CH-8,16);ctx.fill();
-    ctx.strokeStyle="rgba(0,0,0,.15)";ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle=(c+r)%2?"rgba(132,204,22,.52)":"rgba(190,242,100,.58)";
+    roundRect(x+3,y+3,CW-6,CH-6,14);ctx.fill();
+    ctx.strokeStyle="rgba(54,83,20,.28)";ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.72)";
+    ctx.save();ctx.translate(x+CW/2,y+CH/2);ctx.rotate(Math.PI/4);ctx.fillRect(-3,-3,6,6);ctx.restore();
   }
   if(G.selected&&G.board[key(G.selected.c,G.selected.r)]){
     var su=G.board[key(G.selected.c,G.selected.r)], sctr=cellCenter(su.c,su.r), sst=unitStats(su);
@@ -199,10 +205,10 @@ function draw(){
     ctx.strokeText(fl.text,fl.x,fl.y);ctx.fillStyle=fl.color;ctx.fillText(fl.text,fl.x,fl.y);
   });
   ctx.globalAlpha=1;
-  if(G.wave===0&&!G.waveActive){
-    ctx.fillStyle="rgba(10,10,35,.55)";roundRect(150,548,420,44,14);ctx.fill();
-    ctx.fillStyle="#fff";ctx.font="800 19px 'Baloo 2',sans-serif";ctx.textAlign="center";
-    ctx.fillText("Invoque Pokémon e chame a onda 1! 👉",360,577);
+  if(G.wave===0&&!G.waveActive&&!G.over){
+    ctx.fillStyle="rgba(10,10,35,.68)";roundRect(132,548,456,46,16);ctx.fill();
+    ctx.fillStyle="#fff";ctx.font="800 20px 'Baloo 2',sans-serif";ctx.textAlign="center";
+    ctx.fillText("⏳ Onda 1 automática em "+Math.max(1,Math.ceil(G.nextWaveTimer))+"s — invoque seu deck!",360,578);
   }
   if(G.paused&&!G.over){
     ctx.fillStyle="rgba(10,10,35,.55)";ctx.fillRect(0,0,720,720);

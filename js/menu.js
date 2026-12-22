@@ -11,10 +11,22 @@ function showTab(tab){
 $("tabNav").addEventListener("click",function(ev){
   var b=ev.target.closest(".tab-btn"); if(b)showTab(b.getAttribute("data-tab"));
 });
-function renderWallet(){
-  $("walletCoins").textContent=META.coins;
-  $("walletGems").textContent=META.gems;
+function trophyTotal(){
+  var stars=Object.keys(starsByPhase).reduce(function(s,k){return s+(starsByPhase[k]||0);},0);
+  var cleared=Object.keys(clearedPhases).filter(function(k){return clearedPhases[k];}).length;
+  var best=META.endlessBest||{wave:0};
+  return cleared*25+stars*10+(best.wave||0)*5;
 }
+function renderWallet(){
+  $("walletCoins").textContent=formatNumber(META.coins);
+  $("walletGems").textContent=formatNumber(META.gems);
+  var trophies=trophyTotal();
+  if($("walletTrophies"))$("walletTrophies").textContent=formatNumber(trophies);
+  if($("homeTrophies"))$("homeTrophies").textContent=formatNumber(trophies);
+}
+document.querySelectorAll("[data-resource-goto]").forEach(function(btn){
+  btn.addEventListener("click",function(){showTab(btn.getAttribute("data-resource-goto"));});
+});
 function renderMeta(){
   renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop();
 }

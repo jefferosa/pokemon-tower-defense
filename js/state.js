@@ -1,0 +1,50 @@
+/* Estado global (META), regras de nível, som e toast. */
+/* ================= META (coleção, moedas, deck) ================= */
+var META = {
+  coins: 1000, gems: 60,
+  cards: SPECIES.map(function(sp,idx){return {unlocked:idx<5, level:1, copies:0};}),
+  heroes: {},
+  deck: [0,1,2,3,4],
+  heroId: "pikachu",
+  shop: []
+};
+HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.price===0, level:1, copies:0};});
+var unlockedUpTo = 0, starsByPhase = {}, clearedPhases = {}, selectedPhase = 0;
+var G = null, soundOn = true, audioCtx = null;
+
+function heroById(id){for(var i=0;i<HEROES.length;i++)if(HEROES[i].id===id)return HEROES[i];return HEROES[0];}
+function copiesToNext(level){return [0,2,4,8,15,25,40,60,90,130][level]||999;}
+function upgradeCoinCost(level){return 40*level;}
+function heroCopiesToNext(level){return [0,1,2,3,5,8,12,18,26,36][level]||999;}
+function levelMul(level){return 1+0.12*(level-1);}
+
+function beep(freq, dur, type, vol, delay){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + (delay||0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(vol||0.12,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+(dur||0.15));
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+(dur||0.15)+0.02);
+  }catch(e){}
+}
+function sfx(name){
+  if(name==="summon"){beep(660,.12,"sine",.12);beep(990,.16,"sine",.1,.07);}
+  else if(name==="merge"){beep(523,.12,"triangle",.14);beep(784,.12,"triangle",.14,.09);beep(1046,.22,"triangle",.14,.18);}
+  else if(name==="wave"){beep(392,.15,"square",.06);beep(392,.15,"square",.06,.18);}
+  else if(name==="leak"){beep(196,.3,"sawtooth",.12);beep(147,.35,"sawtooth",.12,.1);}
+  else if(name==="win"){var n=[523,659,784,1046];for(var i=0;i<n.length;i++)beep(n[i],.25,"triangle",.14,i*.14);}
+  else if(name==="lose"){var m=[392,330,262,196];for(var j=0;j<m.length;j++)beep(m[j],.3,"triangle",.13,j*.17);}
+  else if(name==="coin"){beep(1320,.08,"sine",.06);beep(1760,.12,"sine",.05,.06);}
+  else if(name==="chest"){var c=[659,784,988,1319];for(var k=0;k<c.length;k++)beep(c[k],.2,"triangle",.13,k*.1);}
+  else if(name==="ability"){beep(440,.2,"sawtooth",.08);beep(880,.3,"sawtooth",.07,.08);beep(1320,.35,"triangle",.1,.16);}
+}
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},2800);
+}

@@ -21,7 +21,7 @@ js/
   endless.js          Modo Onda Infinita (rankeada): ondas sem fim e recompensas
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
-  save.js             Salvar/carregar por código + autosave local
+  save.js             Serialização interna do progresso + autosave local
   auth.js             Login obrigatório + conta e progresso na nuvem
   main.js             Ponto de entrada
 supabase/
@@ -33,8 +33,17 @@ cada arquivo cuida de uma responsabilidade e usa as funções globais dos
 anteriores. Para rodar local: `python3 -m http.server` nesta pasta e abrir
 http://localhost:8000.
 
-## Modos de jogo
+## Interface e modos de jogo
 
+- **Tela cheia vertical:** barra de recursos (gemas, moedas e troféus) no
+  topo, perfil/arena e deck em destaque na tela inicial, botões grandes de
+  modo e navegação inferior fixa (Baús, Cartas, Batalha, Heróis e Loja).
+  A batalha ocupa a tela toda, com HUD de corações/cristal, mana, cartas do
+  deck com moldura por raridade e herói com recarga. O layout foi inspirado
+  nos prints de referência enviados pelo dono, sem copiar arte ou assets.
+- **Ondas automáticas:** na Campanha e na Onda Infinita, a primeira onda e
+  todas as seguintes começam sozinhas após uma contagem curta. O HUD mostra
+  o tempo estimado até o próximo mini-chefe e chefão.
 - **Campanha:** 8 fases com chefão na última onda; o cristal tem 20 de vida.
 - **Onda Infinita (rankeada):** ondas sem fim, cada vez mais fortes
   (vida ~+18% por onda, tipos novos conforme avança), **mini-chefe a cada
@@ -52,8 +61,8 @@ http://localhost:8000.
   entra direto na tela inicial. Sair da conta volta para a tela de login.
 - Com conta (e-mail/senha via Supabase Auth): o progresso fica na tabela
   `game_saves` e sincroniza automaticamente ao mudar. O autosave local
-  (localStorage) é a reserva da conta conectada, e o código
-  Salvar/Carregar continua como reserva manual.
+  (localStorage) é a reserva da conta conectada. Não há opção de salvar ou
+  carregar manualmente na interface.
 - Ao entrar, se o progresso local e o da conta forem diferentes, vence o
   mais avançado (`progressScore` em `js/save.js`); nada é apagado em
   silêncio.

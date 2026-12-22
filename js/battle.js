@@ -1,17 +1,22 @@
 /* Batalha: invocação, ondas, combate e habilidade do herói. */
 /* ================= BATALHA: INÍCIO ================= */
-function startBattle(phaseIdx){
+function startBattle(phaseIdx,mode){
   if(META.deck.length<5){
     toast("Monte um deck de 5 Pokémon na aba Coleção antes de batalhar!");
     showTab("collection"); return;
   }
+  mode=mode==="endless"?"endless":"campaign";
   var p=PHASES[phaseIdx], hero=heroById(META.heroId);
   G={
-    phase:phaseIdx, active:true, over:false, paused:false, speed:1, auto:false,
-    time:0, mana:80, lives:20, wave:0, waveActive:false, autoTimer:0,
+    mode:mode, phase:phaseIdx, themePhase:phaseIdx,
+    active:true, over:false, paused:false, speed:1,
+    auto:mode==="endless", /* na Onda Infinita as ondas vêm sem parar */
+    time:0, mana:80, lives:mode==="endless"?3:20, maxLives:mode==="endless"?3:20,
+    wave:0, waveActive:false, autoTimer:0,
     summons:0, board:{}, enemies:[], projectiles:[], particles:[], floats:[],
     spawnQueue:[], spawnTimer:0, selected:null, flash:0, shake:0,
     upgrades:{}, kills:0, leaked:0,
+    totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
     hero:{def:hero, level:META.heroes[hero.id].level, x:58, y:248, cool:0.4, abilityCd:8, pop:0}
   };
   Object.keys(TYPES).forEach(function(t){G.upgrades[t]=0;});
@@ -20,11 +25,12 @@ function startBattle(phaseIdx){
   $("menuScreen").classList.add("hidden");
   $("battleScreen").classList.remove("hidden");
   $("resultOverlay").classList.remove("show");
-  $("battleTitle").textContent="Fase "+(phaseIdx+1)+" · "+p.name;
+  $("battleTitle").textContent=mode==="endless"?"♾️ Onda Infinita":"Fase "+(phaseIdx+1)+" · "+p.name;
+  $("quitBtn").textContent=mode==="endless"?"🏳️ Encerrar corrida":"← Início";
   $("speedBtn").textContent="⏩ 1x";
   $("pauseBtn").textContent="⏸";
-  $("autoBtn").textContent="🔁 Ondas automáticas: desligado";
-  $("autoBtn").classList.remove("on");
+  $("autoBtn").textContent="🔁 Ondas automáticas: "+(G.auto?"ligado":"desligado");
+  $("autoBtn").classList.toggle("on",G.auto);
   $("heroImg").src=imgSrc(hero.dex); $("heroImg").alt=hero.name;
   $("heroName").textContent="⭐ "+hero.name+" · Nv. "+G.hero.level;
   $("heroAbilityName").textContent=hero.ability;
@@ -38,7 +44,9 @@ function startBattle(phaseIdx){
   });
   buildUpgradeGrid();
   updateHUD(); updateSelectedInfo(); updateAbilityBtn();
-  toast("Invoque Pokémon do seu deck e chame a onda 1!");
+  toast(mode==="endless"
+    ?"♾️ Sobreviva! Você tem ❤️❤️❤️ — invoque seu deck e chame a onda 1!"
+    :"Invoque Pokémon do seu deck e chame a onda 1!");
   window.scrollTo(0,0);
 }
 function key(c,r){return c+","+r;}
@@ -102,6 +110,7 @@ function buyUpgrade(t){
 /* ================= ONDAS ================= */
 function startWave(){
   if(!G||G.over||G.waveActive)return;
+  if(G.mode==="endless"){startEndlessWave();return;}
   var p=PHASES[G.phase];
   if(G.wave>=p.waves)return;
   G.wave++; G.waveActive=true; G.spawnTimer=0;
@@ -128,6 +137,7 @@ function makeEnemySpec(type,mon,kind,baseHp){
   var hp=baseHp*rand(.9,1.1), speed=rand(60,70), reward=3, leak=1, size=21;
   if(kind==="fast"){hp*=.6;speed*=1.5;reward=3;size=18;}
   if(kind==="tank"){hp*=3.1;speed*=.62;reward=7;leak=2;size=28;}
+  if(kind==="miniboss"){speed=50;reward=45;leak=1;size=38;}
   if(kind==="boss"){speed=42;reward=80;leak=6;size=46;}
   return {type:type,name:mon.name,dex:mon.dex,kind:kind,hp:hp,speed:speed,reward:reward,leak:leak,size:size};
 }
@@ -152,16 +162,21 @@ function damageEnemy(e,amount,atkType){
   if(e.hp<=0||e.dead)return;
   var eff=effectiveness(atkType,e.type);
   var vuln=G.time<e.vulnUntil?1+0.08*e.vulnStacks:1;
-  e.hp-=amount*eff*vuln; e.flash=0.12;
+  var dealt=amount*eff*vuln;
+  G.totalDamage+=Math.min(e.hp,dealt); /* dano real, sem contar excesso */
+  e.hp-=dealt; e.flash=0.12;
   if(eff>1 && Math.random()<0.3) addFloat(e.x,e.y-e.size-14,"Super eficaz!","#ffc93c",13);
   if(e.hp<=0) killEnemy(e);
 }
 function killEnemy(e){
   if(e.dead)return; e.dead=true;
   G.kills++; G.mana+=e.reward;
-  burst(e.x,e.y,TYPES[e.type].color,e.kind==="boss"?60:16);
+  if(e.kind==="miniboss")G.minibossesKilled++;
+  if(e.kind==="boss")G.bossesKilled++;
+  burst(e.x,e.y,TYPES[e.type].color,(e.kind==="boss"||e.kind==="miniboss")?60:16);
   addFloat(e.x,e.y-10,"+✨"+e.reward,"#ffe082",15);
-  if(e.kind==="boss"){toast("🎉 "+e.name+" derrotado! +✨"+e.reward);G.shake=8;}
+  if(e.kind==="boss"){toast("🎉 Chefão "+e.name+" derrotado! +✨"+e.reward);G.shake=8;}
+  else if(e.kind==="miniboss"){toast("⭐ Mini-chefe "+e.name+" derrotado! +✨"+e.reward);G.shake=5;}
   updateHUD();
 }
 function applyHit(e,proj){
@@ -252,7 +267,9 @@ function addFloat(x,y,text,color,size){
 }
 
 /* ================= HABILIDADE DO HERÓI ================= */
-function heroScale(){return levelMul(G.hero.level)*(1+0.06*G.phase);}
+function heroScale(){
+  return levelMul(G.hero.level)*(G.mode==="endless"?(1+0.05*G.wave):(1+0.06*G.phase));
+}
 function useAbility(){
   if(!G||G.over||G.paused||G.hero.abilityCd>0)return;
   var h=G.hero.def, s=heroScale(), alive=G.enemies.filter(function(e){return !e.dead;});
@@ -284,8 +301,12 @@ function useAbility(){
       damageEnemy(e,260*s,"plant");
       if(!e.dead)addDot(e,"plant",40*s,4,false);
     });
-    G.lives=Math.min(20,G.lives+2);
-    addFloat(58,330,"+2 💎","#7bf0a8",18);
+    if(G.mode==="endless"){
+      if(G.lives<G.maxLives){G.lives++;addFloat(58,330,"+1 ❤️","#7bf0a8",18);}
+    }else{
+      G.lives=Math.min(G.maxLives,G.lives+2);
+      addFloat(58,330,"+2 💎","#7bf0a8",18);
+    }
   }else if(h.id==="gengar"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#9b7ede",10);
@@ -334,7 +355,9 @@ function update(dt){
     if(e.flash>0)e.flash-=dt;
     for(var d=e.dots.length-1;d>=0;d--){
       if(G.time>e.dots[d].until){e.dots.splice(d,1);continue;}
-      e.hp-=e.dots[d].dps*dt;
+      var dotDmg=e.dots[d].dps*dt;
+      G.totalDamage+=Math.min(Math.max(e.hp,0),dotDmg);
+      e.hp-=dotDmg;
       if(e.hp<=0){killEnemy(e);break;}
     }
     if(e.dead){G.enemies.splice(i,1);continue;}
@@ -345,7 +368,8 @@ function update(dt){
     if(e.dist>=pathLen-4){
       G.enemies.splice(i,1);
       G.lives-=e.leak; G.leaked+=e.leak; G.flash=0.45; G.shake=6;
-      addFloat(70,330,"-"+e.leak+" 💎","#ff8fa3",20);
+      addFloat(70,330,"-"+e.leak+(G.mode==="endless"?" ❤️":" 💎"),"#ff8fa3",20);
+      if(G.mode==="endless"&&G.lives>0)toast("💔 "+e.name+" passou! Restam "+"❤️".repeat(G.lives));
       sfx("leak"); updateHUD();
       if(G.lives<=0){G.lives=0;endBattle(false);return;}
     }
@@ -397,16 +421,18 @@ function update(dt){
   }
   if(G.waveActive&&!G.spawnQueue.length&&!G.enemies.length&&!G.over){
     G.waveActive=false;
-    var phase=PHASES[G.phase];
-    if(G.wave>=phase.waves){endBattle(true);return;}
+    G.wavesSurvived=G.wave;
+    if(G.mode!=="endless"&&G.wave>=PHASES[G.phase].waves){endBattle(true);return;}
     var bonus=14+G.wave*2;
     G.mana+=bonus;
-    toast("✅ Onda "+G.wave+" vencida! Bônus de ✨"+bonus);
+    toast("✅ Onda "+G.wave+" vencida! Bônus de ✨"+bonus+
+      (G.mode==="endless"?" · 💥 "+formatNumber(G.totalDamage)+" de dano":""));
     sfx("coin");
     if(G.auto)G.autoTimer=2.2;
     updateHUD();
   }
-  if(G.auto&&!G.waveActive&&!G.over&&G.wave<PHASES[G.phase].waves&&G.wave>0){
+  if(G.auto&&!G.waveActive&&!G.over&&G.wave>0&&
+     (G.mode==="endless"||G.wave<PHASES[G.phase].waves)){
     G.autoTimer-=dt;
     if(G.autoTimer<=0)startWave();
   }
@@ -414,6 +440,7 @@ function update(dt){
 }
 function endBattle(won){
   if(G.over)return;
+  if(G.mode==="endless"){endEndless();return;}
   G.over=true; G.active=false;
   var phase=PHASES[G.phase], coins, gems;
   if(won){
@@ -440,6 +467,9 @@ function endBattle(won){
     sfx("lose");
   }
   META.coins+=coins; META.gems+=gems;
+  $("resultStats").classList.add("hidden");
+  $("retryBtn").textContent="↻ Jogar de novo";
+  $("menuBtn").textContent="Voltar ao início";
   $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+coins+"</b>"+(gems?" · <b>💎 +"+gems+"</b>":"");
   setTimeout(function(){$("resultOverlay").classList.add("show");},650);
   updateHUD(); renderWallet();

@@ -2,7 +2,8 @@
 /* ================= SALVAR / CARREGAR (código) ================= */
 function exportSave(){
   var state={v:1,coins:META.coins,gems:META.gems,cards:META.cards,heroes:META.heroes,
-    deck:META.deck,heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases};
+    deck:META.deck,heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
+    endlessBest:META.endlessBest};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
 }
 function importSave(code){
@@ -25,6 +26,8 @@ function importSave(code){
   META.heroId=META.heroes[state.heroId]&&META.heroes[state.heroId].unlocked?state.heroId:"pikachu";
   unlockedUpTo=Math.min(PHASES.length-1,Math.max(0,state.unlockedUpTo|0));
   starsByPhase=state.stars||{}; clearedPhases=state.cleared||{};
+  var eb=state.endlessBest||{};
+  META.endlessBest={wave:Math.max(0,eb.wave|0),damage:Math.max(0,eb.damage|0),kills:Math.max(0,eb.kills|0)};
   selectedPhase=unlockedUpTo;
   genShop();
 }
@@ -52,7 +55,7 @@ $("importSaveBtn").addEventListener("click",function(){
   try{
     importSave($("saveCode").value);
     $("saveOverlay").classList.remove("show");
-    renderMeta(); showTab("campaign");
+    renderMeta(); showTab("home");
     toast("📂 Progresso carregado! Bem-vindo de volta, treinador!");
     sfx("chest");
   }catch(e){
@@ -86,6 +89,8 @@ function progressScore(state){
     if(h&&h.unlocked)score+=2000+(h.level||1)*80+Math.min(h.copies||0,50);
   });
   score+=Math.min(state.coins||0,5000)/10+Math.min(state.gems||0,500);
+  var eb=state.endlessBest||{};
+  score+=(eb.wave||0)*20+Math.min(eb.damage||0,100000)/1000;
   return score;
 }
 
@@ -104,6 +109,9 @@ var SaveManager={
     catch(e){return {};}
   },
   persistLocal:function(){
+    /* Sem conta conectada não salva: o jogo só abre após o login e o
+       progresso pertence à conta (o autosave local é só a reserva dela). */
+    if(!window.Account||!Account.user)return;
     try{
       var code=exportSave();
       if(code!==this.lastCode){

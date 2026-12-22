@@ -2,10 +2,14 @@
 /* ================= HUD / INTERAÇÃO ================= */
 function updateHUD(){
   if(!G)return;
-  var phase=PHASES[G.phase];
-  $("hudLives").textContent=G.lives;
+  var phase=PHASES[G.phase], endless=G.mode==="endless";
+  $("hudLivesPill").innerHTML=endless
+    ?"❤️ Corações <b>"+("❤️".repeat(Math.max(0,G.lives))+"🖤".repeat(Math.max(0,G.maxLives-G.lives)))+"</b>"
+    :'💎 Cristal <b id="hudLives">'+G.lives+"</b>";
   $("hudMana").textContent=Math.floor(G.mana);
-  $("hudWave").textContent=G.wave+"/"+phase.waves;
+  $("hudWave").textContent=endless
+    ?("Onda "+G.wave+(META.endlessBest.wave?" · 🏆 "+META.endlessBest.wave:""))
+    :(G.wave+"/"+phase.waves);
   var cost=summonCost(), empties=emptyCells().length;
   $("summonBtn").innerHTML="🔮 Invocar Pokémon · ✨"+cost;
   $("summonBtn").disabled=G.over||G.mana<cost||empties===0;
@@ -15,18 +19,27 @@ function updateHUD(){
   var wb=$("waveBtn");
   if(G.over){wb.textContent="Fim da batalha";wb.disabled=true;}
   else if(G.waveActive){wb.textContent="🌊 Onda "+G.wave+" em andamento… ("+(G.enemies.length+G.spawnQueue.length)+" restantes)";wb.disabled=true;}
+  else if(endless){
+    var next=G.wave+1;
+    wb.textContent=next%10===0?("👑 Chamar o CHEFÃO (onda "+next+")")
+      :next%5===0?("⭐ Chamar o mini-chefe (onda "+next+")")
+      :("♾️ Chamar onda "+next);
+    wb.disabled=false;
+  }
   else if(G.wave>=phase.waves){wb.textContent="🏆 Última onda vencida!";wb.disabled=true;}
   else{wb.textContent=G.wave===phase.waves-1?("👑 Chamar o CHEFÃO (onda "+(G.wave+1)+")"):("🌊 Chamar onda "+(G.wave+1));wb.disabled=false;}
-  $("waveFill").style.width=(phase.waves?(G.wave/phase.waves*100):0)+"%";
+  $("waveFill").style.width=(endless?((G.wave%10)/10*100):(phase.waves?(G.wave/phase.waves*100):0))+"%";
   refreshUpgrades();
 }
 function updateBossBar(){
   var boss=null;
-  if(G)G.enemies.forEach(function(e){if(e.kind==="boss")boss=e;});
+  if(G)G.enemies.forEach(function(e){
+    if(e.kind==="boss"||(!boss&&e.kind==="miniboss"))boss=e;
+  });
   var bar=$("bossBar");
   if(boss){
     bar.classList.add("show");
-    $("bossName").textContent="👑 "+boss.name;
+    $("bossName").textContent=(boss.kind==="boss"?"👑 Chefão ":"⭐ Mini-chefe ")+boss.name;
     $("bossHpText").textContent=Math.ceil(boss.hp)+" / "+Math.ceil(boss.maxHp);
     $("bossFill").style.width=Math.max(0,boss.hp/boss.maxHp*100)+"%";
   }else bar.classList.remove("show");
@@ -110,7 +123,7 @@ function backToMenu(tab){
   $("resultOverlay").classList.remove("show");
   $("battleScreen").classList.add("hidden");
   $("menuScreen").classList.remove("hidden");
-  showTab(tab||"campaign");
+  showTab(tab||"home");
   window.scrollTo(0,0);
 }
 $("startBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);startBattle(selectedPhase);});
@@ -140,7 +153,11 @@ $("soundBtn").addEventListener("click",function(){
   this.textContent=soundOn?"🔊":"🔇";
   if(soundOn)sfx("coin");
 });
-$("quitBtn").addEventListener("click",function(){backToMenu("campaign");});
+$("quitBtn").addEventListener("click",function(){
+  /* Na Onda Infinita, encerrar a corrida mostra o resultado e as recompensas. */
+  if(G&&G.mode==="endless"&&!G.over&&G.wave>0){endEndless();return;}
+  backToMenu("home");
+});
 $("nextBtn").addEventListener("click",function(){
   $("resultOverlay").classList.remove("show");
   startBattle(Math.min(PHASES.length-1,G.phase+1));
@@ -148,6 +165,7 @@ $("nextBtn").addEventListener("click",function(){
 $("chestsBtn").addEventListener("click",function(){backToMenu("chests");});
 $("retryBtn").addEventListener("click",function(){
   $("resultOverlay").classList.remove("show");
-  startBattle(G.phase);
+  if(G&&G.mode==="endless")startEndless();
+  else startBattle(G.phase);
 });
-$("menuBtn").addEventListener("click",function(){backToMenu("campaign");});
+$("menuBtn").addEventListener("click",function(){backToMenu("home");});

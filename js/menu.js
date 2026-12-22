@@ -1,7 +1,7 @@
 /* Menu: abas, campanha, coleção/deck e heróis. */
 /* ================= ABAS / CARTEIRA ================= */
 function showTab(tab){
-  ["campaign","collection","heroes","chests","shop"].forEach(function(t){
+  ["home","campaign","collection","heroes","chests","shop"].forEach(function(t){
     $("tab-"+t).classList.toggle("hidden",t!==tab);
   });
   var btns=$("tabNav").querySelectorAll(".tab-btn");
@@ -16,7 +16,7 @@ function renderWallet(){
   $("walletGems").textContent=META.gems;
 }
 function renderMeta(){
-  renderWallet(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop();
+  renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop();
 }
 
 /* ================= CAMPANHA ================= */

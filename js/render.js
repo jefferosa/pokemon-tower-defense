@@ -36,7 +36,7 @@ function drawPokemon(x,y,w,dex,opts){
 }
 function draw(){
   if(!G)return;
-  var phase=PHASES[G.phase];
+  var phase=PHASES[G.themePhase!=null?G.themePhase:G.phase];
   ctx.save();
   if(G.shake>0)ctx.translate(rand(-G.shake,G.shake),rand(-G.shake,G.shake));
   var bg=ctx.createLinearGradient(0,0,0,720);
@@ -156,10 +156,10 @@ function draw(){
   G.enemies.forEach(function(e){
     var w=e.size*2.5;
     drawPokemon(e.x,e.y-4,w,e.dex,{wob:G.time*7+e.wob,tilt:true,flash:e.flash,fallback:TYPES[e.type].icon});
-    if(e.kind==="boss"){
+    if(e.kind==="boss"||e.kind==="miniboss"){
       ctx.font="800 17px 'Baloo 2',sans-serif";ctx.textAlign="center";
       ctx.lineWidth=4;ctx.strokeStyle="rgba(0,0,0,.6)";
-      var bl="👑 "+e.name;
+      var bl=(e.kind==="boss"?"👑 ":"⭐ ")+e.name;
       ctx.strokeText(bl,e.x,e.y-e.size-40);ctx.fillStyle="#ffc93c";ctx.fillText(bl,e.x,e.y-e.size-40);
     }
     var bw=e.size*1.8, pct=Math.max(0,e.hp/e.maxHp);

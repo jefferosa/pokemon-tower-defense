@@ -6,7 +6,8 @@ var META = {
   heroes: {},
   deck: [0,1,2,3,4],
   heroId: "pikachu",
-  shop: []
+  shop: [],
+  endlessBest: {wave:0, damage:0, kills:0} /* recorde da Onda Infinita */
 };
 HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.price===0, level:1, copies:0};});
 var unlockedUpTo = 0, starsByPhase = {}, clearedPhases = {}, selectedPhase = 0;

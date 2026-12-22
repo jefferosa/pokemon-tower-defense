@@ -1,0 +1,196 @@
+*{box-sizing:border-box}
+  :root{
+    --bg:#12142e; --bg2:#1b1e42; --panel:#23265a; --panel2:#2b2f6e;
+    --ink:#f4f5ff; --muted:#b9bce6; --gold:#ffc93c; --gold2:#ff9f1c;
+    --green:#43d17c; --red:#ff5d73; --blue:#4cc9f0; --line:rgba(255,255,255,.14);
+    --radius:20px;
+  }
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Nunito",system-ui,sans-serif;color:var(--ink);min-height:100vh;
+    background:
+      radial-gradient(900px 500px at 15% -10%, #3b2f7a 0%, transparent 60%),
+      radial-gradient(800px 500px at 95% 0%, #14486b 0%, transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg));
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  h1,h2,h3{font-family:"Baloo 2","Nunito",sans-serif;margin:0;line-height:1.1}
+  button{font-family:inherit;cursor:pointer;min-height:44px}
+  button:disabled{cursor:not-allowed;opacity:.45}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+  .hidden{display:none!important}
+  .panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+  .panel h1{font-size:clamp(28px,4.5vw,40px)}
+  .panel .sub{color:var(--muted);font-weight:700;margin:8px 0 18px;line-height:1.45}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:16px;padding:13px 20px;font-family:"Baloo 2";font-weight:800;font-size:18px;color:#221a00;background:linear-gradient(180deg,#ffe082,var(--gold));box-shadow:0 5px 0 #c98a00;transition:transform .1s,box-shadow .1s;width:100%}
+  .btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #c98a00}
+  .btn.secondary{background:rgba(255,255,255,.1);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.35);border:1px solid var(--line)}
+  .btn.green{background:linear-gradient(180deg,#7bf0a8,var(--green));box-shadow:0 5px 0 #1e8a4c;color:#06301a}
+  .btn.small{padding:9px 12px;font-size:15px;border-radius:12px}
+  .btn-row{display:flex;flex-direction:column;gap:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .chip{background:rgba(255,255,255,.09);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:900}
+  .hint{color:var(--muted);font-weight:700;font-size:14px;line-height:1.5;margin:10px 2px 0}
+
+  /* ---------- Carteira e abas ---------- */
+  .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+  .wallet{display:flex;gap:10px;margin-right:auto}
+  .currency{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:7px 16px 7px 9px;font-weight:900;font-size:17px}
+  .currency .coin-ico{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:16px;background:radial-gradient(circle at 35% 30%,#fff3b0,var(--gold) 60%,#c98a00)}
+  .currency .gem-ico{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:radial-gradient(circle at 35% 30%,#c9f7ff,#38b6e3 60%,#0369a1)}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px}
+  .tab-btn{border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);border-radius:14px;padding:10px 16px;font-family:"Baloo 2";font-weight:800;font-size:16px}
+  .tab-btn.on{background:linear-gradient(180deg,#ffe082,var(--gold));color:#221a00;border-color:transparent;box-shadow:0 4px 0 #c98a00}
+
+  /* ---------- Campanha ---------- */
+  .menu-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:18px;align-items:start}
+  .route{position:relative;display:flex;flex-direction:column;gap:10px}
+  .route::before{content:"";position:absolute;left:27px;top:26px;bottom:26px;width:4px;border-radius:4px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.35) 0 8px,transparent 8px 16px)}
+  .phase-btn{position:relative;display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:10px 14px 10px 10px;border-radius:16px;border:2px solid transparent;background:rgba(255,255,255,.06);color:var(--ink);transition:transform .12s,border-color .12s,background .12s}
+  .phase-btn:hover:not(:disabled){transform:translateX(3px)}
+  .phase-btn.selected{border-color:var(--gold);background:rgba(255,201,60,.14)}
+  .phase-node{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:"Baloo 2";font-weight:800;font-size:17px;color:#221a00;background:linear-gradient(180deg,#ffe082,var(--gold));box-shadow:0 4px 0 #c98a00;z-index:1}
+  .phase-btn.locked .phase-node{background:#454a8a;color:#c9cdf5;box-shadow:0 4px 0 #2c3066}
+  .phase-btn>span:nth-child(2){min-width:0}
+  .phase-btn .pname{font-family:"Baloo 2";font-weight:700;font-size:18px;display:block}
+  .phase-btn .pmeta{color:var(--muted);font-size:13px;font-weight:800}
+  .phase-btn .stars{margin-left:auto;color:var(--gold);font-size:16px;letter-spacing:2px;white-space:nowrap}
+  .detail-boss{width:110px;height:110px;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.4))}
+  .detail-name{font-size:30px;margin-top:6px}
+  .detail-desc{color:var(--muted);font-weight:700;line-height:1.5;margin:8px 0 14px}
+  .online-note{margin-top:14px;text-align:center;color:var(--muted);font-weight:800;font-size:14px}
+  .team-summary{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:16px}
+  .team-summary h3{font-size:16px;margin-bottom:10px}
+  .team-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .menu-grid>*{min-width:0}
+  .team-row img{width:52px;height:52px;object-fit:contain;background:rgba(255,255,255,.08);border-radius:12px;padding:3px}
+  .team-row .hero-img{width:64px;height:64px;border:2px solid var(--gold);border-radius:14px;background:rgba(255,201,60,.15)}
+  .team-row .vs{font-family:"Baloo 2";font-weight:800;color:var(--gold)}
+  .team-names{color:var(--muted);font-size:13px;font-weight:800;margin-top:8px;line-height:1.45}
+
+  /* ---------- Cartas (coleção / heróis / loja / baús) ---------- */
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:16px}
+  .card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(0,0,0,.25));border:2px solid var(--line);border-radius:18px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:6px}
+  .card.r-comum{border-color:#8d99ae}
+  .card.r-raro{border-color:#38b6e3;box-shadow:0 0 0 1px rgba(56,182,227,.35)}
+  .card.r-epico{border-color:#b388ff;box-shadow:0 0 14px rgba(150,90,255,.35)}
+  .card.r-heroi{border-color:var(--gold);box-shadow:0 0 14px rgba(255,201,60,.3)}
+  .card.in-deck{outline:3px solid var(--green);outline-offset:-3px}
+  .card .art{height:118px;display:grid;place-items:center}
+  .card .art img{max-height:118px;max-width:88%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+  .card.locked .art img{filter:brightness(0) opacity(.35)}
+  .card .lock-badge{position:absolute;top:10px;right:10px;font-size:22px}
+  .card .rarity{font-size:11.5px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase}
+  .r-comum .rarity{color:#c3cbdb}.r-raro .rarity{color:#7dd8f7}.r-epico .rarity{color:#d3b3ff}.r-heroi .rarity{color:var(--gold)}
+  .card h3{font-size:19px}
+  .card .evo{color:var(--muted);font-size:12.5px;font-weight:800;line-height:1.4}
+  .card .ability{font-size:13.5px;font-weight:800;line-height:1.45}
+  .card .ability b{color:var(--gold)}
+  .card .ability span{color:var(--muted);font-weight:700}
+  .card .stats{color:var(--muted);font-size:12.5px;font-weight:800}
+  .level-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900}
+  .level-track{flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden}
+  .level-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--green));border-radius:6px}
+  .card .spacer{flex:1}
+  .deck-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:rgba(0,0,0,.28);border:1px dashed rgba(255,255,255,.3);border-radius:16px;padding:12px 14px;margin-top:14px}
+  .deck-bar b{font-family:"Baloo 2";font-size:16px}
+  .deck-slot{width:64px;text-align:center}
+  .deck-slot img{width:58px;height:58px;object-fit:contain;background:rgba(255,255,255,.09);border-radius:12px;padding:3px}
+  .deck-slot.empty img{opacity:.25;filter:grayscale(1)}
+  .deck-slot span{display:block;font-size:11px;font-weight:900;color:var(--muted);margin-top:2px}
+  .chest-art{font-size:74px;line-height:1.15}
+  .shop-price{font-family:"Baloo 2";font-weight:800;font-size:17px}
+  .sold-tag{position:absolute;top:12px;left:-6px;background:var(--red);color:#fff;font-weight:900;font-size:12px;padding:4px 12px;border-radius:0 8px 8px 0;transform:rotate(-4deg)}
+  .new-tag{position:absolute;top:10px;left:10px;background:var(--green);color:#06301a;font-weight:900;font-size:12px;padding:4px 10px;border-radius:999px}
+
+  /* ---------- Batalha ---------- */
+  .battle-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+  .battle-top h2{font-size:clamp(20px,3.5vw,28px);margin-right:auto}
+  .pill{background:rgba(255,255,255,.09);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:900;font-size:15px;white-space:nowrap}
+  .pill b{color:var(--gold)}
+  .icon-btn{border:1px solid var(--line);background:rgba(255,255,255,.09);color:var(--ink);border-radius:14px;padding:8px 14px;font-weight:900;font-size:15px}
+  .battle-grid{display:grid;grid-template-columns:minmax(0,720px) minmax(280px,1fr);gap:18px;align-items:start}
+  .arena-wrap{position:relative;border-radius:24px;overflow:hidden;border:3px solid rgba(255,255,255,.18);box-shadow:0 22px 50px rgba(0,0,0,.45);background:#79b657}
+  canvas#arena{display:block;width:100%;height:auto;touch-action:manipulation}
+  .boss-bar{position:absolute;left:14px;right:14px;top:12px;background:rgba(10,10,30,.72);border-radius:12px;padding:8px 12px;display:none}
+  .boss-bar.show{display:block}
+  .boss-bar .bname{font-family:"Baloo 2";font-weight:800;font-size:15px;display:flex;justify-content:space-between}
+  .boss-track{height:12px;border-radius:8px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:4px}
+  .boss-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff5d73,#ff9f1c);border-radius:8px;transition:width .2s}
+  .side{display:flex;flex-direction:column;gap:14px}
+  .side .panel{padding:16px}
+  .side h3{font-size:18px;margin-bottom:10px}
+  .summon-btn{font-size:21px;padding:16px}
+  .wave-btn{font-size:19px}
+  .wave-btn:disabled{opacity:.9;color:#0b3d24;background:linear-gradient(180deg,#5fd68f,#35b567)}
+  .toggle-row{display:flex;gap:10px}
+  .toggle-row .icon-btn{flex:1}
+  .toggle-row .icon-btn.on{background:rgba(67,209,124,.25);border-color:var(--green)}
+  .selected-info{background:rgba(0,0,0,.25);border:1px dashed rgba(255,255,255,.3);border-radius:14px;padding:12px;font-weight:800;font-size:14.5px;line-height:1.5;min-height:52px}
+  .selected-info .muted{color:var(--muted);font-weight:700}
+  .up-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .up-btn{border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);border-radius:14px;padding:9px 6px;font-weight:900;font-size:13px;line-height:1.35}
+  .up-btn .dot{display:block;width:16px;height:16px;border-radius:50%;margin:0 auto 4px}
+  .up-btn .cost{color:var(--gold)}
+  .wave-track{height:10px;border-radius:8px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:10px}
+  .wave-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .3s}
+  .hero-panel{display:flex;gap:14px;align-items:center}
+  .hero-panel img{width:84px;height:84px;object-fit:contain;background:rgba(255,201,60,.14);border:2px solid var(--gold);border-radius:16px;padding:4px}
+  .hero-panel .hero-meta{flex:1;min-width:0}
+  .hero-panel h3{margin-bottom:2px}
+  .hero-panel .ability-name{color:var(--gold);font-weight:900;font-size:14.5px}
+  .hero-panel .ability-desc{color:var(--muted);font-weight:700;font-size:13px;line-height:1.4}
+  .ability-btn{margin-top:12px;font-size:19px}
+  .ability-btn.ready{animation:pulseGlow 1s infinite alternate}
+  @keyframes pulseGlow{from{box-shadow:0 5px 0 #c98a00,0 0 0 rgba(255,201,60,0)}to{box-shadow:0 5px 0 #c98a00,0 0 26px rgba(255,201,60,.85)}}
+  @media (prefers-reduced-motion:reduce){.ability-btn.ready{animation:none}}
+  .deck-mini{display:flex;gap:7px}
+  .deck-mini .dm{flex:1;text-align:center;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;padding:6px 2px}
+  .deck-mini img{width:44px;height:44px;object-fit:contain}
+  .deck-mini span{display:block;font-size:10.5px;font-weight:900;color:var(--muted)}
+
+  /* ---------- Overlays ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(8,9,26,.78);display:none;place-items:center;padding:18px;z-index:50}
+  .overlay.show{display:grid}
+  .modal{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:24px;padding:26px;max-width:560px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+  .modal.wide{max-width:760px}
+  .modal h2{font-size:32px;text-align:center}
+  .modal .big-stars{text-align:center;font-size:44px;color:var(--gold);letter-spacing:8px;margin:8px 0}
+  .modal p{color:var(--muted);font-weight:700;line-height:1.55}
+  .modal ul{color:var(--muted);font-weight:700;line-height:1.6;padding-left:20px}
+  .modal b{color:var(--ink)}
+  .reveal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px;margin:18px 0}
+  .reveal-card{position:relative;text-align:center;background:rgba(0,0,0,.28);border:2px solid var(--line);border-radius:16px;padding:12px 8px;animation:revealPop .45s both}
+  .reveal-card img{width:84px;height:84px;object-fit:contain}
+  .reveal-card .rname{font-family:"Baloo 2";font-weight:800;font-size:15px;line-height:1.2}
+  .reveal-card .rqty{color:var(--gold);font-weight:900;font-size:14px}
+  .reveal-card.r-raro{border-color:#38b6e3}
+  .reveal-card.r-epico{border-color:#b388ff;box-shadow:0 0 16px rgba(150,90,255,.5)}
+  .reveal-card.r-heroi{border-color:var(--gold);box-shadow:0 0 16px rgba(255,201,60,.55)}
+  @keyframes revealPop{from{opacity:0;transform:scale(.6) translateY(16px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  @media (prefers-reduced-motion:reduce){.reveal-card{animation:none}}
+  .toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:#0d0f2b;border:1px solid var(--gold);color:var(--ink);font-weight:900;font-size:15px;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:920px){
+    .menu-grid,.battle-grid{grid-template-columns:1fr}
+    .battle-top h2{width:100%;margin-right:0}
+  }
+  @media (max-width:520px){
+    .wrap{padding:12px 10px 32px}
+    .panel{padding:16px}
+    .cards-grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+    .pill{font-size:13.5px;padding:7px 11px}
+    .tab-btn{padding:9px 12px;font-size:15px}
+    .team-row img{width:44px;height:44px}
+    .team-row .hero-img{width:54px;height:54px}
+  }
+
+/* ===== Conta do jogador ===== */
+.account-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.account-status{font-size:13px;opacity:.85}
+.account-input{width:100%;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);font-size:16px;padding:12px;margin-bottom:10px}
+.google-btn{background:#fff;color:#1f1f1f;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.google-btn .g{font-weight:900;background:linear-gradient(90deg,#4285f4,#ea4335,#fbbc05,#34a853);-webkit-background-clip:text;background-clip:text;color:transparent}
+.account-or{display:flex;align-items:center;gap:10px;margin:14px 0;opacity:.7;font-size:13px}
+.account-or::before,.account-or::after{content:"";flex:1;height:1px;background:var(--line)}

@@ -216,7 +216,8 @@ var Account = {
     var self = this;
     $("accountBtn").addEventListener("click", function(){ self.openModal(); });
     $("closeAccountBtn").addEventListener("click", function(){ self.closeModal(); });
-    $("googleBtn").addEventListener("click", function(){ self.signInWithGoogle(); });
+    var googleBtn = $("googleBtn");
+    if(googleBtn) googleBtn.addEventListener("click", function(){ self.signInWithGoogle(); });
     $("signOutBtn").addEventListener("click", function(){ self.signOut(); });
     $("signInBtn").addEventListener("click", function(){
       var email = $("accountEmailInput").value.trim();

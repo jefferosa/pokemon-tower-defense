@@ -12,7 +12,52 @@
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<div class="wrap">
+
+<!-- ===== LOGIN / CRIAR CONTA (obrigatório para jogar) ===== -->
+<section id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <img id="authHeroImg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="Pikachu">
+      <h1>Pokémon<br>Tower Defense</h1>
+      <p>Defenda o cristal, monte seu deck e sobreviva à Onda Infinita!</p>
+    </div>
+
+    <p class="auth-checking" id="authChecking">⏳ Verificando sua sessão…</p>
+
+    <!-- Formulário: entrar -->
+    <form id="signInForm" class="auth-form hidden" autocomplete="on">
+      <h2>Entrar</h2>
+      <label for="signInEmail">E-mail</label>
+      <input class="account-input" id="signInEmail" type="email" autocomplete="email" placeholder="Seu e-mail" required>
+      <label for="signInPassword">Senha</label>
+      <input class="account-input" id="signInPassword" type="password" autocomplete="current-password" placeholder="Sua senha" required>
+      <button class="btn green" id="signInSubmitBtn" type="submit">▶ Entrar e jogar</button>
+      <p class="auth-switch">Ainda não tem conta?
+        <button type="button" class="auth-link" id="showSignUpBtn">Criar conta</button>
+      </p>
+    </form>
+
+    <!-- Formulário: criar conta -->
+    <form id="signUpForm" class="auth-form hidden" autocomplete="on">
+      <h2>Criar conta</h2>
+      <label for="signUpEmail">E-mail</label>
+      <input class="account-input" id="signUpEmail" type="email" autocomplete="email" placeholder="Seu e-mail" required>
+      <label for="signUpPassword">Senha</label>
+      <input class="account-input" id="signUpPassword" type="password" autocomplete="new-password" placeholder="Crie uma senha (mín. 6 caracteres)" required>
+      <label for="signUpPassword2">Confirmar senha</label>
+      <input class="account-input" id="signUpPassword2" type="password" autocomplete="new-password" placeholder="Repita a senha" required>
+      <button class="btn green" id="signUpSubmitBtn" type="submit">🎉 Criar conta e jogar</button>
+      <p class="auth-switch">Já tem conta?
+        <button type="button" class="auth-link" id="showSignInBtn">Entrar</button>
+      </p>
+    </form>
+
+    <p class="account-status auth-status" id="authStatus" role="status"></p>
+    <p class="auth-note">🔒 É preciso entrar para jogar: seu progresso fica salvo na sua conta e você continua de onde parou em qualquer aparelho.</p>
+  </div>
+</section>
+
+<div class="wrap hidden" id="gameWrap">
 
   <!-- ===== MENU ===== -->
   <section id="menuScreen">
@@ -21,8 +66,10 @@
         <span class="currency"><span class="coin-ico">🪙</span><span id="walletCoins">0</span></span>
         <span class="currency"><span class="gem-ico">💎</span><span id="walletGems">0</span></span>
       </div>
+      <button class="tab-btn account-top-btn" id="accountBtn">👤 Minha conta</button>
       <nav class="tabs" id="tabNav">
-        <button class="tab-btn on" data-tab="campaign">🗺️ Campanha</button>
+        <button class="tab-btn on" data-tab="home">🏠 Início</button>
+        <button class="tab-btn" data-tab="campaign">🗺️ Campanha</button>
         <button class="tab-btn" data-tab="collection">🎴 Coleção</button>
         <button class="tab-btn" data-tab="heroes">⭐ Heróis</button>
         <button class="tab-btn" data-tab="chests">🧰 Baús</button>
@@ -30,19 +77,63 @@
       </nav>
     </div>
 
+    <!-- Tela inicial (hub) -->
+    <div id="tab-home">
+      <div class="home-hero panel">
+        <div class="home-hero-main">
+          <img id="homeHeroImg" alt="">
+          <div>
+            <h1 id="homeHeroName">Herói</h1>
+            <p class="sub" id="homeHeroInfo"></p>
+            <div class="home-deck" id="homeDeck"></div>
+          </div>
+        </div>
+        <div class="home-quick">
+          <button class="btn small secondary" data-goto="collection">🎴 Coleção / Deck</button>
+          <button class="btn small secondary" data-goto="heroes">⭐ Heróis</button>
+          <button class="btn small secondary" data-goto="chests">🧰 Baús</button>
+          <button class="btn small secondary" data-goto="shop">🛒 Loja</button>
+          <button class="btn small secondary" id="homeHelpBtn">❓ Como jogar</button>
+        </div>
+      </div>
+
+      <div class="mode-grid">
+        <div class="panel mode-card mode-campaign">
+          <div class="mode-emoji">🗺️</div>
+          <h2>Campanha</h2>
+          <p class="sub">Avance pelas regiões, vença os chefões e libere novas fases.</p>
+          <p class="mode-info" id="homeCampaignInfo"></p>
+          <button class="btn green mode-play" id="modeCampaignBtn">▶ Jogar campanha</button>
+        </div>
+        <div class="panel mode-card mode-endless">
+          <div class="mode-emoji">♾️</div>
+          <h2>Onda Infinita</h2>
+          <p class="sub">Modo rankeada: ondas sem fim, cada vez mais fortes, com <b>mini-chefes a cada 5 ondas</b> e <b>chefões a cada 10</b>. Você tem <b>❤️❤️❤️ 3 corações</b> — monstro que passar tira 1 coração (chefão tira 2). Sobreviva o máximo que conseguir!</p>
+          <p class="mode-info" id="homeEndlessInfo"></p>
+          <button class="btn mode-play" id="modeEndlessBtn">♾️ Entrar na Onda Infinita</button>
+        </div>
+      </div>
+
+      <div class="panel home-save">
+        <div>
+          <h3>☁️ Progresso salvo na sua conta</h3>
+          <p class="sub" style="margin-bottom:0">Salva sozinho enquanto você joga. O código abaixo é só uma reserva para levar o progresso para outro lugar.</p>
+        </div>
+        <div class="home-save-btns">
+          <button class="btn small secondary" id="saveBtn">💾 Salvar progresso</button>
+          <button class="btn small secondary" id="loadBtn">📂 Carregar progresso</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Campanha -->
-    <div id="tab-campaign">
+    <div id="tab-campaign" class="hidden">
       <div class="menu-grid">
         <div class="panel">
           <h1>Campanha</h1>
           <p class="sub">Defenda o cristal das hordas selvagens! Invoque seu deck no tabuleiro, funda dois Pokémon do mesmo nível para evoluir e use a habilidade do seu herói na hora certa.</p>
           <div class="route" id="phaseRoute"></div>
-          <p class="online-note">⚔️ Modo online: em breve — por enquanto, domine a campanha e complete sua coleção!</p>
-          <div style="display:flex;gap:10px;margin-top:12px">
-            <button class="btn small secondary" id="saveBtn">💾 Salvar progresso</button>
-            <button class="btn small secondary" id="loadBtn">📂 Carregar progresso</button>
-            <button class="btn small secondary" id="accountBtn">👤 Entrar / Criar conta</button>
-          </div>
+          <p class="online-note">♾️ Quer desafio sem fim? Volte ao <b>Início</b> e entre na <b>Onda Infinita</b>!</p>
         </div>
         <div class="panel">
           <img class="detail-boss" id="detailBossImg" alt="">
@@ -81,7 +172,7 @@
     <div id="tab-chests" class="hidden">
       <div class="panel">
         <h1>Baús</h1>
-        <p class="sub">Abra baús para capturar Pokémon novos, juntar cópias para subir de nível e até desbloquear heróis. Vença fases da campanha para ganhar moedas e gemas.</p>
+        <p class="sub">Abra baús para capturar Pokémon novos, juntar cópias para subir de nível e até desbloquear heróis. Vença fases da campanha e sobreviva na Onda Infinita para ganhar moedas e gemas.</p>
         <div class="cards-grid" id="chestsGrid"></div>
       </div>
     </div>
@@ -101,11 +192,11 @@
   <!-- ===== BATALHA ===== -->
   <section id="battleScreen" class="hidden">
     <div class="battle-top">
-      <button class="icon-btn" id="quitBtn">← Campanha</button>
+      <button class="icon-btn" id="quitBtn">← Início</button>
       <h2 id="battleTitle">Fase 1</h2>
-      <span class="pill">💎 Cristal <b id="hudLives">20</b></span>
+      <span class="pill" id="hudLivesPill">💎 Cristal <b id="hudLives">20</b></span>
       <span class="pill">✨ Mana <b id="hudMana">0</b></span>
-      <span class="pill">🌊 Onda <b id="hudWave">0/8</b></span>
+      <span class="pill">🌊 <b id="hudWave">0/8</b></span>
       <button class="icon-btn" id="speedBtn" aria-label="Velocidade do jogo">⏩ 1x</button>
       <button class="icon-btn" id="pauseBtn" aria-label="Pausar">⏸</button>
       <button class="icon-btn" id="soundBtn" aria-label="Som ligado ou desligado">🔊</button>
@@ -164,12 +255,13 @@
     <h2 id="resultTitle">Vitória!</h2>
     <div class="big-stars" id="resultStars">★★★</div>
     <p id="resultText" style="text-align:center"></p>
+    <div class="result-stats hidden" id="resultStats"></div>
     <p id="resultRewards" style="text-align:center;font-size:18px"></p>
     <div class="btn-row" style="margin-top:16px">
       <button class="btn green" id="nextBtn">Próxima fase ▶</button>
       <button class="btn" id="chestsBtn">🧰 Abrir baús com as recompensas</button>
       <button class="btn secondary" id="retryBtn">↻ Jogar de novo</button>
-      <button class="btn secondary" id="menuBtn">Voltar à campanha</button>
+      <button class="btn secondary" id="menuBtn">Voltar ao início</button>
     </div>
   </div>
 </div>
@@ -188,13 +280,15 @@
   <div class="modal">
     <h2>Como jogar</h2>
     <ul>
+      <li><b>Conta:</b> é preciso entrar para jogar — seu progresso fica salvo na sua conta e continua em qualquer aparelho.</li>
       <li><b>Objetivo:</b> impeça os Pokémon selvagens de atravessar o caminho e atingir o cristal 💎. Se o cristal zerar, você perde.</li>
+      <li><b>Onda Infinita ♾️:</b> modo rankeada sem fim — as ondas ficam cada vez mais fortes, com <b>mini-chefe a cada 5 ondas</b> e <b>chefão a cada 10</b>. Você tem <b>❤️❤️❤️ 3 corações</b>: cada monstro que passar tira 1 coração (chefão tira 2). Ao perder, você ganha moedas, gemas e cópias conforme o desempenho.</li>
       <li><b>Deck:</b> na aba <b>Coleção</b>, escolha 5 Pokémon para o deck. Na batalha, invocar traz um deles aleatoriamente, gastando mana (o custo sobe a cada invocação, como no Rush Royale).</li>
       <li><b>Fundir e evoluir:</b> toque num Pokémon e depois em outro do <b>mesmo nível</b>. Dois iguais evoluem para a forma seguinte (Charmander → Charmeleon → Charizard). Dois diferentes geram uma evolução aleatória do seu deck.</li>
       <li><b>Herói:</b> fica ao lado do cristal atacando sozinho. A <b>habilidade</b> dele carrega com o tempo — ative no momento certo! Troque e evolua heróis na aba <b>Heróis</b>.</li>
       <li><b>Capturar:</b> abra <b>baús</b> e compre na <b>loja</b> para desbloquear Pokémon e heróis novos. Cópias repetidas servem para <b>subir de nível</b> (+12% de dano por nível, até o nível 10).</li>
       <li><b>Habilidades:</b> cada Pokémon tem a sua — queimar, congelar, envenenar, raio em cadeia, crítico, dano em área e mais. Aproveite as vantagens de tipo (+50% de dano).</li>
-      <li><b>Ondas:</b> chame a próxima onda quando estiver pronto. A última onda traz um <b>chefão</b> enorme! Vença para ganhar moedas 🪙 e gemas 💎.</li>
+      <li><b>Ondas:</b> chame a próxima onda quando estiver pronto. Na campanha, a última onda traz um <b>chefão</b> enorme! Vença para ganhar moedas 🪙 e gemas 💎.</li>
     </ul>
     <button class="btn" id="closeHelpBtn">Entendi, bora jogar!</button>
   </div>
@@ -204,7 +298,7 @@
 <div class="overlay" id="saveOverlay">
   <div class="modal">
     <h2>💾 Seu progresso</h2>
-    <p>Guarde este código (cole numa nota do celular, por exemplo). Para continuar de onde parou depois, toque em <b>Carregar progresso</b> e cole o código aqui.</p>
+    <p>Seu progresso já fica salvo na sua conta. Este código é uma reserva: guarde ele (cole numa nota do celular, por exemplo) e, para restaurar, toque em <b>Carregar progresso</b> e cole o código aqui.</p>
     <textarea id="saveCode" rows="5" style="width:100%;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);font-family:monospace;font-size:13px;padding:12px" placeholder="Cole seu código de progresso aqui…"></textarea>
     <div class="btn-row" style="margin-top:14px">
       <button class="btn" id="copySaveBtn">📋 Copiar código</button>
@@ -215,20 +309,11 @@
 </div>
 
 
-<!-- ===== CONTA ===== -->
+<!-- ===== CONTA (já conectado) ===== -->
 <div class="overlay" id="accountOverlay">
   <div class="modal">
     <h2>👤 Sua conta</h2>
-    <div id="accountSignedOut">
-      <p>Entre ou crie uma conta para o progresso ficar salvo nela — aí você continua de onde parou em qualquer aparelho.</p>
-      <input class="account-input" id="accountEmailInput" type="email" autocomplete="email" placeholder="Seu e-mail">
-      <input class="account-input" id="accountPasswordInput" type="password" autocomplete="current-password" placeholder="Sua senha (mín. 6 caracteres)">
-      <div class="btn-row">
-        <button class="btn green" id="signInBtn">Entrar</button>
-        <button class="btn" id="signUpBtn">Criar conta</button>
-      </div>
-    </div>
-    <div id="accountSignedIn" class="hidden">
+    <div id="accountSignedIn">
       <p>Conectado como <b id="accountEmail"></b>. Seu progresso é salvo automaticamente na conta.</p>
       <div class="btn-row">
         <button class="btn secondary" id="signOutBtn">Sair da conta</button>
@@ -249,8 +334,10 @@
 <script src="js/utils.js"></script>
 <script src="js/state.js"></script>
 <script src="js/menu.js"></script>
+<script src="js/home.js"></script>
 <script src="js/shop-chests.js"></script>
 <script src="js/battle.js"></script>
+<script src="js/endless.js"></script>
 <script src="js/render.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/save.js"></script>

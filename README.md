@@ -111,13 +111,13 @@ http://localhost:8000.
   compensação. Talentos e saldo ficam salvos na conta.
 - **Batalha limpa em tela cheia:** a arena enche a tela do celular (a altura
   lógica do canvas se ajusta à tela, sem distorcer; o espaço extra vira
-  cenário acima/abaixo do tabuleiro). HUD mínimo sobreposto à arena: sair,
-  onda, corações/cristal, selos discretos de mini-chefe/chefão e
-  velocidade/pausa/som pequenos num canto. O botão **Invocar** (com custo e
-  mana ao lado) fica sobre a própria arena, e as **5 cartas do deck** ficam
-  embaixo, ao lado do botão circular do herói com anel de recarga. Sem
-  painéis ou textos abaixo da arena; o banner de contagem só aparece entre
-  ondas.
+  cenário acima/abaixo do tabuleiro). O HUD fica em **faixas próprias fora
+  do tabuleiro** — nenhum selo cobre casas: acima, sair, onda, **corações
+  (3, em todos os modos, sempre visíveis)**, próximo chefe e
+  velocidade/pausa/som; abaixo do tabuleiro, mana e o botão **Invocar**; e
+  as **5 cartas do deck** embaixo, ao lado do botão circular do herói com
+  anel de recarga. O banner de contagem entre ondas é uma faixa fina
+  própria, também fora do tabuleiro.
 - **Nível de mana da carta na partida (máx. 5):** tocar numa carta embaixo
   da arena sobe o nível dela na partida pagando mana (50/80/120/175), do
   nível 1 ao **5** (botão mostra "Nv. 5 MÁX"). Cada nível dá +38% de dano e
@@ -196,7 +196,9 @@ http://localhost:8000.
 - **Ondas automáticas:** na Campanha e na Onda Infinita, a primeira onda e
   todas as seguintes começam sozinhas após uma contagem curta. Os selos no
   topo da arena mostram o tempo estimado até o próximo mini-chefe e chefão.
-- **Campanha:** 8 fases com chefão na última onda; o cristal tem 20 de vida.
+- **Campanha:** 8 fases com chefão na última onda; **3 corações** como nos
+  outros modos (monstro que passa tira 1, chefão tira 2; estrelas =
+  corações restantes), sempre visíveis na faixa acima do tabuleiro.
   Tocar numa fase abre o **modal da fase** em tela cheia e sem scroll:
   tema, ondas, tipos de inimigos, **chefão final** (imagem e nome),
   recompensas, estrelas já conquistadas, escolha do time e botão grande
@@ -293,10 +295,15 @@ http://localhost:8000.
 
 ## PvP ranqueado e arenas
 
-- **Tela dividida:** oponente **em cima** (avatar/nome, corações, deck
-  dele com níveis de mana L.1–L.5 e o tabuleiro dele ao vivo, com a forma de fusão de cada unidade), faixa central
-  com onda/tempo/corações dos dois e o jogador **embaixo** (tabuleiro
-  maior, cartas do deck, Invocar e herói). O tabuleiro do oponente é
+- **Tela dividida:** oponente **em cima** numa faixa compacta de uma linha
+  (avatar, nome, herói/raridade, deck em miniaturas com níveis de mana
+  L.1–L.5 e corações — **sem arena/troféus durante o combate**) e o
+  tabuleiro dele ao vivo, com a forma de fusão de cada unidade; faixa
+  central fina com onda/tempo/corações dos dois; e o jogador **embaixo**
+  (tabuleiro maior, cartas do deck, Invocar e herói), com o HUD em faixas
+  fora dos tabuleiros. **Arena, troféus (antes → depois e variação) e o
+  dano total dos dois jogadores aparecem só na tela de resultado**, lado a
+  lado com nome, herói, corações e duração. O tabuleiro do oponente é
   espelho vivo: invocações, fusões, níveis de carta, monstros,
   suporte/alinhamento e vazamentos aparecem dos dois lados, no mesmo
   sentido do caminho. Vale online e contra bot.
@@ -310,15 +317,15 @@ http://localhost:8000.
   3 corações (desistência/desconexão continuam valendo como
   derrota/vitória); o relógio mostra o tempo decorrido e ondas/chefes
   escalam sem teto até alguém cair. Valem invocação com mana, fusão,
-  cartas até Nv. 7 na partida, herói/habilidade e talentos/formas.
+  cartas até Nv. 5 de mana na partida, herói/habilidade e talentos/formas.
   Pausa e velocidade ficam desabilitadas no PvP; sair é desistir
   (derrota). Desconexão do oponente dá a vitória a quem ficou.
 - **Chefes a cada 1 minuto :** com 1:00, 2:00, 3:00…
   de partida nasce um chefe nos **dois tabuleiros** — o mesmo chefe dos
   dois lados (determinístico pela seed, sem repetir o anterior),
   alternando **mini-chefe** (ímpar, tira 1 coração se passar) e
-  **chefão** (par, tira 2, habilidade mais rápida/forte). A contagem no
-  topo da arena e na faixa central mostra quem vem e em quanto tempo;
+  **chefão** (par, tira 2, habilidade mais rápida/forte). A contagem na
+  faixa de status e na faixa central mostra quem vem e em quanto tempo;
   ao nascer, um aviso mostra nome, habilidade e o multiplicador de HP.
   **HP conforme os monstros vivos de cada lado:** quem está com
   **menos monstros vivos recebe o chefe com menos HP** (controlar o

@@ -17,7 +17,7 @@ js/
   settings.js         Configurações do aparelho (⚙️): som, vibração, efeitos
   arenas.js           Arenas/troféus do PvP e desbloqueio de cartas por arena
   menu.js             Abas, campanha, coleção/deck, heróis
-  talents.js          Talentos exclusivos (lendários/formas): tronco + caminhos que mudam forma/habilidade
+  talents.js          Talentos: 2 caminhos × 4 fileiras (Nv. 9/11/13/15), só lendários + alguns épicos
   progression.js      Equipamentos do herói, missões, Passe de Batalha mensal e prêmios raros
   card-detail.js      Detalhe da carta: abas Carta/Atributos/Talentos/Info, Atualizar
   phase-modal.js      Modal da fase/Onda Infinita/PvP: chefão, deck, Iniciar sempre visível
@@ -63,52 +63,45 @@ http://localhost:8000.
   moedas), montar deck/ativar herói, setas anterior/próxima e abas
   **Carta · Atributos · Talentos · Info**. A aba **Info** (sobre a
   unidade) mostra prévia no tabuleiro, como ataca, prioridade de alvo,
-  habilidade completa, suporte, alinhamento e fusão. A **Coleção** tem
-  deck no topo (5 cartas com nível/cópias), abas de deck 1–5, filtros
+  habilidade completa, suporte, Sincronia Mental e fusão. A **Coleção** tem
+  deck no topo (5 cartas com nome/nível), abas de deck 1–5, filtros
   por categoria/lendários e grade rolando por dentro.
 - **Descrições sem corte:** habilidade, suporte, categoria, mira e
   talentos aparecem inteiros — corpo das abas rolando por dentro,
   caixas expansíveis (toque para abrir/fechar) no detalhe, nas
   sinergias do deck (Coleção e modal da fase), no herói do hub/modal e
   na ajuda. Nada de ellipsis escondendo regra do jogo.
-- **Talentos exclusivos com caminhos que mudam forma e habilidade 🧩:**
-  nem todo Pokémon tem talentos. Só têm árvore os **lendários**
-  (Articuno, Zapdos, Moltres, Mewtwo e Mew — cada um com dois caminhos
-  próprios, ex.: Articuno Nevasca Eterna/Voo Glacial, Mew Metronome
-  Supremo/Guardião Ancestral, Mewtwo Mega X/Y) e quem tem **forma
-  exclusiva**: Charmander/Charizard (Mega X, Mega Y, Gigantamax),
-  Squirtle/Blastoise, Bulbasaur/Venusaur, Pichu/Pikachu (Gigantamax,
-  Raichu de Alola), Geodude/Golem (Alola), Machop/Machamp
-  (Gigantamax), Gastly/Gengar, Abra/Alakazam, Pidgey/Pidgeot (Mega),
-  Caterpie/Butterfree (Gigantamax), Weedle/Beedrill (Mega), Eevee
-  (Gigantamax), Lapras (Gigantamax), Snorlax (Gigantamax), Aerodactyl
-  (Mega) e Magikarp/Gyarados (Mega); heróis Pikachu, Venusaur,
-  Blastoise, Charizard e Gengar idem. **Sem talentos** (mostrado de
-  forma limpa no detalhe): Swinub, Zubat, Magnemite, Dratini, Oddish,
-  Nidoran♂, Poliwag, Bellsprout, Tentacool, Ponyta, Rhyhorn, Scyther e
-  o herói Dragonite — a força deles é habilidade/categoria/sinergia.
-  A árvore tem **nós ligados** (raiz → tronco comum dano +8% /
-  velocidade +6%, 1 Fragmento cada, coleção Nv. 1+ → caminhos
-  exclusivos); **cada nó mostra a descrição do efeito** (com números)
-  direto na árvore, junto de requisito, custo e estado; tocar num nó
-  abre o painel com nome, requisito, custo, descrição completa e
-  botão de liberar, sem cobrir a árvore. Escolher um
-  caminho fecha os outros até resetar. Cada caminho tem a
-  **especialização** (3 Fragmentos, Nv. 3+, exige 1 talento do tronco)
-  e a **forma** (5 Fragmentos, Nv. 5+): ao liberar a forma, o Pokémon
-  **muda de imagem, nome, tipo e habilidade** no detalhe, no deck, no
-  hub, na coleção/heróis e na batalha (com aura da cor do caminho).
-  **Resetar talentos** devolve todos os Fragmentos gastos naquela
-  carta/herói e reabre a escolha. **Fragmentos são raros**: baú comum quase nunca traz (3% de 1), Grande 12%
-  (1), Mestre 35% (2); campanha só na 1ª vitória das fases 4–8 (1),
-  Onda Infinita só em marcos altos (onda 25+/40+) e loja vende só 1,
-  caro (💎 50). As fontes principais são **subir de arena, missões
-  difíceis e o Passe de Batalha (níveis altos)**. Save antigo mantém
-  os Fragmentos já ganhos e, na conversão,
-  mantém o que continua existindo e **recebe de volta** os Fragmentos
-  de nós antigos, de Pokémon que ficou sem talentos e de caminhos que
-  mudaram (ex.: Supremo/Furioso genéricos) — progresso nunca some sem
-  compensação. Talentos e saldo ficam salvos na conta.
+- **Talentos: 2 caminhos × 4 fileiras 🧩:** nesta fase só têm árvore os
+  **lendários** (Articuno, Zapdos, Moltres, Mewtwo, Mew e o novo
+  **Charizard Lendário**) e alguns **épicos** (Gastly/Gengar,
+  Abra/Alakazam, Dratini/Dragonite, Lapras, Snorlax e Aerodactyl).
+  Todas as outras cartas e **todos os heróis** ficam sem talentos por
+  enquanto, com aviso limpo no detalhe. Cada árvore tem caminho da
+  esquerda e da direita, com **quatro fileiras**: fileira 1 libera no
+  **nível de coleção 9** (🧩 2), fileira 2 no **11** (🧩 3), fileira 3
+  no **13** (🧩 5) e a última no **15** (🧩 8) — 18 Fragmentos para
+  liberar as quatro, sempre exigindo a fileira anterior. Em cada
+  fileira liberada o jogador escolhe um lado e pode **alternar entre
+  esquerda/direita depois, grátis**; as linhas acesas mostram o lado
+  ativo e só ele vale na batalha. Tocar num talento mostra a
+  **descrição completa com números no painel do topo**, requisito,
+  custo e estado, com botão de liberar/alternar. A **última fileira
+  muda a aparência** (imagem, nome, tipo, habilidade e aura) no
+  detalhe, coleção, deck e batalha, conforme o lado ativo — ex.:
+  Mewtwo Mega X/Y, Charizard Lendário Mega Charizard X/Gigantamax.
+  Efeitos são reais (dano, crítico, habilidade, controle, suporte,
+  fusão, troca do Abra, Sincronia do Mewtwo). **Resetar** devolve os
+  Fragmentos das fileiras liberadas. **Nível de coleção até 15** para
+  cartas e heróis (cópias por raridade: comum cheia, raro metade,
+  épico 1/4, lendário ~8% — cada cópia rara vale muito; moedas sobem
+  forte nos níveis 10+). **Migração:** talento antigo de carta que
+  ficou sem árvore (e de herói) devolve todos os Fragmentos; carta
+  que mantém árvore converte o gasto antigo em fileiras equivalentes
+  quando o nível permite e devolve o resto, com aviso na aba de
+  talentos — cartas, troféus e recorde nunca somem. **Fragmentos são
+  raros**: fontes principais são subir de arena, missões difíceis e
+  Passe (níveis altos); baú comum quase nunca traz e a loja vende 1,
+  caro.
 - **Batalha limpa em tela cheia:** a arena enche a tela do celular (a altura
   lógica do canvas se ajusta à tela, sem distorcer; o espaço extra vira
   cenário acima/abaixo do tabuleiro). O HUD fica em **faixas próprias fora
@@ -128,7 +121,7 @@ http://localhost:8000.
   maior nas cartas de curto alcance), valendo para as unidades em campo e as
   próximas invocações; ao fim da partida volta ao nível 1. É separado do
   **nível de coleção** (cópias, bônus permanente de +12% de dano por nível,
-  até 10) e do **nível de fusão** da unidade em campo (abaixo).
+  até 15) e do **nível de fusão** da unidade em campo (abaixo).
 - **7 níveis de fusão com forma ao redor:** a unidade invocada nasce no
   **nível de fusão 1, com um círculo** ao redor. Fundir duas unidades do
   mesmo nível gera uma do nível seguinte e **muda a forma da moldura**:
@@ -158,7 +151,7 @@ http://localhost:8000.
   **recarga de 8s** naquela unidade. Abra arrastado sobre outro Abra
   igual funde normalmente; outra carta arrastada sobre o Abra também
   funde. O bot segue as mesmas regras (só troca se melhorar o
-  alinhamento dele) e o espelho do PvP recebe só o resultado. O
+  Sincronia Mental dele, se tiver Mewtwo) e o espelho do PvP recebe só o resultado. O
   arrasto é local/visual — o tabuleiro só muda ao soltar.
 - **Caminho e chefe:** os monstros **nascem embaixo à esquerda**, sobem
   pela esquerda, atravessam o topo, descem pela direita e terminam
@@ -187,15 +180,18 @@ http://localhost:8000.
   Tentacool +12% de Água, Magnemite +12% de Aço/Elétrico, Pichu +12%
   de velocidade de Elétrico, Caterpie +8% de velocidade de todos,
   Eevee +7% de dano de todos, Mew +10% dano e +5% velocidade de todos,
-  Zubat gera +1 de mana a cada 5s. O buff cresce com o nível de fusão (até ×3,1 no nível 7). **Alinhamento
-  :** 3+ unidades da **mesma família** (mesma carta,
-  qualquer nível de fusão — Charmander/Charmeleon/Charizard contam juntos)
-  consecutivas na horizontal, ou a coluna vertical inteira (3), ganham
-  **+25% de dano e +12% de velocidade**; fileira horizontal de 5 ganha
-  **+70% de dano e +30% de velocidade**, com brilho dourado na linha e
-  selo 🔗×3/×5. Quebrou a linha, o bônus some. Vale em PvP, bot,
-  campanha e Onda Infinita; o bot monta deck com suporte sinérgico e
-  invoca tentando completar linhas.
+  Zubat gera +1 de mana a cada 5s. O buff cresce com o nível de fusão (até ×3,1 no nível 7). **Sincronia Mental (alinhamento de UMA lendária):** só o **Mewtwo**
+  ganha bônus por alinhar — nenhuma outra carta ganha nada em linha.
+  Mewtwo consecutivos na **horizontal** ganham **+35% de dano** (3),
+  **+55%** (4) ou **+85%** (5); **coluna vertical** de 3 ganha
+  **+35% de velocidade de ataque**. O Mewtwo no **cruzamento** entra
+  em **✦ Harmonia**: recebe os dois bônus, **+50% de dano adicional**
+  e ataques **em área** (raio 96, vizinhos com 55% do dano), com anel
+  e selo próprios; linhas horizontal (rosa) e vertical (violeta) são
+  desenhadas no tabuleiro e no espelho. Talentos do Mewtwo ampliam os
+  bônus. Vale em PvP, bot, campanha e Onda Infinita; o bot só busca
+  alinhar se tiver Mewtwo (e o Abra dele só troca para melhorar a
+  Sincronia/Harmonia). Chefe Snorlax silencia suporte e Sincronia.
 - **Ondas automáticas:** na Campanha e na Onda Infinita, a primeira onda e
   todas as seguintes começam sozinhas após uma contagem curta. Os selos no
   topo da arena mostram o tempo estimado até o próximo mini-chefe e chefão.
@@ -308,7 +304,7 @@ http://localhost:8000.
   dano total dos dois jogadores aparecem só na tela de resultado**, lado a
   lado com nome, herói, corações e duração. O tabuleiro do oponente é
   espelho vivo: invocações, fusões, níveis de carta, monstros,
-  suporte/alinhamento e vazamentos aparecem dos dois lados, no mesmo
+  suporte/Sincronia e vazamentos aparecem dos dois lados, no mesmo
   sentido do caminho. Vale online e contra bot.
 - **Formato:** batalha online em tempo real contra outro treinador, cada
   um no seu tabuleiro, defendendo das **mesmas ondas** (geradas por uma
@@ -359,8 +355,8 @@ http://localhost:8000.
   Curto-Circuito:** a cada 10s rouba 12 de mana. 💗 **Chansey — Cura
   em Massa:** a cada 8s cura os outros monstros em 10% da vida.
   🦘 **Kangaskhan — Filhotes:** a cada 12s solta 3 Cubone no caminho.
-  😴 **Snorlax — Ronco Sísmico (aura):** silencia suporte e
-  alinhamento. ☠️ **Muk — Névoa Tóxica (aura):** seus Pokémon causam
+  😴 **Snorlax — Ronco Sísmico (aura):** silencia suporte e a
+  Sincronia Mental do Mewtwo. ☠️ **Muk — Névoa Tóxica (aura):** seus Pokémon causam
   25% menos dano. 💨 **Arcanine — Fúria Veloz (aura):** monstros do
   caminho andam 35% mais rápido. O nome/habilidade aparecem na barra
   sobre o chefe, no selo do HUD e no espelho do oponente.
@@ -380,8 +376,9 @@ http://localhost:8000.
   (deck só com cartas liberadas até a arena, níveis e ritmo de
   invocação/fusão/upgrade compatíveis, sem mana infinita), valendo
   troféus normalmente. O bot joga numa simulação do tabuleiro dele
-  (invoca tentando alinhar a família, funde, sobe cartas, usa a
-  habilidade, com a mesma mira/suporte/alinhamento do jogador) e o
+  (invoca tentando alinhar Mewtwo se tiver, funde, sobe cartas, usa a
+  habilidade, com a mesma mira/suporte/Sincronia do jogador; talentos
+  do bot conforme arena/nível, com forma final no espelho) e o
   tabuleiro/deck dele aparecem em cima, igual ao online; os vazamentos
   dele viram pressão no seu tabuleiro, e vice-versa.
 - **Arenas e troféus:** todo mundo começa na **Arena 1 com 0 troféus**.
@@ -405,22 +402,21 @@ http://localhost:8000.
   Nidoran♂, Poliwag · Arena 4: Magnemite, Bellsprout, Tentacool ·
   Arena 5: Abra, Ponyta, Rhyhorn · Arena 6: Gastly, Scyther, Eevee ·
   Arena 7: Dratini, Lapras, Snorlax · Arena 8: Aerodactyl, Magikarp ·
-  Arena 9: Zapdos, Moltres, Articuno · Arena 10: Mewtwo, Mew.
-- **Lendários 👑:** Articuno (jogável, além de chefão da Fase 6),
-  Zapdos, Moltres, Mewtwo e Mew são **raridade lendária**, acima de
-  épico: moldura dourada brilhante na coleção/deck/detalhe/baú,
-  atributos reforçados, subir de nível custa 3× moedas e são **raros
-  de verdade** — chance pequena por carta em baús (0,4%/1,5%/4%),
-  loja (2%, 1.500 moedas ×2 cópias), Onda Infinita e recompensa de PvP,
-  sempre poucas cópias e só nas arenas 9–10 (antes disso o sorteio
-  cai para a raridade liberada). O elenco tem **33 cartas**; o
-  Articuno entrou no fim da lista para não deslocar índices do save.
-  Linhas antigas já
-  desbloqueadas continuam utilizáveis mesmo acima da arena atual, para
-  não quebrar decks salvos. Cartas novas têm tipos/habilidades próprios
-  (Normal, Voador, Terra, Inseto, Fada incluídos) e árvore de talentos
-  com dois caminhos (Mega quando existe — Pidgeot, Gyarados, Aerodactyl,
-  Mewtwo X/Y — ou formas Supremo/Furioso).
+  Arena 9: Zapdos, Moltres, Articuno · Arena 10: Mewtwo, Mew,
+  Charizard Lendário.
+- **Lendários 👑:** Articuno, Zapdos, Moltres, Mewtwo, Mew e
+  **Charizard Lendário** são **raridade lendária**, acima de épico:
+  moldura dourada, atributos reforçados, subir de nível custa 3×
+  moedas e são raros de verdade, só nas arenas 9–10. O elenco tem
+  **34 cartas**; carta nova sempre entra no fim da lista para não
+  deslocar índices do save. O **Charizard Lendário** é carta separada,
+  mais forte que a linha comum (dano 28, mira grupo maior, habilidade
+  Chama do Campeão, talentos Mega Charizard X/Gigantamax) — o
+  **Charmander continua comum** e o herói Charizard épico continua
+  separado. Obtenção difícil: **prêmio ao subir para a Arena 10**,
+  chance baixíssima no **Baú Mestre** e **Passe nível 30**; nunca na
+  loja nem em recompensa comum/PvP/Onda Infinita. Linhas antigas já
+  desbloqueadas continuam utilizáveis mesmo acima da arena atual.
 
 ## Conta ADM (testes do dono)
 
@@ -429,7 +425,7 @@ http://localhost:8000.
   se o nome de usuário logado estiver em `GAME_CONFIG.adminUsernames`
   (`js/config.js`), a conta já entra **automaticamente** com moedas,
   gemas e Fragmentos infinitos (carteira mostra ∞), todos os
-  Pokémon/heróis desbloqueados no Nv. 10, todas as fases liberadas,
+  Pokémon/heróis desbloqueados no Nv. 15 (talentos liberados p/ testar), todas as fases liberadas,
   talentos/formas liberáveis sem custo e troféus de Arena 10 para
   testar o PvP. Qualquer outra conta joga normal, sem acesso nem
   sinal de ADM. **A conta pessoal do dono não é ADM** e o progresso

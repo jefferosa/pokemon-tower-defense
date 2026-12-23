@@ -14,12 +14,13 @@ js/
   data.js             Dados: tipos, espécies, heróis, inimigos, fases
   utils.js            Utilidades (caminho, DOM, imagens)
   state.js            Estado global (META), regras de nível, som, toast
+  settings.js         Configurações do aparelho (⚙️): som, vibração, efeitos
   arenas.js           Arenas/troféus do PvP e desbloqueio de cartas por arena
   menu.js             Abas, campanha, coleção/deck, heróis
   talents.js          Talentos: tronco + caminhos exclusivos que mudam forma/habilidade
   card-detail.js      Detalhe da carta: atributos, Atualizar, talentos
-  phase-modal.js      Modal da fase/Onda Infinita/PvP: chefão, escolha de deck, iniciar
-  admin.js            Conta ADM do dono (testes): entra infinita/desbloqueada, sem botão e sem gravar no save
+  phase-modal.js      Modal da fase/Onda Infinita/PvP: chefão, deck, Iniciar sempre visível
+  admin.js            Conta ADM separada (testes): infinita/desbloqueada, sem botão e sem gravar no save
   home.js             Tela inicial (hub): modos de jogo e atalhos
   shop-chests.js      Baús e loja
   battle.js           Batalha: invocação, ondas, combate, habilidade
@@ -28,10 +29,10 @@ js/
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
-  auth.js             Login obrigatório + conta e progresso na nuvem
+  auth.js             Login obrigatório (usuário ou e-mail), perfil/nome da conta, progresso na nuvem
   main.js             Ponto de entrada
 supabase/
-  setup.sql           Tabela game_saves + RLS (rodar uma vez)
+  setup.sql           Tabelas game_saves + profiles, RLS e funções de usuário
 ```
 
 Os scripts são clássicos (sem build) e carregam na ordem do `index.html`;
@@ -244,38 +245,64 @@ http://localhost:8000.
 
 ## Conta ADM (testes do dono)
 
-- **Não há botão nem opção de ADM na interface.** Se o usuário logado
-  no Supabase for um dos e-mails em `GAME_CONFIG.adminEmails`
+- **Não há botão nem opção de ADM na interface** (nem nas
+  configurações ⚙️). O ADM vale só numa **conta separada** do dono:
+  se o nome de usuário logado estiver em `GAME_CONFIG.adminUsernames`
   (`js/config.js`), a conta já entra **automaticamente** com moedas,
   gemas e Fragmentos infinitos (carteira mostra ∞), todos os
-  Pokémon/heróis desbloqueados no Nv. 10, todas as fases liberadas e
-  talentos/formas liberáveis sem custo e troféus de Arena 10 para testar
-  o PvP. Qualquer outra conta joga
-  normal, sem acesso nem sinal de ADM.
-- Não há senha/segredo no código público: a identificação é o e-mail
-  da sessão autenticada. Limite honesto: o jogo é 100% cliente e o
-  código é público — a proteção prática é que só a sessão da conta
-  dele ativa o ADM e o save de cada conta é separado por RLS.
-- **Progresso real protegido:** ao ativar, o jogo guarda um retrato do
-  save real e bloqueia autosave local e nuvem; sair da conta ou
-  recarregar restaura o progresso real exatamente como estava. Os
-  testes não gravam por cima — em troca, o progresso real dessa conta
-  fica **congelado** enquanto ela for a conta ADM (para avançar no
-  jogo normal, usar outra conta ou tirar o e-mail de `adminEmails`).
+  Pokémon/heróis desbloqueados no Nv. 10, todas as fases liberadas,
+  talentos/formas liberáveis sem custo e troféus de Arena 10 para
+  testar o PvP. Qualquer outra conta joga normal, sem acesso nem
+  sinal de ADM. **A conta pessoal do dono não é ADM** e o progresso
+  real dela grava normalmente.
+- Para ativar a conta ADM separada: o dono cria a conta pelo
+  "Criar conta" do jogo com o nome de usuário que quiser, diz qual
+  usuário criou, e esse usuário entra em `adminUsernames` +
+  republicar. Não há como ativar sem republicar — qualquer
+  autoativação seria uma brecha para qualquer um virar ADM.
+- Não há senha/segredo no código público: a identificação é a sessão
+  autenticada (nome de usuário único, garantido pela tabela
+  `profiles`). Limite honesto: o jogo é 100% cliente e o código é
+  público — a proteção prática é que só a sessão da conta ADM ativa
+  o ADM e o save de cada conta é separado por RLS.
+- **Progresso protegido:** ao ativar, o jogo guarda um retrato do
+  save da conta ADM e bloqueia autosave local e nuvem; sair da conta
+  ou recarregar restaura o save dela exatamente como estava. Os
+  testes nunca gravam por cima de save nenhum.
 
-## Conta e progresso
+## Conta, nome de usuário e progresso
 
 - **Login obrigatório:** sem sessão, só aparece a tela de entrar/criar
-  conta (formulários separados; criar conta pede e-mail, senha e
-  confirmação) e o jogo não abre nem salva progresso. Com sessão ativa,
-  entra direto na tela inicial. Sair da conta volta para a tela de login.
-- Com conta (e-mail/senha via Supabase Auth): o progresso fica na tabela
-  `game_saves` e sincroniza automaticamente ao mudar. O autosave local
-  (localStorage) é a reserva da conta conectada. Não há opção de salvar ou
-  carregar manualmente na interface.
-- Ao entrar, se o progresso local e o da conta forem diferentes, vence o
-  mais avançado (`progressScore` em `js/save.js`); nada é apagado em
+  conta e o jogo não abre nem salva progresso. Com sessão ativa,
+  entra direto na tela inicial. Sair (engrenagem ⚙️ → Sair da conta)
+  volta para a tela de login.
+- **Criar conta** pede **nome de usuário** (nome da conta no jogo,
+  ex.: "Dark"; único, 3–20 caracteres sem espaços), **e-mail** e
+  **senha**. **Entrar** aceita **usuário ou e-mail** + senha. O nome
+  de usuário é o nome que aparece no hub e para o oponente no PvP;
+  dá para trocar o nome de exibição depois nas configurações ⚙️.
+- Por trás, contas novas usam um e-mail interno derivado do usuário
+  (`usuario@contas.example.com`) no Supabase Auth e o e-mail de
+  verdade fica só na tabela `profiles`, protegida por RLS (cada um
+  só lê o próprio perfil). O login por usuário nunca expõe o e-mail
+  de ninguém; as funções `username_available` e `username_for_email`
+  devolvem só "usuário livre?" e o nome de usuário dono de um e-mail.
+  Nenhum e-mail é enviado para o domínio interno — a confirmação de
+  e-mail do Supabase Auth precisa ficar **desligada**.
+- **Conta antiga (só e-mail):** continua entrando pelo e-mail e, na
+  primeira entrada, o jogo pede para escolher o nome da conta (dá
+  para deixar para depois). Nas configurações ⚙️ aparece "Ativar
+  login por usuário" para passar a entrar também pelo usuário,
+  mantendo o login pelo e-mail.
+- Com conta: o progresso fica na tabela `game_saves` e sincroniza
+  automaticamente ao mudar. O autosave local (localStorage) é a
+  reserva da conta conectada. Não há salvar/carregar manual.
+- Ao entrar, se o progresso local e o da conta forem diferentes, vence
+  o mais avançado (`progressScore` em `js/save.js`); nada é apagado em
   silêncio.
+- **Configurações ⚙️** (engrenagem no topo do hub): som, vibração,
+  efeitos visuais, nome no jogo, como jogar e sair da conta. Som,
+  vibração e efeitos ficam salvos no aparelho.
 - O botão "Continuar com Google" foi removido a pedido do dono; a função
   `signInWithGoogle` em `js/auth.js` ficou guardada para reativar depois
   (exigiria ativar o provedor Google no Supabase com credencial OAuth do
@@ -283,5 +310,12 @@ http://localhost:8000.
 
 ## Configuração única no Supabase (projeto controle-de-gastos)
 
-1. **Tabela do progresso:** Dashboard do Supabase → SQL Editor → colar
-   `supabase/setup.sql` → Run. (Já executado em 22/12/2026.)
+1. **Tabelas do progresso e dos perfis:** Dashboard do Supabase →
+   SQL Editor → colar `supabase/setup.sql` → Run. O arquivo é
+   idempotente: a parte de `game_saves` já foi executada em
+   22/12/2026; a parte de `profiles` + funções de usuário
+   (23/12/2026) precisa ser executada uma vez para o cadastro com
+   nome de usuário funcionar por completo.
+2. **Confirmação de e-mail desligada:** Authentication → Providers →
+   Email → "Confirm email" desligado (o login por usuário usa um
+   e-mail interno que não recebe mensagens).

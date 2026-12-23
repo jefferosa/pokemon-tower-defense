@@ -27,8 +27,8 @@
     <!-- Formulário: entrar -->
     <form id="signInForm" class="auth-form hidden" autocomplete="on">
       <h2>Entrar</h2>
-      <label for="signInEmail">E-mail</label>
-      <input class="account-input" id="signInEmail" type="email" autocomplete="email" placeholder="Seu e-mail" required>
+      <label for="signInEmail">Usuário ou e-mail</label>
+      <input class="account-input" id="signInEmail" type="text" autocomplete="username" autocapitalize="none" placeholder="Seu usuário ou e-mail" required>
       <label for="signInPassword">Senha</label>
       <input class="account-input" id="signInPassword" type="password" autocomplete="current-password" placeholder="Sua senha" required>
       <button class="btn green" id="signInSubmitBtn" type="submit">▶ Entrar e jogar</button>
@@ -40,6 +40,9 @@
     <!-- Formulário: criar conta -->
     <form id="signUpForm" class="auth-form hidden" autocomplete="on">
       <h2>Criar conta</h2>
+      <label for="signUpUsername">Nome de usuário (nome da conta no jogo)</label>
+      <input class="account-input" id="signUpUsername" type="text" autocomplete="username" autocapitalize="none" maxlength="20" placeholder="Ex.: Dark" required>
+      <p class="auth-field-hint">É o nome que aparece no jogo. Letras, números, ponto, hífen ou _ (sem espaços). Você entra com ele ou com o e-mail.</p>
       <label for="signUpEmail">E-mail</label>
       <input class="account-input" id="signUpEmail" type="email" autocomplete="email" placeholder="Seu e-mail" required>
       <label for="signUpPassword">Senha</label>
@@ -77,7 +80,7 @@
         <span id="walletShards">0</span>
         <button class="resource-plus" type="button" data-resource-goto="shop" aria-label="Ir para a loja para conseguir Fragmentos de Talento">+</button>
       </div>
-      <button class="account-top-btn" id="accountBtn" type="button" aria-label="Abrir minha conta">👤</button>
+      <button class="account-top-btn" id="accountBtn" type="button" aria-label="Abrir configurações" title="Configurações">⚙️</button>
     </header>
 
     <main class="menu-scroll">
@@ -134,7 +137,7 @@
     <div id="tab-campaign" class="hidden">
       <div class="panel campaign-panel">
         <div class="screen-head"><h1>🗺️ Campanha</h1>
-          <span class="screen-head-note">toque numa fase para ver o chefão e batalhar</span></div>
+          <span class="screen-head-note">toque numa fase p/ batalhar</span></div>
         <div class="route" id="phaseRoute"></div>
       </div>
     </div>
@@ -142,7 +145,7 @@
     <!-- Coleção -->
     <div id="tab-collection" class="hidden">
       <div class="panel">
-        <div class="screen-head"><h1>🎴 Coleção</h1><span class="screen-head-note">monte os decks 1–5 · toque na carta</span></div>
+        <div class="screen-head"><h1>🎴 Coleção</h1><span class="screen-head-note">decks 1–5 · toque na carta</span></div>
         <div class="deck-bar" id="deckBar"></div>
         <div class="cards-grid collection-grid" id="cardsGrid"></div>
       </div>
@@ -151,7 +154,7 @@
     <!-- Heróis -->
     <div id="tab-heroes" class="hidden">
       <div class="panel">
-        <div class="screen-head"><h1>⭐ Heróis</h1><span class="screen-head-note">toque para detalhes e talentos</span></div>
+        <div class="screen-head"><h1>⭐ Heróis</h1><span class="screen-head-note">detalhes e talentos</span></div>
         <div class="cards-grid heroes-grid" id="heroesGrid"></div>
       </div>
     </div>
@@ -159,7 +162,7 @@
     <!-- Baús -->
     <div id="tab-chests" class="hidden">
       <div class="panel">
-        <div class="screen-head"><h1>🧰 Baús</h1><span class="screen-head-note">cartas, heróis e 🧩 Fragmentos</span></div>
+        <div class="screen-head"><h1>🧰 Baús</h1><span class="screen-head-note">cartas e 🧩 Fragmentos</span></div>
         <div class="cards-grid chests-grid" id="chestsGrid"></div>
       </div>
     </div>
@@ -296,7 +299,8 @@
       <li><b>Coleção:</b> toque numa carta para ver detalhes, <b>Atualizar</b> o nível com cópias + moedas e montar os decks.</li>
       <li><b>Talentos 🧩:</b> tronco comum e depois UM caminho exclusivo por Pokémon/herói — o último nó muda a <b>forma</b> (ex.: Mega Charizard X, Mega Charizard Y ou Gigantamax), com imagem, tipo e habilidade novos. Resetar devolve os Fragmentos.</li>
       <li><b>Ondas automáticas:</b> começam sozinhas; selos ⭐/👑 mostram o tempo até mini-chefe e chefão.</li>
-      <li><b>Conta:</b> progresso salvo automaticamente na sua conta, em qualquer aparelho.</li>
+      <li><b>Conta:</b> progresso salvo automaticamente na sua conta, em qualquer aparelho. Você entra com seu <b>nome de usuário</b> ou com o <b>e-mail</b>.</li>
+      <li><b>Configurações ⚙️:</b> engrenagem no topo — som, vibração, efeitos, nome no jogo e sair da conta.</li>
     </ul>
     <button class="btn" id="closeHelpBtn">Entendi, bora jogar!</button>
   </div>
@@ -331,19 +335,61 @@
   </div>
 </div>
 
-<!-- ===== CONTA (já conectado) ===== -->
-<div class="overlay" id="accountOverlay">
-  <div class="modal">
-    <h2>👤 Sua conta</h2>
-    <div id="accountSignedIn">
-      <p>Conectado como <b id="accountEmail"></b>. Seu progresso é salvo automaticamente na conta.</p>
-      <div class="btn-row">
-        <button class="btn secondary" id="signOutBtn">Sair da conta</button>
+<!-- ===== CONFIGURAÇÕES (engrenagem) ===== -->
+<div class="overlay" id="accountOverlay" role="dialog" aria-modal="true" aria-label="Configurações">
+  <div class="modal settings-modal">
+    <h2>⚙️ Configurações</h2>
+    <p class="settings-account" id="settingsAccountInfo">Conta conectada. Seu progresso é salvo automaticamente nela.</p>
+
+    <div class="setting-row">
+      <div class="setting-text"><b>🔊 Som</b><span>Efeitos sonoros do jogo</span></div>
+      <button class="switch on" id="settingSound" type="button" role="switch" aria-checked="true" aria-label="Som ligado ou desligado"></button>
+    </div>
+    <div class="setting-row">
+      <div class="setting-text"><b>📳 Vibração</b><span>Vibrar ao perder coração, vencer ou perder</span></div>
+      <button class="switch on" id="settingVibration" type="button" role="switch" aria-checked="true" aria-label="Vibração ligada ou desligada"></button>
+    </div>
+    <div class="setting-row">
+      <div class="setting-text"><b>✨ Efeitos visuais</b><span>Animações e brilhos (desligue se o celular travar)</span></div>
+      <button class="switch on" id="settingEffects" type="button" role="switch" aria-checked="true" aria-label="Efeitos visuais ligados ou desligados"></button>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-text"><b>🏷️ Nome no jogo</b><span>Como os outros treinadores te veem no PvP</span>
+        <div class="settings-name-row">
+          <input class="account-input" id="settingsDisplayName" type="text" maxlength="20" placeholder="Ex.: Dark" aria-label="Nome de exibição no jogo">
+          <button class="btn secondary" id="saveDisplayNameBtn" type="button">Salvar</button>
+        </div>
       </div>
     </div>
+
+    <div class="setting-row hidden" id="activateUsernameRow">
+      <div class="setting-text"><b>👤 Login por usuário</b><span>Sua conta é antiga (só e-mail). Ative para entrar também com seu nome de usuário.</span></div>
+      <button class="btn secondary small" id="activateUsernameBtn" type="button" style="width:auto;flex:0 0 auto">Ativar</button>
+    </div>
+
     <p class="account-status" id="accountStatus" role="status"></p>
-    <div class="btn-row" style="margin-top:10px">
-      <button class="btn secondary" id="closeAccountBtn">Fechar</button>
+    <div class="settings-actions">
+      <button class="btn secondary" id="settingsHelpBtn" type="button">❓ Como jogar</button>
+      <button class="btn" id="signOutBtn" type="button">🚪 Sair da conta</button>
+      <button class="btn secondary" id="closeAccountBtn" type="button">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ESCOLHA DO NOME DA CONTA (primeira entrada) ===== -->
+<div class="overlay" id="nameChoiceOverlay" role="dialog" aria-modal="true" aria-label="Escolha o nome da sua conta">
+  <div class="modal name-choice-modal">
+    <div class="name-emoji" aria-hidden="true">🏷️</div>
+    <h2>Escolha o nome da sua conta</h2>
+    <p>É o nome que aparece no jogo e para o oponente no PvP, ex.: <b>Dark</b>. Você também vai poder entrar com esse usuário (ou com seu e-mail).</p>
+    <label for="nameChoiceUsername">Nome de usuário</label>
+    <input class="account-input" id="nameChoiceUsername" type="text" autocomplete="username" autocapitalize="none" maxlength="20" placeholder="Ex.: Dark">
+    <p class="auth-field-hint">Letras, números, ponto, hífen ou _ (sem espaços), de 3 a 20 caracteres. Não pode repetir o de outro treinador.</p>
+    <p class="account-status" id="nameChoiceStatus" role="status"></p>
+    <div class="name-choice-actions">
+      <button class="btn green" id="nameChoiceSaveBtn" type="button">Salvar nome e jogar 🎮</button>
+      <button class="btn secondary" id="nameChoiceSkipBtn" type="button">Agora não</button>
     </div>
   </div>
 </div>
@@ -355,6 +401,7 @@
 <script src="js/data.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/state.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/arenas.js"></script>
 <script src="js/talents.js"></script>
 <script src="js/menu.js"></script>

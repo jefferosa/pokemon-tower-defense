@@ -126,32 +126,19 @@
       </div>
     </div>
 
-    <!-- Campanha -->
+    <!-- Campanha: tocar numa fase abre o modal da fase (chefão, deck, iniciar) -->
     <div id="tab-campaign" class="hidden">
-      <div class="menu-grid">
-        <div class="panel">
-          <h1>Campanha</h1>
-          <p class="sub">Escolha a fase e defenda o cristal 💎</p>
-          <div class="route" id="phaseRoute"></div>
-        </div>
-        <div class="panel">
-          <img class="detail-boss" id="detailBossImg" alt="">
-          <h2 class="detail-name" id="detailName">Fase 1</h2>
-          <p class="detail-desc" id="detailDesc"></p>
-          <div class="chips" id="detailChips"></div>
-          <div class="team-summary" id="teamSummary"></div>
-          <div class="btn-row">
-            <button class="btn green" id="startBtn">▶ Jogar esta fase</button>
-            <button class="btn secondary" id="helpBtn" aria-label="Como jogar">❓</button>
-          </div>
-        </div>
+      <div class="panel campaign-panel">
+        <div class="screen-head"><h1>🗺️ Campanha</h1>
+          <span class="screen-head-note">toque numa fase para ver o chefão e batalhar</span></div>
+        <div class="route" id="phaseRoute"></div>
       </div>
     </div>
 
     <!-- Coleção -->
     <div id="tab-collection" class="hidden">
       <div class="panel">
-        <div class="screen-head"><h1>🎴 Coleção</h1><span class="screen-head-note">deck de 5 · toque na carta</span></div>
+        <div class="screen-head"><h1>🎴 Coleção</h1><span class="screen-head-note">monte os decks 1–5 · toque na carta</span></div>
         <div class="deck-bar" id="deckBar"></div>
         <div class="cards-grid collection-grid" id="cardsGrid"></div>
       </div>
@@ -278,12 +265,22 @@
       <li><b>Cartas na partida:</b> toque nas 5 cartas embaixo para subir até o <b>nível 7</b> pagando mana (+25% dano/nível).</li>
       <li><b>Fundir:</b> toque num Pokémon e em outro do mesmo nível para evoluir.</li>
       <li><b>Herói:</b> ataca sozinho ao lado do cristal; ative a habilidade no botão circular.</li>
-      <li><b>Coleção:</b> toque numa carta para ver detalhes, <b>Atualizar</b> o nível com cópias + moedas e montar o deck.</li>
+      <li><b>Campanha:</b> toque numa fase para abrir os detalhes (chefão final, recompensas), escolher o time e tocar em <b>Iniciar batalha</b>.</li>
+      <li><b>5 decks:</b> monte os decks 1–5 na Coleção e escolha qual usar no modal da fase ou da Onda Infinita. O herói é global (aba Heróis).</li>
+      <li><b>Coleção:</b> toque numa carta para ver detalhes, <b>Atualizar</b> o nível com cópias + moedas e montar os decks.</li>
       <li><b>Talentos 🧩:</b> tronco comum e depois UM caminho exclusivo por Pokémon/herói — o último nó muda a <b>forma</b> (ex.: Mega Charizard X, Mega Charizard Y ou Gigantamax), com imagem, tipo e habilidade novos. Resetar devolve os Fragmentos.</li>
       <li><b>Ondas automáticas:</b> começam sozinhas; selos ⭐/👑 mostram o tempo até mini-chefe e chefão.</li>
       <li><b>Conta:</b> progresso salvo automaticamente na sua conta, em qualquer aparelho.</li>
     </ul>
     <button class="btn" id="closeHelpBtn">Entendi, bora jogar!</button>
+  </div>
+</div>
+
+<!-- ===== FASE / ONDA INFINITA (detalhes, escolha de deck, iniciar) ===== -->
+<div class="overlay" id="phaseOverlay" role="dialog" aria-modal="true" aria-label="Detalhes da fase e escolha do time">
+  <div class="modal phase-modal">
+    <button class="detail-close" id="closePhaseBtn" type="button" aria-label="Voltar">✕</button>
+    <div class="phase-modal-body" id="phaseModalBody"></div>
   </div>
 </div>
 
@@ -325,6 +322,8 @@
 <script src="js/home.js"></script>
 <script src="js/shop-chests.js"></script>
 <script src="js/card-detail.js"></script>
+<script src="js/phase-modal.js"></script>
+<script src="js/admin.js"></script>
 <script src="js/battle.js"></script>
 <script src="js/endless.js"></script>
 <script src="js/render.js"></script>

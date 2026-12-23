@@ -17,6 +17,8 @@ js/
   menu.js             Abas, campanha, coleção/deck, heróis
   talents.js          Talentos: tronco + caminhos exclusivos que mudam forma/habilidade
   card-detail.js      Detalhe da carta: atributos, Atualizar, talentos
+  phase-modal.js      Modal da fase/Onda Infinita: chefão, escolha de deck, iniciar
+  admin.js            Conta ADM do dono (testes): entra infinita/desbloqueada, sem botão e sem gravar no save
   home.js             Tela inicial (hub): modos de jogo e atalhos
   shop-chests.js      Baús e loja
   battle.js           Batalha: invocação, ondas, combate, habilidade
@@ -100,6 +102,21 @@ http://localhost:8000.
   todas as seguintes começam sozinhas após uma contagem curta. Os selos no
   topo da arena mostram o tempo estimado até o próximo mini-chefe e chefão.
 - **Campanha:** 8 fases com chefão na última onda; o cristal tem 20 de vida.
+  Tocar numa fase abre o **modal da fase** em tela cheia e sem scroll:
+  tema, ondas, tipos de inimigos, **chefão final** (imagem e nome),
+  recompensas, estrelas já conquistadas, escolha do time e botão grande
+  de **Iniciar batalha** sempre visível. Fase bloqueada mostra o
+  requisito (vencer a fase anterior) e não tem botão de iniciar.
+- **5 decks:** o jogador monta e salva **5 decks** (slots 1–5, como no
+  Rush Royale), cada um com 5 Pokémon; o **herói é global** (aba
+  Heróis) e aparece junto do time. As abas 1–5 ficam na Coleção (onde
+  cada deck é montado tocando nas cartas; o selo da carta mostra em
+  quais decks ela está) e no modal da fase/Onda Infinita (onde se
+  escolhe qual deck usar naquela batalha). Batalha exige deck válido de
+  5; deck incompleto aparece com ⚠️ e o botão de iniciar fica
+  desabilitado. Os decks persistem no save da conta; save antigo (um
+  deck só) vira o **Deck 1** e os demais começam como cópia dele,
+  prontos para editar — nada do progresso é apagado.
 - **Onda Infinita (rankeada):** ondas sem fim, cada vez mais fortes
   (vida ~+18% por onda, tipos novos conforme avança), **mini-chefe a cada
   5 ondas** e **chefão a cada 10**. O jogador tem **3 corações**: monstro
@@ -107,6 +124,26 @@ http://localhost:8000.
   mostra ondas sobrevividas, dano total causado, monstros derrotados e as
   recompensas (Gold/moedas, gemas, Fragmentos de Talento e cópias a partir da onda 10), além do
   recorde pessoal, que fica salvo na conta.
+
+## Conta ADM (testes do dono)
+
+- **Não há botão nem opção de ADM na interface.** Se o usuário logado
+  no Supabase for um dos e-mails em `GAME_CONFIG.adminEmails`
+  (`js/config.js`), a conta já entra **automaticamente** com moedas,
+  gemas e Fragmentos infinitos (carteira mostra ∞), todos os
+  Pokémon/heróis desbloqueados no Nv. 10, todas as fases liberadas e
+  talentos/formas liberáveis sem custo. Qualquer outra conta joga
+  normal, sem acesso nem sinal de ADM.
+- Não há senha/segredo no código público: a identificação é o e-mail
+  da sessão autenticada. Limite honesto: o jogo é 100% cliente e o
+  código é público — a proteção prática é que só a sessão da conta
+  dele ativa o ADM e o save de cada conta é separado por RLS.
+- **Progresso real protegido:** ao ativar, o jogo guarda um retrato do
+  save real e bloqueia autosave local e nuvem; sair da conta ou
+  recarregar restaura o progresso real exatamente como estava. Os
+  testes não gravam por cima — em troca, o progresso real dessa conta
+  fica **congelado** enquanto ela for a conta ADM (para avançar no
+  jogo normal, usar outra conta ou tirar o e-mail de `adminEmails`).
 
 ## Conta e progresso
 

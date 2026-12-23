@@ -15,6 +15,8 @@ js/
   utils.js            Utilidades (caminho, DOM, imagens)
   state.js            Estado global (META), regras de nível, som, toast
   menu.js             Abas, campanha, coleção/deck, heróis
+  talents.js          Árvore de talentos + Fragmentos de Talento
+  card-detail.js      Detalhe da carta: atributos, Atualizar, talentos
   home.js             Tela inicial (hub): modos de jogo e atalhos
   shop-chests.js      Baús e loja
   battle.js           Batalha: invocação, ondas, combate, habilidade
@@ -35,11 +37,34 @@ http://localhost:8000.
 
 ## Interface e modos de jogo
 
-- **Tela cheia vertical:** barra de recursos (gemas, moedas e troféus) no
-  topo, perfil/arena e deck em destaque na tela inicial, botões grandes de
-  modo e navegação inferior fixa (Baús, Cartas, Batalha, Heróis e Loja).
-  O layout foi inspirado nos prints de referência enviados pelo dono, sem
-  copiar arte ou assets.
+- **Tela cheia vertical, sem scroll em nenhuma tela:** barra de recursos
+  (gemas, moedas e Fragmentos de Talento) no topo, perfil/arena e deck em
+  destaque na tela inicial, botões grandes de modo e navegação inferior
+  fixa (Baús, Cartas, Batalha, Heróis e Loja). Hub, coleção, heróis,
+  baús, loja, campanha, resultado, ajuda e detalhe da carta cabem
+  inteiros na tela do celular (layout em flex/grid com altura `dvh`;
+  coleção em grade 3×4, sem rolar a página). O layout foi inspirado nos
+  prints de referência enviados pelo dono, sem copiar arte ou assets.
+- **Detalhe da carta (estilo Rush Royale):** tocar numa carta da coleção
+  (ou num herói, ou numa carta do deck na tela inicial) abre o detalhe
+  com imagem grande, raridade/tipo, nível de coleção e progresso de
+  cópias, atributos com o ganho do próximo nível em destaque, botão
+  **Atualizar** (sobe o nível pagando cópias + moedas), montar deck /
+  ativar herói, setas para a carta anterior/próxima e abas
+  **Carta · Atributos · Talentos**.
+- **Talentos e Fragmentos 🧩:** cada Pokémon e herói tem árvore de
+  talentos com 6 nós em 3 fileiras (2 por fileira; liberar 1 de uma
+  fileira abre a próxima; fileiras pedem coleção Nv. 1/3/5). Liberar
+  custa **Fragmentos de Talento** (1/2/3 por fileira), obtidos em baús
+  (1/3/6), vencendo fases da campanha, na Onda Infinita (1 a cada 5
+  ondas sobrevividas) e na loja (pacote de 5 por 💎 15); save antigo
+  ganha 3 de presente na migração. Os bônus valem na batalha: dano,
+  velocidade de ataque, alcance, efeito da habilidade exclusiva,
+  crítico e uma **maestria exclusiva por tipo** (ex.: raio salta para
+  +1 alvo, veneno acumula mais forte, maldição drena 1,6% da vida/s);
+  heróis ganham dano/velocidade/alcance, habilidade mais forte e
+  recarga 25% mais rápida. Talentos e saldo de Fragmentos ficam salvos
+  na conta junto com o resto do progresso.
 - **Batalha limpa em tela cheia:** a arena enche a tela do celular (a altura
   lógica do canvas se ajusta à tela, sem distorcer; o espaço extra vira
   cenário acima/abaixo do tabuleiro). HUD mínimo sobreposto à arena: sair,
@@ -66,7 +91,7 @@ http://localhost:8000.
   5 ondas** e **chefão a cada 10**. O jogador tem **3 corações**: monstro
   que passa tira 1 coração (chefão tira 2). Ao perder, a tela de resultado
   mostra ondas sobrevividas, dano total causado, monstros derrotados e as
-  recompensas (Gold/moedas, gemas e cópias a partir da onda 10), além do
+  recompensas (Gold/moedas, gemas, Fragmentos de Talento e cópias a partir da onda 10), além do
   recorde pessoal, que fica salvo na conta.
 
 ## Conta e progresso

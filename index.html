@@ -72,9 +72,10 @@
         <span id="walletCoins">0</span>
         <button class="resource-plus" type="button" data-resource-goto="shop" aria-label="Ir para a loja para conseguir moedas">+</button>
       </div>
-      <div class="resource-pill resource-trophies" title="Troféus da campanha e da Onda Infinita">
-        <span class="resource-icon" aria-hidden="true">🏆</span>
-        <span id="walletTrophies">0</span>
+      <div class="resource-pill resource-shards" title="Fragmentos de Talento — libere talentos nas cartas">
+        <span class="resource-icon" aria-hidden="true">🧩</span>
+        <span id="walletShards">0</span>
+        <button class="resource-plus" type="button" data-resource-goto="shop" aria-label="Ir para a loja para conseguir Fragmentos de Talento">+</button>
       </div>
       <button class="account-top-btn" id="accountBtn" type="button" aria-label="Abrir minha conta">👤</button>
     </header>
@@ -109,7 +110,7 @@
           <h2 id="homeHeroName">Herói</h2>
           <p class="sub" id="homeHeroInfo"></p>
           <div class="home-deck" id="homeDeck" aria-label="Deck de cinco Pokémon"></div>
-          <p class="home-deck-note">Toque em <b>Cartas</b> para montar seu deck.</p>
+          <p class="home-deck-note">Toque numa carta: detalhes, nível e talentos 🧩</p>
         </div>
       </section>
 
@@ -117,23 +118,19 @@
         <div class="panel mode-card mode-campaign">
           <div class="mode-emoji">🗺️</div>
           <h2>Campanha</h2>
-          <p class="sub">Avance pelas regiões e vença os chefões. As ondas começam automaticamente.</p>
+          <p class="sub">8 fases · chefão na última onda</p>
           <p class="mode-info" id="homeCampaignInfo"></p>
           <button class="btn green mode-play" id="modeCampaignBtn">⚔️ Campanha</button>
         </div>
         <div class="panel mode-card mode-endless">
           <div class="mode-emoji">♾️</div>
           <h2>Onda Infinita</h2>
-          <p class="sub">Rankeada sem fim: <b>mini-chefe a cada 5 ondas</b>, <b>chefão a cada 10</b> e <b>❤️❤️❤️ 3 corações</b>.</p>
+          <p class="sub">Sem fim · ❤️❤️❤️ · chefão a cada 10</p>
           <p class="mode-info" id="homeEndlessInfo"></p>
           <button class="btn mode-play" id="modeEndlessBtn">♾️ Onda Infinita</button>
         </div>
       </div>
 
-      <div class="home-save-note" role="status">
-        <span aria-hidden="true">☁️</span>
-        <span><b>Salvamento automático</b> — seu progresso fica guardado na sua conta enquanto você joga.</span>
-      </div>
     </div>
 
     <!-- Campanha -->
@@ -141,9 +138,8 @@
       <div class="menu-grid">
         <div class="panel">
           <h1>Campanha</h1>
-          <p class="sub">Defenda o cristal das hordas selvagens! Invoque seu deck no tabuleiro, funda dois Pokémon do mesmo nível para evoluir e use a habilidade do seu herói na hora certa.</p>
+          <p class="sub">Escolha a fase e defenda o cristal 💎</p>
           <div class="route" id="phaseRoute"></div>
-          <p class="online-note">♾️ Quer desafio sem fim? Volte ao <b>Início</b> e entre na <b>Onda Infinita</b>!</p>
         </div>
         <div class="panel">
           <img class="detail-boss" id="detailBossImg" alt="">
@@ -153,7 +149,7 @@
           <div class="team-summary" id="teamSummary"></div>
           <div class="btn-row">
             <button class="btn green" id="startBtn">▶ Jogar esta fase</button>
-            <button class="btn secondary" id="helpBtn">❓ Como jogar</button>
+            <button class="btn secondary" id="helpBtn" aria-label="Como jogar">❓</button>
           </div>
         </div>
       </div>
@@ -162,39 +158,34 @@
     <!-- Coleção -->
     <div id="tab-collection" class="hidden">
       <div class="panel">
-        <h1>Sua coleção</h1>
-        <p class="sub">Monte um <b>deck de 5 Pokémon</b> — são eles que você invoca na batalha. Capture os outros em <b>baús</b> e na <b>loja</b>, junte cópias e suba o <b>nível de coleção</b> de cada um (bônus permanente de dano; na batalha, as cartas ainda sobem até o nível 7 na partida).</p>
+        <div class="screen-head"><h1>🎴 Coleção</h1><span class="screen-head-note">deck de 5 · toque na carta</span></div>
         <div class="deck-bar" id="deckBar"></div>
-        <div class="cards-grid" id="cardsGrid"></div>
+        <div class="cards-grid collection-grid" id="cardsGrid"></div>
       </div>
     </div>
 
     <!-- Heróis -->
     <div id="tab-heroes" class="hidden">
       <div class="panel">
-        <h1>Heróis</h1>
-        <p class="sub">Seu herói fica ao lado do cristal, ataca sozinho e tem uma <b>habilidade especial</b> que você ativa na batalha. Desbloqueie novos heróis em baús ou na loja e suba o nível deles com cópias.</p>
-        <div class="cards-grid" id="heroesGrid"></div>
+        <div class="screen-head"><h1>⭐ Heróis</h1><span class="screen-head-note">toque para detalhes e talentos</span></div>
+        <div class="cards-grid heroes-grid" id="heroesGrid"></div>
       </div>
     </div>
 
     <!-- Baús -->
     <div id="tab-chests" class="hidden">
       <div class="panel">
-        <h1>Baús</h1>
-        <p class="sub">Abra baús para capturar Pokémon novos, juntar cópias para subir de nível e até desbloquear heróis. Vença fases da campanha e sobreviva na Onda Infinita para ganhar moedas e gemas.</p>
-        <div class="cards-grid" id="chestsGrid"></div>
+        <div class="screen-head"><h1>🧰 Baús</h1><span class="screen-head-note">cartas, heróis e 🧩 Fragmentos</span></div>
+        <div class="cards-grid chests-grid" id="chestsGrid"></div>
       </div>
     </div>
 
     <!-- Loja -->
     <div id="tab-shop" class="hidden">
       <div class="panel">
-        <h1>Loja</h1>
-        <p class="sub">Ofertas de cartas, heróis e moedas. Comprar a primeira cópia de um Pokémon bloqueado <b>desbloqueia</b> ele na sua coleção.</p>
-        <div class="cards-grid" id="shopGrid"></div>
-        <div style="height:14px"></div>
-        <button class="btn secondary" id="refreshShopBtn">🔄 Novas ofertas · 💎 5</button>
+        <div class="screen-head"><h1>🛒 Loja</h1>
+          <button class="btn secondary small refresh-shop-btn" id="refreshShopBtn">🔄 Novas ofertas · 💎 5</button></div>
+        <div class="cards-grid shop-grid" id="shopGrid"></div>
       </div>
     </div>
     </main>
@@ -286,25 +277,31 @@
 
 <!-- ===== AJUDA ===== -->
 <div class="overlay" id="helpOverlay">
-  <div class="modal">
+  <div class="modal help-modal">
     <h2>Como jogar</h2>
-    <ul>
-      <li><b>Conta:</b> é preciso entrar para jogar — seu progresso fica salvo na sua conta e continua em qualquer aparelho.</li>
-      <li><b>Objetivo:</b> impeça os Pokémon selvagens de atravessar o caminho e atingir o cristal 💎. Se o cristal zerar, você perde.</li>
-      <li><b>Onda Infinita ♾️:</b> modo rankeada sem fim — as ondas ficam cada vez mais fortes, com <b>mini-chefe a cada 5 ondas</b> e <b>chefão a cada 10</b>. Você tem <b>❤️❤️❤️ 3 corações</b>: cada monstro que passar tira 1 coração (chefão tira 2). Ao perder, você ganha moedas, gemas e cópias conforme o desempenho.</li>
-      <li><b>Deck:</b> na aba <b>Coleção</b>, escolha 5 Pokémon para o deck. Na batalha, o botão <b>Invocar</b> sobre a arena traz um deles aleatoriamente, gastando mana (o custo sobe a cada invocação, como no Rush Royale).</li>
-      <li><b>Nível da carta na partida:</b> as 5 cartas ficam embaixo da arena. Toque numa carta para subir o nível dela <b>na partida</b> pagando mana, até o <b>nível 7</b> — cada nível aumenta o dano (+25%), a velocidade de ataque (+8%) e um pouco o alcance, valendo para os Pokémon daquela espécie já em campo e para as próximas invocações. Ao fim da partida, as cartas voltam ao nível 1.</li>
-      <li><b>Fundir e evoluir:</b> toque num Pokémon e depois em outro do <b>mesmo nível</b>. Dois iguais evoluem para a forma seguinte (Charmander → Charmeleon → Charizard). Dois diferentes geram uma evolução aleatória do seu deck.</li>
-      <li><b>Herói:</b> fica ao lado do cristal atacando sozinho. A <b>habilidade</b> dele carrega com o tempo — ative no momento certo! Troque e evolua heróis na aba <b>Heróis</b>.</li>
-      <li><b>Capturar:</b> abra <b>baús</b> e compre na <b>loja</b> para desbloquear Pokémon e heróis novos. Cópias repetidas servem para <b>subir o nível de coleção</b> (+12% de dano por nível, até o nível 10) — é um bônus permanente, separado do nível da carta na partida (máx. 7).</li>
-      <li><b>Habilidades:</b> cada Pokémon tem a sua — queimar, congelar, envenenar, raio em cadeia, crítico, dano em área e mais. Aproveite as vantagens de tipo (+50% de dano).</li>
-      <li><b>Ondas automáticas:</b> a primeira onda e todas as seguintes começam sozinhas após uma contagem curta. Os selos no topo da arena mostram o tempo estimado até o próximo <b>mini-chefe</b> (⭐) e <b>chefão</b> (👑). Na campanha, a última onda traz o chefão da fase.</li>
-      <li><b>Salvamento:</b> é automático na sua conta, com reserva neste aparelho. Não é preciso salvar manualmente.</li>
+    <ul class="help-list">
+      <li><b>Objetivo:</b> impeça os selvagens de atingir o cristal 💎. Na <b>Onda Infinita</b> você tem ❤️❤️❤️ (chefão tira 2).</li>
+      <li><b>Invocar:</b> botão sobre a arena traz um Pokémon do deck (custo de mana sobe a cada invocação).</li>
+      <li><b>Cartas na partida:</b> toque nas 5 cartas embaixo para subir até o <b>nível 7</b> pagando mana (+25% dano/nível).</li>
+      <li><b>Fundir:</b> toque num Pokémon e em outro do mesmo nível para evoluir.</li>
+      <li><b>Herói:</b> ataca sozinho ao lado do cristal; ative a habilidade no botão circular.</li>
+      <li><b>Coleção:</b> toque numa carta para ver detalhes, <b>Atualizar</b> o nível com cópias + moedas e montar o deck.</li>
+      <li><b>Talentos 🧩:</b> cada Pokémon/herói tem árvore de talentos liberada com <b>Fragmentos</b> (baús, campanha, Onda Infinita e loja).</li>
+      <li><b>Ondas automáticas:</b> começam sozinhas; selos ⭐/👑 mostram o tempo até mini-chefe e chefão.</li>
+      <li><b>Conta:</b> progresso salvo automaticamente na sua conta, em qualquer aparelho.</li>
     </ul>
     <button class="btn" id="closeHelpBtn">Entendi, bora jogar!</button>
   </div>
 </div>
 
+<!-- ===== DETALHE DA CARTA / TALENTOS ===== -->
+<div class="overlay" id="cardDetailOverlay" role="dialog" aria-modal="true" aria-label="Detalhes da carta">
+  <div class="modal card-detail-modal">
+    <button class="detail-close" id="closeCardDetailBtn" type="button" aria-label="Fechar detalhes">✕</button>
+    <div class="card-detail-body" id="cardDetailBody"></div>
+    <nav class="card-detail-tabs" id="cardDetailTabs" aria-label="Carta, atributos e talentos"></nav>
+  </div>
+</div>
 
 <!-- ===== CONTA (já conectado) ===== -->
 <div class="overlay" id="accountOverlay">
@@ -330,9 +327,11 @@
 <script src="js/data.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/state.js"></script>
+<script src="js/talents.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/home.js"></script>
 <script src="js/shop-chests.js"></script>
+<script src="js/card-detail.js"></script>
 <script src="js/battle.js"></script>
 <script src="js/endless.js"></script>
 <script src="js/render.js"></script>

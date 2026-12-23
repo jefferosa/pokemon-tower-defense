@@ -2164,3 +2164,77 @@ canvas#arena{touch-action:none}
 .chests-grid .chest-main{flex:1 1 auto;min-width:0}
 .chests-grid .card h3{font-size:18px}
 .chests-grid .btn{min-width:102px;font-size:14px;padding:10px 8px;white-space:normal}
+
+/* ===== Progressão: missões, passe mensal e equipamentos =====
+   Telas novas rolam por dentro; nada corta nem sobrepõe em celular. */
+.home-screen{grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
+.prog-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prog-btn{position:relative;min-height:46px;border:1px solid rgba(255,255,255,.28);
+  border-radius:15px;background:linear-gradient(180deg,#334155,#1e293b);
+  color:#fff;font-family:"Baloo 2";font-weight:800;font-size:16px;
+  box-shadow:0 4px 0 rgba(0,0,0,.4);white-space:normal;line-height:1.15}
+.prog-btn-pass{background:linear-gradient(180deg,#b45309,#7c2d12)}
+.prog-badge{display:inline-grid;place-items:center;min-width:22px;height:22px;
+  padding:0 6px;border-radius:999px;background:#ef4444;color:#fff;
+  font-size:13px;font-weight:1000;vertical-align:2px}
+.prog-badge.hidden{display:none}
+#tab-missions .panel,#tab-pass .panel{height:100%;display:flex;flex-direction:column}
+.prog-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:8px;padding:2px 2px 16px}
+.prog-scroll>*{flex:0 0 auto;min-width:0;max-width:100%}
+.prog-note{margin:0;color:var(--muted);font-weight:700;font-size:13.5px;line-height:1.5;
+  overflow-wrap:break-word}
+.prog-note b{color:var(--ink)}
+.prog-head{font-size:19px;margin:8px 0 0}
+.mission-row,.pass-row,.equip-slot,.equip-item{display:flex;align-items:center;gap:10px;
+  background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:15px;
+  padding:10px;min-width:0}
+.mission-row.done,.pass-row.done{border-color:rgba(67,209,124,.7);
+  background:rgba(67,209,124,.12)}
+.mission-row.claimed,.pass-row.claimed{opacity:.62}
+.pass-row.locked{opacity:.75}
+.mission-icon,.pass-level,.equip-slot-icon{flex:0 0 42px;width:42px;height:42px;
+  display:grid;place-items:center;font-size:23px;border-radius:12px;
+  background:rgba(0,0,0,.28)}
+.pass-level{font-family:"Baloo 2";font-weight:800;font-size:18px;color:var(--gold)}
+.mission-main,.pass-main,.equip-slot-main{flex:1;min-width:0;display:flex;
+  flex-direction:column;gap:2px}
+.mission-main b,.pass-main b,.equip-slot-main b{font-size:15px;line-height:1.3;
+  overflow-wrap:break-word}
+.mission-reward,.pass-main span,.equip-slot-main span{color:var(--muted);
+  font-weight:700;font-size:12.5px;line-height:1.4;overflow-wrap:break-word}
+.equip-bonus{color:#a7f3d0!important}
+.equip-compare{color:#fde68a!important}
+.mission-track{display:block;height:9px;border-radius:6px;overflow:hidden;
+  background:rgba(255,255,255,.15);margin-top:3px}
+.mission-fill{display:block;height:100%;border-radius:6px;
+  background:linear-gradient(90deg,var(--blue),var(--green))}
+.mission-prog{font-size:12px!important}
+.mission-state{flex:0 0 auto;color:var(--muted);font-weight:900;font-size:13px;
+  text-align:right;white-space:normal;max-width:92px}
+.mission-claim,.pass-claim,.equip-btn{flex:0 0 auto;width:auto;min-width:86px;
+  white-space:normal;line-height:1.2}
+.pass-hero{display:flex;align-items:center;gap:12px;min-width:0}
+.pass-theme-icon{flex:0 0 56px;width:56px;height:56px;display:grid;place-items:center;
+  font-size:32px;border-radius:16px;background:rgba(255,201,60,.16);
+  border:2px solid var(--gold)}
+.pass-hero h2{font-size:24px;line-height:1.15;overflow-wrap:break-word}
+.pass-hero p{margin:2px 0 0;color:var(--muted);font-weight:700;font-size:13.5px;
+  line-height:1.45;overflow-wrap:break-word}
+.pass-progress{display:flex;flex-direction:column;gap:4px;font-weight:900}
+.pass-notice{background:rgba(255,201,60,.14);border:1px solid rgba(255,201,60,.5);
+  border-radius:13px;padding:10px;color:#fde68a}
+.equip-slot.r-lendario,.equip-item.r-lendario{border-color:var(--gold);
+  box-shadow:0 0 12px rgba(255,201,60,.35)}
+.equip-slot.r-epico,.equip-item.r-epico{border-color:#b388ff}
+.equip-slot.r-raro,.equip-item.r-raro{border-color:#38b6e3}
+.equip-item.on{outline:2px solid var(--green);outline-offset:-2px}
+.card-detail-tabs.tabs-5{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.card-detail-tabs.tabs-5 .detail-tab{font-size:17px;padding:4px 1px}
+.card-detail-tabs.tabs-5 .detail-tab span{font-size:10px}
+@media (max-height:700px){
+  .prog-btn{min-height:40px;font-size:15px}
+  .mission-icon,.pass-level,.equip-slot-icon{flex-basis:36px;width:36px;height:36px;font-size:20px}
+  .pass-hero h2{font-size:21px}
+}

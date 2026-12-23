@@ -1,6 +1,6 @@
 # Pokémon Tower Defense
 
-Jogo web de tower defense estilo Rush Royale, para uso próprio.
+Jogo web de tower defense, para uso próprio.
 Site: https://jefferosa.github.io/pokemon-tower-defense/
 
 ## Estrutura do projeto
@@ -46,7 +46,7 @@ http://localhost:8000.
 
 - **Tela cheia vertical, espaçosa e sem caixas empilhadas:** barra de
   recursos (gemas, moedas e Fragmentos de Talento) no topo, perfil
-  discreto, Arena em destaque com respiro, herói grande atrás do deck de
+  discreto, Arena em destaque com respiro, herói visível em linha própria, acima do deck de
   5 cartas, botões grandes de modo e navegação inferior fixa (Baús,
   Cartas, Batalha, Heróis e Loja), tudo sobre fundo limpo com textura
   discreta — sem cards grandes atrás de cada bloco. **Scroll só na
@@ -54,8 +54,8 @@ http://localhost:8000.
   tela inicial, baús, loja, campanha, batalha, resultado, ajuda e
   detalhe da carta cabem inteiros na tela do celular sem rolar a página
   (layout em flex/grid com altura `dvh`). O layout foi inspirado nos
-  prints de referência enviados pelo dono, sem copiar arte ou assets.
-- **Detalhe da carta (estilo prints de referência):** tocar numa carta
+  sem copiar arte ou assets de outros jogos.
+- **Detalhe da carta:** tocar numa carta
   da coleção (ou num herói, ou numa carta do deck) abre o detalhe com
   imagem grande, nome e raridade (lendário com moldura dourada e 👑),
   nível de coleção e barra de cópias, atributos em caixas com o ganho
@@ -99,8 +99,7 @@ http://localhost:8000.
   **muda de imagem, nome, tipo e habilidade** no detalhe, no deck, no
   hub, na coleção/heróis e na batalha (com aura da cor do caminho).
   **Resetar talentos** devolve todos os Fragmentos gastos naquela
-  carta/herói e reabre a escolha. **Fragmentos ficaram raros** (pedido
-  de 23/12/2026): baú comum quase nunca traz (3% de 1), Grande 12%
+  carta/herói e reabre a escolha. **Fragmentos são raros**: baú comum quase nunca traz (3% de 1), Grande 12%
   (1), Mestre 35% (2); campanha só na 1ª vitória das fases 4–8 (1),
   Onda Infinita só em marcos altos (onda 25+/40+) e loja vende só 1,
   caro (💎 50). As fontes principais são **subir de arena, missões
@@ -142,12 +141,12 @@ http://localhost:8000.
   guarda o cristal). Mesmo sentido em todos os modos e nos dois
   tabuleiros do PvP. A barra de HP do mini-chefe/chefão vai **sobre o
   próprio chefe** (larga, com números), sem barra na frente do mapa.
-- **Mira e alcance (estilo Rush Royale):** o alcance **não limita** o
+- **Mira e alcance :** o alcance **não limita** o
   ataque — a carta acerta em qualquer ponto do caminho, seguindo a
   **prioridade de alvo** dela: 🎯 primeiro da fila (6 cartas), 🧲 mais
   perto dela (4), 💪 mais forte (4), 👑 caçador de chefes (5), 💥 grupo
   maior (7), 🩸 finalizador (3). Só as cartas de **curto alcance 👻**
-  (Gastly/Gengar, Machop/Machamp, Scyther, Snorlax — estilo Banshee)
+  (Gastly/Gengar, Machop/Machamp, Scyther, Snorlax — de curto alcance)
   só acertam monstros próximos (círculo ao selecionar; raio cresce com
   fusão e nível da carta), em troca de dano cheio e reforçado; cartas
   de alcance livre batem a 0,65× do valor da carta, para a partida
@@ -164,7 +163,7 @@ http://localhost:8000.
   de velocidade de Elétrico, Caterpie +8% de velocidade de todos,
   Eevee +7% de dano de todos, Mew +10% dano e +5% velocidade de todos,
   Zubat gera +1 de mana a cada 5s. O buff cresce com a fusão (×1,6/×2,4). **Alinhamento
-  (estilo Monge):** 3+ unidades da **mesma família** (mesma carta,
+  :** 3+ unidades da **mesma família** (mesma carta,
   qualquer estágio — Charmander/Charmeleon/Charizard contam juntos)
   consecutivas na horizontal, ou a coluna vertical inteira (3), ganham
   **+25% de dano e +12% de velocidade**; fileira horizontal de 5 ganha
@@ -181,8 +180,7 @@ http://localhost:8000.
   recompensas, estrelas já conquistadas, escolha do time e botão grande
   de **Iniciar batalha** sempre visível. Fase bloqueada mostra o
   requisito (vencer a fase anterior) e não tem botão de iniciar.
-- **5 decks:** o jogador monta e salva **5 decks** (slots 1–5, como no
-  Rush Royale), cada um com 5 Pokémon; o **herói é global** (aba
+- **5 decks:** o jogador monta e salva **5 decks** (slots 1–5), cada um com 5 Pokémon; o **herói é global** (aba
   Heróis) e aparece junto do time. As abas 1–5 ficam na Coleção (onde
   cada deck é montado tocando nas cartas; o selo da carta mostra em
   quais decks ela está) e no modal da fase/Onda Infinita (onde se
@@ -201,22 +199,42 @@ http://localhost:8000.
 
 ## Heróis, equipamentos, missões e Passe de Batalha
 
-- **Herói só por habilidade (estilo Rush Royale):** o herói guarda o
+- **Herói só por habilidade:** o herói guarda o
   cristal (embaixo à direita) e **não ataca constantemente** — só age
   ao ativar a **habilidade única** no botão circular, com recarga
   visível (começa parcialmente carregada). Habilidades fortes para
-  compensar: **Pikachu** Descarga em Cadeia (22s, dano em todos +
-  atordoa 1,6s) · **Venusaur** Raízes Ancestrais (28s, prende todos
-  2,2s + veneno + time +25% de dano por 6s + cura o cristal) ·
-  **Blastoise** Hidro Escorregão (24s, monstros **escorregam** para
-  trás no caminho + dano + lentidão forte 3,5s) · **Charizard**
-  Explosão Ígnea (26s, área em todos + queimadura) · **Gengar**
-  Pesadelo (30s, todos dormem 3,5s + empurrão + maldição) ·
-  **Dragonite** Vendaval de Meteoros (32s, dano pesado + empurrão +
+  compensar: **Pikachu** Descarga em Cadeia (21s, dano em todos +
+  atordoa 1,3s) · **Venusaur** Raízes Ancestrais (27s, prende todos
+  2,3s + veneno + time +25% de dano por 6s + cura o cristal) ·
+  **Blastoise** Hidro Escorregão (23s, monstros **escorregam** para
+  trás no caminho + dano + lentidão forte 3,8s) · **Charizard**
+  Explosão Ígnea (25s, área em todos + queimadura) · **Gengar**
+  Pesadelo (29s, todos dormem 3,8s + empurrão + maldição) ·
+  **Dragonite** Vendaval de Meteoros (31s, dano pesado + empurrão +
   lentidão). Chefes são empurrados menos. Vale em campanha, Onda
   Infinita, PvP online e contra bot (o bot usa a habilidade do herói
   dele com recarga e o mesmo efeito; o espelho mostra ativação/
   recarga).
+- **Raridade dos heróis:** ⭐ **comum** Pikachu (inicial) · 💠
+  **raro** Venusaur/Blastoise · 🔮 **épico** Charizard/Gengar · 👑
+  **lendário** Dragonite. A raridade aparece com moldura/selo no hub,
+  na tela de Heróis, no detalhe, no modal da fase, no PvP/bot e em
+  baús/loja/passe. A habilidade escala com a raridade (multiplicador
+  de dano 1× / 1,18× / 1,38× / 1,65×, controle e utilidade maiores;
+  poder comum < raro < épico < lendário) e a obtenção fica mais
+  difícil: raro em baús, loja por gemas, Passe Nv. 7 e Arena 3;
+  épico com chance pequena no Grande Baú, maior no Mestre, oferta
+  rara e cara na loja, Passe Nv. 14 e Arena 6; lendário só com
+  chance baixíssima no Baú Mestre, Passe Nv. 30 ou Arena 10, sem
+  venda direta. Cópias seguem a mesma escassez (épico/lendário
+  pedem menos cópias por nível, mas cada uma é rara; atualizar custa
+  mais moedas). Bot usa herói de raridade conforme a arena. Quem já
+  tinha o herói desbloqueado mantém.
+- **Tela inicial limpa:** só o essencial — recursos, perfil, arena/
+  troféus com barra, herói visível em linha própria (nunca atrás do
+  deck) com uma linha curta de habilidade/recarga, deck de 5 cartas,
+  PvP Ranqueado em destaque e Missões/Passe/Campanha/Onda Infinita
+  sem apertar. Descrição completa só ao tocar no herói.
 - **Equipamentos do herói 🎒:** 3 slots — **arma** (espada/arco/
   cajado conforme o herói), **armadura/capa** e **acessório/amuleto**
   — em raridades comum/raro/épico/lendário, com bônus reais: dano da
@@ -273,7 +291,7 @@ http://localhost:8000.
   cartas até Nv. 7 na partida, herói/habilidade e talentos/formas.
   Pausa e velocidade ficam desabilitadas no PvP; sair é desistir
   (derrota). Desconexão do oponente dá a vitória a quem ficou.
-- **Chefes a cada 1 minuto (estilo Rush Royale):** com 1:00, 2:00, 3:00…
+- **Chefes a cada 1 minuto :** com 1:00, 2:00, 3:00…
   de partida nasce um chefe nos **dois tabuleiros** — o mesmo chefe dos
   dois lados (determinístico pela seed, sem repetir o anterior),
   alternando **mini-chefe** (ímpar, tira 1 coração se passar) e
@@ -432,7 +450,7 @@ http://localhost:8000.
 - **Configurações ⚙️** (engrenagem no topo do hub): som, vibração,
   efeitos visuais, nome no jogo, como jogar e sair da conta. Som,
   vibração e efeitos ficam salvos no aparelho.
-- O botão "Continuar com Google" foi removido a pedido do dono; a função
+- O botão "Continuar com Google" foi removido ; a função
   `signInWithGoogle` em `js/auth.js` ficou guardada para reativar depois
   (exigiria ativar o provedor Google no Supabase com credencial OAuth do
   Google Cloud e adicionar a URL do jogo às Redirect URLs).

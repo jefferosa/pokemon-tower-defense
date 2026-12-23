@@ -43,6 +43,14 @@ function adminApply(){
   /* ADM testa todas as arenas/cartas (snapshot restaura o real). */
   META.pvp={trophies:ARENAS[ARENAS.length-1].trophies,wins:0,losses:0,
     best:ARENAS[ARENAS.length-1].trophies};
+  /* ADM testa equipamentos/passe: conjunto lendário equipado e
+     passe cheio (snapshot restaura o save real ao sair). */
+  ensureProgression();
+  ["weapon","armor","accessory"].forEach(function(slot){
+    var it=grantEquipment(makeEquipment(slot,"lendario",99));
+    equipItem(META.heroId,it.uid);
+  });
+  META.battlePass.xp=99999;
 }
 /* Chamado após carregar o save da conta (auth.js): só a conta ADM
    ativa, automaticamente e sem botão. */

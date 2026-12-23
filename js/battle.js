@@ -8,18 +8,24 @@ function startBattle(phaseIdx,mode){
   if(window.PhaseModal)PhaseModal.close();
   mode=(mode==="endless"||mode==="pvp")?mode:"campaign";
   var p=PHASES[phaseIdx], hero=heroById(META.heroId);
+  ensureProgression();
+  var equip=heroEquipmentBonuses(hero.id);
   G={
     mode:mode, phase:phaseIdx, themePhase:phaseIdx,
     active:true, over:false, paused:false, speed:1,
     auto:true, /* Campanha e Onda Infinita: toda onda começa sozinha */
-    time:0, mana:80, lives:mode==="campaign"?20:3, maxLives:mode==="campaign"?20:3,
+    time:0, mana:80+(equip.startMana||0), lives:mode==="campaign"?20:3, maxLives:mode==="campaign"?20:3,
     wave:0, waveActive:false, nextWaveTimer:3, waveTotal:0, waveStartedAt:0,
     avgWaveDuration:18, completedWaveDurations:0,
     summons:0, board:{}, enemies:[], projectiles:[], particles:[], floats:[],
     spawnQueue:[], spawnTimer:0, selected:null, flash:0, shake:0,
     cardLevels:{}, kills:0, leaked:0, supportManaTimer:0, summonLockUntil:0, /* nível de cada carta NESTA partida (1 a 7) */
     totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
-    hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0.4, abilityCd:8, pop:0}
+    hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0,
+      /* Herói não ataca constantemente: só a habilidade, com recarga.
+         Começa parcialmente carregada para a primeira ativação. */
+      abilityCd:Math.min(12,hero.cd*0.45), pop:0, equip:equip},
+    heroBuffUntil:0, heroBuffDmg:0
   };
   META.deck.forEach(function(idx){G.cardLevels[idx]=1;});
   placeUnit(1,1,pick(META.deck),0);
@@ -71,7 +77,7 @@ function summon(){
   placeUnit(cell[0],cell[1],sp,0);
   var ctr=cellCenter(cell[0],cell[1]);
   burst(ctr.x,ctr.y,TYPES[SPECIES[sp].type].color,14);
-  sfx("summon"); updateHUD();
+  sfx("summon"); updateHUD(); trackMission("summon",1);
   if(window.PVP)PVP.notifyLocalChange();
 }
 /* ===== NÍVEL DA CARTA NA PARTIDA (estilo Rush Royale, máx. 7) =====
@@ -209,7 +215,7 @@ function spawnEnemy(spec){
    valor da carta. Carta de CURTO alcance mantém o dano cheio (já
    reforçado nos dados) porque só acerta quem passa perto dela. */
 var FREE_RANGE_DMG_MUL=0.65;
-var HERO_DMG_MUL=0.8;
+/* Herói não tem dano constante: só a habilidade (useAbility). */
 
 /* ===== SUPORTE + ALINHAMENTO (sinergias de deck) =====
    Suporte: enquanto a carta de suporte está em campo, ela buffa as
@@ -287,8 +293,8 @@ function computeBoardBonuses(board,heroDef,opts){
       if(b.kind==="dmg")supportDmg+=b.value;
       else if(b.kind==="rate")supportRate+=b.value;
     });
-    supportDmg=Math.min(0.60,supportDmg);
-    supportRate=Math.min(0.40,supportRate);
+    supportDmg=Math.min(0.60,supportDmg+(opts&&opts.teamDmg||0));
+    supportRate=Math.min(0.40,supportRate+(opts&&opts.teamRate||0));
     var alignDmg=0,alignRate=0,alignSize=0;
     lines.forEach(function(line){
       var inLine=line.cells.some(function(cell){return cell.c===u.c&&cell.r===u.r;});
@@ -325,8 +331,11 @@ function unitStats(u){
      Muk reduz o dano dos Pokémon do tabuleiro. */
   var aura=(G&&G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies)
     :{silenced:false,unitDmgMul:1};
+  var equip=(G&&G.hero&&G.hero.equip)||{teamDmg:0,teamRate:0};
+  var heroBuff=(G&&G.time<(G.heroBuffUntil||0))?(G.heroBuffDmg||0):0;
   var bonus=(G&&G.board)?computeBoardBonuses(G.board,G.hero?G.hero.def:null,
-    {silenced:aura.silenced})[key(u.c,u.r)]:null;
+    {silenced:aura.silenced,teamDmg:(equip.teamDmg||0)+heroBuff,
+     teamRate:equip.teamRate||0})[key(u.c,u.r)]:null;
   return {
     type:disp.type, abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type), form:tb.form,
     bonus:bonus,
@@ -411,6 +420,7 @@ function killEnemy(e){
   G.kills++; G.mana+=e.reward;
   if(e.kind==="miniboss")G.minibossesKilled++;
   if(e.kind==="boss")G.bossesKilled++;
+  if(e.kind==="boss"||e.kind==="miniboss")trackMission("bossKill",1);
   burst(e.x,e.y,TYPES[e.type].color,(e.kind==="boss"||e.kind==="miniboss")?60:16);
   addFloat(e.x,e.y-10,"+✨"+e.reward,"#ffe082",15);
   if(e.kind==="boss"||e.kind==="miniboss"){
@@ -572,45 +582,73 @@ function addFloat(x,y,text,color,size){
 }
 
 /* ================= HABILIDADE DO HERÓI ================= */
-function heroScale(){
-  return levelMul(G.hero.level)*(G.mode==="campaign"?(1+0.06*G.phase):(1+0.05*G.wave))*
-    heroTalentBonuses(G.hero.def.id).abilityMul;
+function heroAbilityCdTotal(){
+  var tb=heroTalentBonuses(G.hero.def.id);
+  var equip=G.hero.equip||heroEquipmentBonuses(G.hero.def.id);
+  return G.hero.def.cd*tb.cdMul*(1-(equip.cd||0));
 }
+function heroScale(){
+  var equip=G.hero.equip||heroEquipmentBonuses(G.hero.def.id);
+  return levelMul(G.hero.level)*(G.mode==="campaign"?(1+0.06*G.phase):(1+0.05*G.wave))*
+    heroTalentBonuses(G.hero.def.id).abilityMul*(1+(equip.abilityDmg||0));
+}
+/* Habilidade única de cada herói (estilo Rush Royale): o herói NÃO
+   ataca constantemente — só age aqui, ao ativar, com recarga.
+   Equipamentos aumentam dano/crítico e reduzem a recarga. */
 function useAbility(){
   if(!G||G.over||G.paused||G.hero.abilityCd>0)return;
   var h=G.hero.def, s=heroScale(), alive=G.enemies.filter(function(e){return !e.dead;});
   var hForm=heroForm(h.id), hType=hForm?hForm.type:h.type;
   if(!alive.length){toast("Nenhum inimigo em campo — guarde a habilidade!");return;}
-  G.hero.abilityCd=h.cd*heroTalentBonuses(h.id).cdMul; G.hero.pop=1; G.shake=Math.max(G.shake,5);
-  sfx("ability");
-  addFloat(G.hero.x+30,G.hero.y-70,(hForm?hForm.ability:h.ability)+"!","#ffc93c",20);
+  var equip=G.hero.equip||heroEquipmentBonuses(h.id);
+  var crit=(equip.crit||0)>0&&Math.random()<equip.crit;
+  if(crit)s*=1.8;
+  G.hero.abilityCd=heroAbilityCdTotal(); G.hero.pop=1; G.shake=Math.max(G.shake,5);
+  sfx("ability"); trackMission("heroAbility",1);
+  addFloat(G.hero.x+30,G.hero.y-70,(hForm?hForm.ability:h.ability)+(crit?" CRÍTICO!":"!"),"#ffc93c",20);
+  var pushBack=function(e,amount){
+    if(e.dead)return;
+    var mul=(e.kind==="boss"||e.kind==="miniboss")?0.45:1;
+    e.dist=Math.max(0,e.dist-amount*mul);
+    var pos=posAt(e.dist);e.x=pos.x;e.y=pos.y;
+  };
   if(h.id==="pikachu"){
     alive.forEach(function(e){
       lightning(G.hero.x,G.hero.y-20,e.x,e.y);
-      damageEnemy(e,110*s,hType);
-      if(!e.dead)e.stunUntil=Math.max(e.stunUntil,G.time+2);
+      damageEnemy(e,175*s,hType);
+      if(!e.dead)e.stunUntil=Math.max(e.stunUntil,G.time+1.6);
     });
   }else if(h.id==="charizard"){
     alive.forEach(function(e){
-      burst(e.x,e.y,"#ff7b3c",12);
-      damageEnemy(e,130*s,hType);
-      if(!e.dead)addDot(e,"fire",(hForm?52:34)*s,3.5,false);
+      burst(e.x,e.y,"#ff7b3c",14);
+      damageEnemy(e,195*s,hType);
+      if(!e.dead)addDot(e,"fire",(hForm?62:46)*s,4,false);
     });
     if(hForm&&(hForm.id==="gmax"||hForm.id==="megay")){
-      alive.forEach(function(e){if(!e.dead)addDot(e,"fire",30*s,4,false);});
+      alive.forEach(function(e){if(!e.dead)addDot(e,"fire",34*s,4,false);});
     }
   }else if(h.id==="blastoise"){
+    /* Escorregão: empurra de volta, lentidão forte e dano. */
     alive.forEach(function(e){
-      burst(e.x,e.y,"#38b6e3",12);
-      damageEnemy(e,90*s,hType);
-      if(!e.dead){e.dist=Math.max(0,e.dist-66);applySlow(e,0.55,2.2);}
+      burst(e.x,e.y,"#38b6e3",14);
+      damageEnemy(e,135*s,hType);
+      if(!e.dead){
+        pushBack(e,115);applySlow(e,0.35,3.5);
+        addFloat(e.x,e.y-e.size-16,"💦 Escorregou!","#7dd8f7",13);
+      }
     });
   }else if(h.id==="venusaur"){
-    alive.slice().sort(function(a,b){return b.hp-a.hp;}).slice(0,8).forEach(function(e){
-      burst(e.x,e.y,"#4cc96f",16);
-      damageEnemy(e,260*s,hType);
-      if(!e.dead)addDot(e,"plant",40*s,4,false);
+    alive.forEach(function(e){
+      burst(e.x,e.y,"#4cc96f",14);
+      damageEnemy(e,150*s,hType);
+      if(!e.dead){
+        e.stunUntil=Math.max(e.stunUntil,G.time+2.2);
+        addDot(e,"plant",42*s,4,false);
+        addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
+      }
     });
+    G.heroBuffUntil=G.time+6;G.heroBuffDmg=0.25;
+    addFloat(360,BY+120,"✨ Time +25% de dano por 6s!","#7bf0a8",17);
     if(G.mode==="endless"||G.mode==="pvp"){
       if(G.lives<G.maxLives){G.lives++;addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"+1 ❤️","#7bf0a8",18);}
       if(G.mode==="pvp"&&window.PVP)PVP.onLocalHeartsChanged();
@@ -620,17 +658,19 @@ function useAbility(){
     }
   }else if(h.id==="gengar"){
     alive.forEach(function(e){
-      burst(e.x,e.y,"#9b7ede",10);
-      damageEnemy(e,70*s,hType);
+      burst(e.x,e.y,"#9b7ede",12);
+      damageEnemy(e,120*s,hType);
       if(!e.dead){
-        e.stunUntil=Math.max(e.stunUntil,G.time+3);
-        addDot(e,"ghost",Math.max(26*s,Math.min(e.maxHp*0.012,60*s)),4,false);
+        e.stunUntil=Math.max(e.stunUntil,G.time+3.5);
+        pushBack(e,48);
+        addDot(e,"ghost",Math.max(34*s,Math.min(e.maxHp*0.014,72*s)),4,false);
       }
     });
   }else if(h.id==="dragonite"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#ffb03c",18);
-      damageEnemy(e,190*s,hType);
+      damageEnemy(e,265*s,hType);
+      if(!e.dead){pushBack(e,72);applySlow(e,0.6,2);}
     });
   }
   updateHUD(); updateAbilityBtn();
@@ -638,12 +678,12 @@ function useAbility(){
 }
 function updateAbilityBtn(){
   if(!G)return;
-  var btn=$("abilityBtn"), cd=G.hero.abilityCd, total=G.hero.def.cd*heroTalentBonuses(G.hero.def.id).cdMul;
+  var btn=$("abilityBtn"), cd=G.hero.abilityCd, total=heroAbilityCdTotal();
   var pct=cd<=0?100:Math.max(0,Math.min(100,(1-cd/total)*100));
   btn.style.setProperty("--cdp",pct+"%");
   if(cd<=0){
     $("abilityOrbText").textContent="⭐";
-    btn.title=heroDisplay(G.hero.def).ability+" — pronta para usar";
+    btn.title=heroDisplay(G.hero.def).ability+" — pronta para usar (o herói só age ao ativar)";
     btn.classList.add("ready"); btn.disabled=false;
   }else{
     $("abilityOrbText").textContent=Math.ceil(cd)+"s";
@@ -709,18 +749,8 @@ function update(dt){
       if(G.lives<=0){G.lives=0;endBattle(false);return;}
     }
   }
-  /* herói atacando: alcance livre, prioridade da característica dele */
-  var hero=G.hero;
-  hero.cool-=dt;
-  var htb=heroTalentBonuses(hero.def.id);
-  var hTarget=pickTarget(G.enemies,hero.def.target||"first",hero.x,hero.y,0);
-  if(hTarget&&hero.cool<=0){
-    hero.cool=1/(hero.def.rate*htb.rateMul);
-    var hDisp=heroDisplay(hero.def);
-    G.projectiles.push({x:hero.x-10,y:hero.y-26,target:hTarget,type:hDisp.type,
-      ability:htb.form?htb.form.abilityKind:hero.def.type,
-      stage:2,dmg:hero.def.dmg*levelMul(hero.level)*htb.dmgMul*HERO_DMG_MUL,speed:700,hero:true,heroId:hero.def.id,critChance:htb.critChance});
-  }
+  /* Herói NÃO ataca constantemente (estilo Rush Royale): guarda o
+     cristal e só age ao ativar a habilidade única, com recarga. */
   /* Pokémon do tabuleiro */
   Object.keys(G.board).forEach(function(k){
     var u=G.board[k], ctr=cellCenter(u.c,u.r), st=unitStats(u);
@@ -781,8 +811,10 @@ function endBattle(won){
   if(won){
     var firstClear=!clearedPhases[G.phase];
     coins=180+G.phase*70+(firstClear?150:0);
-    gems=firstClear?8+G.phase*2:3;
-    shards=1+Math.floor(G.phase/2)+(firstClear?2:0);
+    /* Gemas/Fragmentos raros: campanha repetida não farma. Primeira
+       vitória paga pouco; o grosso vem de arena, missões e passe. */
+    gems=firstClear?2+Math.floor(G.phase/2):0;
+    shards=firstClear&&G.phase>=3?1:0;
     clearedPhases[G.phase]=true;
     var stars=G.lives>=16?3:G.lives>=8?2:1;
     if(!starsByPhase[G.phase]||stars>starsByPhase[G.phase])starsByPhase[G.phase]=stars;
@@ -803,6 +835,9 @@ function endBattle(won){
     sfx("lose");
   }
   META.coins+=coins; META.gems+=gems; grantTalentShards(shards);
+  trackMission("battlePlayed",1);
+  if(won){trackMission("battleWon",1);trackMission("campaignWon",1);}
+  addPassXp(won?15:6);
   $("resultStats").classList.add("hidden");
   $("retryBtn").textContent="↻ Jogar de novo";
   $("menuBtn").textContent="Voltar ao início";

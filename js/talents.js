@@ -431,7 +431,9 @@ function speciesDisplay(idx){
 function heroDisplay(hero){
   var form=heroForm(hero.id);
   if(form)return {name:form.name, dex:form.dex, type:form.type, types:form.types,
-    ability:form.ability, abilityDesc:form.desc, form:form};
+    ability:form.ability,
+    abilityDesc:form.desc+" Habilidade única do herói (sem ataque constante): "+hero.desc,
+    form:form};
   return {name:hero.name, dex:hero.dex, type:hero.type, types:[hero.type],
     ability:hero.ability, abilityDesc:hero.desc, form:null};
 }

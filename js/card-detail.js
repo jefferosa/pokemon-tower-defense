@@ -22,14 +22,21 @@ function speciesDisplayStats(idx,level){
     abilityMul: tb.abilityMul, mastery: tb.mastery, critChance: tb.critChance
   };
 }
+var HERO_ABILITY_BASE={pikachu:175,venusaur:150,blastoise:135,
+  charizard:195,gengar:120,dragonite:265};
 function heroDisplayStats(hero,level){
   var tb=heroTalentBonuses(hero.id);
+  var equip=heroEquipmentBonuses(hero.id);
   return {
-    dmg: hero.dmg*levelMul(level)*tb.dmgMul*HERO_DMG_MUL,
-    rate: hero.rate*tb.rateMul,
-    targeting: targetingText(hero),
-    cd: hero.cd*tb.cdMul,
-    abilityMul: tb.abilityMul, critChance: tb.critChance
+    /* Herói não tem ataque constante: o "dano" é o da habilidade. */
+    dmg: (HERO_ABILITY_BASE[hero.id]||150)*levelMul(level)*tb.abilityMul*
+      (1+(equip.abilityDmg||0)),
+    rate: 0,
+    targeting: "⭐ Só habilidade",
+    cd: hero.cd*tb.cdMul*(1-(equip.cd||0)),
+    abilityMul: tb.abilityMul,
+    critChance: (tb.critChance||0)+(equip.crit||0),
+    equip: equip
   };
 }
 function abilityDetailText(idx){
@@ -116,8 +123,8 @@ var CardDetail={
       paths:formPathsForHero(hero),
       state:hst, stats:hstats, next:hnext,
       ability:hdisp.ability, abilityDesc:hdisp.abilityDesc,
-      abilityNumbers:"Recarga de "+fmt1(hstats.cd)+"s na batalha"+(hstats.abilityMul>1?" · dano da habilidade +"+Math.round((hstats.abilityMul-1)*100)+"% (talentos)":"")+".",
-      evo:"Herói · guarda o cristal (baixo-direita)"+(hdisp.form?" · 🌟 "+hdisp.form.name:""),
+      abilityNumbers:"Dano base da habilidade ≈ "+fmt1(hstats.dmg)+" (escala com nível, fase/onda, talentos e equipamentos) · recarga de "+fmt1(hstats.cd)+"s"+(hstats.critChance>0?" · crítico da habilidade "+Math.round(hstats.critChance*100)+"% (dano ×1,8)":"")+". O herói não ataca entre ativações.",
+      evo:"Herói · guarda o cristal (baixo-direita), sem ataque constante"+(hdisp.form?" · 🌟 "+hdisp.form.name:""),
       category:categoryText(hero), categoryDesc:categoryOf(hero).desc,
       support:supportText(hero),
       targetingDesc:targetingOf(hero).desc,
@@ -131,11 +138,28 @@ var CardDetail={
     return d.state.unlocked&&d.state.level<10&&d.state.copies>=d.need&&META.coins>=d.cost;
   },
   rangeText:function(d){
+    if(this.kind==="hero")
+      return "⭐ Herói estilo Rush Royale: não ataca constantemente. Só age ao ativar a habilidade única no botão circular da batalha, com recarga — guarde para a horda ou o chefão.";
     return d.shortRange
       ?"👻 Curto alcance ("+d.shortRange+"): só ataca monstros próximos a ela no tabuleiro — em troca, bate muito mais forte."
       :"🌐 Alcance livre: ataca monstros em qualquer ponto do caminho, seguindo a prioridade de alvo dela.";
   },
   statTilesHTML:function(d){
+    if(this.kind==="hero"){
+      var gainH=function(cur,nxt){
+        return nxt&&nxt>cur?' <span class="stat-gain">+'+fmt1(nxt-cur)+'</span>':"";
+      };
+      return '<div class="detail-stats">'+
+        '<div class="detail-stat"><span class="ds-icon">⭐</span><span class="ds-label">Dano da habilidade</span>'+
+          '<b>'+fmt1(d.stats.dmg)+gainH(d.stats.dmg,d.next&&d.next.dmg)+'</b></div>'+
+        '<div class="detail-stat"><span class="ds-icon">⏱️</span><span class="ds-label">Recarga</span>'+
+          '<b>'+fmt1(d.stats.cd)+'s</b></div>'+
+        '<div class="detail-stat"><span class="ds-icon">🎯</span><span class="ds-label">Crítico (equip.)</span>'+
+          '<b>'+Math.round((d.stats.critChance||0)*100)+'%</b></div>'+
+        '<div class="detail-stat"><span class="ds-icon">🎒</span><span class="ds-label">Equipamentos</span>'+
+          '<b class="ds-ability">'+(d.stats.equip.items.length?d.stats.equip.items.map(function(it){return it.icon;}).join(" "):"nenhum")+'</b></div>'+
+      '</div>';
+    }
     var gain=function(cur,nxt,fmt){
       if(!nxt)return "";
       var diff=nxt-cur;
@@ -226,6 +250,27 @@ var CardDetail={
     var talentTxt=d.hasTalents
       ?(st.talents||[]).length+"/4 · "+(d.form?"🌟 "+d.form.name:"sem forma ainda")
       :"sem talentos exclusivos";
+    if(this.kind==="hero"){
+      var eq=d.stats.equip;
+      return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
+          '<h2>📊 Atributos do herói</h2><p>'+d.name+' · Coleção Nv. '+st.level+
+          (d.next?' · ganho do Nv. '+(st.level+1)+' em verde':" · nível máximo")+'</p></div></div>'+
+        '<div class="attr-grid">'+
+          tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types))+
+          tile("🧩","Categoria",d.category)+
+          tile("⭐","Dano da habilidade","≈ "+fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg),"hot")+
+          tile("⏱️","Recarga da habilidade",fmt1(d.stats.cd)+"s","hot")+
+          tile("🎯","Crítico da habilidade",Math.round((d.stats.critChance||0)*100)+"% (dano ×1,8)","hot")+
+          tile("🚫","Ataque constante","Não tem — só a habilidade, ao ativar","hot")+
+          tile("🗡️","Arma do herói",d.hero.weapon||"—","wide")+
+          tile("✨","Habilidade exclusiva",d.ability,"wide")+
+          tile("📖","Efeito completo",d.abilityDesc+" "+d.abilityNumbers,"wide")+
+          tile("🎒","Equipamentos",eq.items.length
+            ?eq.items.map(function(it){return equipmentLabel(it)+" — "+equipmentBonusText(it);}).join("<br>")
+            :"Nenhum equipado. Ganhe em baús, missões e passe; equipe na aba 🎒 Equip.","wide")+
+          tile("🧩","Talentos",talentTxt,"wide")+
+        '</div>'+this.actionsHTML(d);
+    }
     return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
         '<h2>📊 Atributos</h2><p>'+d.name+' · Coleção Nv. '+st.level+
         (d.next?' · ganho do Nv. '+(st.level+1)+' em verde':" · nível máximo")+'</p></div></div>'+
@@ -266,18 +311,21 @@ var CardDetail={
     return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
         '<h2>ℹ️ Sobre a unidade</h2><p>'+d.name+" · "+d.rarityLabel+" · "+d.category+'</p></div></div>'+
       this.previewHTML(d)+
-      expandBoxHTML("🎯 Como ataca · "+d.stats.targeting,
-        '<p>'+d.targetingDesc+'</p><p>'+this.rangeText(d)+'</p>'+
+      expandBoxHTML(this.kind==="hero"?"⭐ Como o herói age":"🎯 Como ataca · "+d.stats.targeting,
+        (this.kind==="hero"?"":'<p>'+d.targetingDesc+'</p>')+'<p>'+this.rangeText(d)+'</p>'+
         '<p>Categoria <b>'+d.category+'</b>: '+d.categoryDesc+'</p>',true)+
       expandBoxHTML("✨ Habilidade · "+d.ability,
         '<p>'+d.abilityDesc+'</p><p>'+d.abilityNumbers+'</p>',true)+
       (d.support?expandBoxHTML("💚 Suporte ao time",'<p>'+d.support+'</p>',true):"")+
       expandBoxHTML("🔗 Alinhamento (estilo Monge)",
         '<p>3 unidades da mesma família em linha (vertical ou horizontal) ganham <b>+25% de dano e +12% de velocidade</b>; fileira horizontal de 5 ganha <b>+70% de dano e +30% de velocidade</b>. Vale para qualquer carta — arraste as peças para montar a linha.</p>',false)+
-      expandBoxHTML("🔀 Evolução / papel e fusão",
-        '<p>'+d.evo+'</p>'+
-        '<p>Na batalha, <b>arraste uma unidade para cima de outra do mesmo estágio</b> para fundir e evoluir (soltar fora cancela). Também dá para tocar nas duas, uma depois da outra. Fundir devolve +5 de mana.</p>'+
-        '<p>A carta do deck sobe até o <b>nível 7 na partida</b> pagando mana (+25% de dano e +8% de velocidade por nível), separado do nível de coleção.</p>',false)+
+      (this.kind==="hero"
+        ?expandBoxHTML("🎒 Equipamentos do herói",
+          '<p>Arma, armadura/capa e acessório/amuleto fortalecem a habilidade (dano, crítico, recarga) e o time. Veja, compare e equipe na aba <b>🎒 Equip.</b> — itens vêm de baús, missões e passe.</p>',true)
+        :expandBoxHTML("🔀 Evolução / papel e fusão",
+          '<p>'+d.evo+'</p>'+
+          '<p>Na batalha, <b>arraste uma unidade para cima de outra do mesmo estágio</b> para fundir e evoluir (soltar fora cancela). Também dá para tocar nas duas, uma depois da outra. Fundir devolve +5 de mana.</p>'+
+          '<p>A carta do deck sobe até o <b>nível 7 na partida</b> pagando mana (+25% de dano e +8% de velocidade por nível), separado do nível de coleção.</p>',false))+
       expandBoxHTML("🧩 Talentos",'<p>'+talentInfo+'</p>',false)+
       this.actionsHTML(d);
   },
@@ -394,12 +442,60 @@ var CardDetail={
         ?'<button class="btn secondary talent-reset" id="talentResetBtn">'+
            (this.resetArmed?"⚠️ Confirmar reset? Devolve 🧩 "+spent+" e fecha a forma":
              "↩ Resetar talentos (devolve 🧩 "+spent+")")+'</button>'
-        :'<p class="detail-up-note">Ganhe Fragmentos em <b>baús</b>, na <b>campanha</b>, na <b>Onda Infinita</b> e na <b>loja</b>.</p>');
+        :'<p class="detail-up-note">🧩 Fragmentos são <b>raros</b>: prêmio de <b>subir de arena</b>, <b>missões difíceis</b> e <b>passe</b> (níveis altos). Baú comum quase nunca traz; loja vende 1, caro.</p>');
+  },
+  equipmentTabHTML:function(d){
+    ensureProgression();
+    var hero=d.hero, eq=heroEquipmentBonuses(hero.id);
+    var slots=Object.keys(EQUIP_SLOTS).map(function(slot){
+      var it=equippedItem(hero.id,slot);
+      return '<div class="equip-slot r-'+(it?it.rarity:"comum")+'">'+
+        '<span class="equip-slot-icon">'+(it?it.icon:EQUIP_SLOTS[slot].icon)+'</span>'+
+        '<div class="equip-slot-main"><b>'+EQUIP_SLOTS[slot].label+'</b>'+
+        '<span>'+(it?equipmentLabel(it):"Slot vazio")+'</span>'+
+        '<span class="equip-bonus">'+equipmentBonusText(it)+'</span></div>'+
+        (it?'<button type="button" class="btn small secondary equip-btn" data-unequip="'+slot+'">Tirar</button>':"")+
+        '</div>';
+    }).join("");
+    var items=META.equipment.items.slice().sort(function(a,b){
+      var order={lendario:0,epico:1,raro:2,comum:3};
+      return order[a.rarity]-order[b.rarity]||a.slot.localeCompare(b.slot);
+    });
+    var inventory=items.length?items.map(function(it){
+      var current=equippedItem(hero.id,it.slot);
+      var isOn=current&&current.uid===it.uid;
+      var owner=HEROES.filter(function(h){
+        var e=equippedItem(h.id,it.slot);return e&&e.uid===it.uid;
+      })[0];
+      var compare=current&&!isOn
+        ?"Trocar por: "+equipmentLabel(current)+" ("+equipmentBonusText(current)+")"
+        :owner&&owner.id!==hero.id?"Equipado em "+owner.name+" — equipar aqui move o item":"";
+      return '<div class="equip-item r-'+it.rarity+(isOn?" on":"")+'">'+
+        '<span class="equip-slot-icon">'+it.icon+'</span>'+
+        '<div class="equip-slot-main"><b>'+it.name+'</b>'+
+        '<span>'+EQUIP_RARITIES[it.rarity].label+' · '+EQUIP_SLOTS[it.slot].label+'</span>'+
+        '<span class="equip-bonus">'+equipmentBonusText(it)+'</span>'+
+        (compare?'<span class="equip-compare">'+compare+'</span>':"")+'</div>'+
+        (isOn?'<span class="mission-state">✓ Equipado</span>'
+          :'<button type="button" class="btn small green equip-btn" data-equip="'+it.uid+'">Equipar</button>')+
+        '</div>';
+    }).join("")
+      :'<p class="detail-up-note">Inventário vazio. Equipamentos vêm de <b>baús</b>, <b>missões</b> e do <b>Passe de Batalha</b> — não de compra infinita.</p>';
+    return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
+        '<h2>🎒 Equipamentos</h2><p>'+d.name+' · arma, capa e amuleto</p></div></div>'+
+      '<p class="path-note">Bônus atuais: <b>'+
+      (eq.items.length?equipmentBonusText({bonuses:eq}):"nenhum")+
+      '</b>. Equipamentos fortalecem a habilidade e o time na batalha.</p>'+
+      slots+
+      '<h3 class="prog-head">Inventário ('+items.length+')</h3>'+inventory+
+      this.actionsHTML(d);
   },
   render:function(){
     var d=this.data();
+    if(this.kind!=="hero"&&this.tab==="equip")this.tab="card";
     var body=this.tab==="attrs"?this.attrsTabHTML(d):
              this.tab==="talents"?this.talentsTabHTML(d):
+             this.tab==="equip"?this.equipmentTabHTML(d):
              this.tab==="info"?this.infoTabHTML(d):this.cardTabHTML(d);
     var el=$("cardDetailBody");
     var scrollTop=el.scrollTop||0;
@@ -410,7 +506,10 @@ var CardDetail={
       '<button class="detail-tab'+(this.tab==="attrs"?" on":"")+'" data-detail-tab="attrs">📊<span>Atributos</span></button>'+
       '<button class="detail-tab'+(this.tab==="talents"?" on":"")+'" data-detail-tab="talents">🧩<span>Talentos'+
         (d.hasTalents?" "+(d.state.talents||[]).length+"/4":"")+'</span></button>'+
+      (this.kind==="hero"
+        ?'<button class="detail-tab'+(this.tab==="equip"?" on":"")+'" data-detail-tab="equip">🎒<span>Equip.</span></button>':"")+
       '<button class="detail-tab'+(this.tab==="info"?" on":"")+'" data-detail-tab="info">ℹ️<span>Info</span></button>';
+    $("cardDetailTabs").classList.toggle("tabs-5",this.kind==="hero");
     this.bind(d);
   },
   bind:function(d){
@@ -467,6 +566,21 @@ var CardDetail={
         self.render();
         var panel=$("cardDetailBody").querySelector(".talent-detail");
         if(panel&&panel.scrollIntoView)panel.scrollIntoView({block:"nearest",behavior:"smooth"});
+      });
+    });
+    $("cardDetailBody").querySelectorAll("[data-equip]").forEach(function(b){
+      b.addEventListener("click",function(){
+        if(equipItem(d.hero.id,+b.getAttribute("data-equip"))){
+          var it=equipmentByUid(+b.getAttribute("data-equip"));
+          toast("🎒 "+equipmentLabel(it)+" equipado em "+d.name+"!");
+          sfx("coin");renderMeta();self.render();SaveManager.persistLocal();
+        }
+      });
+    });
+    $("cardDetailBody").querySelectorAll("[data-unequip]").forEach(function(b){
+      b.addEventListener("click",function(){
+        unequipItem(d.hero.id,b.getAttribute("data-unequip"));
+        renderMeta();self.render();SaveManager.persistLocal();
       });
     });
     var unlockBtn=$("talentUnlockBtn");

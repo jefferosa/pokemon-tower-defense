@@ -5,7 +5,9 @@ function exportSave(){
   var state={v:1,coins:META.coins,gems:META.gems,talentShards:META.talentShards||0,cards:META.cards,heroes:META.heroes,
     deck:META.deck,decks:META.decks,activeDeck:META.activeDeck,
     heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
-    endlessBest:META.endlessBest,pvp:META.pvp};
+    endlessBest:META.endlessBest,pvp:META.pvp,
+    equipment:META.equipment,missions:META.missions,
+    battlePass:META.battlePass,arenaRewardsClaimed:META.arenaRewardsClaimed};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
 }
 function importSave(code){
@@ -74,6 +76,15 @@ function importSave(code){
   var pv=state.pvp||{};
   META.pvp={trophies:Math.max(0,pv.trophies|0),wins:Math.max(0,pv.wins|0),
     losses:Math.max(0,pv.losses|0),best:Math.max(0,pv.best|0)};
+  /* Progressão nova: save antigo entra com inventário vazio,
+     missões/passe do zero e arenas já alcançadas como premiadas —
+     recursos, cartas, talentos, troféus e recorde preservados. */
+  META.equipment=state.equipment||{items:[],equipped:{},nextUid:1};
+  META.missions=state.missions||null;
+  META.battlePass=state.battlePass||null;
+  META.arenaRewardsClaimed=Array.isArray(state.arenaRewardsClaimed)
+    ?state.arenaRewardsClaimed:null;
+  ensureProgression();
   selectedPhase=unlockedUpTo;
   genShop();
 }
@@ -103,6 +114,9 @@ function progressScore(state){
     if(h&&h.unlocked)score+=2000+(h.level||1)*80+Math.min(h.copies||0,50)+(Array.isArray(h.talents)?h.talents.length:0)*300;
   });
   score+=Math.min(state.coins||0,5000)/10+Math.min(state.gems||0,500)+Math.min(state.talentShards||0,100)*20;
+  if(state.equipment&&Array.isArray(state.equipment.items))
+    score+=state.equipment.items.length*150;
+  if(state.battlePass)score+=Math.min(state.battlePass.xp||0,6000)/10;
   if(Array.isArray(state.decks))score+=state.decks.filter(function(d){return Array.isArray(d)&&d.length>=5;}).length*10;
   var eb=state.endlessBest||{};
   score+=(eb.wave||0)*20+Math.min(eb.damage||0,100000)/1000;

@@ -3,10 +3,14 @@
 /* Lendário é raro de verdade: chance pequena por carta e só sai nas
    arenas altas (Articuno/Zapdos/Moltres na 9, Mewtwo/Mew na 10);
    antes disso o sorteio de lendário vira épico (poolForRarity). */
+/* Fragmentos de Talento ficaram RAROS: baú comum quase nunca traz
+   (3%), Grande 12% (1) e Mestre 35% (2). O caminho principal é
+   missão difícil, passe (níveis altos) e subir de arena. Baús são
+   fonte de cartas e equipamentos do herói. */
 var CHESTS=[
-  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  lendarioW:0.004, epicoW:0.10, raroW:0.32, heroChance:0.04, qtyMul:1,   desc:"3 cartas + 🧩 1 Fragmento · chance rara de 👑 lendário (Arena 9+)"},
-  {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  lendarioW:0.015, epicoW:0.24, raroW:0.40, heroChance:0.16, qtyMul:1.6, desc:"6 cartas · épico garantido + 🧩 3 · chance de 👑 lendário"},
-  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, lendarioW:0.04,  epicoW:0.40, raroW:0.42, heroChance:0.45, qtyMul:2.4, desc:"10 cartas · 2 épicos + 🧩 6 · melhor chance de 👑 lendário"}
+  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  lendarioW:0.004, epicoW:0.10, raroW:0.32, heroChance:0.04, qtyMul:1,   shardChance:0.03, shardQty:1, equipChance:0.18, equipBoost:0,   desc:"3 cartas · chance de 🎒 equipamento · 🧩 Fragmento é raro (3%) · chance rara de 👑 lendário (Arena 9+)"},
+  {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  lendarioW:0.015, epicoW:0.24, raroW:0.40, heroChance:0.16, qtyMul:1.6, shardChance:0.12, shardQty:1, equipChance:0.45, equipBoost:0.5, desc:"6 cartas · épico garantido · 🎒 equipamento provável · 🧩 raro (12%) · chance de 👑 lendário"},
+  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, lendarioW:0.04,  epicoW:0.40, raroW:0.42, heroChance:0.45, qtyMul:2.4, shardChance:0.35, shardQty:2, equipChance:0.85, equipBoost:1,   desc:"10 cartas · 2 épicos · 🎒 equipamento quase certo · 🧩 às vezes (35%) · melhor chance de 👑 lendário"}
 ];
 function renderChests(){
   var grid=$("chestsGrid"); grid.innerHTML="";
@@ -55,15 +59,20 @@ function openChest(ch){
     grantCard(pick(pool),Math.round(baseQty*ch.qtyMul),rewards);
   }
   if(Math.random()<ch.heroChance)grantHero(rewards);
-  var shardQty=ch.id==="mestre"?6:ch.id==="grande"?3:1;
-  grantTalentShards(shardQty);
-  rewards.push({kind:"shards",qty:shardQty,rarity:"epico"});
-  if(ch.id==="mestre"){
-    var bonusCoins=250, bonusGems=15;
-    META.coins+=bonusCoins; META.gems+=bonusGems;
-    rewards.push({kind:"coins",qty:bonusCoins,rarity:"comum"});
-    rewards.push({kind:"gems",qty:bonusGems,rarity:"raro"});
+  if(Math.random()<(ch.equipChance||0)){
+    var item=grantEquipment(makeEquipment(null,rollEquipmentRarity(ch.equipBoost||0)));
+    rewards.push({kind:"equipment",item:item,rarity:item.rarity});
   }
+  if(Math.random()<(ch.shardChance||0)){
+    grantTalentShards(ch.shardQty||1);
+    rewards.push({kind:"shards",qty:ch.shardQty||1,rarity:"epico"});
+  }
+  if(ch.id==="mestre"){
+    /* Sem gemas de bônus: gema é prêmio de arena/missão/passe. */
+    META.coins+=250;
+    rewards.push({kind:"coins",qty:250,rarity:"comum"});
+  }
+  trackMission("chestOpened",1);
   sfx("chest");
   $("chestTitle").textContent=ch.art+" "+ch.name+" aberto!";
   var grid=$("revealGrid"); grid.innerHTML="";
@@ -83,6 +92,11 @@ function openChest(ch){
         '<div class="rname">⭐ '+rw.hero.name+'</div>'+
         '<div class="rqty">'+(rw.isNew?"Desbloqueado!":"×"+rw.qty+" cópias")+'</div>'+
         '<div class="stats">'+rw.hero.ability+'</div>';
+    }else if(rw.kind==="equipment"){
+      d.innerHTML='<div class="reveal-emoji">'+rw.item.icon+'</div>'+
+        '<div class="rname">'+rw.item.name+'</div>'+
+        '<div class="rqty">'+EQUIP_RARITIES[rw.item.rarity].label+' · '+EQUIP_SLOTS[rw.item.slot].label+'</div>'+
+        '<div class="stats">'+equipmentBonusText(rw.item)+' — equipe no detalhe do herói</div>';
     }else{
       d.innerHTML='<div class="reveal-emoji">'+(rw.kind==="coins"?"🪙":rw.kind==="shards"?"🧩":"💎")+'</div>'+
         '<div class="rname">'+(rw.kind==="coins"?"Moedas":rw.kind==="shards"?"Fragmentos de Talento":"Gemas")+'</div>'+
@@ -113,11 +127,15 @@ function genShop(){
     var h=pick(lockedHeroes);
     offers.push({kind:"hero",hero:h,qty:1,currency:"gems",price:Math.round(h.price*0.8),sold:false});
   }else{
-    offers.push({kind:"herocopies",hero:pick(HEROES),qty:3,currency:"gems",price:25,sold:false});
+    offers.push({kind:"herocopies",hero:pick(HEROES),qty:3,currency:"gems",price:40,sold:false});
   }
   offers.push({kind:"coins",qty:600,currency:"gems",price:20,sold:false});
-  offers.push({kind:"gems",qty:12,currency:"coins",price:450,sold:false});
-  offers.push({kind:"shards",qty:5,currency:"gems",price:15,sold:false});
+  /* Sem gemas por moedas: 💎 é prêmio de arena/missão/passe.
+     Fragmento na loja é caro e limitado (1 por vitrine). */
+  offers.push({kind:"shards",qty:1,currency:"gems",price:50,sold:false});
+  var equipRarity=Math.random()<0.25?"raro":"comum";
+  offers.push({kind:"equipment",item:makeEquipment(null,equipRarity),
+    currency:"coins",price:equipRarity==="raro"?1400:800,sold:false});
   META.shop=offers;
 }
 function renderShop(){
@@ -143,7 +161,11 @@ function renderShop(){
       sub="Cópias para subir o nível do herói.";
     }else if(off.kind==="shards"){
       rarity="epico"; title="🧩 "+off.qty+" Fragmentos";
-      artHTML='<div class="chest-art">🧩</div>'; sub="Para liberar talentos exclusivos de lendários e Pokémon com forma exclusiva (Mega, Gigantamax etc.).";
+      artHTML='<div class="chest-art">🧩</div>'; sub="Raro e caro: o caminho principal é missão difícil, passe e subir de arena.";
+    }else if(off.kind==="equipment"){
+      rarity=off.item.rarity; title=off.item.icon+" "+off.item.name;
+      artHTML='<div class="chest-art">'+off.item.icon+'</div>';
+      sub=EQUIP_RARITIES[off.item.rarity].label+" · "+EQUIP_SLOTS[off.item.slot].label+" do herói · "+equipmentBonusText(off.item);
     }else if(off.kind==="coins"){
       rarity="raro"; title="🪙 "+off.qty+" moedas";
       artHTML='<div class="chest-art">🪙</div>'; sub="Para baús, cartas e melhorias.";
@@ -177,6 +199,9 @@ function buyOffer(off){
   }else if(off.kind==="herocopies"){
     META.heroes[off.hero.id].copies+=off.qty;
     toast("+"+off.qty+" cópias do herói "+off.hero.name+"!");
+  }else if(off.kind==="equipment"){
+    var granted=grantEquipment(off.item);
+    toast("🎒 "+equipmentLabel(granted)+" — equipe no detalhe do herói!");
   }else if(off.kind==="shards"){grantTalentShards(off.qty);toast("+"+off.qty+" Fragmentos de Talento 🧩");}
   else if(off.kind==="coins"){META.coins+=off.qty;toast("+"+off.qty+" moedas 🪙");}
   else{META.gems+=off.qty;toast("+"+off.qty+" gemas 💎");}

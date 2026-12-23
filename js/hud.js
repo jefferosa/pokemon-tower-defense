@@ -168,7 +168,7 @@ function mergeUnits(fromC,fromR,toC,toR){
   addFloat(ctr.x,ctr.y-62,"EVOLUIU! ✨","#ffc93c",19);
   G.mana+=5;
   G.selected={c:toC,r:toR};
-  sfx("merge");updateHUD();
+  sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
   return true;
 }

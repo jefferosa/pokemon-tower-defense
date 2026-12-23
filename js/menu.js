@@ -1,7 +1,7 @@
 /* Menu: abas, campanha, coleção/deck e heróis. */
 /* ================= ABAS / CARTEIRA ================= */
 function showTab(tab){
-  ["home","campaign","collection","heroes","chests","shop"].forEach(function(t){
+  ["home","campaign","collection","heroes","chests","shop","missions","pass"].forEach(function(t){
     $("tab-"+t).classList.toggle("hidden",t!==tab);
   });
   var btns=$("tabNav").querySelectorAll(".tab-btn");
@@ -27,7 +27,7 @@ document.querySelectorAll("[data-resource-goto]").forEach(function(btn){
   btn.addEventListener("click",function(){showTab(btn.getAttribute("data-resource-goto"));});
 });
 function renderMeta(){
-  renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop();
+  ensureProgression(); renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop(); renderMissions(); renderPass();
 }
 
 /* ================= CAMPANHA ================= */
@@ -220,7 +220,7 @@ function upgradeCard(idx){
   if(st.level>=10||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
   toast("⬆ "+speciesDisplay(idx).name+" agora é coleção nível "+st.level+"! Dano +12%.");
-  sfx("merge"); renderMeta();
+  sfx("merge"); trackMission("cardUpgrade",1); renderMeta();
 }
 function upgradeHero(heroId){
   var hero=heroById(heroId), st=META.heroes[heroId];
@@ -228,7 +228,7 @@ function upgradeHero(heroId){
   if(st.level>=10||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
   toast("⬆ Herói "+heroDisplay(hero).name+" agora é nível "+st.level+"!");
-  sfx("merge"); renderMeta();
+  sfx("merge"); trackMission("cardUpgrade",1); renderMeta();
 }
 
 /* ================= HERÓIS ================= */
@@ -252,7 +252,7 @@ function renderHeroes(){
       '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
       '<span class="tile-name">⭐ '+disp.name+'</span>'+
       '<span class="tile-ability">'+disp.ability+'</span>'+
-      '<span class="tile-target">'+targetingOf(h).icon+" "+targetingOf(h).label+'</span>'+
+      '<span class="tile-target">⭐ só habilidade · recarga '+h.cd+'s</span>'+
       (st.unlocked
         ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+talentProgressText(st,heroTalentDefs(h))+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+

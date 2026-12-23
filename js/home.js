@@ -15,8 +15,11 @@ function renderHome(){
   /* Descrição completa, sem corte: o texto rola por dentro se a tela
      for baixa e tocar abre o detalhe do herói (abas Carta/Atributos/
      Talentos/Info). */
-  $("homeHeroInfo").innerHTML="<b>"+disp.ability+"</b> — "+disp.abilityDesc+
-    (supportText(hero)?" "+supportText(hero):"")+
+  var equip=heroEquipmentBonuses(hero.id);
+  var equipTxt=equip.items.length
+    ?" 🎒 "+equip.items.map(function(it){return it.icon;}).join("")+" equipado."
+    :" 🎒 Sem equipamentos — ganhe em baús/missões/passe.";
+  $("homeHeroInfo").innerHTML="<b>"+disp.ability+"</b> — "+disp.abilityDesc+equipTxt+
     " · 🎴 Deck "+(META.activeDeck+1)+" · toque p/ detalhes";
   $("homeHeroInfo").setAttribute("role","button");
   $("homeHeroInfo").setAttribute("aria-label",
@@ -72,4 +75,17 @@ $("modePvpBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);Pha
 $("modeCampaignBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("campaign");});
 $("modeEndlessBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openEndless();});
 $("homeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});
+$("modeMissionsBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("missions");});
+$("modePassBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("pass");});
+/* Selos de resgate pendente nos botões do hub. */
+(function(){
+  var origRenderHome=renderHome;
+  renderHome=function(){
+    origRenderHome();
+    var badges=progressionBadges();
+    var mb=$("missionsBadge"), pb=$("passBadge");
+    if(mb){mb.textContent=badges.missions;mb.classList.toggle("hidden",!badges.missions);}
+    if(pb){pb.textContent=badges.pass;pb.classList.toggle("hidden",!badges.pass);}
+  };
+})();
 $("homeHeroInfo").addEventListener("click",function(){CardDetail.openHero(META.heroId);});

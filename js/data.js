@@ -131,12 +131,17 @@ var SPECIES = [
 ];
 var RARITY_LABEL = {comum:"Comum", raro:"Raro", epico:"Épico", lendario:"Lendário", heroi:"Herói"};
 var HEROES = [
-  {id:"pikachu",   name:"Pikachu",   dex:25,  type:"electric", cat:"dano", target:"first",  price:0,   dmg:24, rate:1.15, cd:20, ability:"Choque do Trovão", desc:"Eletrocuta TODOS os inimigos e atordoa por 2s."},
-  {id:"venusaur",  name:"Venusaur",  dex:3,   type:"plant",    cat:"suporte", support:[{kind:"dmg",types:["plant"],value:0.10}], target:"strong", price:100, dmg:26, rate:0.9,  cd:26, ability:"Raio Solar",       desc:"Dano massivo nos 8 inimigos mais fortes, envenena e restaura 2 do cristal."},
-  {id:"blastoise", name:"Blastoise", dex:9,   type:"water",    cat:"controle", target:"first",  price:100, dmg:28, rate:0.85, cd:24, ability:"Hidro Bomba",      desc:"Empurra todos os inimigos para trás e desacelera."},
-  {id:"charizard", name:"Charizard", dex:6,   type:"fire",     cat:"dano", target:"strong", price:120, dmg:32, rate:0.9,  cd:25, ability:"Lança-Chamas",     desc:"Incendeia todos os inimigos com dano e queimadura forte."},
-  {id:"gengar",    name:"Gengar",    dex:94,  type:"ghost",    cat:"controle", target:"boss",   price:150, dmg:30, rate:1.0,  cd:28, ability:"Pesadelo",         desc:"Todos dormem por 3s e sofrem uma maldição."},
-  {id:"dragonite", name:"Dragonite", dex:149, type:"dragon",   cat:"dano", target:"group",  price:180, dmg:36, rate:0.8,  cd:30, ability:"Chuva de Meteoros",desc:"Meteoros caem em todos os inimigos com dano brutal."}
+  /* Herói estilo Rush Royale: NÃO ataca constantemente. Fica ao lado
+     do cristal e só age ao ativar a habilidade única (recarga no
+     botão circular). Equipamentos (arma/capa/amuleto) fortalecem a
+     habilidade — ver js/progression.js. dmg/rate antigos viraram
+     referência da habilidade (abilityDmg) e não geram ataque. */
+  {id:"pikachu",   name:"Pikachu",   dex:25,  type:"electric", cat:"dano",     weapon:"Cajado do Trovão", price:0,   dmg:24, rate:0, cd:22, ability:"Descarga em Cadeia", desc:"Não ataca sozinho. Ao ativar: descarga em cadeia em TODOS os inimigos, dano elétrico forte e atordoamento de 1,6s. Recarga 22s."},
+  {id:"venusaur",  name:"Venusaur",  dex:3,   type:"plant",    cat:"suporte",  weapon:"Cajado da Floresta", price:100, dmg:26, rate:0, cd:28, ability:"Raízes Ancestrais", desc:"Não ataca sozinho. Ao ativar: raízes prendem TODOS os inimigos por 2,2s, envenenam, seu time ganha +25% de dano por 6s e o cristal recupera vida. Recarga 28s."},
+  {id:"blastoise", name:"Blastoise", dex:9,   type:"water",    cat:"controle", weapon:"Canhão de Água", price:100, dmg:28, rate:0, cd:24, ability:"Hidro Escorregão", desc:"Não ataca sozinho. Ao ativar: jato faz TODOS os monstros escorregarem para trás no caminho, com dano e lentidão forte por 3,5s — atrasa a horda inteira. Recarga 24s."},
+  {id:"charizard", name:"Charizard", dex:6,   type:"fire",     cat:"dano",     weapon:"Espada de Fogo", price:120, dmg:32, rate:0, cd:26, ability:"Explosão Ígnea", desc:"Não ataca sozinho. Ao ativar: explosão de fogo em área em TODOS os inimigos, com dano alto e queimadura forte por 4s. Recarga 26s."},
+  {id:"gengar",    name:"Gengar",    dex:94,  type:"ghost",    cat:"controle", weapon:"Cajado Sombrio", price:150, dmg:30, rate:0, cd:30, ability:"Pesadelo", desc:"Não ataca sozinho. Ao ativar: TODOS dormem por 3,5s, são empurrados para trás e sofrem maldição sombria. Recarga 30s."},
+  {id:"dragonite", name:"Dragonite", dex:149, type:"dragon",   cat:"dano",     weapon:"Lança do Vendaval", price:180, dmg:36, rate:0, cd:32, ability:"Vendaval de Meteoros", desc:"Não ataca sozinho. Ao ativar: vendaval com meteoros em TODOS os inimigos — dano pesado, empurrão para trás e lentidão. Recarga 32s."}
 ];
 var ENEMIES = {
   plant:   [{name:"Caterpie",dex:10},{name:"Oddish",dex:43},{name:"Bellsprout",dex:69},{name:"Tangela",dex:114}],

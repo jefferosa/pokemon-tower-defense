@@ -15,7 +15,13 @@ var META = {
   endlessBest: {wave:0, damage:0, kills:0}, /* recorde da Onda Infinita */
   /* PvP ranqueado: todo jogador começa na Arena 1 com 0 troféus;
      só o PvP mexe aqui (campanha/Onda Infinita são só recompensas). */
-  pvp: {trophies:0, wins:0, losses:0, best:0}
+  pvp: {trophies:0, wins:0, losses:0, best:0},
+  /* Progressão: equipamentos do herói, missões, passe mensal e
+     prêmios de arena já pagos (js/progression.js). */
+  equipment: {items:[], equipped:{}, nextUid:1},
+  missions: null,
+  battlePass: null,
+  arenaRewardsClaimed: [1]
 };
 HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.price===0, level:1, copies:0, talents:[]};});
 META.deck=META.decks[META.activeDeck];

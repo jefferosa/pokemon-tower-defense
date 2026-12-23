@@ -164,7 +164,14 @@ function botProfileFor(playerTrophies){
         name:SPECIES[idx].names[0],cat:SPECIES[idx].cat,target:SPECIES[idx].target};
     }),
     heroId:hero.id, heroDex:hero.dex,
-    heroLevel:Math.max(1,Math.min(10,arena.n))
+    heroLevel:Math.max(1,Math.min(10,arena.n)),
+    /* Equipamentos do bot conforme a arena (sem inventário real):
+       bônus modestos, como um jogador daquela arena teria. */
+    equip:{abilityDmg:Math.min(0.30,(arena.n-1)*0.035),
+      cd:Math.min(0.18,(arena.n-1)*0.02),crit:Math.min(0.18,(arena.n-1)*0.02),
+      teamDmg:Math.min(0.12,(arena.n-1)*0.014),
+      teamRate:Math.min(0.08,(arena.n-1)*0.01),
+      startMana:Math.min(24,(arena.n-1)*3)}
   };
 }
 
@@ -173,14 +180,17 @@ function botProfileFor(playerTrophies){
 function BotSim(profile,seed,callbacks){
   this.profile=profile; this.seed=seed; this.cb=callbacks||{};
   this.arena=profile.arena||1;
-  this.hearts=3; this.mana=80; this.summons=0;
+  this.hearts=3; this.mana=80+((profile.equip&&profile.equip.startMana)||0); this.summons=0;
   this.board={}; this.enemies=[]; this.spawnQueue=[]; this.spawnTimer=0;
   this.wave=0; this.waveActive=false; this.nextWaveTimer=3; this.waveClock=0;
   this.kills=0; this.totalDamage=0; this.leaked=0; this.time=0;
   this.cardLevels={}; this.finished=false;
   var self=this;
   profile.deck.forEach(function(idx){self.cardLevels[idx]=1;});
-  this.hero={def:heroById(profile.heroId),level:profile.heroLevel||1,cool:0.4,abilityCd:8,pop:0};
+  this.hero={def:heroById(profile.heroId),level:profile.heroLevel||1,cool:0,
+    abilityCd:Math.min(12,heroById(profile.heroId).cd*0.45),pop:0,
+    equip:profile.equip||{abilityDmg:0,cd:0,crit:0,teamDmg:0,teamRate:0,startMana:0}};
+  this.heroBuffUntil=0; this.heroBuffDmg=0;
   this.supportManaTimer=0;
   this.thinkTimer=1;
   this.summonLockUntil=0; this.bossN=0;
@@ -205,8 +215,11 @@ BotSim.prototype.unitDps=function(u){
   /* Mesmas regras do jogador: alcance livre 0,65x, curto alcance
      cheio, suporte/alinhamento valendo no tabuleiro do bot. */
   var aura=pvpBossAura(this.enemies);
+  var heroBuff=this.time<(this.heroBuffUntil||0)?(this.heroBuffDmg||0):0;
   var bonus=computeBoardBonuses(this.board,this.hero.def,
-    {silenced:aura.silenced})[u.c+","+u.r];
+    {silenced:aura.silenced,
+     teamDmg:((this.hero.equip&&this.hero.equip.teamDmg)||0)+heroBuff,
+     teamRate:(this.hero.equip&&this.hero.equip.teamRate)||0})[u.c+","+u.r];
   var dmg=sp.dmg*STAGE_MUL[u.stage]*levelMul(lvl)*battleCardDmgMul(card)*talentMul*
     (sp.shortRange?1:FREE_RANGE_DMG_MUL)*(bonus?bonus.dmgMul:1)*aura.unitDmgMul;
   var rate=sp.rate*(1+u.stage*0.12)*battleCardRateMul(card)*(bonus?bonus.rateMul:1);
@@ -275,16 +288,53 @@ BotSim.prototype.receivePressure=function(kind){
 BotSim.prototype.think=function(){
   var empties=this.emptyCells(), cost=this.summonCost();
   var units=Object.keys(this.board).map(function(k){return this.board[k];},this);
-  /* Habilidade do herói quando o campo enche ou vem chefão. */
+  /* Habilidade única do herói do bot (ele também não ataca
+     constantemente): ativa quando o campo enche ou vem chefão,
+     com o efeito próprio de cada herói e recarga. */
   var boss=this.enemies.some(function(e){return e.kind==="boss"||e.kind==="miniboss";});
   if(this.hero.abilityCd<=0&&(this.enemies.length>=6||boss)){
-    this.hero.abilityCd=this.hero.def.cd; this.hero.pop=1;
-    var s=levelMul(this.hero.level)*(1+0.05*this.wave);
-    var self=this;
+    var equip=this.hero.equip||{};
+    this.hero.abilityCd=this.hero.def.cd*(1-(equip.cd||0)); this.hero.pop=1;
+    var s=levelMul(this.hero.level)*(1+0.05*this.wave)*(1+(equip.abilityDmg||0));
+    if((equip.crit||0)>0&&Math.random()<equip.crit)s*=1.8;
+    var self=this, hid=this.hero.def.id, type=this.hero.def.type;
+    var push=function(e,amount){
+      if(e.dead)return;
+      var mul=(e.kind==="boss"||e.kind==="miniboss")?0.45:1;
+      e.dist=Math.max(0,e.dist-amount*mul);
+      var pos=posAtGeo(OPP_GEO,e.dist);e.x=pos.x;e.y=pos.y;
+    };
+    var dot=function(e,kind,dps,dur){
+      var found=e.dots.filter(function(x){return x.kind===kind;})[0];
+      if(found){found.dps=Math.max(found.dps,dps);found.until=self.time+dur;}
+      else e.dots.push({kind:kind,dps:dps,until:self.time+dur});
+    };
     this.enemies.slice().forEach(function(e){
-      self.damage(e,70*s,self.hero.def.type);
-      if(!e.dead)e.stunUntil=Math.max(e.stunUntil,self.time+1.2);
+      if(hid==="pikachu"){
+        self.damage(e,175*s,type);
+        if(!e.dead)e.stunUntil=Math.max(e.stunUntil,self.time+1.6);
+      }else if(hid==="charizard"){
+        self.damage(e,195*s,type);
+        if(!e.dead)dot(e,"fire",46*s,4);
+      }else if(hid==="blastoise"){
+        self.damage(e,135*s,type);
+        if(!e.dead){push(e,115);e.slowFactor=Math.min(e.slowFactor,0.35);e.slowUntil=self.time+3.5;}
+      }else if(hid==="venusaur"){
+        self.damage(e,150*s,type);
+        if(!e.dead){e.stunUntil=Math.max(e.stunUntil,self.time+2.2);dot(e,"poison",42*s,4);}
+      }else if(hid==="gengar"){
+        self.damage(e,120*s,type);
+        if(!e.dead){e.stunUntil=Math.max(e.stunUntil,self.time+3.5);push(e,48);dot(e,"ghost",34*s,4);}
+      }else{ /* dragonite */
+        self.damage(e,265*s,type);
+        if(!e.dead){push(e,72);e.slowFactor=Math.min(e.slowFactor,0.6);e.slowUntil=self.time+2;}
+      }
     });
+    if(hid==="venusaur"){
+      this.heroBuffUntil=this.time+6;this.heroBuffDmg=0.25;
+      if(this.hearts<3)this.hearts++;
+    }
+    this.enemies=this.enemies.filter(function(en){return !en.dead;});
     return;
   }
   /* Fundir par do mesmo estágio (prefere mesma espécie). */
@@ -399,8 +449,9 @@ BotSim.prototype.step=function(dt){
       }
     }
   }
-  /* Unidades + herói atacam com a MESMA mira do jogador: alcance
-     livre, curto alcance só perto, prioridade por característica. */
+  /* Unidades atacam com a MESMA mira do jogador: alcance livre,
+     curto alcance só perto, prioridade por característica.
+     O herói do bot NÃO ataca constantemente — só a habilidade. */
   var self=this;
   var attack=function(dmg,rate,type,stage,species,mode,x,y,shortRange){
     var target=pickTarget(self.enemies,mode||"first",x||360,y||OPP_GEO.BY+144,shortRange||0);
@@ -436,13 +487,7 @@ BotSim.prototype.step=function(dt){
     }
     return true;
   };
-  this.hero.cool-=dt;
-  if(this.hero.cool<=0&&this.enemies.length){
-    if(attack(this.hero.def.dmg*levelMul(this.hero.level)*HERO_DMG_MUL,
-              this.hero.def.rate,this.hero.def.type,2,undefined,
-              this.hero.def.target||"first",OPP_GEO.heroX,OPP_GEO.heroY,0))
-      this.hero.cool=1/this.hero.def.rate;
-  }
+  /* Herói do bot não ataca constantemente: só a habilidade. */
   Object.keys(this.board).forEach(function(k){
     var u=self.board[k], st=self.unitDps(u);
     u.cool-=dt;
@@ -1109,9 +1154,16 @@ var PVP={
     var res=applyPvpTrophies(won,opp.trophies);
     var arenaN=arenaBefore.n;
     var coins=won?100+arenaN*25:35+arenaN*5;
-    var gems=won?2+Math.floor(arenaN/3):0;
-    var shards=won&&arenaN>=3?1:0;
-    META.coins+=coins; META.gems+=gems; grantTalentShards(shards);
+    /* Vitória comum não farma gema/Fragmento: prêmio grande é
+       SUBIR de arena (uma vez por arena), missões e passe. */
+    var gems=0, shards=0;
+    META.coins+=coins;
+    var arenaPrize=null;
+    if(res.arenaAfter.n>res.arenaBefore.n)
+      arenaPrize=claimArenaReward(res.arenaAfter.n);
+    trackMission("battlePlayed",1);trackMission("pvpPlayed",1);
+    if(won){trackMission("battleWon",1);trackMission("pvpWon",1);}
+    addPassXp(won?20:8);
     var copiesTxt="";
     if(won){
       var rarity=rollRarity({lendarioW:0.02,epicoW:0.14,raroW:0.36});
@@ -1142,6 +1194,7 @@ var PVP={
       " · 🌊 onda "+(this.oppState?this.oppState.wave||0:0)+
       (promoted?"<br><b>🎉 Você subiu para a Arena "+res.arenaAfter.n+" · "+
         res.arenaAfter.icon+" "+res.arenaAfter.name+"!</b>"+
+        (arenaPrize?"<br>🎁 Prêmio da arena: <b>"+arenaPrize.join(" · ")+"</b>":"")+
         (newCards.length?"<br>Cartas liberadas: <b>"+
           newCards.map(function(idx){return SPECIES[idx].names[0];}).join(", ")+
           "</b> (em baús/loja)":""):"")+

@@ -85,14 +85,14 @@ function startEndlessWave(){
   sfx("wave"); updateHUD();
 }
 
-/* Recompensas da corrida, balanceadas com a economia atual:
-   campanha rende ~180–670 moedas e 3–22 gemas por fase;
-   uma corrida até a onda 10 rende ~200 moedas, até a 20 ~470. */
+/* Recompensas da corrida: moedas e cópias. Gemas/Fragmentos são
+   raros (prêmio de arena, missões e passe) — aqui só marcos altos
+   de sobrevivência pagam um pouco, sem farm fácil. */
 function endlessRewards(){
   var survived=G.wavesSurvived;
   var coins=30+survived*14+Math.min(250,Math.floor(G.totalDamage/250));
-  var gems=G.bossesKilled*2+Math.floor(survived/10);
-  var shards=Math.floor(survived/5);
+  var gems=survived>=30?3:survived>=20?2:0;
+  var shards=survived>=40?2:survived>=25?1:0;
   var copies=[];
   if(survived>=10)copies.push(grantEndlessCopies(5));
   if(survived>=20)copies.push(grantEndlessCopies(8));
@@ -126,6 +126,9 @@ function endEndless(){
     G.rewarded=true;
     rw=endlessRewards();
     META.coins+=rw.coins; META.gems+=rw.gems; grantTalentShards(rw.shards||0);
+    trackMission("battlePlayed",1);
+    trackMission("endlessWaves",survived);
+    addPassXp(Math.min(25,5+survived));
   }
   $("resultTitle").textContent="💔 Fim da corrida!";
   $("resultStars").textContent="♾️";

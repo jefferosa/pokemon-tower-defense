@@ -55,7 +55,9 @@ var PhaseModal={
     '</div>'+
     '<details class="expand-box phase-hero-note"><summary>⭐ Herói global: <b>'+heroDisp.ability+
     '</b> — toque p/ ler tudo</summary><div class="expand-body"><p>'+heroDisp.abilityDesc+'</p>'+
-    (supportText(hero)?'<p>'+supportText(hero)+'</p>':"")+
+    '<p>🎒 Equipamentos: '+(heroEquipmentBonuses(hero.id).items.length
+      ?heroEquipmentBonuses(hero.id).items.map(function(it){return equipmentLabel(it);}).join(" · ")
+      :"nenhum equipado (baús/missões/passe)")+'</p>'+
     '<p>Troque o herói na aba Heróis. Toque numa carta do time para ver atributos, talentos e a descrição completa.</p></div></details>'+
     deckSynergyHTML(META.deck);
   },
@@ -81,6 +83,7 @@ var PhaseModal={
         "♾️ Sem limite de tempo — acaba só nos corações",
         "👑 Chefe a cada 1 min, com habilidade única (Mr. Mime embaralha, Mewtwo baixa nível…)",
         "🐾 Menos monstros vivos = chefe com menos HP para você",
+        "🎁 Subir de arena paga 💎 gemas + 🧩 Fragmentos + 🎒 equipamento (1 vez por arena)",
         "📊 "+pvpSt.wins+" vitórias · "+pvpSt.losses+" derrotas"+
           (pvpSt.best?" · recorde 🏆 "+formatNumber(pvpSt.best):""),
         newCards.length?"🎴 Arena "+next.n+" libera: "+
@@ -91,7 +94,7 @@ var PhaseModal={
       desc="Ondas sem fim, cada vez mais fortes. Sobreviva o máximo que puder!";
       bossImg=imgSrc(150); bossAlt="Mewtwo, um dos chefões da Onda Infinita";
       chips=["❤️❤️❤️ 3 corações","⭐ Mini-chefe a cada 5 ondas","👑 Chefão a cada 10 (tira 2 ❤️)",
-        "Recompensas: 🪙 Gold · 💎 · 🧩 · cópias",
+        "Recompensas: 🪙 Gold · cópias · 💎/🧩 só em marcos altos (onda 20/25+)",
         best.wave>0?"🏆 Recorde: onda "+best.wave+" · 💥 "+formatNumber(best.damage):"🏆 Faça sua primeira corrida!"];
     }else{
       title="Fase "+(this.phase+1)+" · "+p.emoji+" "+p.name;
@@ -99,10 +102,10 @@ var PhaseModal={
       bossImg=imgSrc(p.bossDex); bossAlt="Chefão final: "+p.boss;
       var typeNames=p.types.map(function(t){return TYPES[t].icon+" "+TYPES[t].label;}).join(" · ");
       var rewardCoins=180+this.phase*70+(clearedPhases[this.phase]?0:150);
-      var rewardGems=clearedPhases[this.phase]?3:8+this.phase*2;
-      var rewardShards=1+Math.floor(this.phase/2)+(clearedPhases[this.phase]?0:2);
+      var rewardGems=clearedPhases[this.phase]?0:2+Math.floor(this.phase/2);
+      var rewardShards=!clearedPhases[this.phase]&&this.phase>=3?1:0;
       chips=[p.waves+" ondas","Inimigos: "+typeNames,"👑 Chefão final: "+p.boss,
-        "Recompensa: 🪙 "+rewardCoins+" + 💎 "+rewardGems+" + 🧩 "+rewardShards,
+        "Recompensa: 🪙 "+rewardCoins+(rewardGems?" + 💎 "+rewardGems:"")+(rewardShards?" + 🧩 "+rewardShards:"")+(clearedPhases[this.phase]?" (gemas/Fragmentos só na 1ª vitória)":""),
         clearedPhases[this.phase]?"✓ Fase vencida · "+starTxt:"Estrelas: "+starTxt];
     }
     var deckValid=META.deck.length>=5;

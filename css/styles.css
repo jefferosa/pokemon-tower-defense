@@ -1860,3 +1860,226 @@ body.reduced-effects *,body.reduced-effects *::before,body.reduced-effects *::af
   .boss-chip{max-width:38vw;font-size:11px;padding:4px 6px}
 }
 #battleScreen.pvp-split .boss-chip{font-size:11px;padding:4px 6px}
+
+/* =====================================================================
+   EXIBIÇÕES ESTILO PRINTS + DESCRIÇÕES SEM CORTE + ARRASTAR P/ FUNDIR
+   (23/12/2026) Detalhe com 4 abas rolando por dentro, talentos em
+   árvore ligada com descrição completa ao tocar, coleção com deck no
+   topo + filtros e nenhuma regra do jogo escondida em ellipsis.
+   ===================================================================== */
+canvas#arena{touch-action:none}
+.expand-box{
+  background:rgba(3,14,43,.45);border:1px solid rgba(255,255,255,.20);
+  border-radius:14px;padding:9px 12px;text-align:left;
+}
+.expand-box summary{
+  cursor:pointer;font-weight:1000;color:#fff;font-size:14.5px;line-height:1.35;
+  list-style:none;
+}
+.expand-box summary::-webkit-details-marker{display:none}
+.expand-box summary::after{content:" ▾";color:var(--gold)}
+.expand-box[open ] summary::after{content:" ▴"}
+.expand-body{margin-top:6px}
+.expand-body p{margin:5px 0;color:#dbeafe;font-size:13.5px;font-weight:800;line-height:1.5}
+.expand-body b{color:#fff}
+
+/* ----- Detalhe da carta: corpo rola, ações e abas sempre visíveis ----- */
+.card-detail-body{
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding-right:2px;scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.35) transparent;
+}
+.detail-hero{flex:0 0 auto;min-height:0}
+.detail-img{flex:none;height:clamp(170px,34dvh,300px);max-height:300px;width:auto}
+.detail-rarity{white-space:normal;line-height:1.35}
+.detail-stat b{white-space:normal;overflow-wrap:break-word}
+.detail-stat b.ds-ability{
+  display:block;-webkit-line-clamp:none;overflow:visible;font-size:11.5px;
+}
+.detail-actions{
+  position:sticky;bottom:0;z-index:4;padding:8px 0 2px;
+  background:linear-gradient(180deg,rgba(35,38,90,0),#23265a 30%);
+}
+.card-detail-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.detail-tab{min-height:52px;font-size:19px;padding:4px 2px}
+.detail-tab span{font-size:11px;white-space:normal;line-height:1.15;text-align:center}
+.detail-info-head{
+  display:flex;align-items:center;gap:12px;text-align:left;flex:0 0 auto;
+}
+.detail-info-head img{
+  width:64px;height:64px;object-fit:contain;flex:0 0 auto;
+  filter:drop-shadow(0 8px 10px rgba(0,0,0,.45));
+}
+.detail-info-head h2{font-size:25px;line-height:1.1}
+.detail-info-head p{white-space:normal;line-height:1.35}
+.attr-grid{flex:none;grid-auto-rows:auto}
+.attr-tile{overflow:visible}
+.attr-tile b{overflow-wrap:break-word}
+
+/* ----- Prévia da unidade no tabuleiro (aba Info) ----- */
+.unit-preview{
+  background:linear-gradient(180deg,rgba(132,204,22,.35),rgba(54,83,20,.45));
+  border:2px solid rgba(255,255,255,.35);border-radius:16px;padding:10px;
+}
+.preview-path{
+  display:flex;justify-content:space-between;gap:8px;color:#fff;
+  font-size:11.5px;font-weight:1000;margin-bottom:7px;text-align:center;
+}
+.preview-grid{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
+  position:relative;
+}
+.preview-cell{
+  aspect-ratio:1.15;border-radius:10px;background:rgba(190,242,100,.55);
+  border:1px solid rgba(54,83,20,.35);display:grid;place-items:center;
+}
+.preview-cell:nth-child(even){background:rgba(132,204,22,.55)}
+.preview-cell.mid{background:rgba(255,201,60,.75);outline:3px solid #ffc93c}
+.preview-cell img{width:88%;height:88%;object-fit:contain}
+.preview-grid.short .preview-cell.mid{box-shadow:0 0 0 26px rgba(255,255,255,.16)}
+.unit-preview p{margin:8px 0 0;color:#fff;font-size:13px;font-weight:900;line-height:1.45}
+
+/* ----- Árvore de talentos ligada ----- */
+.talent-tree{display:flex;flex-direction:column;align-items:center;gap:0}
+.talent-root{
+  display:flex;flex-direction:column;align-items:center;gap:1px;
+  background:rgba(3,14,43,.5);border:2px solid var(--gold);border-radius:16px;
+  padding:6px 18px 7px;color:#fff;
+}
+.talent-root img{width:52px;height:52px;object-fit:contain}
+.talent-root b{font-family:"Baloo 2";font-size:16px;line-height:1.1}
+.tree-link{
+  display:block;width:4px;height:18px;flex:0 0 auto;margin:2px auto;
+  background:linear-gradient(180deg,#ffd93c,rgba(255,217,60,.35));border-radius:99px;
+}
+.talent-tier-label{text-align:center;margin:2px 0 6px}
+.talent-row{flex:none;width:100%}
+.path-grid{flex:none;width:100%;align-items:start}
+.path-col{display:flex;flex-direction:column;align-items:stretch;gap:0}
+.path-head img{width:52px;height:52px}
+.path-head b,.path-head span{white-space:normal;overflow-wrap:break-word}
+.talent-node{
+  width:100%;cursor:pointer;overflow:visible;padding:9px 7px;gap:3px;
+}
+.talent-node.locked{opacity:.78;filter:none}
+.talent-node.selected{outline:3px solid #fff;outline-offset:2px}
+.talent-node-icon{
+  display:grid;place-items:center;width:46px;height:46px;border-radius:50%;
+  font-size:24px;background:radial-gradient(circle at 35% 28%,#fef9c3,#f59e0b 65%,#92400e);
+  border:3px solid rgba(255,255,255,.65);box-shadow:0 4px 0 rgba(0,0,0,.35);
+}
+.talent-node-icon.big{width:56px;height:56px;font-size:30px;flex:0 0 auto}
+.talent-node b{white-space:normal;overflow-wrap:break-word;font-size:13.5px}
+.talent-req{font-size:10.5px;font-weight:1000;color:#bfdbfe;line-height:1.3}
+.talent-state{white-space:normal;line-height:1.3}
+.path-col .talent-desc{display:block;-webkit-line-clamp:none;overflow:visible}
+.talent-detail{
+  background:#e2e8f0;color:#1e293b;border-radius:16px;padding:12px;text-align:left;
+  border:3px solid var(--gold);
+}
+.talent-detail-head{display:flex;align-items:center;gap:11px}
+.talent-detail-head b{display:block;font-family:"Baloo 2";font-size:20px;line-height:1.15}
+.talent-detail-head span{font-size:12px;font-weight:900;color:#475569;line-height:1.35}
+.talent-detail p{margin:8px 0;color:#334155;font-size:14px;font-weight:800;line-height:1.55}
+.talent-detail-status{font-weight:1000!important;color:#b45309!important}
+.talent-detail-status.ok{color:#15803d!important}
+.talent-unlock-btn{width:100%;min-height:52px;font-size:17px}
+.talent-reset{position:sticky;bottom:0;z-index:4}
+.talent-empty{
+  background:rgba(3,14,43,.45);border:1px dashed rgba(255,255,255,.4);
+  border-radius:18px;padding:18px 16px;text-align:center;color:#dbeafe;
+}
+.talent-empty-icon{font-size:44px;line-height:1.1}
+.talent-empty h3{color:#fff;font-size:23px;margin:6px 0}
+.talent-empty p{font-size:14px;font-weight:800;line-height:1.55;margin:8px 0}
+.talent-empty b{color:#fff}
+.path-note{display:block}
+
+/* ----- Coleção: filtros, sinergias expansíveis, textos inteiros ----- */
+.collection-filters{
+  display:flex;gap:6px;margin-top:9px;overflow-x:auto;padding-bottom:3px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.collection-filters::-webkit-scrollbar{display:none}
+.collection-filter{
+  flex:0 0 auto;min-height:38px;padding:7px 12px;border-radius:999px;
+  border:2px solid rgba(255,255,255,.3);background:rgba(3,14,43,.5);
+  color:#dbeafe;font:inherit;font-size:13px;font-weight:1000;cursor:pointer;
+}
+.collection-filter.on{background:linear-gradient(180deg,#38bdf8,#2563eb);color:#fff;border-color:#bae6fd}
+.deck-synergy{display:block}
+.deck-synergy summary{cursor:pointer;font-weight:1000;line-height:1.4;list-style:none}
+.deck-synergy summary::-webkit-details-marker{display:none}
+.deck-synergy .synergy-open{color:var(--gold);white-space:nowrap}
+.deck-synergy-body{margin-top:6px;max-height:34dvh;overflow-y:auto;overscroll-behavior:contain}
+.deck-synergy-body p{margin:5px 0;line-height:1.5;font-weight:800}
+.deck-synergy-body b{color:#fff}
+.tile-name,.tile-ability,.tile-rarity,.tile-target,.tile-level,.tile-copies{
+  white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;
+  display:block;-webkit-line-clamp:none;
+}
+.deck-slot .slot-name{height:auto;min-height:23px;-webkit-line-clamp:none;overflow:visible}
+.deck-slot .slot-level{white-space:normal;line-height:1.3}
+.deck-bar-head span{white-space:normal;overflow:visible;text-overflow:clip}
+
+/* ----- Loja/baús/hub/modal: descrição inteira, rolando por dentro ----- */
+.menu-scroll .shop-grid,.menu-scroll .chests-grid{
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  grid-auto-rows:minmax(168px,auto);align-content:start;
+}
+.shop-grid .ability,.chests-grid .ability{
+  display:block;-webkit-line-clamp:none;overflow:visible;line-height:1.4;
+}
+.shop-grid .card h3,.chests-grid .card h3{white-space:normal;overflow-wrap:break-word}
+.home-hero-text p{
+  display:block;-webkit-line-clamp:none;overflow-y:auto;overscroll-behavior:contain;
+  max-height:92px;cursor:pointer;padding-right:3px;
+}
+.mode-caption{white-space:normal;overflow:visible;text-overflow:clip}
+.phase-modal-title p{display:block;-webkit-line-clamp:none;overflow:visible}
+.phase-hero-note{margin-top:8px}
+.boss-chips{flex-wrap:wrap}
+.boss-chip{max-width:72vw;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
+.home-arena .arena-main p,.profile-main span,.screen-head-note{
+  white-space:normal;overflow:visible;text-overflow:clip;
+}
+#tab-campaign .phase-btn .pname,#tab-campaign .phase-btn .pmeta{
+  white-space:normal;overflow:visible;text-overflow:clip;
+}
+.help-list li{overflow-wrap:break-word}
+
+@media (max-height:720px){
+  .detail-img{height:clamp(140px,28dvh,220px)}
+  .detail-info-head img{width:52px;height:52px}
+  .talent-node-icon{width:40px;height:40px;font-size:21px}
+  .path-head img{width:44px;height:44px}
+  .home-hero-text p{max-height:64px}
+}
+@media (max-height:600px){
+  .detail-img{height:clamp(118px,24dvh,170px)}
+  .detail-tab{min-height:46px;font-size:17px}
+  .detail-hero h2{font-size:24px}
+  .talent-root img{width:40px;height:40px}
+  .path-head img{width:38px;height:38px}
+  .home-hero-text p{display:block;max-height:48px;font-size:11.5px}
+  .phase-modal-title p{display:block}
+  .deck-slot .slot-name{height:auto;min-height:0}
+}
+@media (max-width:380px){
+  .detail-tab span{font-size:10px}
+  .talent-node b{font-size:12px}
+  .boss-chip{max-width:66vw}
+}
+/* Larguras que encolhem: árvore de 2/3 caminhos cabe em 360px */
+.path-grid.paths-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.path-grid.paths-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.path-col,.talent-node,.talent-detail-head>div{min-width:0}
+.talent-detail-head{flex-wrap:wrap}
+.detail-hero h2{overflow-wrap:break-word;max-width:100%}
+.collection-filters{max-width:100%}
+.home-profile-text strong,.home-profile-text span,.opp-id b,.opp-id span,
+.pvp-mid-info,.pvp-opp-chip,.home-deck .deck-slot span,
+.phase-team .deck-slot span,.phase-hero-slot span{
+  white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;
+}
+.opp-id{flex-basis:132px}

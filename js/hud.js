@@ -136,6 +136,7 @@ canvas.addEventListener("pointerdown",function(ev){
         G.mana+=5;
         G.selected={c:c,r:r};
         sfx("merge");updateHUD();
+        if(window.PVP)PVP.notifyLocalChange();
         return;
       }
       if(sel.stage===2&&clicked.stage===2)toast("Formas finais não fundem mais — elas já são o máximo!");
@@ -146,7 +147,9 @@ canvas.addEventListener("pointerdown",function(ev){
       delete G.board[key(sel.c,sel.r)];
       sel.c=c;sel.r=r;sel.pop=0.6;
       G.board[key(c,r)]=sel;
-      G.selected={c:c,r:r};return;
+      G.selected={c:c,r:r};
+      if(window.PVP)PVP.notifyLocalChange();
+      return;
     }
     if(clicked===sel){G.selected=null;return;}
   }
@@ -167,12 +170,13 @@ function loop(ts){
     if(frameCount%6===0){updateAbilityBtn();updateHUD();}
   }
   draw();
+  if(G.mode==="pvp")drawOpponentBoard();
 }
 requestAnimationFrame(loop);
 
 function backToMenu(tab){
   if(G)G.active=false;
-  if(window.PVP)PVP.cleanup();
+  if(window.PVP){PVP.cleanup();PVP.hideOppPanel();}
   document.body.classList.remove("battle-open");
   $("resultOverlay").classList.remove("show");
   if(window.PhaseModal)PhaseModal.close();

@@ -1,9 +1,12 @@
 /* Baús e loja. */
 /* ================= BAÚS ================= */
+/* Lendário é raro de verdade: chance pequena por carta e só sai nas
+   arenas altas (Articuno/Zapdos/Moltres na 9, Mewtwo/Mew na 10);
+   antes disso o sorteio de lendário vira épico (poolForRarity). */
 var CHESTS=[
-  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  epicoW:0.10, raroW:0.32, heroChance:0.04, qtyMul:1,   desc:"3 cartas + 🧩 1 Fragmento"},
-  {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  epicoW:0.24, raroW:0.40, heroChance:0.16, qtyMul:1.6, desc:"6 cartas · épico garantido + 🧩 3"},
-  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, epicoW:0.40, raroW:0.42, heroChance:0.45, qtyMul:2.4, desc:"10 cartas · 2 épicos + 🧩 6"}
+  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  lendarioW:0.004, epicoW:0.10, raroW:0.32, heroChance:0.04, qtyMul:1,   desc:"3 cartas + 🧩 1 Fragmento · chance rara de 👑 lendário (Arena 9+)"},
+  {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  lendarioW:0.015, epicoW:0.24, raroW:0.40, heroChance:0.16, qtyMul:1.6, desc:"6 cartas · épico garantido + 🧩 3 · chance de 👑 lendário"},
+  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, lendarioW:0.04,  epicoW:0.40, raroW:0.42, heroChance:0.45, qtyMul:2.4, desc:"10 cartas · 2 épicos + 🧩 6 · melhor chance de 👑 lendário"}
 ];
 function renderChests(){
   var grid=$("chestsGrid"); grid.innerHTML="";
@@ -23,8 +26,9 @@ function renderChests(){
 }
 function rollRarity(ch){
   var r=Math.random();
-  if(r<ch.epicoW)return "epico";
-  if(r<ch.epicoW+ch.raroW)return "raro";
+  if(r<(ch.lendarioW||0))return "lendario";
+  if(r<(ch.lendarioW||0)+ch.epicoW)return "epico";
+  if(r<(ch.lendarioW||0)+ch.epicoW+ch.raroW)return "raro";
   return "comum";
 }
 function grantCard(idx,qty,rewards){
@@ -46,9 +50,8 @@ function openChest(ch){
   var guaranteedEpico=ch.id==="mestre"?2:ch.id==="grande"?1:0;
   for(var i=0;i<ch.slots;i++){
     var rarity=i<guaranteedEpico?"epico":rollRarity(ch);
-    var pool=obtainablePool(rarity);
-    if(!pool.length)pool=obtainablePool(null);
-    var baseQty=rarity==="comum"?10:rarity==="raro"?6:3;
+    var pool=poolForRarity(rarity);
+    var baseQty=rarity==="lendario"?1:rarity==="comum"?10:rarity==="raro"?6:3;
     grantCard(pick(pool),Math.round(baseQty*ch.qtyMul),rewards);
   }
   if(Math.random()<ch.heroChance)grantHero(rewards);
@@ -98,12 +101,11 @@ $("closeChestBtn").addEventListener("click",function(){
 function genShop(){
   var offers=[];
   for(var i=0;i<3;i++){
-    var rarity=rollRarity({epicoW:0.18,raroW:0.38});
-    var pool=obtainablePool(rarity);
-    if(!pool.length)pool=obtainablePool(null);
+    var rarity=rollRarity({lendarioW:0.02,epicoW:0.18,raroW:0.38});
+    var pool=poolForRarity(rarity);
     var idx=pick(pool);
-    var qty=rarity==="epico"?5:10;
-    var price=rarity==="comum"?120:rarity==="raro"?260:520;
+    var qty=rarity==="lendario"?2:rarity==="epico"?5:10;
+    var price=rarity==="lendario"?1500:rarity==="comum"?120:rarity==="raro"?260:520;
     offers.push({kind:"card",idx:idx,qty:qty,currency:"coins",price:price,sold:false});
   }
   var lockedHeroes=HEROES.filter(function(h){return !META.heroes[h.id].unlocked;});
@@ -127,7 +129,10 @@ function renderShop(){
     if(off.kind==="card"){
       var sp=SPECIES[off.idx]; rarity=sp.rarity; title=sp.names[0]+" ×"+off.qty;
       artHTML='<div class="art"><img src="'+imgSrc(sp.dex[0])+'" alt="'+sp.names[0]+'"></div>';
-      sub=META.cards[off.idx].unlocked?(RARITY_LABEL[rarity]+" · você tem "+META.cards[off.idx].copies+" cópias"):(RARITY_LABEL[rarity]+" · 🔓 DESBLOQUEIA este Pokémon!");
+      sub=(rarity==="lendario"?"👑 ":"")+RARITY_LABEL[rarity]+" · "+categoryText(sp)+" · "+
+        targetingText(sp)+(META.cards[off.idx].unlocked
+          ?" · você tem "+META.cards[off.idx].copies+" cópias"
+          :" · 🔓 DESBLOQUEIA este Pokémon!");
     }else if(off.kind==="hero"){
       rarity="heroi"; title="⭐ Herói "+off.hero.name;
       artHTML='<div class="art"><img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'"></div>';

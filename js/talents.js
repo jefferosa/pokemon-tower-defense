@@ -45,9 +45,9 @@ var FORM_PATHS = {
     {id:"megay", name:"Mega Charizard Y", dex:10035, types:["fire"], type:"fire",
      ability:"Sol Ardente", abilityKind:"fire",
      desc:"O sol queima o campo: cada acerto incendeia também os vizinhos do alvo.",
-     specName:"Asas do Sol", specDesc:"+16 de alcance e queimadura reforçada (maestria).",
-     specFx:{rangeAdd:16},
-     fx:{dmgMul:1.25, rangeAdd:16, mastery:true, splash:{radius:86,factor:0.45}, aura:"#fbbf24"}},
+     specName:"Asas do Sol", specDesc:"+7% de dano e queimadura reforçada (maestria).",
+     specFx:{dmgMul:1.07},
+     fx:{dmgMul:1.32, mastery:true, splash:{radius:86,factor:0.45}, aura:"#fbbf24"}},
     {id:"gmax", name:"Gigantamax Charizard", dex:10196, types:["fire"], type:"fire",
      ability:"G-Max Wildfire", abilityKind:"fire",
      desc:"Forma gigante: dano massivo e um incêndio que se espalha em área enorme.",
@@ -58,10 +58,10 @@ var FORM_PATHS = {
   blastoise: [
     {id:"mega", name:"Mega Blastoise", dex:10036, types:["water"], type:"water",
      ability:"Mega Lançador", abilityKind:"water",
-     desc:"Canhão gigante: dano e alcance enormes, desacelera como uma correnteza.",
-     specName:"Canhão Reforçado", specDesc:"+14 de alcance e desaceleração reforçada (maestria).",
-     specFx:{rangeAdd:14},
-     fx:{dmgMul:1.35, rangeAdd:18, mastery:true, aura:"#38bdf8"}},
+     desc:"Canhão gigante: dano enorme em qualquer distância, desacelera como uma correnteza.",
+     specName:"Canhão Reforçado", specDesc:"+7% de dano e desaceleração reforçada (maestria).",
+     specFx:{dmgMul:1.07},
+     fx:{dmgMul:1.42, mastery:true, aura:"#38bdf8"}},
     {id:"gmax", name:"Gigantamax Blastoise", dex:10197, types:["water"], type:"water",
      ability:"G-Max Cannonade", abilityKind:"water",
      desc:"Fortaleza viva: bombardeia a área e empurra os inimigos para trás.",
@@ -190,10 +190,10 @@ var FORM_PATHS = {
      fx:{dmgMul:1.4, mastery:true, aura:"#f472b6"}},
     {id:"oraculo", name:"Alakazam Oráculo", dex:65, types:["psychic"], type:"psychic",
      ability:"Visão do Futuro", abilityKind:"psychic",
-     desc:"Enxerga cada movimento: alcance enorme e críticos precisos.",
-     specName:"Terceiro Olho", specDesc:"+20 de alcance já na especialização.",
-     specFx:{rangeAdd:20},
-     fx:{dmgMul:1.2, rangeAdd:26, critChance:0.15, mastery:true, aura:"#fda4af"}}
+     desc:"Enxerga cada movimento: críticos precisos e dano reforçado.",
+     specName:"Terceiro Olho", specDesc:"+10% de dano já na especialização.",
+     specFx:{dmgMul:1.1},
+     fx:{dmgMul:1.33, critChance:0.15, mastery:true, aura:"#fda4af"}}
   ],
   dragonite: [
     {id:"furia", name:"Dragonite Fúria Ancestral", dex:149, types:["dragon"], type:"dragon",
@@ -205,9 +205,9 @@ var FORM_PATHS = {
     {id:"guardiao", name:"Dragonite Guardião", dex:149, types:["dragon"], type:"dragon",
      ability:"Guardião dos Mares", abilityKind:"dragon",
      desc:"O guardião empurra as hordas de volta e protege o cristal.",
-     specName:"Asas Protetoras", specDesc:"+16 de alcance já na especialização.",
-     specFx:{rangeAdd:16},
-     fx:{dmgMul:1.25, rangeAdd:16, mastery:true, push:34, slowOnHit:{factor:0.7,dur:1.4}, aura:"#38bdf8"}}
+     specName:"Asas Protetoras", specDesc:"+8% de dano já na especialização.",
+     specFx:{dmgMul:1.08},
+     fx:{dmgMul:1.33, mastery:true, push:26, slowOnHit:{factor:0.7,dur:1.4}, aura:"#38bdf8"}}
   ]
 };
 /* Formas reais de algumas cartas novas de Kanto. */
@@ -263,9 +263,9 @@ FORM_PATHS.mewtwo=[
   {id:"megay", name:"Mega Mewtwo Y", dex:10044, types:["psychic"], type:"psychic",
    ability:"Mente Absoluta", abilityKind:"psychic",
    desc:"Poder mental puro: confunde, atordoa e empurra o bando inteiro.",
-   specName:"Terceiro Olho", specDesc:"Confusão reforçada (maestria) e +16 de alcance.",
-   specFx:{rangeAdd:16},
-   fx:{dmgMul:1.4, rangeAdd:16, mastery:true, splash:{radius:92,factor:0.5}, aura:"#f272b8"}}
+   specName:"Terceiro Olho", specDesc:"Confusão reforçada (maestria) e +8% de dano.",
+   specFx:{dmgMul:1.08},
+   fx:{dmgMul:1.48, mastery:true, splash:{radius:92,factor:0.5}, aura:"#f272b8"}}
 ];
 
 /* Caminhos genéricos para espécies sem forma oficial: duas
@@ -292,10 +292,12 @@ function genericFormPaths(sp){
 }
 
 /* Qual conjunto de caminhos cada espécie/herói usa. */
+/* Alinhado por índice com SPECIES (33 cartas; Articuno é a última e
+   usa os caminhos genéricos Supremo/Furioso). */
 var SPECIES_FORM_KEY = ["charizard","blastoise","venusaur","pikachu","golem","mamoswine",
   "machamp","crobat","magnezone","gengar","alakazam","dragonite",
-  "pidgeot",null,null,null,null,null,null,null,null,null,null,null,null,
-  "aerodactyl","gyarados",null,null,"mewtwo",null];
+  "pidgeot",null,null,null,null,null,null,null,null,null,null,null,null,null,
+  "aerodactyl","gyarados",null,null,"mewtwo",null,null];
 var HERO_FORM_KEY = {pikachu:"pikachu",venusaur:"venusaur",blastoise:"blastoise",
   charizard:"charizard",gengar:"gengar",dragonite:"dragonite"};
 
@@ -426,7 +428,6 @@ function bonusesFromTalents(state,paths){
   return {
     dmgMul:(hasTalent(state,"dmg")?1.08:1)*(fx.dmgMul||1),
     rateMul:(hasTalent(state,"rate")?1.06:1)*(fx.rateMul||1),
-    rangeAdd:fx.rangeAdd||0,
     abilityMul:hasSpec||form?1.2:1,
     critChance:fx.critChance||0,
     mastery:!!(hasSpec||form),

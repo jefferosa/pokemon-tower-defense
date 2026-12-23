@@ -4,10 +4,15 @@
      que passa tira coração e vira um monstro de pressão extra no
      tabuleiro do oponente. Quem perder os 3 corações primeiro perde;
      teto de 5 min decide por corações e depois por dano total.
+   - Tela dividida (estilo Rush Royale): oponente em cima (deck com
+     níveis, avatar/nome, corações e o tabuleiro dele ao vivo),
+     faixa central com onda/tempo/corações e o jogador embaixo.
+     Mesmo sentido do caminho nos dois tabuleiros.
    - Online: Supabase Realtime (presence + broadcast) na mesma base
      gratuita do jogo — sem tabela nova e sem SQL para rodar. A fila
      é um canal de presence; a partida é um canal de broadcast com
-     início/seed, estado (corações/onda/dano), vazamentos, derrota e
+     início/seed, snapshot do tabuleiro (unidades, monstros, níveis
+     de carta, herói, corações/onda/dano), vazamentos, derrota e
      heartbeat. Desconexão do oponente = vitória de quem ficou.
    - Se não achar oponente em ~18s, entra um BOT com deck, níveis e
      ritmo de acordo com a arena do jogador, valendo troféus igual.
@@ -20,7 +25,7 @@
 
 var PVP_SEARCH_MS=18000;      /* tempo procurando jogador antes do bot */
 var PVP_MATCH_CAP_S=300;      /* teto da partida: decide por corações/dano */
-var PVP_HEARTBEAT_MS=2000;
+var PVP_HEARTBEAT_MS=800; /* snapshot do tabuleiro p/ o espelho */
 var PVP_DISCONNECT_MS=12000;
 
 /* RNG com seed: os dois lados geram as mesmas ondas. */
@@ -54,11 +59,11 @@ function pvpWaveSpecs(wave,seed,arenaN){
   var isBoss=wave%10===0, isMini=!isBoss&&wave%5===0;
   var specs=[];
   var make=function(type,mon,kind,hp){
-    var speed=60+rng()*10, reward=3, leak=1, size=21;
+    var speed=42+rng()*7, reward=3, leak=1, size=21;
     if(kind==="fast"){hp*=0.6;speed*=1.5;size=18;}
     if(kind==="tank"){hp*=3.1;speed*=0.62;reward=8;size=28;}
-    if(kind==="miniboss"){speed=50;reward=45;size=38;}
-    if(kind==="boss"){speed=42;reward=100;leak=2;size=46;}
+    if(kind==="miniboss"){speed=35;reward=45;size=38;}
+    if(kind==="boss"){speed=29;reward=100;leak=2;size=46;}
     return {type:type,name:mon.name,dex:mon.dex,kind:kind,
       hp:hp*(0.9+rng()*0.2),speed:speed,reward:reward,leak:leak,size:size};
   };
@@ -91,7 +96,7 @@ function pvpPressureSpec(kind,wave,arenaN){
   var mul=kind==="boss"?8:kind==="miniboss"?4:kind==="tank"?3:1.6;
   return {type:type,name:"Pressão: "+mon.name,dex:mon.dex,
     kind:kind==="boss"||kind==="miniboss"?"tank":"normal",
-    hp:pvpBaseHp(wave,arenaN)*mul,speed:64,reward:6,leak:1,size:kind==="normal"?21:27};
+    hp:pvpBaseHp(wave,arenaN)*mul,speed:45,reward:6,leak:1,size:kind==="normal"?21:27};
 }
 
 /* ================= BOT ================= */
@@ -108,12 +113,37 @@ function botProfileFor(playerTrophies){
     .filter(function(idx){return speciesArena(idx)<=arena.n;});
   var deck=[], guard=0;
   while(deck.length<5&&guard++<200){
-    var rarity=rollRarity({epicoW:0.08+arena.n*0.03,raroW:0.34});
+    var rarity=rollRarity({lendarioW:arena.n>=9?0.10:0,
+      epicoW:0.08+arena.n*0.03,raroW:0.34});
     var cand=pool.filter(function(idx){
       return SPECIES[idx].rarity===rarity&&deck.indexOf(idx)<0;
     });
     if(!cand.length)cand=pool.filter(function(idx){return deck.indexOf(idx)<0;});
     if(cand.length)deck.push(pick(cand));
+  }
+  /* Sinergia do bot: garante um suporte que buffe o deck (tipo
+     presente ou suporte geral) quando a arena permite. */
+  var hasSynergySupport=deck.some(function(idx){
+    var sp=SPECIES[idx];
+    return sp.support&&sp.support.some(function(b){
+      return !b.types||deck.some(function(other){
+        return other!==idx&&b.types.indexOf(SPECIES[other].type)>=0;
+      });
+    });
+  });
+  if(!hasSynergySupport){
+    var supports=pool.filter(function(idx){
+      return SPECIES[idx].support&&deck.indexOf(idx)<0;
+    });
+    var matching=supports.filter(function(idx){
+      return SPECIES[idx].support.some(function(b){
+        return !b.types||deck.some(function(other){
+          return b.types.indexOf(SPECIES[other].type)>=0;
+        });
+      });
+    });
+    var chosen=matching.length?pick(matching):(supports.length?pick(supports):null);
+    if(chosen!==null&&deck.length>=5)deck[deck.length-1]=chosen;
   }
   var levels={};
   deck.forEach(function(idx){
@@ -126,7 +156,12 @@ function botProfileFor(playerTrophies){
     name:pick(BOT_NAMES)+" (Bot)", isBot:true,
     trophies:trophies, arena:arenaForTrophies(trophies).n,
     deck:deck, levels:levels,
-    heroId:hero.id, heroLevel:Math.max(1,Math.min(10,arena.n))
+    deckDisp:deck.map(function(idx){
+      return {idx:idx,dex:SPECIES[idx].dex[0],rarity:SPECIES[idx].rarity,
+        name:SPECIES[idx].names[0],cat:SPECIES[idx].cat,target:SPECIES[idx].target};
+    }),
+    heroId:hero.id, heroDex:hero.dex,
+    heroLevel:Math.max(1,Math.min(10,arena.n))
   };
 }
 
@@ -142,13 +177,14 @@ function BotSim(profile,seed,callbacks){
   this.cardLevels={}; this.finished=false;
   var self=this;
   profile.deck.forEach(function(idx){self.cardLevels[idx]=1;});
-  this.hero={def:heroById(profile.heroId),level:profile.heroLevel||1,cool:0.4,abilityCd:8};
+  this.hero={def:heroById(profile.heroId),level:profile.heroLevel||1,cool:0.4,abilityCd:8,pop:0};
+  this.supportManaTimer=0;
   this.thinkTimer=1;
   this.place(1,1,pick(profile.deck),0);
   this.place(3,1,pick(profile.deck),0);
 }
 BotSim.prototype.place=function(c,r,species,stage){
-  this.board[c+","+r]={c:c,r:r,species:species,stage:stage,cool:rand(0,0.3)};
+  this.board[c+","+r]={c:c,r:r,species:species,stage:stage,cool:rand(0,0.3),pop:1};
 };
 BotSim.prototype.emptyCells=function(){
   var out=[];
@@ -162,9 +198,14 @@ BotSim.prototype.unitDps=function(u){
   var lvl=this.profile.levels[u.species]||1;
   var card=this.cardLevels[u.species]||1;
   var talentMul=1+Math.min(0.35,(this.arena-1)*0.04);
-  var dmg=sp.dmg*STAGE_MUL[u.stage]*levelMul(lvl)*battleCardDmgMul(card)*talentMul;
-  var rate=sp.rate*(1+u.stage*0.12)*battleCardRateMul(card);
-  return {dmg:dmg,rate:rate,type:sp.type};
+  /* Mesmas regras do jogador: alcance livre 0,65x, curto alcance
+     cheio, suporte/alinhamento valendo no tabuleiro do bot. */
+  var bonus=computeBoardBonuses(this.board,this.hero.def)[u.c+","+u.r];
+  var dmg=sp.dmg*STAGE_MUL[u.stage]*levelMul(lvl)*battleCardDmgMul(card)*talentMul*
+    (sp.shortRange?1:FREE_RANGE_DMG_MUL)*(bonus?bonus.dmgMul:1);
+  var rate=sp.rate*(1+u.stage*0.12)*battleCardRateMul(card)*(bonus?bonus.rateMul:1);
+  return {dmg:dmg,rate:rate,type:sp.type,target:sp.target||"first",
+    shortRange:sp.shortRange?sp.shortRange+u.stage*10+(card-1)*3:0};
 };
 BotSim.prototype.power=function(){
   var self=this,total=0;
@@ -192,7 +233,7 @@ BotSim.prototype.think=function(){
   /* Habilidade do herói quando o campo enche ou vem chefão. */
   var boss=this.enemies.some(function(e){return e.kind==="boss"||e.kind==="miniboss";});
   if(this.hero.abilityCd<=0&&(this.enemies.length>=6||boss)){
-    this.hero.abilityCd=this.hero.def.cd;
+    this.hero.abilityCd=this.hero.def.cd; this.hero.pop=1;
     var s=levelMul(this.hero.level)*(1+0.05*this.wave);
     var self=this;
     this.enemies.slice().forEach(function(e){
@@ -227,11 +268,25 @@ BotSim.prototype.think=function(){
     this.cardLevels[idx]++;
     return;
   }
-  /* Invocar. */
+  /* Invocar: prefere casa que continua/completa linha da família
+     (bônus de alinhamento), como um jogador faria. */
   if(empties.length&&this.mana>=cost){
     this.mana-=cost; this.summons++;
-    var cell=pick(empties);
-    this.place(cell[0],cell[1],pick(this.profile.deck),0);
+    var species=pick(this.profile.deck);
+    var bestCell=empties[0], bestScore=-1;
+    var self2=this;
+    empties.forEach(function(cell){
+      var score=Math.random()*0.6;
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dir){
+        var n=self2.board[(cell[0]+dir[0])+","+(cell[1]+dir[1])];
+        if(n&&n.species===species)score+=2;
+      });
+      var trial=Object.assign({},self2.board);
+      trial[cell[0]+","+cell[1]]={c:cell[0],r:cell[1],species:species,stage:0};
+      if(alignmentLines(trial).length>alignmentLines(self2.board).length)score+=5;
+      if(score>bestScore){bestScore=score;bestCell=cell;}
+    });
+    this.place(bestCell[0],bestCell[1],species,0);
   }
 };
 BotSim.prototype.damage=function(e,amount,atkType){
@@ -247,6 +302,16 @@ BotSim.prototype.step=function(dt){
   if(this.finished)return;
   this.time+=dt;
   if(this.hero.abilityCd>0)this.hero.abilityCd-=dt;
+  if(this.hero.pop>0)this.hero.pop=Math.max(0,this.hero.pop-dt*2.2);
+  Object.keys(this.board).forEach(function(k){
+    var u=this.board[k];
+    if(u.pop>0)u.pop=Math.max(0,u.pop-dt*3);
+  },this);
+  this.supportManaTimer+=dt;
+  if(this.supportManaTimer>=5){
+    this.supportManaTimer=0;
+    this.mana+=supportManaPerTick(this.board);
+  }
   this.thinkTimer-=dt;
   if(this.thinkTimer<=0){
     this.think();
@@ -259,7 +324,8 @@ BotSim.prototype.step=function(dt){
       var spec=this.spawnQueue.shift();
       this.enemies.push({type:spec.type,name:spec.name,dex:spec.dex,kind:spec.kind,
         hp:spec.hp,maxHp:spec.hp,speed:spec.speed,reward:spec.reward,leak:spec.leak,
-        dist:0,slowUntil:0,slowFactor:1,stunUntil:0,dots:[],dead:false});
+        size:spec.size,dist:0,x:0,y:0,wob:rand(0,6.28),flash:0,
+        slowUntil:0,slowFactor:1,stunUntil:0,dots:[],dead:false});
       this.spawnTimer=0.5;
     }
   }
@@ -277,6 +343,8 @@ BotSim.prototype.step=function(dt){
     var slow=this.time<e.slowUntil?e.slowFactor:1;
     if(this.time<e.stunUntil)slow=0;
     e.dist+=e.speed*slow*dt;
+    var epos=posAtGeo(OPP_GEO,e.dist); e.x=epos.x; e.y=epos.y;
+    if(e.flash>0)e.flash-=dt;
     if(e.dist>=pathLen-4){
       this.enemies.splice(i,1);
       this.hearts-=e.leak; this.leaked+=e.leak;
@@ -288,14 +356,11 @@ BotSim.prototype.step=function(dt){
       }
     }
   }
-  /* Unidades + herói atacam o inimigo mais avançado (alcance abstrato
-     com fator de cobertura, para o DPS ser crível sem canvas). */
+  /* Unidades + herói atacam com a MESMA mira do jogador: alcance
+     livre, curto alcance só perto, prioridade por característica. */
   var self=this;
-  var attack=function(dmg,rate,type,stage,species){
-    var target=null,best=-1;
-    self.enemies.forEach(function(en){
-      if(!en.dead&&en.dist>best){best=en.dist;target=en;}
-    });
+  var attack=function(dmg,rate,type,stage,species,mode,x,y,shortRange){
+    var target=pickTarget(self.enemies,mode||"first",x||360,y||OPP_GEO.BY+144,shortRange||0);
     if(!target)return false;
     self.damage(target,dmg,type);
     if(target.dead)return true;
@@ -321,25 +386,27 @@ BotSim.prototype.step=function(dt){
     }else if(ab==="psychic"||ab==="fairy"){
       if(Math.random()<0.18){
         target.stunUntil=Math.max(target.stunUntil,self.time+0.9);
-        target.dist=Math.max(0,target.dist-38);
+        target.dist=Math.max(0,target.dist-27);
       }
     }else if(ab==="flying"){
-      target.dist=Math.max(0,target.dist-30);
+      target.dist=Math.max(0,target.dist-21);
     }
     return true;
   };
   this.hero.cool-=dt;
   if(this.hero.cool<=0&&this.enemies.length){
-    if(attack(this.hero.def.dmg*levelMul(this.hero.level)*0.9,
-              this.hero.def.rate,this.hero.def.type,2,undefined))
+    if(attack(this.hero.def.dmg*levelMul(this.hero.level)*HERO_DMG_MUL,
+              this.hero.def.rate,this.hero.def.type,2,undefined,
+              this.hero.def.target||"first",OPP_GEO.heroX,OPP_GEO.heroY,0))
       this.hero.cool=1/this.hero.def.rate;
   }
   Object.keys(this.board).forEach(function(k){
     var u=self.board[k], st=self.unitDps(u);
     u.cool-=dt;
     if(u.cool<=0&&self.enemies.length){
-      /* Cobertura: nem toda unidade alcança todo o caminho. */
-      if(attack(st.dmg*0.4,st.rate,st.type,u.stage,u.species))
+      var ctr=cellCenterGeo(OPP_GEO,u.c,u.r);
+      if(attack(st.dmg,st.rate,st.type,u.stage,u.species,
+                st.target,ctr.x,ctr.y,st.shortRange))
         u.cool=1/st.rate;
     }
   });
@@ -366,19 +433,26 @@ var PVP={
   seed:0, matchId:null, isHost:false,
   lobbyChannel:null, matchChannel:null,
   searchDeadline:0, searchTimer:null, heartbeatTimer:null,
-  lastOppSeen:0, oppState:null, resultApplied:false,
+  lastOppSeen:0, oppState:null, resultApplied:false, oppDeckSig:"", oppPanelSig:"",
   capDecisionAt:0,
 
   profile:function(){
     var email=window.Account&&Account.user?Account.user.email||"":"";
     var levels={};
     META.deck.forEach(function(idx){levels[idx]=META.cards[idx].level;});
+    var heroDisp=heroDisplay(heroById(META.heroId));
     return {
       userId:window.Account&&Account.user?Account.user.id:"local",
       name:email?email.split("@")[0]:"Treinador",
       trophies:pvpTrophies(), arena:currentArena().n,
       deck:META.deck.slice(), levels:levels,
-      heroId:META.heroId, heroLevel:META.heroes[META.heroId].level
+      deckDisp:META.deck.map(function(idx){
+        var disp=speciesDisplay(idx);
+        return {idx:idx,dex:disp.dex,rarity:SPECIES[idx].rarity,
+          name:disp.name,cat:SPECIES[idx].cat,target:SPECIES[idx].target};
+      }),
+      heroId:META.heroId, heroDex:heroDisp.dex,
+      heroLevel:META.heroes[META.heroId].level
     };
   },
 
@@ -523,7 +597,7 @@ var PVP={
     ch.on("broadcast",{event:"state"},function(msg){
       self.oppState=msg&&msg.payload;
       self.lastOppSeen=Date.now();
-      self.updateOppChip();
+      self.updateOppPanel();
     });
     ch.on("broadcast",{event:"leak"},function(msg){
       var p=msg&&msg.payload; if(!p)return;
@@ -604,6 +678,9 @@ var PVP={
     this.capDecisionAt=0;
     startBattle(Math.min(PHASES.length-1,currentArena().n-1),"pvp");
     if(!G||G.mode!=="pvp"){this.state="idle";return;}
+    this.showOppPanel();
+    layoutBattleArena(); /* arena do jogador encolhe p/ caber o oponente */
+    G.hero.x=HERO_X; G.hero.y=HERO_Y;
     G.pvp={opponent:this.opponent,isBot:this.isBot,seed:this.seed};
     if(this.isBot){
       var self=this;
@@ -618,7 +695,7 @@ var PVP={
       });
       this.oppState.power=this.bot.power();
     }
-    this.updateOppChip();
+    this.updateOppPanel();
     toast("⚔️ PvP contra "+this.opponent.name+" — 3 corações, quem perder todos primeiro perde!");
     var self2=this;
     clearInterval(this.heartbeatTimer);
@@ -631,14 +708,46 @@ var PVP={
     },PVP_HEARTBEAT_MS);
     this.broadcastState();
   },
+  /* Snapshot do meu tabuleiro para o espelho do oponente: unidades
+     (invocações/fusões), monstros, níveis de carta, herói e corações. */
+  snapshotState:function(){
+    if(!G)return {hearts:3,wave:0,kills:0,damage:0,units:[],enemies:[],cardLevels:[]};
+    var heroDisp=heroDisplay(G.hero.def);
+    return {
+      hearts:G.lives,wave:G.wave,kills:G.kills,
+      damage:Math.round(G.totalDamage),mana:Math.floor(G.mana),
+      units:Object.keys(G.board).map(function(k){
+        var u=G.board[k], disp=speciesDisplay(u.species);
+        return {c:u.c,r:u.r,species:u.species,stage:u.stage,
+          dex:disp.form?disp.dex:SPECIES[u.species].dex[u.stage],
+          aura:disp.form?disp.form.fx.aura:null,pop:u.pop};
+      }),
+      enemies:G.enemies.map(function(e){
+        return {dex:e.dex,type:e.type,kind:e.kind,name:e.name,size:e.size,
+          distFrac:pathLen?e.dist/pathLen:0,
+          hpFrac:e.maxHp?Math.max(0,e.hp/e.maxHp):0,
+          hp:Math.ceil(e.hp),maxHp:Math.ceil(e.maxHp),
+          icons:enemyStatusIcons(e,G.time),wob:e.wob};
+      }),
+      cardLevels:META.deck.map(function(idx){return G.cardLevels[idx]||1;}),
+      hero:{id:G.hero.def.id,level:G.hero.level,dex:heroDisp.dex,
+        aura:heroDisp.form?heroDisp.form.fx.aura:null,
+        abilityCd:Math.ceil(G.hero.abilityCd),pop:G.hero.pop}
+    };
+  },
   broadcastState:function(){
     if(this.isBot||!this.matchChannel||!G)return;
     try{
-      this.matchChannel.send({type:"broadcast",event:"state",payload:{
-        hearts:G.lives,wave:G.wave,kills:G.kills,
-        damage:Math.round(G.totalDamage),power:0
-      }});
+      this.matchChannel.send({type:"broadcast",event:"state",
+        payload:this.snapshotState()});
     }catch(e){}
+  },
+  /* Mudança local relevante (invocar/fundir/subir carta/habilidade):
+     manda o snapshot na hora, sem esperar o heartbeat. */
+  notifyLocalChange:function(){
+    if(this.state!=="playing"||!G||G.mode!=="pvp")return;
+    this.broadcastState();
+    this.updateOppPanel();
   },
   startWave:function(){
     G.wave++; G.waveActive=true; G.spawnTimer=0;
@@ -665,7 +774,7 @@ var PVP={
       this.oppState={hearts:this.bot.hearts,wave:this.bot.wave,
         kills:this.bot.kills,damage:Math.round(this.bot.totalDamage),
         power:this.bot.power()};
-      this.updateOppChip();
+      this.updateOppPanel();
     }
     /* Teto da partida: decide por corações, depois por dano total. */
     if(G.time>=PVP_MATCH_CAP_S){
@@ -688,7 +797,7 @@ var PVP={
   },
   onLocalLeak:function(e){
     this.broadcastState();
-    this.updateOppChip();
+    this.updateOppPanel();
     if(this.isBot&&this.bot){
       this.bot.receivePressure(e.kind);
     }else if(this.matchChannel){
@@ -703,19 +812,129 @@ var PVP={
     if(this.state!=="playing"||!G||G.over)return;
     this.finish(false,"surrender");
   },
-  updateOppChip:function(){
-    var chip=$("pvpOppChip");
-    if(!chip)return;
-    if(this.state!=="playing"||!this.opponent){
-      chip.classList.add("hidden"); return;
+  /* ----- tela dividida: oponente em cima, jogador embaixo ----- */
+  showOppPanel:function(){
+    var screen=$("battleScreen");
+    if(screen)screen.classList.add("pvp-split");
+    var panel=$("oppPanel"), mid=$("pvpMidBar");
+    if(panel)panel.classList.remove("hidden");
+    if(mid)mid.classList.remove("hidden");
+    this.oppDeckSig=""; this.oppPanelSig="";
+    this.updateOppPanel();
+  },
+  hideOppPanel:function(){
+    var screen=$("battleScreen");
+    if(screen)screen.classList.remove("pvp-split");
+    var panel=$("oppPanel"), mid=$("pvpMidBar");
+    if(panel)panel.classList.add("hidden");
+    if(mid)mid.classList.add("hidden");
+    this.oppDeckSig=""; this.oppPanelSig="";
+  },
+  oppCardLevels:function(){
+    if(this.isBot&&this.bot)
+      return this.opponent.deck.map(function(idx){return this.bot.cardLevels[idx]||1;},this);
+    if(this.oppState&&Array.isArray(this.oppState.cardLevels))
+      return this.oppState.cardLevels;
+    return (this.opponent&&this.opponent.deck||[]).map(function(){return 1;});
+  },
+  updateOppPanel:function(){
+    var panel=$("oppPanel");
+    if(!panel||!this.opponent)return;
+    if(this.state!=="playing"&&this.state!=="finished")return;
+    var opp=this.opponent, st=this.oppState||{hearts:3,wave:0};
+    var levels=this.oppCardLevels();
+    var deckSig=(opp.deck||[]).join(",")+"|"+levels.join(",");
+    if(deckSig!==this.oppDeckSig){
+      this.oppDeckSig=deckSig;
+      var disp=opp.deckDisp||(opp.deck||[]).map(function(idx){
+        return {idx:idx,dex:SPECIES[idx].dex[0],rarity:SPECIES[idx].rarity,
+          name:SPECIES[idx].names[0]};
+      });
+      $("oppDeck").innerHTML=disp.map(function(d,i){
+        return '<span class="opp-card r-'+d.rarity+'" title="'+d.name+
+          " · carta nível "+(levels[i]||1)+'">'+
+          '<img src="'+imgSrc(d.dex)+'" alt="">'+
+          '<b>L.'+(levels[i]||1)+"</b></span>";
+      }).join("");
+      $("oppAvatar").src=imgSrc(opp.heroDex||
+        (heroById(opp.heroId||"pikachu").dex));
+      $("oppAvatar").alt="Herói de "+opp.name;
+      $("oppName").textContent=opp.name;
+      $("oppMeta").textContent="Arena "+opp.arena+" · 🏆 "+opp.trophies+
+        (this.isBot?" · bot":" · online");
     }
-    var st=this.oppState||{hearts:3,wave:0};
-    chip.classList.remove("hidden");
-    chip.innerHTML="⚔️ <b>"+this.opponent.name+"</b> "+
-      "❤️".repeat(Math.max(0,st.hearts))+"🖤".repeat(Math.max(0,3-st.hearts))+
-      " · 🌊 "+(st.wave||0);
-    chip.title="Oponente: Arena "+this.opponent.arena+" · 🏆 "+this.opponent.trophies+
-      (this.isBot?" · bot da sua arena":" · online");
+    var heartsTxt="❤️".repeat(Math.max(0,st.hearts))+
+      "🖤".repeat(Math.max(0,3-st.hearts));
+    var myHearts=G?G.lives:3;
+    var wave=G?G.wave:(st.wave||0);
+    var timeLeft=G?Math.max(0,PVP_MATCH_CAP_S-G.time):PVP_MATCH_CAP_S;
+    var sig=heartsTxt+"|"+myHearts+"|"+wave+"|"+Math.ceil(timeLeft);
+    if(sig===this.oppPanelSig)return;
+    this.oppPanelSig=sig;
+    $("oppHearts").textContent=heartsTxt;
+    $("pvpMidOpp").textContent=heartsTxt;
+    $("pvpMidInfo").textContent="🌊 Onda "+wave+" · ⏱ "+formatCountdown(timeLeft);
+    $("pvpMidMe").textContent="❤️".repeat(Math.max(0,myHearts))+
+      "🖤".repeat(Math.max(0,3-myHearts));
+  },
+  updateOppChip:function(){this.updateOppPanel();},
+  /* Visão do tabuleiro do oponente para o canvas de cima: bot
+     simulado ou snapshot do Realtime, mesmo sentido do caminho. */
+  oppView:function(){
+    if(!this.opponent||(this.state!=="playing"&&this.state!=="finished"))
+      return null;
+    var phase=PHASES[G&&G.themePhase!=null?G.themePhase:0];
+    if(this.isBot&&this.bot){
+      var bot=this.bot;
+      var bonuses=computeBoardBonuses(bot.board,bot.hero.def);
+      return {
+        phase:phase,time:bot.time,
+        units:Object.keys(bot.board).map(function(k){
+          var u=bot.board[k], b=bonuses[k]||{};
+          return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop||0,
+            dex:SPECIES[u.species].dex[u.stage],aura:null,
+            buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
+            fallback:TYPES[SPECIES[u.species].type].icon};
+        }),
+        enemies:bot.enemies,lines:bonuses._lines,
+        hero:{x:OPP_GEO.heroX,y:OPP_GEO.heroY,
+          dex:this.opponent.heroDex||bot.hero.def.dex,aura:null,
+          pop:bot.hero.pop||0,abilityReady:bot.hero.abilityCd<=0},
+        selected:null,selectedInfo:null,
+        projectiles:[],particles:[],floats:[],
+        shake:0,flash:0,paused:false,over:this.state==="finished"
+      };
+    }
+    var st=this.oppState||{};
+    var units=(st.units||[]).map(function(u){
+      return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop||0,
+        dex:u.dex,aura:u.aura||null,
+        fallback:SPECIES[u.species]?TYPES[SPECIES[u.species].type].icon:"❓"};
+    });
+    var board={};
+    units.forEach(function(u){board[key(u.c,u.r)]=u;});
+    var oppHeroDef=heroById(this.opponent.heroId||"pikachu");
+    var bonuses2=computeBoardBonuses(board,oppHeroDef);
+    units.forEach(function(u){
+      var b=bonuses2[key(u.c,u.r)]||{};
+      u.buffed=!!b.buffed;u.isSupport=!!b.isSupport;u.alignSize=b.alignSize||0;
+    });
+    return {
+      phase:phase,time:G?G.time:0,units:units,lines:bonuses2._lines,
+      enemies:(st.enemies||[]).map(function(e){
+        return {dex:e.dex,type:e.type,kind:e.kind,name:e.name,size:e.size,
+          dist:(e.distFrac||0)*OPP_GEO.pathLen,hpFrac:e.hpFrac,
+          hp:e.hp,maxHp:e.maxHp,icons:e.icons||"",wob:e.wob||0,flash:0};
+      }),
+      hero:{x:OPP_GEO.heroX,y:OPP_GEO.heroY,
+        dex:(st.hero&&st.hero.dex)||this.opponent.heroDex||oppHeroDef.dex,
+        aura:(st.hero&&st.hero.aura)||null,
+        pop:(st.hero&&st.hero.pop)||0,
+        abilityReady:!st.hero||(st.hero.abilityCd||0)<=0},
+      selected:null,selectedInfo:null,
+      projectiles:[],particles:[],floats:[],
+      shake:0,flash:0,paused:false,over:this.state==="finished"
+    };
   },
 
   /* ----- fim da partida ----- */
@@ -742,13 +961,14 @@ var PVP={
     META.coins+=coins; META.gems+=gems; grantTalentShards(shards);
     var copiesTxt="";
     if(won){
-      var rarity=rollRarity({epicoW:0.14,raroW:0.36});
-      var pool=obtainablePool(rarity);
-      if(!pool.length)pool=obtainablePool(null);
+      var rarity=rollRarity({lendarioW:0.02,epicoW:0.14,raroW:0.36});
+      var pool=poolForRarity(rarity);
       if(pool.length){
         var rewards=[];
-        grantCard(pick(pool),3,rewards);
-        copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+" ×3"+
+        var qty=rarity==="lendario"?1:3;
+        grantCard(pick(pool),qty,rewards);
+        copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+qty+
+          (rarity==="lendario"?" 👑 LENDÁRIO!":"")+
           (rewards[0].isNew?" (NOVO!)":"");
       }
     }
@@ -818,8 +1038,7 @@ var PVP={
     this.leaveLobby(); this.leaveMatchChannel();
     this.bot=null;
     if(this.state!=="playing")this.state="idle";
-    var chip=$("pvpOppChip");
-    if(chip)chip.classList.add("hidden");
+    this.hideOppPanel();
   },
   showSearch:function(text){
     var ov=$("pvpSearchOverlay");

@@ -99,6 +99,16 @@ function obtainablePool(rarity){
     return speciesArena(idx)<=currentArena().n;
   });
 }
+/* Pool para uma raridade sorteada, com queda justa: se a raridade
+   ainda não tem carta liberada na arena atual (ex.: lendário antes
+   da Arena 9), entrega épico em vez de uma carta qualquer. */
+function poolForRarity(rarity){
+  var pool=obtainablePool(rarity);
+  if(!pool.length&&rarity==="lendario")pool=obtainablePool("epico");
+  if(!pool.length&&(rarity==="lendario"||rarity==="epico"))pool=obtainablePool("raro");
+  if(!pool.length)pool=obtainablePool(null);
+  return pool;
+}
 /* Cartas que estreiam numa arena (para mostrar no hub/modal). */
 function speciesUnlockedAtArena(arenaN){
   return SPECIES.map(function(sp,idx){return idx;})

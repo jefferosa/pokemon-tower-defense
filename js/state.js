@@ -36,6 +36,12 @@ var G = null, soundOn = true, audioCtx = null;
 function heroById(id){for(var i=0;i<HEROES.length;i++)if(HEROES[i].id===id)return HEROES[i];return HEROES[0];}
 function copiesToNext(level){return [0,2,4,8,15,25,40,60,90,130][level]||999;}
 function upgradeCoinCost(level){return 40*level;}
+/* Subir carta rara custa mais moedas: lendário é o topo da raridade. */
+function cardUpgradeCost(idx,level){
+  var rarity=SPECIES[idx]?SPECIES[idx].rarity:"comum";
+  var mul=rarity==="lendario"?3:rarity==="epico"?1.5:1;
+  return Math.round(upgradeCoinCost(level)*mul);
+}
 function heroCopiesToNext(level){return [0,1,2,3,5,8,12,18,26,36][level]||999;}
 function levelMul(level){return 1+0.12*(level-1);}
 

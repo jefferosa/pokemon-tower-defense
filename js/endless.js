@@ -100,12 +100,12 @@ function endlessRewards(){
   return {coins:coins,gems:gems,shards:shards,copies:copies};
 }
 function grantEndlessCopies(qty){
-  var rarity=rollRarity({epicoW:0.18,raroW:0.38});
-  var pool=obtainablePool(rarity);
-  if(!pool.length)pool=obtainablePool(null);
+  var rarity=rollRarity({lendarioW:0.015,epicoW:0.18,raroW:0.38});
+  var pool=poolForRarity(rarity);
   var idx=pick(pool);
   var rewards=[];
-  grantCard(idx,qty,rewards);
+  /* Lendário vem em poucas cópias, mesmo em corrida longa. */
+  grantCard(idx,rarity==="lendario"?Math.max(1,Math.round(qty/5)):qty,rewards);
   return rewards[0];
 }
 

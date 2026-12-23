@@ -17,9 +17,9 @@ function startBattle(phaseIdx,mode){
     avgWaveDuration:18, completedWaveDurations:0,
     summons:0, board:{}, enemies:[], projectiles:[], particles:[], floats:[],
     spawnQueue:[], spawnTimer:0, selected:null, flash:0, shake:0,
-    cardLevels:{}, kills:0, leaked:0, /* nível de cada carta NESTA partida (1 a 7) */
+    cardLevels:{}, kills:0, leaked:0, supportManaTimer:0, /* nível de cada carta NESTA partida (1 a 7) */
     totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
-    hero:{def:hero, level:META.heroes[hero.id].level, x:58, y:HERO_Y, cool:0.4, abilityCd:8, pop:0}
+    hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0.4, abilityCd:8, pop:0}
   };
   META.deck.forEach(function(idx){G.cardLevels[idx]=1;});
   placeUnit(1,1,pick(META.deck),0);
@@ -28,8 +28,9 @@ function startBattle(phaseIdx,mode){
   $("battleScreen").classList.remove("hidden");
   $("resultOverlay").classList.remove("show");
   document.body.classList.add("battle-open");
+  if(window.PVP&&mode!=="pvp")PVP.hideOppPanel();
   layoutBattleArena(); /* arena enche a tela, sem distorcer */
-  G.hero.y=HERO_Y;
+  G.hero.x=HERO_X; G.hero.y=HERO_Y;
   $("quitBtn").textContent=mode==="campaign"?"←":"🏳️";
   $("quitBtn").title=mode==="pvp"?"Desistir da partida (derrota)":
     mode==="endless"?"Encerrar corrida":"Voltar ao início";
@@ -66,11 +67,13 @@ function summon(){
   var ctr=cellCenter(cell[0],cell[1]);
   burst(ctr.x,ctr.y,TYPES[SPECIES[sp].type].color,14);
   sfx("summon"); updateHUD();
+  if(window.PVP)PVP.notifyLocalChange();
 }
 /* ===== NÍVEL DA CARTA NA PARTIDA (estilo Rush Royale, máx. 7) =====
    Começa no nível 1 a cada batalha e sobe pagando mana, tocando na carta
-   embaixo da arena. Aumenta dano, velocidade de ataque e alcance daquela
-   espécie — vale para as unidades já em campo e as próximas invocações.
+   embaixo da arena. Aumenta dano e velocidade de ataque daquela espécie
+   (e o raio das cartas de curto alcance) — vale para as unidades já em
+   campo e as próximas invocações.
    É separado do nível de coleção (cópias, permanente, até 10). */
 var BATTLE_CARD_MAX=7;
 function battleCardLevel(speciesIdx){return (G&&G.cardLevels[speciesIdx])||1;}
@@ -105,10 +108,10 @@ function updateBattleCards(){
     b.querySelector(".dm-cost").textContent=maxed?"⭐ MÁX":"🧪 "+cost;
     b.classList.toggle("maxed",maxed);
     b.classList.toggle("can-up",!maxed&&!G.over&&G.mana>=cost);
-    b.setAttribute("aria-label",speciesDisplay(idx).name+" — carta nível "+level+" de "+BATTLE_CARD_MAX+
+    b.setAttribute("aria-label",speciesDisplay(idx).name+" ("+targetingText(sp)+") — carta nível "+level+" de "+BATTLE_CARD_MAX+
       (maxed?". Nível máximo na partida.":
        ". Toque para subir ao nível "+(level+1)+" por "+cost+" de mana: +25% de dano e +8% de velocidade de ataque."));
-    b.title=speciesDisplay(idx).name+" · L."+level+(maxed?" (máx.)":" · ⬆ 🧪"+cost+" → +25% dano, +8% velocidade");
+    b.title=speciesDisplay(idx).name+" · "+targetingText(sp)+" · L."+level+(maxed?" (máx.)":" · ⬆ 🧪"+cost+" → +25% dano, +8% velocidade");
   });
 }
 function upgradeBattleCard(idx){
@@ -132,6 +135,7 @@ function upgradeBattleCard(idx){
   });
   sfx("merge");
   updateHUD();
+  if(window.PVP)PVP.notifyLocalChange();
 }
 
 /* ================= ONDAS ================= */
@@ -162,11 +166,11 @@ function startWave(){
   sfx("wave"); updateHUD();
 }
 function makeEnemySpec(type,mon,kind,baseHp){
-  var hp=baseHp*rand(.9,1.1), speed=rand(60,70), reward=3, leak=1, size=21;
+  var hp=baseHp*rand(.9,1.1), speed=rand(42,49), reward=3, leak=1, size=21;
   if(kind==="fast"){hp*=.6;speed*=1.5;reward=3;size=18;}
   if(kind==="tank"){hp*=3.1;speed*=.62;reward=7;leak=2;size=28;}
-  if(kind==="miniboss"){speed=50;reward=45;leak=1;size=38;}
-  if(kind==="boss"){speed=42;reward=80;leak=6;size=46;}
+  if(kind==="miniboss"){speed=35;reward=45;leak=1;size=38;}
+  if(kind==="boss"){speed=29;reward=80;leak=6;size=46;}
   return {type:type,name:mon.name,dex:mon.dex,kind:kind,hp:hp,speed:speed,reward:reward,leak:leak,size:size};
 }
 function spawnEnemy(spec){
@@ -178,15 +182,190 @@ function spawnEnemy(spec){
 }
 
 /* ================= COMBATE ================= */
+/* Balanceamento da mira nova: sem limite de alcance a unidade acerta
+   o tempo todo, então o dano das cartas de alcance livre é 0,65x do
+   valor da carta. Carta de CURTO alcance mantém o dano cheio (já
+   reforçado nos dados) porque só acerta quem passa perto dela. */
+var FREE_RANGE_DMG_MUL=0.65;
+var HERO_DMG_MUL=0.8;
+
+/* ===== SUPORTE + ALINHAMENTO (sinergias de deck) =====
+   Suporte: enquanto a carta de suporte está em campo, ela buffa as
+   OUTRAS unidades (dano do tipo, velocidade de todos, mana). Vale o
+   maior estágio de cada espécie de suporte; suportes diferentes
+   acumulam, com teto. Herói de suporte (Venusaur) buffa igual.
+   Alinhamento (estilo Monge): 3+ unidades da MESMA família (mesma
+   carta, qualquer estágio — Charmander/Charmeleon/Charizard contam
+   juntos) consecutivas na horizontal, ou a coluna vertical inteira
+   (3), ganham bônus; fileira horizontal de 5 ganha bônus maior.
+   Quebrou a linha (fundiu/moveu/vendeu), o bônus some na hora. */
+var SUPPORT_STAGE_MUL=[1,1.6,2.4];
+var ALIGN_BONUS={3:{dmg:0.25,rate:0.12},5:{dmg:0.70,rate:0.30}};
+function alignmentLines(board){
+  var lines=[], units=Object.keys(board).map(function(k){return board[k];});
+  var at=function(c,r){return board[key(c,r)];};
+  var r,c,u;
+  for(r=0;r<ROWS;r++){
+    c=0;
+    while(c<COLS){
+      u=at(c,r);
+      if(!u){c++;continue;}
+      var start=c;
+      while(c<COLS&&at(c,r)&&at(c,r).species===u.species)c++;
+      var size=c-start;
+      if(size>=3){
+        var cells=[];
+        for(var i=start;i<c;i++)cells.push({c:i,r:r});
+        lines.push({dir:"h",species:u.species,size:size>=5?5:3,cells:cells});
+      }
+    }
+  }
+  for(c=0;c<COLS;c++){
+    var a=at(c,0),b=at(c,1),d=at(c,2);
+    if(a&&b&&d&&a.species===b.species&&b.species===d.species)
+      lines.push({dir:"v",species:a.species,size:3,
+        cells:[{c:c,r:0},{c:c,r:1},{c:c,r:2}]});
+  }
+  return lines;
+}
+/* Buffs de suporte ativos num tabuleiro: lista {kind,types,value,fromKey}
+   já com o maior estágio de cada espécie + herói de suporte. */
+function activeSupportBuffs(board,heroDef){
+  var bestStage={};
+  Object.keys(board).forEach(function(k){
+    var u=board[k];
+    if(SPECIES[u.species].support)
+      bestStage[u.species]=Math.max(bestStage[u.species]||0,u.stage);
+  });
+  var buffs=[];
+  Object.keys(bestStage).forEach(function(idx){
+    SPECIES[idx].support.forEach(function(b){
+      buffs.push({kind:b.kind,types:b.types||null,
+        value:b.value*SUPPORT_STAGE_MUL[bestStage[idx]],fromSpecies:+idx});
+    });
+  });
+  if(heroDef&&heroDef.support)heroDef.support.forEach(function(b){
+    buffs.push({kind:b.kind,types:b.types||null,value:b.value,fromSpecies:-1});
+  });
+  return buffs;
+}
+/* Bônus finais por casa: {dmgMul,rateMul,supportDmg,supportRate,align} */
+function computeBoardBonuses(board,heroDef){
+  var buffs=activeSupportBuffs(board,heroDef);
+  var lines=alignmentLines(board);
+  var out={};
+  Object.keys(board).forEach(function(k){
+    var u=board[k], sp=SPECIES[u.species];
+    var supportDmg=0,supportRate=0;
+    buffs.forEach(function(b){
+      if(b.fromSpecies===u.species)return; /* suporte não buffa a si mesmo */
+      if(b.types&&b.types.indexOf(sp.type)<0)return;
+      if(b.kind==="dmg")supportDmg+=b.value;
+      else if(b.kind==="rate")supportRate+=b.value;
+    });
+    supportDmg=Math.min(0.60,supportDmg);
+    supportRate=Math.min(0.40,supportRate);
+    var alignDmg=0,alignRate=0,alignSize=0;
+    lines.forEach(function(line){
+      var inLine=line.cells.some(function(cell){return cell.c===u.c&&cell.r===u.r;});
+      if(!inLine)return;
+      var bonus=ALIGN_BONUS[line.size];
+      alignDmg+=bonus.dmg;alignRate+=bonus.rate;
+      alignSize=Math.max(alignSize,line.size);
+    });
+    out[k]={
+      dmgMul:(1+supportDmg)*(1+alignDmg),
+      rateMul:(1+supportRate)*(1+alignRate),
+      supportDmg:supportDmg,supportRate:supportRate,
+      alignDmg:alignDmg,alignRate:alignRate,alignSize:alignSize,
+      buffed:supportDmg>0||supportRate>0,
+      isSupport:!!sp.support
+    };
+  });
+  out._lines=lines;
+  return out;
+}
+/* Mana de suporte (Zubat): +1 a cada 5s por espécie em campo,
+   escalando com o estágio, teto +3 por tick. */
+function supportManaPerTick(board){
+  var total=0;
+  activeSupportBuffs(board,null).forEach(function(b){
+    if(b.kind==="mana")total+=Math.round(b.value);
+  });
+  return Math.min(3,total);
+}
 function unitStats(u){
   var sp=SPECIES[u.species], tb=talentBonuses(u.species), disp=speciesDisplay(u.species);
+  var cardLevel=battleCardLevel(u.species);
+  var bonus=(G&&G.board)?computeBoardBonuses(G.board,G.hero?G.hero.def:null)[key(u.c,u.r)]:null;
   return {
     type:disp.type, abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type), form:tb.form,
+    bonus:bonus,
     dmg: sp.dmg*STAGE_MUL[u.stage]*levelMul(META.cards[u.species].level)*
-      battleCardDmgMul(battleCardLevel(u.species))*tb.dmgMul,
-    rate: sp.rate*(1+u.stage*0.12)*battleCardRateMul(battleCardLevel(u.species))*tb.rateMul,
-    range: (sp.range+u.stage*14)*1.08+(battleCardLevel(u.species)-1)*4+tb.rangeAdd
+      battleCardDmgMul(cardLevel)*tb.dmgMul*(sp.shortRange?1:FREE_RANGE_DMG_MUL)*
+      (bonus?bonus.dmgMul:1),
+    rate: sp.rate*(1+u.stage*0.12)*battleCardRateMul(cardLevel)*tb.rateMul*
+      (bonus?bonus.rateMul:1),
+    target: sp.target||"first",
+    shortRange: sp.shortRange?sp.shortRange+u.stage*10+(cardLevel-1)*3:0
   };
+}
+/* Escolha de alvo pela característica da carta. enemies precisam de
+   dist/hp/kind e x/y. shortRange>0 filtra quem está perto (Banshee);
+   sem shortRange, qualquer ponto do caminho vale. */
+function pickTarget(enemies,mode,x,y,shortRange){
+  var pool=[];
+  for(var i=0;i<enemies.length;i++){
+    var e=enemies[i];
+    if(e.dead||e.hp<=0)continue;
+    if(shortRange&&Math.hypot(e.x-x,e.y-y)>shortRange)continue;
+    pool.push(e);
+  }
+  if(!pool.length)return null;
+  var best=pool[0], i2, e2;
+  if(mode==="short"||mode==="near"){
+    var bd=Math.hypot(best.x-x,best.y-y);
+    for(i2=1;i2<pool.length;i2++){e2=pool[i2];
+      var d=Math.hypot(e2.x-x,e2.y-y);
+      if(d<bd){bd=d;best=e2;}}
+    return best;
+  }
+  if(mode==="boss"){
+    var bosses=pool.filter(function(e){return e.kind==="boss";});
+    if(!bosses.length)bosses=pool.filter(function(e){return e.kind==="miniboss";});
+    if(bosses.length){pool=bosses;best=pool[0];}
+    mode="first";
+  }
+  if(mode==="strong"){
+    for(i2=1;i2<pool.length;i2++)if(pool[i2].hp>best.hp)best=pool[i2];
+    return best;
+  }
+  if(mode==="weak"){
+    for(i2=1;i2<pool.length;i2++)if(pool[i2].hp<best.hp)best=pool[i2];
+    return best;
+  }
+  if(mode==="group"){
+    var bestScore=-1;
+    for(i2=0;i2<pool.length;i2++){
+      var score=0;
+      for(var j=0;j<pool.length;j++)
+        if(Math.hypot(pool[j].x-pool[i2].x,pool[j].y-pool[i2].y)<95)score++;
+      if(score>bestScore||(score===bestScore&&pool[i2].dist>best.dist)){
+        bestScore=score;best=pool[i2];
+      }
+    }
+    return best;
+  }
+  /* first: o mais avançado no caminho */
+  for(i2=1;i2<pool.length;i2++)if(pool[i2].dist>best.dist)best=pool[i2];
+  return best;
+}
+function enemyStatusIcons(e,time){
+  var icons="";
+  if(time<e.stunUntil)icons+="💫";
+  else if(time<e.slowUntil)icons+="❄";
+  (e.dots||[]).forEach(function(d){icons+=d.kind==="fire"?"🔥":d.kind==="ghost"?"👻":"☠";});
+  return icons;
 }
 function damageEnemy(e,amount,atkType){
   if(e.hp<=0||e.dead)return;
@@ -267,7 +446,7 @@ function applyHit(e,proj){
   else if(ab==="psychic"){
     if(Math.random()<(mastery?0.30:0.18*m)&&!e.dead){
       e.stunUntil=Math.max(e.stunUntil,G.time+1);
-      e.dist=Math.max(0,e.dist-(mastery?60:38));
+      e.dist=Math.max(0,e.dist-(mastery?42:27));
       addFloat(e.x,e.y-e.size-16,"💫 Confuso!","#ffb3d9",13);
     }
   }
@@ -289,7 +468,7 @@ function applyHit(e,proj){
     }
   }
   else if(ab==="flying"){
-    if(!e.dead)e.dist=Math.max(0,e.dist-(mastery?52:34)*m);
+    if(!e.dead)e.dist=Math.max(0,e.dist-(mastery?36:24)*m);
   }
   else if(ab==="ground"){
     burst(e.x,e.y,"#d9b06c",10);
@@ -395,7 +574,7 @@ function useAbility(){
     alive.forEach(function(e){
       burst(e.x,e.y,"#38b6e3",12);
       damageEnemy(e,90*s,hType);
-      if(!e.dead){e.dist=Math.max(0,e.dist-95);applySlow(e,0.55,2.2);}
+      if(!e.dead){e.dist=Math.max(0,e.dist-66);applySlow(e,0.55,2.2);}
     });
   }else if(h.id==="venusaur"){
     alive.slice().sort(function(a,b){return b.hp-a.hp;}).slice(0,8).forEach(function(e){
@@ -404,11 +583,11 @@ function useAbility(){
       if(!e.dead)addDot(e,"plant",40*s,4,false);
     });
     if(G.mode==="endless"||G.mode==="pvp"){
-      if(G.lives<G.maxLives){G.lives++;addFloat(58,CRYSTAL_Y-40,"+1 ❤️","#7bf0a8",18);}
+      if(G.lives<G.maxLives){G.lives++;addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"+1 ❤️","#7bf0a8",18);}
       if(G.mode==="pvp"&&window.PVP)PVP.onLocalHeartsChanged();
     }else{
       G.lives=Math.min(G.maxLives,G.lives+2);
-      addFloat(58,CRYSTAL_Y-40,"+2 💎","#7bf0a8",18);
+      addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"+2 💎","#7bf0a8",18);
     }
   }else if(h.id==="gengar"){
     alive.forEach(function(e){
@@ -426,6 +605,7 @@ function useAbility(){
     });
   }
   updateHUD(); updateAbilityBtn();
+  if(window.PVP)PVP.notifyLocalChange();
 }
 function updateAbilityBtn(){
   if(!G)return;
@@ -451,6 +631,24 @@ function update(dt){
   if(G.hero.abilityCd>0)G.hero.abilityCd=Math.max(0,G.hero.abilityCd-dt);
   if(G.hero.pop>0)G.hero.pop=Math.max(0,G.hero.pop-dt*2.2);
 
+  /* Suporte de economia (Zubat): mana periódica enquanto em campo. */
+  G.supportManaTimer=(G.supportManaTimer||0)+dt;
+  if(G.supportManaTimer>=5){
+    G.supportManaTimer=0;
+    var supportMana=supportManaPerTick(G.board);
+    if(supportMana>0){
+      G.mana+=supportMana;
+      Object.keys(G.board).forEach(function(k){
+        var su=G.board[k];
+        if(SPECIES[su.species].support&&
+           SPECIES[su.species].support.some(function(b){return b.kind==="mana";})){
+          var sctr=cellCenter(su.c,su.r);
+          addFloat(sctr.x,sctr.y-54,"✨ +"+supportMana+" 🧪","#7bf0a8",14);
+        }
+      });
+      updateHUD();
+    }
+  }
   if(G.spawnQueue.length){
     G.spawnTimer-=dt;
     if(G.spawnTimer<=0){spawnEnemy(G.spawnQueue.shift());G.spawnTimer=0.5;}
@@ -473,42 +671,35 @@ function update(dt){
     if(e.dist>=pathLen-4){
       G.enemies.splice(i,1);
       G.lives-=e.leak; G.leaked+=e.leak; G.flash=0.45; G.shake=6;
-      addFloat(70,CRYSTAL_Y-40,"-"+e.leak+(G.mode==="campaign"?" 💎":" ❤️"),"#ff8fa3",20);
+      addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"-"+e.leak+(G.mode==="campaign"?" 💎":" ❤️"),"#ff8fa3",20);
       if(G.mode!=="campaign"&&G.lives>0)toast("💔 "+e.name+" passou! Restam "+"❤️".repeat(G.lives));
       if(G.mode==="pvp"&&window.PVP)PVP.onLocalLeak(e);
       sfx("leak"); updateHUD();
       if(G.lives<=0){G.lives=0;endBattle(false);return;}
     }
   }
-  /* herói atacando */
+  /* herói atacando: alcance livre, prioridade da característica dele */
   var hero=G.hero;
   hero.cool-=dt;
-  var hTarget=null,hBest=-1;
   var htb=heroTalentBonuses(hero.def.id);
-  G.enemies.forEach(function(e){
-    if(!e.dead&&Math.hypot(e.x-hero.x,e.y-hero.y)<=hero.def.range*1.1+htb.rangeAdd&&e.dist>hBest){hBest=e.dist;hTarget=e;}
-  });
+  var hTarget=pickTarget(G.enemies,hero.def.target||"first",hero.x,hero.y,0);
   if(hTarget&&hero.cool<=0){
     hero.cool=1/(hero.def.rate*htb.rateMul);
     var hDisp=heroDisplay(hero.def);
-    G.projectiles.push({x:hero.x+18,y:hero.y-26,target:hTarget,type:hDisp.type,
+    G.projectiles.push({x:hero.x-10,y:hero.y-26,target:hTarget,type:hDisp.type,
       ability:htb.form?htb.form.abilityKind:hero.def.type,
-      stage:2,dmg:hero.def.dmg*levelMul(hero.level)*htb.dmgMul,speed:520,hero:true,heroId:hero.def.id,critChance:htb.critChance});
+      stage:2,dmg:hero.def.dmg*levelMul(hero.level)*htb.dmgMul*HERO_DMG_MUL,speed:700,hero:true,heroId:hero.def.id,critChance:htb.critChance});
   }
   /* Pokémon do tabuleiro */
   Object.keys(G.board).forEach(function(k){
     var u=G.board[k], ctr=cellCenter(u.c,u.r), st=unitStats(u);
     if(u.pop>0)u.pop=Math.max(0,u.pop-dt*3);
     u.cool-=dt;
-    var target=null,bestDist=-1;
-    G.enemies.forEach(function(e){
-      if(e.dead)return;
-      if(Math.hypot(e.x-ctr.x,e.y-ctr.y)<=st.range&&e.dist>bestDist){bestDist=e.dist;target=e;}
-    });
+    var target=pickTarget(G.enemies,st.target,ctr.x,ctr.y,st.shortRange);
     if(target&&u.cool<=0){
       u.cool=1/st.rate;
       G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
-        ability:st.abilityKind,stage:u.stage,dmg:st.dmg,speed:460,species:u.species});
+        ability:st.abilityKind,stage:u.stage,dmg:st.dmg,speed:620,species:u.species});
     }
   });
   for(var p=G.projectiles.length-1;p>=0;p--){

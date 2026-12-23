@@ -7,18 +7,20 @@ function fmt1(n){return (Math.round(n*10)/10).toString().replace(".",",");}
 function speciesDisplayStats(idx,level){
   var sp=SPECIES[idx], tb=talentBonuses(idx);
   return {
-    dmg: sp.dmg*levelMul(level)*tb.dmgMul,
+    /* Dano exibido já com a regra da mira: alcance livre 0,65x,
+       curto alcance cheio (sem contar suporte/alinhamento). */
+    dmg: sp.dmg*levelMul(level)*tb.dmgMul*(sp.shortRange?1:FREE_RANGE_DMG_MUL),
     rate: sp.rate*tb.rateMul,
-    range: Math.round(sp.range*1.08+tb.rangeAdd),
+    targeting: targetingText(sp),
     abilityMul: tb.abilityMul, mastery: tb.mastery, critChance: tb.critChance
   };
 }
 function heroDisplayStats(hero,level){
   var tb=heroTalentBonuses(hero.id);
   return {
-    dmg: hero.dmg*levelMul(level)*tb.dmgMul,
+    dmg: hero.dmg*levelMul(level)*tb.dmgMul*HERO_DMG_MUL,
     rate: hero.rate*tb.rateMul,
-    range: Math.round(hero.range*1.1+tb.rangeAdd),
+    targeting: targetingText(hero),
     cd: hero.cd*tb.cdMul,
     abilityMul: tb.abilityMul, critChance: tb.critChance
   };
@@ -81,8 +83,9 @@ var CardDetail={
         state:st, stats:stats, next:next, ability:disp.ability,
         abilityDesc:disp.abilityDesc, abilityNumbers:abilityDetailText(this.idx),
         evo:sp.names.join(" → ")+(disp.form?" → 🌟 "+disp.form.name:""),
+        category:categoryText(sp), support:supportText(sp),
         defs:talentDefsFor(sp,this.idx),
-        need:copiesToNext(st.level), cost:upgradeCoinCost(st.level),
+        need:copiesToNext(st.level), cost:cardUpgradeCost(this.idx,st.level),
         inDeck:META.deck.indexOf(this.idx)>=0, inDecks:decksContaining(this.idx)
       };
     }
@@ -97,7 +100,8 @@ var CardDetail={
       state:hst, stats:hstats, next:hnext,
       ability:hdisp.ability, abilityDesc:hdisp.abilityDesc,
       abilityNumbers:"Recarga de "+fmt1(hstats.cd)+"s na batalha"+(hstats.abilityMul>1?" · dano da habilidade +"+Math.round((hstats.abilityMul-1)*100)+"% (talentos)":"")+".",
-      evo:"Herói · fica ao lado do cristal"+(hdisp.form?" · 🌟 "+hdisp.form.name:""),
+      evo:"Herói · guarda o cristal (baixo-direita)"+(hdisp.form?" · 🌟 "+hdisp.form.name:""),
+      category:categoryText(hero), support:supportText(hero),
       defs:heroTalentDefs(hero),
       need:heroCopiesToNext(hst.level), cost:upgradeCoinCost(hst.level)*2,
       inDeck:META.heroId===hero.id, hero:hero
@@ -119,8 +123,8 @@ var CardDetail={
         '<b>'+fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg,fmt1)+'</b></div>'+
       '<div class="detail-stat"><span class="ds-icon">⏱️</span><span class="ds-label">Intervalo</span>'+
         '<b>'+fmt1(interval)+'s'+(nextInterval&&nextInterval<interval?' <span class="stat-gain">−'+fmt1(interval-nextInterval)+'s</span>':"")+'</b></div>'+
-      '<div class="detail-stat"><span class="ds-icon">🎯</span><span class="ds-label">Alcance</span>'+
-        '<b>'+d.stats.range+'</b></div>'+
+      '<div class="detail-stat"><span class="ds-icon">🎯</span><span class="ds-label">Mira</span>'+
+        '<b class="ds-ability">'+d.stats.targeting+'</b></div>'+
       '<div class="detail-stat"><span class="ds-icon">✨</span><span class="ds-label">'+d.ability+'</span>'+
         '<b class="ds-ability">'+d.abilityNumbers+'</b></div>'+
     '</div>';
@@ -162,7 +166,8 @@ var CardDetail={
         '<button class="detail-arrow left" id="detailPrev" aria-label="Carta anterior">‹</button>'+
         '<button class="detail-arrow right" id="detailNext" aria-label="Próxima carta">›</button>'+
         '<h2>'+d.name+'</h2>'+
-        '<p class="detail-rarity">Carta '+d.rarityLabel.toLowerCase()+' · '+typesLabel(d.types)+
+        '<p class="detail-rarity">'+(d.rarity==="lendario"?"👑 ":"")+"Carta "+d.rarityLabel.toLowerCase()+
+          " · "+d.category+" · "+typesLabel(d.types)+
           (this.kind==="species"?' · ⚔️ Arena '+speciesArena(this.idx):'')+
           (d.form?' · 🌟 forma de talento':'')+'</p>'+
         '<img class="detail-img" src="'+d.img+'" alt="'+d.name+'">'+
@@ -185,14 +190,16 @@ var CardDetail={
     return '<div class="detail-info-head"><h2>Info</h2><p>Atributos</p></div>'+
       '<div class="attr-grid">'+
         tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types))+
-        tile("🎯","Alvo","Primeiro")+
+        tile("🎯","Mira",d.stats.targeting)+
+        tile("🧩","Categoria",d.category+(d.support?" — "+d.support:""))+
         tile("⚔️","Dano",fmt1(d.stats.dmg)+(d.next?' <span class="stat-gain">+'+fmt1(d.next.dmg-d.stats.dmg)+'</span>':""),"hot")+
         tile("⏱️","Intervalo de ataque",fmt1(1/d.stats.rate)+"s","hot")+
-        tile("📏","Alcance",d.stats.range,"hot")+
+        tile("📏","Alcance",/Curto/.test(d.stats.targeting)?"Curto (só perto dela)":"Livre (qualquer distância)","hot")+
         tile("🧩","Talentos",unlockedTalents+"/4 · "+(d.form?"🌟 "+d.form.name:"sem forma ainda"),"hot")+
         tile("✨","Habilidade exclusiva",d.ability,"wide")+
         tile("📖","Efeito",d.abilityDesc+" "+d.abilityNumbers,"wide")+
         tile("🔀","Evolução / papel",d.evo,"wide")+
+        tile("🔗","Alinhamento","3 da mesma família em linha (vertical ou horizontal): +25% dano e +12% velocidade; fileira de 5: +70% dano e +30% velocidade. Vale p/ qualquer carta!","wide")+
         tile("🎴","Na partida","Carta sobe até o nível 7 pagando mana (+25% dano/nível)","wide")+
       '</div>'+
       this.actionsHTML(d);

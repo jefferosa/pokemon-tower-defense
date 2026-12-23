@@ -1,14 +1,20 @@
 /* Utilidades: caminho, DOM, aleatoriedade, imagens. */
-function posAt(d){
-  d=Math.max(0,Math.min(pathLen,d));
-  for(var i=0;i<pathSegs.length;i++){var s=pathSegs[i];
-    if(d<=s.start+s.len||i===pathSegs.length-1){
+/* Posição no caminho de uma geometria qualquer (jogador ou oponente:
+   mesmo sentido nos dois tabuleiros). */
+function posAtGeo(geo,d){
+  d=Math.max(0,Math.min(geo.pathLen,d));
+  for(var i=0;i<geo.segs.length;i++){var s=geo.segs[i];
+    if(d<=s.start+s.len||i===geo.segs.length-1){
       var t=s.len? (d-s.start)/s.len : 0;
       return {x:s.x1+(s.x2-s.x1)*t, y:s.y1+(s.y2-s.y1)*t};
     }}
   return {x:0,y:0};
 }
-function cellCenter(c,r){return {x:BX+c*CW+CW/2, y:BY+r*CH+CH/2};}
+function posAt(d){
+  return posAtGeo({segs:pathSegs,pathLen:pathLen},d);
+}
+function cellCenterGeo(geo,c,r){return {x:geo.BX+c*geo.CW+geo.CW/2, y:geo.BY+r*geo.CH+geo.CH/2};}
+function cellCenter(c,r){return cellCenterGeo({BX:BX,BY:BY,CW:CW,CH:CH},c,r);}
 function $(id){return document.getElementById(id);}
 function rand(a,b){return a+Math.random()*(b-a);}
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}

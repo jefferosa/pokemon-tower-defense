@@ -46,7 +46,8 @@ var PhaseModal={
       '<span class="vs">+</span>'+
       '<div class="phase-deck-slots">'+slots+'</div>'+
     '</div>'+
-    '<p class="phase-hero-note">Herói global: <b>'+heroDisp.ability+'</b> — troque na aba Heróis.</p>';
+    '<p class="phase-hero-note">Herói global: <b>'+heroDisp.ability+'</b> — troque na aba Heróis.</p>'+
+    deckSynergyHTML(META.deck);
   },
   render:function(){
     var endless=this.mode==="endless", pvp=this.mode==="pvp";

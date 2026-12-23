@@ -54,6 +54,42 @@ function renderMenu(){
 }
 
 /* ================= COLEÇÃO / DECK ================= */
+/* Dicas simples de sinergia para montar os decks pensando em
+   combinações: categorias, suporte+tipo e alinhamento. */
+function deckSynergyHints(deck){
+  var hints=[];
+  var catCount={};
+  deck.forEach(function(idx){catCount[SPECIES[idx].cat]=(catCount[SPECIES[idx].cat]||0)+1;});
+  deck.forEach(function(idx){
+    var sp=SPECIES[idx];
+    if(!sp.support)return;
+    sp.support.forEach(function(b){
+      if(b.kind==="mana"){hints.push("✨ "+sp.names[0]+" gera mana p/ invocar/subir cartas");return;}
+      if(!b.types){
+        hints.push("✨ "+sp.names[0]+" buffa o time todo");
+        return;
+      }
+      var matching=deck.filter(function(other){
+        return other!==idx&&b.types.indexOf(SPECIES[other].type)>=0;
+      }).length;
+      if(matching>0)
+        hints.push("✨ "+sp.names[0]+" + "+matching+" carta"+(matching>1?"s":"")+
+          " de "+b.types.map(function(t){return TYPES[t].label;}).join("/"));
+    });
+  });
+  var legendary=deck.filter(function(idx){return SPECIES[idx].rarity==="lendario";}).length;
+  if(legendary)hints.push("👑 "+legendary+" lendário"+(legendary>1?"s":"")+" no deck");
+  if(!hints.length)
+    hints.push("🔗 Alinhe 3 da mesma família (vertical/horizontal) p/ bônus de dano");
+  var cats=Object.keys(CATEGORIES).filter(function(c){return catCount[c];})
+    .map(function(c){return CATEGORIES[c].icon+catCount[c];}).join(" ");
+  return {cats:cats,hints:hints.slice(0,2)};
+}
+function deckSynergyHTML(deck){
+  var syn=deckSynergyHints(deck);
+  return '<div class="deck-synergy"><span class="deck-cats">'+syn.cats+"</span>"+
+    syn.hints.map(function(h){return "<span>"+h+"</span>";}).join("")+"</div>";
+}
 function levelRowHTML(level,copies,need){
   var pct=level>=10?100:Math.min(100,copies/need*100);
   return '<div class="level-row"><span>Coleção Nv. '+level+'</span><div class="level-track"><div class="level-fill" style="width:'+pct+'%"></div></div><span>'+
@@ -82,7 +118,8 @@ function renderCollection(){
   bar.innerHTML='<div class="deck-bar-head"><b>🎴 Deck '+(META.activeDeck+1)+' ('+META.deck.length+'/5)</b>'+
     '<span>Monte os 5 decks · 🧩 '+(META.talentShards||0)+'</span></div>'+
     '<div class="deck-tabs" role="tablist" aria-label="Decks de 1 a 5">'+tabs+'</div>'+
-    '<div class="deck-bar-slots">'+slots+'</div>';
+    '<div class="deck-bar-slots">'+slots+'</div>'+
+    deckSynergyHTML(META.deck);
   bar.querySelectorAll("[data-deck-tab]").forEach(function(b){
     b.addEventListener("click",function(){
       setActiveDeck(+b.getAttribute("data-deck-tab"));
@@ -98,7 +135,7 @@ function renderCollection(){
     var st=META.cards[idx], inDeck=META.deck.indexOf(idx)>=0, disp=speciesDisplay(idx);
     var arenaLocked=!st.unlocked&&!cardArenaUnlocked(idx);
     var inDecks=decksContaining(idx);
-    var need=copiesToNext(st.level), cost=upgradeCoinCost(st.level);
+    var need=copiesToNext(st.level), cost=cardUpgradeCost(idx,st.level);
     var canUp=st.unlocked&&st.level<10&&st.copies>=need&&META.coins>=cost;
     var pct=st.level>=10?100:Math.min(100,st.copies/need*100);
     var card=document.createElement("button");
@@ -109,9 +146,11 @@ function renderCollection(){
     card.innerHTML=
       (inDecks.length?'<span class="tile-badge deck-badge">✓ DECK '+inDecks.join("·")+'</span>':"")+
       (disp.form?'<span class="tile-badge form-badge">🌟 FORMA</span>':"")+
+      (sp.rarity==="lendario"?'<span class="tile-badge legendary-badge">👑 LENDÁRIO</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
-      '<span class="tile-rarity">'+RARITY_LABEL[sp.rarity]+" · "+typesLabel(disp.types)+'</span>'+
+      '<span class="tile-rarity">'+RARITY_LABEL[sp.rarity]+" · "+categoryText(sp)+
+        " · "+targetingOf(sp).icon+" "+targetingOf(sp).label+'</span>'+
       '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
       '<span class="tile-name">'+disp.name+'</span>'+
       (st.unlocked
@@ -141,7 +180,7 @@ function toggleDeck(idx){
   renderMeta(); SaveManager.persistLocal();
 }
 function upgradeCard(idx){
-  var st=META.cards[idx], need=copiesToNext(st.level), cost=upgradeCoinCost(st.level);
+  var st=META.cards[idx], need=copiesToNext(st.level), cost=cardUpgradeCost(idx,st.level);
   if(st.level>=10||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
   toast("⬆ "+speciesDisplay(idx).name+" agora é coleção nível "+st.level+"! Dano +12%.");
@@ -173,7 +212,7 @@ function renderHeroes(){
       (disp.form?'<span class="tile-badge form-badge">🌟 FORMA</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
-      '<span class="tile-rarity">Herói · '+typesLabel(disp.types)+'</span>'+
+      '<span class="tile-rarity">Herói · '+categoryText(h)+" · "+targetingOf(h).icon+" "+targetingOf(h).label+'</span>'+
       '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
       '<span class="tile-name">⭐ '+disp.name+'</span>'+
       '<span class="tile-ability">'+disp.ability+'</span>'+

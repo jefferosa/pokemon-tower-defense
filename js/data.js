@@ -25,52 +25,118 @@ var BEATS = { fire:["plant","ice","steel"], water:["fire","rock"], plant:["water
               fighting:["rock","ice","steel"], steel:["ice","rock"], poison:["plant"],
               normal:[], flying:["plant","fighting","bug"], ground:["fire","electric","poison","rock","steel"],
               bug:["plant","psychic"], fairy:["fighting","dragon"] };
-/* Coleção: os 5 primeiros são os iniciais liberados; os demais vêm de baús/loja */
+
+/* ===== MIRA / ALCANCE (estilo Rush Royale) =====
+   Regra geral: o alcance NÃO limita o ataque — a carta acerta monstros
+   em qualquer ponto do caminho, conforme a prioridade de alvo dela.
+   Só as cartas de "curto alcance" (shortRange, estilo Banshee) têm
+   limite: só atacam monstros próximos a ela, em troca de dano bem
+   maior. A prioridade de alvo é característica visível da carta. */
+var TARGETING = {
+  first: {icon:"🎯", label:"Primeiro da fila",
+          desc:"Ataca o monstro mais avançado no caminho, em qualquer distância."},
+  near:  {icon:"🧲", label:"Mais perto dela",
+          desc:"Prioriza o monstro mais perto dela, em qualquer distância."},
+  strong:{icon:"💪", label:"Mais forte",
+          desc:"Prioriza o monstro com mais vida atual, em qualquer distância."},
+  boss:  {icon:"👑", label:"Caçador de chefes",
+          desc:"Prioriza chefões e mini-chefes; sem chefe em campo, ataca o primeiro da fila."},
+  group: {icon:"💥", label:"Grupo maior",
+          desc:"Mira onde há mais monstros agrupados, em qualquer distância (ideal para dano em área/cadeia)."},
+  weak:  {icon:"🩸", label:"Finalizador",
+          desc:"Prioriza o monstro com menos vida, para finalizar, em qualquer distância."},
+  short: {icon:"👻", label:"Curto alcance",
+          desc:"Só ataca monstros próximos a ela (o círculo ao selecionar), mas bate muito mais forte."}
+};
+function targetingOf(card){return TARGETING[card&&card.target]||TARGETING.first;}
+function targetingText(card){
+  var t=targetingOf(card);
+  return t.icon+" "+t.label+(card&&card.shortRange?" ("+card.shortRange+")":" · alcance livre");
+}
+
+/* ===== CATEGORIAS E SUPORTE =====
+   Cada carta/herói tem uma categoria para montar o deck pensando em
+   combinações. Cartas de SUPORTE têm aura real na batalha: enquanto
+   estão em campo, buffam as outras unidades (dano do tipo, velocidade
+   de todos, mana...). O buff cresce com o estágio da fusão. */
+var CATEGORIES = {
+  dano:    {icon:"⚔️", label:"Dano",     desc:"Dano direto para derreter as hordas."},
+  suporte: {icon:"✨", label:"Suporte",  desc:"Buffa o time enquanto está em campo."},
+  controle:{icon:"🌀", label:"Controle", desc:"Desacelera, atordoa, congela e empurra."},
+  tanque:  {icon:"🛡️", label:"Tanque",   desc:"Pesado, dano em área e presença no tabuleiro."}
+};
+function categoryOf(card){return CATEGORIES[card&&card.cat]||CATEGORIES.dano;}
+function categoryText(card){
+  var c=categoryOf(card); return c.icon+" "+c.label;
+}
+/* Texto claro do buff de suporte: quanto e para quem. */
+function supportText(card){
+  if(!card||!card.support)return "";
+  return card.support.map(function(b){
+    var stageNote=" (cresce com a fusão: ×1,6 / ×2,4)";
+    if(b.kind==="mana")
+      return "✨ Economia: gera +"+b.value+" de mana a cada 5s em campo"+stageNote+".";
+    var what=b.kind==="rate"?"velocidade de ataque":"dano";
+    var who=b.types?b.types.map(function(t){return TYPES[t].icon+" "+TYPES[t].label;}).join("/")
+      :"todas as cartas";
+    return "✨ Suporte: +"+Math.round(b.value*100)+"% de "+what+" para "+who+
+      " em campo"+stageNote+".";
+  }).join(" ");
+}
+
+/* Coleção: os 5 primeiros são os iniciais liberados; os demais vêm de
+   baús/loja. IMPORTANTE: o índice de cada espécie é chave do save —
+   carta nova entra SEMPRE no fim da lista (foi assim com o Articuno,
+   índice 32), para não deslocar índices e quebrar saves/decks. */
 var SPECIES = [
-  {arena:1, type:"fire",     rarity:"comum", dex:[4,5,6],       names:["Charmander","Charmeleon","Charizard"], dmg:14, rate:0.95, range:195, ability:"Chama Viva",       desc:"Queima os inimigos ao longo do tempo."},
-  {arena:1, type:"water",    rarity:"comum", dex:[7,8,9],       names:["Squirtle","Wartortle","Blastoise"],    dmg:12, rate:1.05, range:195, ability:"Jato d'Água",      desc:"Desacelera quem atinge."},
-  {arena:1, type:"plant",    rarity:"comum", dex:[1,2,3],       names:["Bulbasaur","Ivysaur","Venusaur"],      dmg:11, rate:1.1,  range:190, ability:"Semente Drenante", desc:"Envenena e pode prender o inimigo com cipós."},
-  {arena:1, type:"electric", rarity:"comum", dex:[172,25,26],   names:["Pichu","Pikachu","Raichu"],            dmg:10, rate:1.45, range:185, ability:"Choque em Cadeia", desc:"O raio salta para alvos vizinhos."},
-  {arena:1, type:"rock",     rarity:"comum", dex:[74,75,76],    names:["Geodude","Graveler","Golem"],          dmg:20, rate:0.6,  range:175, ability:"Desmoronamento",   desc:"Dano em área ao redor do alvo."},
-  {arena:2, type:"ice",      rarity:"raro",  dex:[220,221,473], names:["Swinub","Piloswine","Mamoswine"],      dmg:15, rate:0.85, range:190, ability:"Congelamento",     desc:"Desacelera muito e pode congelar de vez."},
-  {arena:3, type:"fighting", rarity:"raro",  dex:[66,67,68],    names:["Machop","Machoke","Machamp"],          dmg:16, rate:0.9,  range:180, ability:"Soco Crítico",     desc:"25% de chance de crítico com 2,5× de dano."},
-  {arena:2, type:"poison",   rarity:"raro",  dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:8,  rate:1.7,  range:185, ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos."},
-  {arena:4, type:"steel",    rarity:"raro",  dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:12, rate:1.2,  range:190, ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano."},
-  {arena:6, type:"ghost",    rarity:"epico", dex:[92,93,94],    names:["Gastly","Haunter","Gengar"],           dmg:15, rate:1.05, range:195, ability:"Maldição",         desc:"Amaldiçoa: dano contínuo baseado na vida do alvo."},
-  {arena:5, type:"psychic",  rarity:"epico", dex:[63,64,65],    names:["Abra","Kadabra","Alakazam"],           dmg:17, rate:0.8,  range:205, ability:"Confusão",         desc:"Pode atordoar e empurrar o inimigo para trás."},
-  {arena:7, type:"dragon",   rarity:"epico", dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:18, rate:0.85, range:200, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."}  ,
-  /* ===== Novas cartas de Kanto, liberadas por arena (PvP) =====
+  {arena:1, type:"fire",     rarity:"comum", cat:"dano", target:"first",  dex:[4,5,6],       names:["Charmander","Charmeleon","Charizard"], dmg:14, rate:0.95, ability:"Chama Viva",       desc:"Queima os inimigos ao longo do tempo."},
+  {arena:1, type:"water",    rarity:"comum", cat:"controle", target:"first",  dex:[7,8,9],       names:["Squirtle","Wartortle","Blastoise"],    dmg:12, rate:1.05, ability:"Jato d'Água",      desc:"Desacelera quem atinge."},
+  {arena:1, type:"plant",    rarity:"comum", cat:"controle", target:"group",  dex:[1,2,3],       names:["Bulbasaur","Ivysaur","Venusaur"],      dmg:11, rate:1.1,  ability:"Semente Drenante", desc:"Envenena e pode prender o inimigo com cipós."},
+  {arena:1, type:"electric", rarity:"comum", cat:"suporte", support:[{kind:"rate",types:["electric"],value:0.12}], target:"group",  dex:[172,25,26],   names:["Pichu","Pikachu","Raichu"],            dmg:10, rate:1.45, ability:"Choque em Cadeia", desc:"O raio salta para alvos vizinhos."},
+  {arena:1, type:"rock",     rarity:"comum", cat:"tanque", target:"group",  dex:[74,75,76],    names:["Geodude","Graveler","Golem"],          dmg:20, rate:0.6,  ability:"Desmoronamento",   desc:"Dano em área ao redor do alvo."},
+  {arena:2, type:"ice",      rarity:"raro",  cat:"controle", target:"boss",   dex:[220,221,473], names:["Swinub","Piloswine","Mamoswine"],      dmg:15, rate:0.85, ability:"Congelamento",     desc:"Desacelera muito e pode congelar de vez."},
+  {arena:3, type:"fighting", rarity:"raro",  cat:"dano", target:"short", shortRange:165, dex:[66,67,68], names:["Machop","Machoke","Machamp"], dmg:21, rate:0.9, ability:"Soco Crítico", desc:"25% de chance de crítico com 2,5× de dano. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  {arena:2, type:"poison",   rarity:"raro",  cat:"suporte", support:[{kind:"mana",value:1}], target:"near",   dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:8,  rate:1.7,  ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos."},
+  {arena:4, type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:12, rate:1.2,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano."},
+  {arena:6, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:175, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:21, rate:1.05, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo. Curto alcance (estilo Banshee): só acerta monstros próximos, mas bate muito forte."},
+  {arena:5, type:"psychic",  rarity:"epico", cat:"controle", target:"boss",   dex:[63,64,65],    names:["Abra","Kadabra","Alakazam"],           dmg:17, rate:0.8,  ability:"Confusão",         desc:"Pode atordoar e empurrar o inimigo para trás."},
+  {arena:7, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:18, rate:0.85, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
+  /* ===== Cartas de Kanto liberadas por arena (PvP) =====
      Só os 151 de Kanto nesta fase. Linhas de 1–2 estágios repetem a
      arte no estágio de fusão seguinte (nome "Alfa/Supremo"). */
-  {arena:1, type:"flying",   rarity:"comum", dex:[16,17,18],    names:["Pidgey","Pidgeotto","Pidgeot"],        dmg:11, rate:1.25, range:190, ability:"Vendaval",         desc:"Rajadas empurram o inimigo para trás."},
-  {arena:1, type:"bug",      rarity:"comum", dex:[10,11,12],    names:["Caterpie","Metapod","Butterfree"],     dmg:10, rate:1.15, range:185, ability:"Pó do Sono",       desc:"Pode fazer o inimigo dormir por um instante."},
-  {arena:2, type:"plant",    rarity:"comum", dex:[43,44,45],    names:["Oddish","Gloom","Vileplume"],          dmg:12, rate:1.0,  range:190, ability:"Dança das Pétalas",desc:"Envenena e pode prender com cipós."},
-  {arena:2, type:"bug",      rarity:"comum", dex:[13,14,15],    names:["Weedle","Kakuna","Beedrill"],          dmg:11, rate:1.35, range:180, ability:"Ferrão Venenoso",  desc:"Veneno que acumula a cada picada."},
-  {arena:3, type:"poison",   rarity:"comum", dex:[32,33,34],    names:["Nidoran♂","Nidorino","Nidoking"],      dmg:14, rate:0.95, range:185, ability:"Chifre Venenoso",  desc:"Veneno acumulável e chance de roubar mana."},
-  {arena:3, type:"water",    rarity:"raro",  dex:[60,61,62],    names:["Poliwag","Poliwhirl","Poliwrath"],     dmg:14, rate:1.0,  range:190, ability:"Hipnose Aquática", desc:"Desacelera quem atinge."},
-  {arena:4, type:"plant",    rarity:"raro",  dex:[69,70,71],    names:["Bellsprout","Weepinbell","Victreebel"],dmg:15, rate:0.95, range:195, ability:"Chicote de Cipó",  desc:"Envenena e pode prender com cipós."},
-  {arena:4, type:"water",    rarity:"raro",  dex:[72,73,73],    names:["Tentacool","Tentacruel","Tentacruel Alfa"],dmg:13, rate:1.15, range:195, ability:"Tentáculos Tóxicos",desc:"Desacelera quem atinge."},
-  {arena:5, type:"fire",     rarity:"raro",  dex:[77,78,78],    names:["Ponyta","Rapidash","Rapidash Alfa"],   dmg:16, rate:1.1,  range:190, ability:"Crina em Chamas",  desc:"Queima os inimigos ao longo do tempo."},
-  {arena:5, type:"ground",   rarity:"raro",  dex:[111,112,112], names:["Rhyhorn","Rhydon","Rhydon Alfa"],       dmg:19, rate:0.65, range:180, ability:"Tremor de Terra",  desc:"Dano em área ao redor do alvo."},
-  {arena:6, type:"bug",      rarity:"epico", dex:[123,123,123], names:["Scyther","Scyther Alfa","Scyther Supremo"],dmg:18, rate:1.3, range:185, ability:"Lâminas Gêmeas", desc:"Cortes críticos em sequência."},
-  {arena:6, type:"normal",   rarity:"raro",  dex:[133,134,135], names:["Eevee","Vaporeon","Jolteon"],          dmg:14, rate:1.2,  range:190, ability:"Adaptabilidade",   desc:"Críticos frequentes, evolui para tudo."},
-  {arena:7, type:"ice",      rarity:"epico", dex:[131,131,131], names:["Lapras","Lapras Alfa","Lapras Supremo"],dmg:17, rate:0.9, range:200, ability:"Canção de Gelo",   desc:"Desacelera muito e pode congelar de vez."},
-  {arena:7, type:"normal",   rarity:"epico", dex:[143,143,143], names:["Snorlax","Snorlax Alfa","Snorlax Supremo"],dmg:22, rate:0.55,range:185, ability:"Impacto Corporal", desc:"Dano em área ao redor do alvo."},
-  {arena:8, type:"flying",   rarity:"epico", dex:[142,142,142], names:["Aerodactyl","Aerodactyl Alfa","Aerodactyl Supremo"],dmg:19, rate:1.05, range:195, ability:"Presas Antigas", desc:"Rajadas empurram o inimigo para trás."},
-  {arena:8, type:"water",    rarity:"epico", dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:18, rate:0.9,  range:200, ability:"Fúria do Lago",    desc:"Desacelera quem atinge."},
-  {arena:9, type:"electric", rarity:"epico", dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:20, rate:1.1,  range:205, ability:"Tempestade Lendária",desc:"O raio salta para alvos vizinhos."},
-  {arena:9, type:"fire",     rarity:"epico", dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:20, rate:0.95, range:205, ability:"Chama Lendária", desc:"Queima os inimigos ao longo do tempo."},
-  {arena:10,type:"psychic",  rarity:"epico", dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:23, rate:0.9,  range:210, ability:"Psíquico Supremo", desc:"Pode atordoar e empurrar o inimigo para trás."},
-  {arena:10,type:"fairy",    rarity:"epico", dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:19, rate:1.25, range:205, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo."}
+  {arena:1, type:"flying",   rarity:"comum", cat:"controle", target:"first",  dex:[16,17,18],    names:["Pidgey","Pidgeotto","Pidgeot"],        dmg:11, rate:1.25, ability:"Vendaval",         desc:"Rajadas empurram o inimigo para trás."},
+  {arena:1, type:"bug",      rarity:"comum", cat:"suporte", support:[{kind:"rate",value:0.08}], target:"weak",   dex:[10,11,12],    names:["Caterpie","Metapod","Butterfree"],     dmg:10, rate:1.15, ability:"Pó do Sono",       desc:"Pode fazer o inimigo dormir por um instante."},
+  {arena:2, type:"plant",    rarity:"comum", cat:"suporte", support:[{kind:"dmg",types:["plant"],value:0.12}], target:"first",  dex:[43,44,45],    names:["Oddish","Gloom","Vileplume"],          dmg:12, rate:1.0,  ability:"Dança das Pétalas",desc:"Envenena e pode prender com cipós."},
+  {arena:2, type:"bug",      rarity:"comum", cat:"dano", target:"near",   dex:[13,14,15],    names:["Weedle","Kakuna","Beedrill"],          dmg:11, rate:1.35, ability:"Ferrão Venenoso",  desc:"Veneno que acumula a cada picada."},
+  {arena:3, type:"poison",   rarity:"comum", cat:"dano", target:"strong", dex:[32,33,34],    names:["Nidoran♂","Nidorino","Nidoking"],      dmg:14, rate:0.95, ability:"Chifre Venenoso",  desc:"Veneno acumulável e chance de roubar mana."},
+  {arena:3, type:"water",    rarity:"raro",  cat:"controle", target:"first",  dex:[60,61,62],    names:["Poliwag","Poliwhirl","Poliwrath"],     dmg:14, rate:1.0,  ability:"Hipnose Aquática", desc:"Desacelera quem atinge."},
+  {arena:4, type:"plant",    rarity:"raro",  cat:"controle", target:"near",   dex:[69,70,71],    names:["Bellsprout","Weepinbell","Victreebel"],dmg:15, rate:0.95, ability:"Chicote de Cipó",  desc:"Envenena e pode prender com cipós."},
+  {arena:4, type:"water",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["water"],value:0.12}], target:"weak",   dex:[72,73,73],    names:["Tentacool","Tentacruel","Tentacruel Alfa"],dmg:13, rate:1.15, ability:"Tentáculos Tóxicos",desc:"Desacelera quem atinge."},
+  {arena:5, type:"fire",     rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["fire"],value:0.12}], target:"first",  dex:[77,78,78],    names:["Ponyta","Rapidash","Rapidash Alfa"],   dmg:16, rate:1.1,  ability:"Crina em Chamas",  desc:"Queima os inimigos ao longo do tempo."},
+  {arena:5, type:"ground",   rarity:"raro",  cat:"tanque", target:"group",  dex:[111,112,112], names:["Rhyhorn","Rhydon","Rhydon Alfa"],       dmg:19, rate:0.65, ability:"Tremor de Terra",  desc:"Dano em área ao redor do alvo."},
+  {arena:6, type:"bug",      rarity:"epico", cat:"dano", target:"short", shortRange:170, dex:[123,123,123], names:["Scyther","Scyther Alfa","Scyther Supremo"], dmg:23, rate:1.3, ability:"Lâminas Gêmeas", desc:"Cortes críticos em sequência. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  {arena:6, type:"normal",   rarity:"raro",  cat:"suporte", support:[{kind:"dmg",value:0.07}], target:"weak",   dex:[133,134,135], names:["Eevee","Vaporeon","Jolteon"],          dmg:14, rate:1.2,  ability:"Adaptabilidade",   desc:"Críticos frequentes, evolui para tudo."},
+  {arena:7, type:"ice",      rarity:"epico", cat:"controle", target:"boss",   dex:[131,131,131], names:["Lapras","Lapras Alfa","Lapras Supremo"],dmg:17, rate:0.9,  ability:"Canção de Gelo",   desc:"Desacelera muito e pode congelar de vez."},
+  {arena:7, type:"normal",   rarity:"epico", cat:"tanque", target:"short", shortRange:180, dex:[143,143,143], names:["Snorlax","Snorlax Alfa","Snorlax Supremo"], dmg:30, rate:0.55, ability:"Impacto Corporal", desc:"Dano em área ao redor do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  {arena:8, type:"flying",   rarity:"epico", cat:"dano", target:"strong", dex:[142,142,142], names:["Aerodactyl","Aerodactyl Alfa","Aerodactyl Supremo"],dmg:19, rate:1.05, ability:"Presas Antigas", desc:"Rajadas empurram o inimigo para trás."},
+  {arena:8, type:"water",    rarity:"epico", cat:"tanque", target:"group",  dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:18, rate:0.9,  ability:"Fúria do Lago",    desc:"Desacelera quem atinge."},
+  /* ===== LENDÁRIOS: raridade acima de épico, arenas altas ===== */
+  {arena:9, type:"electric", rarity:"lendario", cat:"dano", target:"group",  dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:22, rate:1.1,  ability:"Tempestade Lendária",desc:"O raio salta para alvos vizinhos."},
+  {arena:9, type:"fire",     rarity:"lendario", cat:"dano", target:"strong", dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:22, rate:0.95, ability:"Chama Lendária", desc:"Queima os inimigos ao longo do tempo."},
+  {arena:10,type:"psychic",  rarity:"lendario", cat:"dano", target:"boss",   dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:26, rate:0.9,  ability:"Psíquico Supremo", desc:"Pode atordoar e empurrar o inimigo para trás."},
+  {arena:10,type:"fairy",    rarity:"lendario", cat:"suporte", support:[{kind:"dmg",value:0.10},{kind:"rate",value:0.05}], target:"near",   dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:21, rate:1.25, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo."},
+  /* Articuno jogável (também é o chefão da Fase 6). Anexado no fim
+     para não deslocar os índices do save. */
+  {arena:9, type:"ice",      rarity:"lendario", cat:"controle", target:"boss",   dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:21, rate:1.0, ability:"Nevasca Lendária", desc:"Desacelera muito e pode congelar de vez."}
 ];
-var RARITY_LABEL = {comum:"Comum", raro:"Raro", epico:"Épico", heroi:"Herói"};
+var RARITY_LABEL = {comum:"Comum", raro:"Raro", epico:"Épico", lendario:"Lendário", heroi:"Herói"};
 var HEROES = [
-  {id:"pikachu",   name:"Pikachu",   dex:25,  type:"electric", price:0,   dmg:24, rate:1.15, range:330, cd:20, ability:"Choque do Trovão", desc:"Eletrocuta TODOS os inimigos e atordoa por 2s."},
-  {id:"venusaur",  name:"Venusaur",  dex:3,   type:"plant",    price:100, dmg:26, rate:0.9,  range:320, cd:26, ability:"Raio Solar",       desc:"Dano massivo nos 8 inimigos mais fortes, envenena e restaura 2 do cristal."},
-  {id:"blastoise", name:"Blastoise", dex:9,   type:"water",    price:100, dmg:28, rate:0.85, range:330, cd:24, ability:"Hidro Bomba",      desc:"Empurra todos os inimigos para trás e desacelera."},
-  {id:"charizard", name:"Charizard", dex:6,   type:"fire",     price:120, dmg:32, rate:0.9,  range:320, cd:25, ability:"Lança-Chamas",     desc:"Incendeia todos os inimigos com dano e queimadura forte."},
-  {id:"gengar",    name:"Gengar",    dex:94,  type:"ghost",    price:150, dmg:30, rate:1.0,  range:320, cd:28, ability:"Pesadelo",         desc:"Todos dormem por 3s e sofrem uma maldição."},
-  {id:"dragonite", name:"Dragonite", dex:149, type:"dragon",   price:180, dmg:36, rate:0.8,  range:340, cd:30, ability:"Chuva de Meteoros",desc:"Meteoros caem em todos os inimigos com dano brutal."}
+  {id:"pikachu",   name:"Pikachu",   dex:25,  type:"electric", cat:"dano", target:"first",  price:0,   dmg:24, rate:1.15, cd:20, ability:"Choque do Trovão", desc:"Eletrocuta TODOS os inimigos e atordoa por 2s."},
+  {id:"venusaur",  name:"Venusaur",  dex:3,   type:"plant",    cat:"suporte", support:[{kind:"dmg",types:["plant"],value:0.10}], target:"strong", price:100, dmg:26, rate:0.9,  cd:26, ability:"Raio Solar",       desc:"Dano massivo nos 8 inimigos mais fortes, envenena e restaura 2 do cristal."},
+  {id:"blastoise", name:"Blastoise", dex:9,   type:"water",    cat:"controle", target:"first",  price:100, dmg:28, rate:0.85, cd:24, ability:"Hidro Bomba",      desc:"Empurra todos os inimigos para trás e desacelera."},
+  {id:"charizard", name:"Charizard", dex:6,   type:"fire",     cat:"dano", target:"strong", price:120, dmg:32, rate:0.9,  cd:25, ability:"Lança-Chamas",     desc:"Incendeia todos os inimigos com dano e queimadura forte."},
+  {id:"gengar",    name:"Gengar",    dex:94,  type:"ghost",    cat:"controle", target:"boss",   price:150, dmg:30, rate:1.0,  cd:28, ability:"Pesadelo",         desc:"Todos dormem por 3s e sofrem uma maldição."},
+  {id:"dragonite", name:"Dragonite", dex:149, type:"dragon",   cat:"dano", target:"group",  price:180, dmg:36, rate:0.8,  cd:30, ability:"Chuva de Meteoros",desc:"Meteoros caem em todos os inimigos com dano brutal."}
 ];
 var ENEMIES = {
   plant:   [{name:"Caterpie",dex:10},{name:"Oddish",dex:43},{name:"Bellsprout",dex:69},{name:"Tangela",dex:114}],
@@ -104,25 +170,41 @@ var PHASES = [
   {name:"Coração da Montanha",emoji:"👑",waves:12,hpMul:7.8, types:["fire","water","electric","psychic","dragon","ghost"],boss:"Mewtwo",bossDex:150,bossType:"psychic",bg:["#7a5fa8","#4a3670"],path:"#e6d7ff",desc:"A batalha final: os Pokémon mais fortes juntos, liderados pelo Mewtwo. Boa sorte, treinador!"}
 ];
 /* Geometria da arena: largura lógica fixa (720) e altura variável para
-   a arena encher a tela do celular sem distorcer. O tabuleiro e o caminho
-   ficam centrados; o espaço extra vira cenário acima/abaixo. */
-var COLS=5, ROWS=3, BX=118, BY=108, CW=106, CH=168;
+   a arena encher a tela do celular sem distorcer. O tabuleiro (5×3) e
+   o caminho ficam centrados; o espaço extra vira cenário.
+   SENTIDO DO CAMINHO (pedido de 23/12/2026, igual nos dois tabuleiros
+   do PvP): os monstros NASCEM na parte de baixo-esquerda (portal),
+   sobem pela esquerda, atravessam o topo, descem pela direita e
+   terminam na parte de baixo-direita, onde fica o cristal/limite que
+   tira coração. O herói guarda o cristal, embaixo à direita. */
+var COLS=5, ROWS=3, BX=96, BY=199, CW=104, CH=96;
 var ARENA_W=720, ARENA_H=720;
 var PATH=[], pathSegs=[], pathLen=0;
-var PORTAL_Y=95, CRYSTAL_Y=392, HERO_Y=248;
-function layoutArena(height){
-  ARENA_H=Math.max(720,Math.min(1450,Math.round(height)||720));
-  BY=108+(ARENA_H-720)/2;
-  PORTAL_Y=BY-72;
-  CRYSTAL_Y=BY+300;
-  HERO_Y=BY+130;
-  PATH=[[-60,PORTAL_Y],[682,PORTAL_Y],[682,BY+576],[65,BY+576],[65,BY+270],[-60,BY+270]];
-  pathSegs=[]; pathLen=0;
-  for(var i=0;i<PATH.length-1;i++){
-    var dx=PATH[i+1][0]-PATH[i][0], dy=PATH[i+1][1]-PATH[i][1];
-    var len=Math.hypot(dx,dy);
-    pathSegs.push({x1:PATH[i][0],y1:PATH[i][1],x2:PATH[i+1][0],y2:PATH[i+1][1],len:len,start:pathLen});
-    pathLen+=len;
+var PORTAL_X=48, PORTAL_Y=535, CRYSTAL_X=664, CRYSTAL_Y=535;
+var HERO_X=592, HERO_Y=535;
+function arenaGeometry(height){
+  var H=Math.max(470,Math.min(1450,Math.round(height)||720));
+  var by=Math.round((H-418)/2)+48;
+  var top=by-48, bottom=by+336;
+  var path=[[-60,bottom],[48,bottom],[48,top],[664,top],[664,bottom],[790,bottom]];
+  var segs=[], len=0;
+  for(var i=0;i<path.length-1;i++){
+    var dx=path[i+1][0]-path[i][0], dy=path[i+1][1]-path[i][1];
+    var segLen=Math.hypot(dx,dy);
+    segs.push({x1:path[i][0],y1:path[i][1],x2:path[i+1][0],y2:path[i+1][1],len:segLen,start:len});
+    len+=segLen;
   }
+  return {W:720,H:H,BX:96,BY:by,CW:104,CH:96,topY:top,bottomY:bottom,
+    path:path,segs:segs,pathLen:len,
+    portalX:48,portalY:bottom,crystalX:664,crystalY:bottom,
+    heroX:592,heroY:bottom};
+}
+function layoutArena(height){
+  var g=arenaGeometry(height);
+  ARENA_H=g.H; BY=g.BY; PATH=g.path; pathSegs=g.segs; pathLen=g.pathLen;
+  PORTAL_X=g.portalX; PORTAL_Y=g.portalY;
+  CRYSTAL_X=g.crystalX; CRYSTAL_Y=g.crystalY;
+  HERO_X=g.heroX; HERO_Y=g.heroY;
+  return g;
 }
 layoutArena(720);

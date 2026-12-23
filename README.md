@@ -15,7 +15,7 @@ js/
   utils.js            Utilidades (caminho, DOM, imagens)
   state.js            Estado global (META), regras de nível, som, toast
   menu.js             Abas, campanha, coleção/deck, heróis
-  talents.js          Árvore de talentos + Fragmentos de Talento
+  talents.js          Talentos: tronco + caminhos exclusivos que mudam forma/habilidade
   card-detail.js      Detalhe da carta: atributos, Atualizar, talentos
   home.js             Tela inicial (hub): modos de jogo e atalhos
   shop-chests.js      Baús e loja
@@ -37,13 +37,16 @@ http://localhost:8000.
 
 ## Interface e modos de jogo
 
-- **Tela cheia vertical, sem scroll em nenhuma tela:** barra de recursos
-  (gemas, moedas e Fragmentos de Talento) no topo, perfil/arena e deck em
-  destaque na tela inicial, botões grandes de modo e navegação inferior
-  fixa (Baús, Cartas, Batalha, Heróis e Loja). Hub, coleção, heróis,
-  baús, loja, campanha, resultado, ajuda e detalhe da carta cabem
-  inteiros na tela do celular (layout em flex/grid com altura `dvh`;
-  coleção em grade 3×4, sem rolar a página). O layout foi inspirado nos
+- **Tela cheia vertical, espaçosa e sem caixas empilhadas:** barra de
+  recursos (gemas, moedas e Fragmentos de Talento) no topo, perfil
+  discreto, Arena em destaque com respiro, herói grande atrás do deck de
+  5 cartas, botões grandes de modo e navegação inferior fixa (Baús,
+  Cartas, Batalha, Heróis e Loja), tudo sobre fundo limpo com textura
+  discreta — sem cards grandes atrás de cada bloco. **Scroll só na
+  Coleção e nos Heróis** (cartas maiores, grade rolável por dentro);
+  tela inicial, baús, loja, campanha, batalha, resultado, ajuda e
+  detalhe da carta cabem inteiros na tela do celular sem rolar a página
+  (layout em flex/grid com altura `dvh`). O layout foi inspirado nos
   prints de referência enviados pelo dono, sem copiar arte ou assets.
 - **Detalhe da carta (estilo Rush Royale):** tocar numa carta da coleção
   (ou num herói, ou numa carta do deck na tela inicial) abre o detalhe
@@ -52,19 +55,30 @@ http://localhost:8000.
   **Atualizar** (sobe o nível pagando cópias + moedas), montar deck /
   ativar herói, setas para a carta anterior/próxima e abas
   **Carta · Atributos · Talentos**.
-- **Talentos e Fragmentos 🧩:** cada Pokémon e herói tem árvore de
-  talentos com 6 nós em 3 fileiras (2 por fileira; liberar 1 de uma
-  fileira abre a próxima; fileiras pedem coleção Nv. 1/3/5). Liberar
-  custa **Fragmentos de Talento** (1/2/3 por fileira), obtidos em baús
-  (1/3/6), vencendo fases da campanha, na Onda Infinita (1 a cada 5
-  ondas sobrevividas) e na loja (pacote de 5 por 💎 15); save antigo
-  ganha 3 de presente na migração. Os bônus valem na batalha: dano,
-  velocidade de ataque, alcance, efeito da habilidade exclusiva,
-  crítico e uma **maestria exclusiva por tipo** (ex.: raio salta para
-  +1 alvo, veneno acumula mais forte, maldição drena 1,6% da vida/s);
-  heróis ganham dano/velocidade/alcance, habilidade mais forte e
-  recarga 25% mais rápida. Talentos e saldo de Fragmentos ficam salvos
-  na conta junto com o resto do progresso.
+- **Talentos com caminhos que mudam forma e habilidade 🧩:** cada
+  Pokémon e herói tem um **tronco comum** (dano +8%, velocidade +6%;
+  1 Fragmento cada, coleção Nv. 1+) e **caminhos exclusivos** (2 por
+  Pokémon; o Charizard tem 3). Escolher um caminho fecha os outros até
+  resetar. Cada caminho tem a **especialização** (3 Fragmentos, Nv. 3+,
+  exige 1 talento do tronco) e a **forma** (5 Fragmentos, Nv. 5+): ao
+  liberar a forma, o Pokémon **muda de imagem, nome, tipo e habilidade**
+  no detalhe, no deck, no hub, na coleção/heróis e na batalha (com aura
+  da cor do caminho). Ex.: Charizard vira **Mega Charizard X**
+  (Fogo/Dragão, Garra de Dragão), **Mega Charizard Y** (Fogo, Sol
+  Ardente com splash que incendeia vizinhos) ou **Gigantamax Charizard**
+  (G-Max Wildfire); Venusaur/Blastoise/Gengar têm Mega e Gigantamax,
+  Alakazam tem Mega, Pikachu tem Gigantamax e Raichu de Alola, Golem
+  tem forma de Alola, Machamp tem Gigantamax; quem não tem forma oficial
+  (Dragonite, Mamoswine, Crobat, Magnezone) ganha especialização nomeada
+  com aura própria e efeito novo (empurrão, congelamento, roubo de
+  mana, paralisia em cadeia etc.), não só número. **Resetar talentos**
+  devolve todos os Fragmentos gastos naquela carta/herói e reabre a
+  escolha de caminho. Fragmentos vêm de baús (1/3/6), fases da campanha,
+  Onda Infinita (1 a cada 5 ondas) e loja (pacote de 5 por 💎 15); save
+  antigo ganha 3 de presente e, na conversão para a árvore nova, mantém
+  o tronco e **recebe de volta** os Fragmentos dos nós antigos que
+  saíram — progresso e talentos nunca somem sem compensação. Talentos e
+  saldo ficam salvos na conta junto com o resto do progresso.
 - **Batalha limpa em tela cheia:** a arena enche a tela do celular (a altura
   lógica do canvas se ajusta à tela, sem distorcer; o espaço extra vira
   cenário acima/abaixo do tabuleiro). HUD mínimo sobreposto à arena: sair,

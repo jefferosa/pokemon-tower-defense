@@ -17,7 +17,7 @@ function startBattle(phaseIdx,mode){
     avgWaveDuration:18, completedWaveDurations:0,
     summons:0, board:{}, enemies:[], projectiles:[], particles:[], floats:[],
     spawnQueue:[], spawnTimer:0, selected:null, flash:0, shake:0,
-    cardLevels:{}, kills:0, leaked:0, supportManaTimer:0, /* nível de cada carta NESTA partida (1 a 7) */
+    cardLevels:{}, kills:0, leaked:0, supportManaTimer:0, summonLockUntil:0, /* nível de cada carta NESTA partida (1 a 7) */
     totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
     hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0.4, abilityCd:8, pop:0}
   };
@@ -58,6 +58,11 @@ function emptyCells(){
 function summonCost(){return Math.min(60, 10 + G.summons*4);}
 function summon(){
   if(!G||G.over)return;
+  if(G.mode==="pvp"&&G.time<(G.summonLockUntil||0)){
+    toast("🚫 Alakazam bloqueou Invocar por mais "+
+      Math.ceil(G.summonLockUntil-G.time)+"s — derrote o chefe!");
+    return;
+  }
   var empties=emptyCells(), cost=summonCost();
   if(!empties.length){toast("Tabuleiro cheio! Funda Pokémon para liberar espaço.");return;}
   if(G.mana<cost){toast("Mana insuficiente — derrote inimigos para ganhar mais.");return;}
@@ -116,6 +121,11 @@ function updateBattleCards(){
 }
 function upgradeBattleCard(idx){
   if(!G||G.over||G.paused)return;
+  if(G.mode==="pvp"&&G.time<(G.summonLockUntil||0)){
+    toast("🚫 Alakazam bloqueou subir cartas por mais "+
+      Math.ceil(G.summonLockUntil-G.time)+"s — derrote o chefe!");
+    return;
+  }
   var level=battleCardLevel(idx);
   if(level>=BATTLE_CARD_MAX){toast("⭐ "+speciesDisplay(idx).name+" já está no nível 7, o máximo na partida!");return;}
   var cost=battleCardCost(level);
@@ -174,11 +184,23 @@ function makeEnemySpec(type,mon,kind,baseHp){
   return {type:type,name:mon.name,dex:mon.dex,kind:kind,hp:hp,speed:speed,reward:reward,leak:leak,size:size};
 }
 function spawnEnemy(spec){
-  G.enemies.push({
+  var e={
     type:spec.type,name:spec.name,dex:spec.dex,kind:spec.kind,hp:spec.hp,maxHp:spec.hp,speed:spec.speed,
-    reward:spec.reward,leak:spec.leak,size:spec.size,dist:0,x:0,y:0,
+    reward:spec.reward,leak:spec.leak,size:spec.size,dist:spec.dist||0,x:0,y:0,
     slowUntil:0,slowFactor:1,stunUntil:0,vulnUntil:0,vulnStacks:0,vulnRate:0.08,dots:[],wob:rand(0,6.28),flash:0,dead:false
-  });
+  };
+  /* Chefe do PvP: identidade/habilidade para a barra, o espelho do
+     oponente e o motor de habilidades (js/pvp-bosses.js). */
+  if(spec.bossId){
+    e.bossId=spec.bossId;e.bossN=spec.bossN;e.hpMul=spec.hpMul;
+    e.abilityIcon=spec.abilityIcon;e.abilityLabel=spec.abilityLabel;
+    e.abilityShort=spec.abilityShort;e.abilityDesc=spec.abilityDesc;
+    var def=pvpBossById(spec.bossId);
+    if(def&&def.cooldown)e.nextAbilityAt=G.time+(def.firstDelay||6);
+  }
+  var pos=posAt(e.dist);e.x=pos.x;e.y=pos.y;
+  G.enemies.push(e);
+  return e;
 }
 
 /* ================= COMBATE ================= */
@@ -250,9 +272,11 @@ function activeSupportBuffs(board,heroDef){
   return buffs;
 }
 /* Bônus finais por casa: {dmgMul,rateMul,supportDmg,supportRate,align} */
-function computeBoardBonuses(board,heroDef){
-  var buffs=activeSupportBuffs(board,heroDef);
-  var lines=alignmentLines(board);
+function computeBoardBonuses(board,heroDef,opts){
+  /* Chefe Snorlax (PvP): suporte e alinhamento silenciados. */
+  var silenced=!!(opts&&opts.silenced);
+  var buffs=silenced?[]:activeSupportBuffs(board,heroDef);
+  var lines=silenced?[]:alignmentLines(board);
   var out={};
   Object.keys(board).forEach(function(k){
     var u=board[k], sp=SPECIES[u.species];
@@ -279,7 +303,7 @@ function computeBoardBonuses(board,heroDef){
       supportDmg:supportDmg,supportRate:supportRate,
       alignDmg:alignDmg,alignRate:alignRate,alignSize:alignSize,
       buffed:supportDmg>0||supportRate>0,
-      isSupport:!!sp.support
+      isSupport:!silenced&&!!sp.support
     };
   });
   out._lines=lines;
@@ -297,13 +321,18 @@ function supportManaPerTick(board){
 function unitStats(u){
   var sp=SPECIES[u.species], tb=talentBonuses(u.species), disp=speciesDisplay(u.species);
   var cardLevel=battleCardLevel(u.species);
-  var bonus=(G&&G.board)?computeBoardBonuses(G.board,G.hero?G.hero.def:null)[key(u.c,u.r)]:null;
+  /* Auras de chefe do PvP: Snorlax silencia suporte/alinhamento,
+     Muk reduz o dano dos Pokémon do tabuleiro. */
+  var aura=(G&&G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies)
+    :{silenced:false,unitDmgMul:1};
+  var bonus=(G&&G.board)?computeBoardBonuses(G.board,G.hero?G.hero.def:null,
+    {silenced:aura.silenced})[key(u.c,u.r)]:null;
   return {
     type:disp.type, abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type), form:tb.form,
     bonus:bonus,
     dmg: sp.dmg*STAGE_MUL[u.stage]*levelMul(META.cards[u.species].level)*
       battleCardDmgMul(cardLevel)*tb.dmgMul*(sp.shortRange?1:FREE_RANGE_DMG_MUL)*
-      (bonus?bonus.dmgMul:1),
+      (bonus?bonus.dmgMul:1)*aura.unitDmgMul,
     rate: sp.rate*(1+u.stage*0.12)*battleCardRateMul(cardLevel)*tb.rateMul*
       (bonus?bonus.rateMul:1),
     target: sp.target||"first",
@@ -653,6 +682,8 @@ function update(dt){
     G.spawnTimer-=dt;
     if(G.spawnTimer<=0){spawnEnemy(G.spawnQueue.shift());G.spawnTimer=0.5;}
   }
+  var bossAura=(G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies)
+    :{enemySpeedMul:1};
   for(var i=G.enemies.length-1;i>=0;i--){
     var e=G.enemies[i];
     if(e.flash>0)e.flash-=dt;
@@ -666,7 +697,7 @@ function update(dt){
     if(e.dead){G.enemies.splice(i,1);continue;}
     var slow=G.time<e.slowUntil?e.slowFactor:1;
     if(G.time<e.stunUntil)slow=0;
-    e.dist+=e.speed*slow*dt;
+    e.dist+=e.speed*slow*(e.bossId?1:bossAura.enemySpeedMul)*dt;
     var pos=posAt(e.dist); e.x=pos.x; e.y=pos.y;
     if(e.dist>=pathLen-4){
       G.enemies.splice(i,1);
@@ -696,7 +727,7 @@ function update(dt){
     if(u.pop>0)u.pop=Math.max(0,u.pop-dt*3);
     u.cool-=dt;
     var target=pickTarget(G.enemies,st.target,ctr.x,ctr.y,st.shortRange);
-    if(target&&u.cool<=0){
+    if(target&&u.cool<=0&&!(u.frozenUntil>G.time)){ /* Gengar: dormindo não ataca */
       u.cool=1/st.rate;
       G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
         ability:st.abilityKind,stage:u.stage,dmg:st.dmg,speed:620,species:u.species});

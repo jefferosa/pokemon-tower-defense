@@ -71,6 +71,9 @@ var PhaseModal={
         "🏆 "+formatNumber(pvpTrophies())+" troféus"+
           (next?" · faltam "+formatNumber(next.trophies-pvpTrophies())+" p/ Arena "+next.n:" · topo!"),
         "❤️❤️❤️ 3 corações · monstro que passa vira pressão no oponente",
+        "♾️ Sem limite de tempo — acaba só nos corações",
+        "👑 Chefe a cada 1 min, com habilidade única (Mr. Mime embaralha, Mewtwo baixa nível…)",
+        "🐾 Menos monstros vivos = chefe com menos HP para você",
         "📊 "+pvpSt.wins+" vitórias · "+pvpSt.losses+" derrotas"+
           (pvpSt.best?" · recorde 🏆 "+formatNumber(pvpSt.best):""),
         newCards.length?"🎴 Arena "+next.n+" libera: "+

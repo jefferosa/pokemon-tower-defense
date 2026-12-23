@@ -25,6 +25,21 @@ function nextMultipleWave(step){
 }
 function bossCountdownInfo(){
   var phase=PHASES[G.phase];
+  if(G.mode==="pvp"){
+    /* PvP: chefe a cada 1 minuto (mini-chefe/chefão alternando),
+       sem limite de tempo. Selo 1 = próximo chefe (nome + contagem);
+       selo 2 = habilidade do chefe vivo, ou o lembrete da regra. */
+    var next=window.PVP?PVP.nextBossInfo():null;
+    var active=pvpActiveBosses(G.enemies)[0];
+    var activeDef=active?pvpBossById(active.bossId):null;
+    return {
+      mini:next?((next.tier==="boss"?"👑 ":"⭐ ")+next.def.name+" "+
+        formatCountdown(next.seconds)):"",
+      boss:activeDef?(activeDef.icon+" "+activeDef.short):"♾️ só nos corações",
+      miniImminent:!!next&&next.seconds<=10,
+      bossImminent:!!activeDef
+    };
+  }
   if(G.mode==="campaign"){
     var bossWave=phase.waves;
     var bossInField=G.enemies.some(function(e){return e.kind==="boss";});
@@ -71,16 +86,21 @@ function updateHUD(){
   $("hudLivesPill").title=endless?"Corações restantes":"Vida do cristal";
   $("hudMana").textContent=Math.floor(G.mana);
   $("hudWave").textContent=pvp
-    ?("🌊 "+G.wave+" · ⏱ "+formatCountdown(Math.max(0,PVP_MATCH_CAP_S-G.time)))
+    ?("🌊 "+G.wave+" · ⏱ "+formatCountdown(G.time))
     :endless
     ?("🌊 "+G.wave+(META.endlessBest.wave?" · 🏆"+META.endlessBest.wave:""))
     :("🌊 "+G.wave+"/"+phase.waves);
-  $("hudWave").title=pvp?"Onda atual e tempo restante da partida":
+  $("hudWave").title=pvp?"Onda atual e tempo de partida (sem limite — acaba só nos corações)":
     endless?"Onda atual da Onda Infinita":"Onda atual da fase";
   var cost=summonCost(), empties=emptyCells().length;
-  $("summonBtn").innerHTML="🎴 Invocar · 🧪 "+cost;
-  $("summonBtn").disabled=G.over||G.mana<cost||empties===0;
-  $("summonBtn").title=empties===0
+  var summonLocked=pvp&&G.time<(G.summonLockUntil||0);
+  $("summonBtn").innerHTML=summonLocked
+    ?"🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s"
+    :"🎴 Invocar · 🧪 "+cost;
+  $("summonBtn").disabled=G.over||summonLocked||G.mana<cost||empties===0;
+  $("summonBtn").title=summonLocked
+    ?"Alakazam bloqueou Invocar — derrote o chefe ou espere passar"
+    :empties===0
     ?"Tabuleiro cheio — funda dois Pokémon do mesmo estágio para liberar espaço"
     :"Invoca um Pokémon aleatório do deck por "+cost+" de mana";
   /* Banner só entre ondas (contagem) — durante a onda, a arena fica limpa. */
@@ -89,7 +109,7 @@ function updateHUD(){
     banner.classList.add("hidden");
   }else{
     var next=G.wave+1, secs=Math.max(1,Math.ceil(G.nextWaveTimer));
-    var label=endless&&next%10===0?"👑 Onda do CHEFÃO":endless&&next%5===0?"⭐ Onda do mini-chefe":
+    var label=G.mode==="endless"&&next%10===0?"👑 Onda do CHEFÃO":G.mode==="endless"&&next%5===0?"⭐ Onda do mini-chefe":
       G.mode==="campaign"&&next===phase.waves?"👑 Onda do chefão":"🌊 Onda";
     banner.textContent=label+" "+next+" em "+secs+"s";
     banner.classList.remove("hidden");
@@ -105,7 +125,8 @@ function updateBossBar(){
   var bar=$("bossBar");
   if(boss){
     bar.classList.add("show");
-    $("bossName").textContent=(boss.kind==="boss"?"👑 Chefão ":"⭐ Mini-chefe ")+boss.name;
+    $("bossName").textContent=(boss.kind==="boss"?"👑 Chefão ":"⭐ Mini-chefe ")+boss.name+
+      (boss.abilityIcon?" "+boss.abilityIcon+" "+boss.abilityShort:"");
     $("bossHpText").textContent=Math.ceil(boss.hp)+" / "+Math.ceil(boss.maxHp);
     $("bossFill").style.width=Math.max(0,boss.hp/boss.maxHp*100)+"%";
   }else bar.classList.remove("show");

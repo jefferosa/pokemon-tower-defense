@@ -229,6 +229,11 @@ function drawBoard(c,geo,view){
       c.font="16px Nunito,sans-serif";c.textAlign="center";
       c.fillText("✨",ctr.x+geo.CW/2-14,ctr.y-geo.CH/2+20);
     }
+    if(u.frozen){
+      /* Gengar (chefe do PvP): dormindo, não ataca. */
+      c.font="19px Nunito,sans-serif";c.textAlign="center";
+      c.fillText("💤",ctr.x,ctr.y-geo.CH/2+24);
+    }
     if(u.alignSize){
       c.font="900 15px Nunito,sans-serif";c.textAlign="center";
       c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.6)";
@@ -250,7 +255,8 @@ function drawBoard(c,geo,view){
       var bw=e.size*2.9, barY=Math.max(30,pos.y-e.size-30);
       c.font="800 19px 'Baloo 2',sans-serif";c.textAlign="center";
       c.lineWidth=4;c.strokeStyle="rgba(0,0,0,.6)";
-      var bl=(e.kind==="boss"?"👑 ":"⭐ ")+e.name;
+      var bl=(e.kind==="boss"?"👑 ":"⭐ ")+e.name+
+        (e.abilityIcon?" "+e.abilityIcon+" "+(e.abilityShort||""):"");
       c.strokeText(bl,pos.x,barY-16);c.fillStyle="#ffc93c";c.fillText(bl,pos.x,barY-16);
       c.fillStyle="rgba(0,0,0,.55)";roundRectOn(c,pos.x-bw/2,barY-10,bw,13,6);c.fill();
       c.fillStyle=pct>.5?"#43d17c":pct>.25?"#ffc93c":"#ff5d73";
@@ -315,13 +321,15 @@ function drawBoard(c,geo,view){
 /* Tabuleiro do jogador (estado G). */
 function draw(){
   if(!G)return;
-  var bonuses=computeBoardBonuses(G.board,G.hero.def);
+  var bonuses=computeBoardBonuses(G.board,G.hero.def,
+    {silenced:G.mode==="pvp"&&window.pvpBossAura?pvpBossAura(G.enemies).silenced:false});
   var units=Object.keys(G.board).map(function(k){
     var u=G.board[k], disp=speciesDisplay(u.species), b=bonuses[k]||{};
     return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop,
       dex:disp.form?disp.dex:SPECIES[u.species].dex[u.stage],
       aura:disp.form?disp.form.fx.aura:null,
       buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
+      frozen:(u.frozenUntil||0)>G.time,
       fallback:TYPES[disp.type].icon};
   });
   var selectedInfo=null;

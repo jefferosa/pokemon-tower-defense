@@ -34,10 +34,14 @@ function adminApply(){
   META.coins=ADMIN_INFINITE;
   META.gems=ADMIN_INFINITE;
   META.talentShards=ADMIN_INFINITE;
-  META.cards.forEach(function(c){c.unlocked=true;c.level=10;c.copies=Math.max(c.copies,999);});
+  META.cards.forEach(function(c,idx){
+    c.unlocked=true;c.level=COLLECTION_MAX;c.copies=Math.max(c.copies,999);
+    /* Carta com talentos: 4 fileiras liberadas p/ testar alternar lados. */
+    if(speciesHasTalents(idx))c.talents={1:"left",2:"left",3:"left",4:"left"};
+  });
   HEROES.forEach(function(h){
     var st=META.heroes[h.id];
-    st.unlocked=true;st.level=10;st.copies=Math.max(st.copies,999);
+    st.unlocked=true;st.level=COLLECTION_MAX;st.copies=Math.max(st.copies,999);
   });
   unlockedUpTo=PHASES.length-1;
   /* ADM testa todas as arenas/cartas (snapshot restaura o real). */

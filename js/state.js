@@ -2,7 +2,7 @@
 /* ================= META (coleção, moedas, deck) ================= */
 var META = {
   coins: 1000, gems: 60, talentShards: 3,
-  cards: SPECIES.map(function(sp,idx){return {unlocked:idx<5, level:1, copies:0, talents:[]};}),
+  cards: SPECIES.map(function(sp,idx){return {unlocked:idx<5, level:1, copies:0, talents:{}};}),
   heroes: {},
   /* 5 decks montáveis (slots 1–5). META.deck é
      sempre o deck ativo (mesma referência de decks[activeDeck]);
@@ -23,7 +23,7 @@ var META = {
   battlePass: null,
   arenaRewardsClaimed: [1]
 };
-HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.rarity==="comum", level:1, copies:0, talents:[]};});
+HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.rarity==="comum", level:1, copies:0, talents:{}};});
 META.deck=META.decks[META.activeDeck];
 /* Troca o deck ativo (1–5) mantendo META.deck apontando para ele. */
 function setActiveDeck(i){
@@ -40,22 +40,39 @@ var unlockedUpTo = 0, starsByPhase = {}, clearedPhases = {}, selectedPhase = 0;
 var G = null, soundOn = true, audioCtx = null;
 
 function heroById(id){for(var i=0;i<HEROES.length;i++)if(HEROES[i].id===id)return HEROES[i];return HEROES[0];}
-function copiesToNext(level){return [0,2,4,8,15,25,40,60,90,130][level]||999;}
-function upgradeCoinCost(level){return 40*level;}
+/* Nível de coleção vai até 15 (cartas e heróis). Os talentos das
+   cartas que têm árvore liberam nas fileiras dos níveis 9/11/13/15.
+   Quem já estava no antigo máximo (10) mantém nível e cópias e pode
+   continuar subindo. */
+var COLLECTION_MAX=15;
+var COPIES_BASE=[0,2,4,8,15,25,40,60,90,130,180,240,320,430,570];
+/* Cópia de épico/lendário é rara de encontrar, então a quantidade
+   pedida cai conforme a raridade — o esforço continua alto porque
+   cada cópia custa a aparecer. Moedas sobem com raridade e nível. */
+var COPIES_RARITY_MUL={comum:1,raro:0.5,epico:0.25,lendario:0.08};
+function copiesToNext(level,idx){
+  if(level>=COLLECTION_MAX)return 0;
+  var rarity=(idx!==undefined&&SPECIES[idx])?SPECIES[idx].rarity:"comum";
+  var base=COPIES_BASE[level]||999;
+  return Math.max(1,Math.round(base*(COPIES_RARITY_MUL[rarity]||1)));
+}
+function upgradeCoinCost(level){
+  /* Níveis altos (10+) custam bem mais: é o caminho dos talentos. */
+  var high=level>=10?(level-8):1;
+  return 40*level*high;
+}
 /* Subir carta rara custa mais moedas: lendário é o topo da raridade. */
 function cardUpgradeCost(idx,level){
   var rarity=SPECIES[idx]?SPECIES[idx].rarity:"comum";
   var mul=rarity==="lendario"?3:rarity==="epico"?1.5:1;
   return Math.round(upgradeCoinCost(level)*mul);
 }
-/* Cópias por nível conforme a raridade: cópia de épico/lendário é
-   rara, então pede menos cópias — mas cada uma custa a encontrar.
-   Atualizar também custa mais moedas quanto maior a raridade. */
 function heroCopiesToNext(level,hero){
+  if(level>=COLLECTION_MAX)return 0;
   var rarity=hero?(typeof hero==="string"?heroById(hero).rarity:hero.rarity):"comum";
-  var table=rarity==="lendario"?[0,1,1,1,2,2,3,4,6,8]
-    :rarity==="epico"?[0,1,1,2,3,4,6,8,12,16]
-    :[0,1,2,3,5,8,12,18,26,36];
+  var table=rarity==="lendario"?[0,1,1,1,2,2,3,4,6,8,11,15,20,27,36]
+    :rarity==="epico"?[0,1,1,2,3,4,6,8,12,16,22,30,40,54,72]
+    :[0,1,2,3,5,8,12,18,26,36,48,64,86,115,154];
   return table[level]||999;
 }
 function heroUpgradeCost(hero,level){

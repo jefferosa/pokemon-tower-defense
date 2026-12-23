@@ -87,7 +87,7 @@ function summon(){
    dano ×3,63 e velocidade ×1,57) e raio maior nas cartas de curto
    alcance — vale para as unidades em campo e as próximas
    invocações. É separado do nível de coleção (cópias, permanente,
-   até 10) e do nível de fusão da unidade em campo (1 a 7). */
+   até 15) e do nível de fusão da unidade em campo (1 a 7). */
 var BATTLE_CARD_MAX=5;
 function battleCardLevel(speciesIdx){return (G&&G.cardLevels[speciesIdx])||1;}
 function battleCardCost(level){return [0,50,80,120,175][level]||0;}
@@ -219,48 +219,45 @@ function spawnEnemy(spec){
 var FREE_RANGE_DMG_MUL=0.65;
 /* Herói não tem dano constante: só a habilidade (useAbility). */
 
-/* ===== SUPORTE + ALINHAMENTO (sinergias de deck) =====
+/* ===== SUPORTE + SINCRONIA MENTAL (alinhamento do Mewtwo) =====
    Suporte: enquanto a carta de suporte está em campo, ela buffa as
    OUTRAS unidades (dano do tipo, velocidade de todos, mana). Vale o
    maior nível de fusão de cada espécie de suporte; suportes diferentes
-   acumulam, com teto. Herói de suporte (Venusaur) buffa igual.
-   Alinhamento: 3+ unidades da MESMA família (mesma
-   carta, qualquer nível de fusão — Charmander/Charmeleon/Charizard contam
-   juntos) consecutivas na horizontal, ou a coluna vertical inteira
-   (3), ganham bônus; fileira horizontal de 5 ganha bônus maior.
-   Quebrou a linha (fundiu/trocou de lugar), o bônus some na hora. */
-/* Suporte cresce com o nível de fusão: ver FUSION_SUPPORT_MUL. */
-var ALIGN_BONUS={3:{dmg:0.25,rate:0.12},5:{dmg:0.70,rate:0.30}};
+   acumulam, com teto. Talentos podem ampliar o suporte (Mew).
+   Alinhamento: SÓ o Mewtwo (carta lendária com Sincronia Mental)
+   ganha bônus por alinhar — nenhuma outra carta ganha nada em linha.
+   Horizontal 3/4/5: +35%/+55%/+85% de dano. Vertical (coluna de 3):
+   +35% de velocidade. Cruzamento: HARMONIA (+50% de dano adicional
+   e ataque em área). Talentos do Mewtwo ampliam esses bônus. */
 function alignmentLines(board){
-  var lines=[], units=Object.keys(board).map(function(k){return board[k];});
+  var lines=[];
   var at=function(c,r){return board[key(c,r)];};
-  var r,c,u;
+  var isAlign=function(u){return u&&isAlignmentSpecies(u.species);};
+  var r,c;
   for(r=0;r<ROWS;r++){
     c=0;
     while(c<COLS){
-      u=at(c,r);
-      if(!u){c++;continue;}
+      if(!isAlign(at(c,r))){c++;continue;}
       var start=c;
-      while(c<COLS&&at(c,r)&&at(c,r).species===u.species)c++;
+      while(c<COLS&&isAlign(at(c,r)))c++;
       var size=c-start;
       if(size>=3){
         var cells=[];
         for(var i=start;i<c;i++)cells.push({c:i,r:r});
-        lines.push({dir:"h",species:u.species,size:size>=5?5:3,cells:cells});
+        lines.push({dir:"h",species:at(start,r).species,size:size,cells:cells});
       }
     }
   }
   for(c=0;c<COLS;c++){
-    var a=at(c,0),b=at(c,1),d=at(c,2);
-    if(a&&b&&d&&a.species===b.species&&b.species===d.species)
-      lines.push({dir:"v",species:a.species,size:3,
+    if(isAlign(at(c,0))&&isAlign(at(c,1))&&isAlign(at(c,2)))
+      lines.push({dir:"v",species:at(c,0).species,size:3,
         cells:[{c:c,r:0},{c:c,r:1},{c:c,r:2}]});
   }
   return lines;
 }
 /* Buffs de suporte ativos num tabuleiro: lista {kind,types,value,fromKey}
    já com o maior estágio de cada espécie + herói de suporte. */
-function activeSupportBuffs(board,heroDef){
+function activeSupportBuffs(board,heroDef,opts){
   var bestStage={};
   Object.keys(board).forEach(function(k){
     var u=board[k];
@@ -269,9 +266,10 @@ function activeSupportBuffs(board,heroDef){
   });
   var buffs=[];
   Object.keys(bestStage).forEach(function(idx){
+    var mul=(opts&&opts.supportMulBySpecies&&opts.supportMulBySpecies[idx])||1;
     SPECIES[idx].support.forEach(function(b){
       buffs.push({kind:b.kind,types:b.types||null,
-        value:b.value*FUSION_SUPPORT_MUL[bestStage[idx]],fromSpecies:+idx});
+        value:b.value*FUSION_SUPPORT_MUL[bestStage[idx]]*mul,fromSpecies:+idx});
     });
   });
   if(heroDef&&heroDef.support)heroDef.support.forEach(function(b){
@@ -281,9 +279,9 @@ function activeSupportBuffs(board,heroDef){
 }
 /* Bônus finais por casa: {dmgMul,rateMul,supportDmg,supportRate,align} */
 function computeBoardBonuses(board,heroDef,opts){
-  /* Chefe Snorlax (PvP): suporte e alinhamento silenciados. */
+  /* Chefe Snorlax (PvP): suporte e Sincronia Mental silenciados. */
   var silenced=!!(opts&&opts.silenced);
-  var buffs=silenced?[]:activeSupportBuffs(board,heroDef);
+  var buffs=silenced?[]:activeSupportBuffs(board,heroDef,opts);
   var lines=silenced?[]:alignmentLines(board);
   var out={};
   Object.keys(board).forEach(function(k){
@@ -297,19 +295,29 @@ function computeBoardBonuses(board,heroDef,opts){
     });
     supportDmg=Math.min(0.60,supportDmg+(opts&&opts.teamDmg||0));
     supportRate=Math.min(0.40,supportRate+(opts&&opts.teamRate||0));
-    var alignDmg=0,alignRate=0,alignSize=0;
+    var alignDmg=0,alignRate=0,alignSize=0,alignH=0,alignV=false;
+    var alignMul=(opts&&opts.alignMul)||1;
     lines.forEach(function(line){
       var inLine=line.cells.some(function(cell){return cell.c===u.c&&cell.r===u.r;});
       if(!inLine)return;
-      var bonus=ALIGN_BONUS[line.size];
-      alignDmg+=bonus.dmg;alignRate+=bonus.rate;
+      if(line.dir==="h"){
+        alignDmg+=ALIGNMENT_H_DMG[Math.min(5,line.size)]*alignMul;
+        alignH=Math.max(alignH,line.size);
+      }else{
+        alignRate+=ALIGNMENT_V_RATE*alignMul;
+        alignV=true;
+      }
       alignSize=Math.max(alignSize,line.size);
     });
+    var harmony=alignH>=3&&alignV;
+    if(harmony)alignDmg+=HARMONY_EXTRA_DMG*alignMul;
     out[k]={
       dmgMul:(1+supportDmg)*(1+alignDmg),
       rateMul:(1+supportRate)*(1+alignRate),
       supportDmg:supportDmg,supportRate:supportRate,
       alignDmg:alignDmg,alignRate:alignRate,alignSize:alignSize,
+      alignH:alignH,alignV:alignV,harmony:harmony,
+      harmonySplash:harmony?HARMONY_SPLASH:null,
       buffed:supportDmg>0||supportRate>0,
       isSupport:!silenced&&!!sp.support
     };
@@ -329,15 +337,23 @@ function supportManaPerTick(board){
 function unitStats(u){
   var sp=SPECIES[u.species], tb=talentBonuses(u.species), disp=speciesDisplay(u.species);
   var cardLevel=battleCardLevel(u.species);
-  /* Auras de chefe do PvP: Snorlax silencia suporte/alinhamento,
+  /* Auras de chefe do PvP: Snorlax silencia suporte/Sincronia,
      Muk reduz o dano dos Pokémon do tabuleiro. */
   var aura=(G&&G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies)
     :{silenced:false,unitDmgMul:1};
   var equip=(G&&G.hero&&G.hero.equip)||{teamDmg:0,teamRate:0};
   var heroBuff=(G&&G.time<(G.heroBuffUntil||0))?(G.heroBuffDmg||0):0;
+  var alignIdx=alignmentSpeciesIdx();
+  var supportMulBySpecies={};
+  META.deck.forEach(function(di){
+    var sm=talentBonuses(di).supportMul;
+    if(sm&&sm!==1)supportMulBySpecies[di]=sm;
+  });
   var bonus=(G&&G.board)?computeBoardBonuses(G.board,G.hero?G.hero.def:null,
     {silenced:aura.silenced,teamDmg:(equip.teamDmg||0)+heroBuff,
-     teamRate:equip.teamRate||0})[key(u.c,u.r)]:null;
+     teamRate:equip.teamRate||0,
+     alignMul:alignIdx>=0?talentBonuses(alignIdx).alignMul:1,
+     supportMulBySpecies:supportMulBySpecies})[key(u.c,u.r)]:null;
   return {
     type:disp.type, abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type), form:tb.form,
     bonus:bonus,
@@ -348,6 +364,8 @@ function unitStats(u){
       (bonus?bonus.dmgMul:1)*aura.unitDmgMul,
     rate: sp.rate*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
       (bonus?bonus.rateMul:1),
+    harmony:!!(bonus&&bonus.harmony),
+    harmonySplash:bonus?bonus.harmonySplash:null,
     target: sp.target||"first",
     shortRange: sp.shortRange?sp.shortRange+u.stage*6+(cardLevel-1)*4:0
   };
@@ -448,7 +466,7 @@ function applyHit(e,proj){
   /* críticos: talento Golpe Certeiro (genérico) + críticos próprios */
   var genericCrit=proj.critChance||tb.critChance||0;
   if(genericCrit&&proj.ability!=="fighting"&&proj.ability!=="dragon"&&Math.random()<genericCrit){
-    dmg*=2;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ffd93c",16);
+    dmg*=(tb.critDmgMul||2);addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ffd93c",16);
   }
   if(proj.ability==="fighting"&&Math.random()<Math.min(0.5,(mastery?0.40:0.25)*m)){dmg*=2.5;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ff8fa3",16);}
   if(proj.ability==="dragon"&&Math.random()<Math.min(0.5,(mastery?0.30:0.15)*m)){dmg*=2;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#c9b8ff",16);}
@@ -539,12 +557,20 @@ function applyHit(e,proj){
       addFloat(e.x,e.y-e.size-16,"🧚 Encantado!","#fbcfe8",13);
     }
   }
-  /* Extras da forma/especialização (caminhos de talento). */
-  if(tb.splash&&ab!=="rock"&&ab!=="dragon"&&ab!=="ground"){
-    burst(e.x,e.y,TYPES[type].color,12);
+  /* Extras de talento/forma + Harmonia do Mewtwo: vale a maior área
+     (sem somar duas explosões no mesmo acerto). */
+  var splashFx=tb.splash||null;
+  if(proj.harmonySplash){
+    splashFx=splashFx
+      ?{radius:Math.max(splashFx.radius,proj.harmonySplash.radius),
+        factor:Math.max(splashFx.factor,proj.harmonySplash.factor)}
+      :proj.harmonySplash;
+  }
+  if(splashFx&&ab!=="rock"&&ab!=="dragon"&&ab!=="ground"){
+    burst(e.x,e.y,proj.harmony?"#f0abfc":TYPES[type].color,proj.harmony?18:12);
     G.enemies.slice().forEach(function(o){
-      if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<tb.splash.radius){
-        damageEnemy(o,dmg*tb.splash.factor,type);
+      if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<splashFx.radius){
+        damageEnemy(o,dmg*splashFx.factor,type);
         if(ab==="fire"&&!o.dead)addDot(o,"fire",dmg*0.18*m,2.5,false);
         if(ab==="plant"&&!o.dead)addDot(o,"plant",dmg*0.14*m,3,false);
         if(ab==="ghost"&&!o.dead)addDot(o,"ghost",dmg*0.2*m,3,false);
@@ -610,14 +636,14 @@ function heroScale(){
 function useAbility(){
   if(!G||G.over||G.paused||G.hero.abilityCd>0)return;
   var h=G.hero.def, s=heroScale(), alive=G.enemies.filter(function(e){return !e.dead;});
-  var hForm=heroForm(h.id), hType=hForm?hForm.type:h.type;
+  var hType=h.type;
   if(!alive.length){toast("Nenhum inimigo em campo — guarde a habilidade!");return;}
   var equip=G.hero.equip||heroEquipmentBonuses(h.id);
   var crit=(equip.crit||0)>0&&Math.random()<equip.crit;
   if(crit)s*=1.8;
   G.hero.abilityCd=heroAbilityCdTotal(); G.hero.pop=1; G.shake=Math.max(G.shake,5);
   sfx("ability"); trackMission("heroAbility",1);
-  addFloat(G.hero.x+30,G.hero.y-70,(hForm?hForm.ability:h.ability)+(crit?" CRÍTICO!":"!"),"#ffc93c",20);
+  addFloat(G.hero.x+30,G.hero.y-70,h.ability+(crit?" CRÍTICO!":"!"),"#ffc93c",20);
   var pushBack=function(e,amount){
     if(e.dead)return;
     var mul=(e.kind==="boss"||e.kind==="miniboss")?0.45:1;
@@ -634,11 +660,8 @@ function useAbility(){
     alive.forEach(function(e){
       burst(e.x,e.y,"#ff7b3c",14);
       damageEnemy(e,h.abilityBase*s,hType);
-      if(!e.dead)addDot(e,"fire",(hForm?62:(h.dotBase||52))*s,4.5,false);
+      if(!e.dead)addDot(e,"fire",(h.dotBase||52)*s,4.5,false);
     });
-    if(hForm&&(hForm.id==="gmax"||hForm.id==="megay")){
-      alive.forEach(function(e){if(!e.dead)addDot(e,"fire",34*s,4,false);});
-    }
   }else if(h.id==="blastoise"){
     /* Escorregão: empurra de volta, lentidão forte e dano. */
     alive.forEach(function(e){
@@ -767,7 +790,8 @@ function update(dt){
     if(target&&u.cool<=0&&!(u.frozenUntil>G.time)){ /* Gengar: dormindo não ataca */
       u.cool=1/st.rate;
       G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
-        ability:st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,dmg:st.dmg,speed:620,species:u.species});
+        ability:st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,dmg:st.dmg,speed:620,species:u.species,
+        harmony:st.harmony,harmonySplash:st.harmonySplash});
     }
   });
   for(var p=G.projectiles.length-1;p>=0;p--){

@@ -123,11 +123,20 @@ var SPECIES = [
   /* ===== LENDÁRIOS: raridade acima de épico, arenas altas ===== */
   {arena:9, type:"electric", rarity:"lendario", cat:"dano", target:"group",  dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:22, rate:1.1,  ability:"Tempestade Lendária",desc:"O raio salta para alvos vizinhos."},
   {arena:9, type:"fire",     rarity:"lendario", cat:"dano", target:"strong", dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:22, rate:0.95, ability:"Chama Lendária", desc:"Queima os inimigos ao longo do tempo."},
-  {arena:10,type:"psychic",  rarity:"lendario", cat:"dano", target:"boss",   dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:26, rate:0.9,  ability:"Psíquico Supremo", desc:"Pode atordoar e empurrar o inimigo para trás."},
+  {arena:10,type:"psychic",  rarity:"lendario", cat:"dano", target:"boss", alignment:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:26, rate:0.9,  ability:"Psíquico Supremo + Sincronia Mental", desc:"Pode atordoar e empurrar o inimigo para trás. É a única carta com Sincronia Mental: Mewtwo alinhados na horizontal ganham dano, na vertical ganham velocidade e, no cruzamento das duas linhas, entram em Harmonia com ataque em área."},
   {arena:10,type:"fairy",    rarity:"lendario", cat:"suporte", support:[{kind:"dmg",value:0.10},{kind:"rate",value:0.05}], target:"near",   dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:21, rate:1.25, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo."},
   /* Articuno jogável (também é o chefão da Fase 6). Anexado no fim
      para não deslocar os índices do save. */
-  {arena:9, type:"ice",      rarity:"lendario", cat:"controle", target:"boss",   dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:21, rate:1.0, ability:"Nevasca Lendária", desc:"Desacelera muito e pode congelar de vez."}
+  {arena:9, type:"ice",      rarity:"lendario", cat:"controle", target:"boss",   dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:21, rate:1.0, ability:"Nevasca Lendária", desc:"Desacelera muito e pode congelar de vez."},
+  /* Charizard LENDÁRIO: carta separada da linha comum do Charmander
+     (índice 0, que continua comum e evoluindo em batalha). Entra no
+     fim do elenco (índice 33) para não deslocar o save. Obtenção
+     difícil: Arena 10, Baú Mestre com chance baixíssima e Passe
+     nível 30 — não aparece em loja nem em recompensa comum. */
+  {arena:10,type:"fire",     rarity:"lendario", cat:"dano", target:"group", masterOnly:true,
+   dex:[6,6,6], names:["Charizard Lendário","Charizard Lendário Alfa","Charizard Lendário Supremo"],
+   dmg:28, rate:0.92, ability:"Chama do Campeão",
+   desc:"Carta lendária separada do Charmander comum: chama muito mais forte, queima os inimigos ao longo do tempo e mira onde há mais monstros agrupados. Os talentos dele levam a formas finais diferentes."}
 ];
 /* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
    Exige o MESMO nível de fusão/forma ao redor da unidade. */
@@ -135,6 +144,57 @@ var SWAP_MANA_COST=10, SWAP_COOLDOWN=8;
 function isSwapSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].swap);}
 function swapAbilityText(){
   return "🔮 Teletransporte: arraste esta carta para cima de outra com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de lugar por "+SWAP_MANA_COST+" de mana, com recarga de "+SWAP_COOLDOWN+"s nesta unidade. Arrastar para cima de outro Abra/Kadabra/Alakazam igual funde normalmente. É a única forma de reposicionar uma carta já em campo.";
+}
+/* ===== SINCRONIA MENTAL (alinhamento de UMA lendária) =====
+   Só o Mewtwo ganha bônus por alinhar — nenhuma outra carta ganha
+   nada por ficar em linha. Regra exata:
+   - 3/4/5 Mewtwo consecutivos na HORIZONTAL: cada um ganha
+     +35%/+55%/+85% de dano;
+   - coluna VERTICAL inteira (3 Mewtwo): cada um ganha +35% de
+     velocidade de ataque;
+   - Mewtwo no CRUZAMENTO de linha horizontal e vertical entra em
+     HARMONIA: recebe os dois bônus, +50% de dano adicional e os
+     ataques explodem em área (vizinhos do alvo recebem 55% do dano
+     numa área de raio 96).
+   Vale qualquer nível de fusão; quebrou a linha, o bônus some. */
+var ALIGNMENT_H_DMG={3:0.35,4:0.55,5:0.85};
+var ALIGNMENT_V_RATE=0.35;
+var HARMONY_EXTRA_DMG=0.50;
+var HARMONY_SPLASH={radius:96,factor:0.55};
+function isAlignmentSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].alignment);}
+function alignmentSpeciesIdx(){
+  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].alignment)return i;
+  return -1;
+}
+function alignmentText(){
+  return "🧠 <b>Sincronia Mental (só do Mewtwo):</b> nenhuma outra carta ganha bônus por alinhar. "+
+    "<b>3/4/5 Mewtwo consecutivos na horizontal</b> ganham <b>+35%/+55%/+85% de dano</b> cada um; "+
+    "a <b>coluna vertical inteira (3 Mewtwo)</b> ganha <b>+35% de velocidade de ataque</b> cada um. "+
+    "O Mewtwo no <b>cruzamento</b> da linha horizontal com a vertical entra em <b>✦ Harmonia</b>: "+
+    "recebe os dois bônus, <b>+50% de dano adicional</b> e os ataques dele <b>explodem em área</b> "+
+    "(vizinhos do alvo recebem 55% do dano). Vale qualquer nível de fusão; quebrou a linha, o bônus some. "+
+    "Carta em campo não se move livremente: a linha se monta invocando e fundindo — só Abra/Kadabra/Alakazam "+
+    "troca de lugar com outra carta do mesmo nível de fusão/forma (10 de mana, recarga de 8s), "+
+    "arrastando ele para cima dela.";
+}
+function alignmentShortText(){
+  return "🧠 Sincronia Mental: só Mewtwo alinhado ganha bônus — horizontal +35%/+55%/+85% de dano (3/4/5), "+
+    "vertical +35% de velocidade e cruzamento em ✦ Harmonia (+50% de dano e ataque em área).";
+}
+/* Onde conseguir uma carta (texto do detalhe). */
+function legendaryCharizardIdx(){
+  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].masterOnly)return i;
+  return -1;
+}
+function speciesObtainText(idx){
+  var sp=SPECIES[idx];
+  if(sp.masterOnly)
+    return "👑 Carta lendária raríssima: prêmio ao subir para a Arena 10, chance baixíssima no Baú Mestre "+
+      "e recompensa do Passe de Batalha nível 30. Não é vendida na loja e não sai em recompensa comum. "+
+      "É uma carta separada do Charmander comum, que continua evoluindo em batalha.";
+  if(sp.rarity==="lendario")
+    return "👑 Carta lendária: libera na Arena "+sp.arena+" e aparece com chance pequena em baús, loja e recompensas da arena atual para cima.";
+  return "Libera na Arena "+sp.arena+": depois disso aparece em baús, loja e recompensas.";
 }
 var RARITY_LABEL = {comum:"Comum", raro:"Raro", epico:"Épico", lendario:"Lendário", heroi:"Herói"};
 /* Raridade dos heróis: define força da habilidade, dificuldade de
@@ -170,8 +230,9 @@ function heroPowerScore(hero){
 var HEROES = [
   /* O herói NÃO ataca constantemente. Fica ao lado do cristal e só
      age ao ativar a habilidade única (recarga no botão circular).
-     Equipamentos (arma/capa/amuleto) e talentos fortalecem a
-     habilidade. abilityBase é o dano base; o dano efetivo multiplica
+     Equipamentos (arma/capa/amuleto) fortalecem a habilidade;
+     heróis não têm árvore de talentos. abilityBase é o dano base;
+     o dano efetivo multiplica
      pela raridade (heroPowerMul). */
   {id:"pikachu",   name:"Pikachu",   dex:25,  type:"electric", rarity:"comum",    cat:"dano",     weapon:"Cajado do Trovão", price:0,   dmg:24, rate:0, cd:21, abilityBase:155, utility:18, control:1.3, ability:"Descarga em Cadeia", desc:"Não ataca sozinho. Ao ativar: descarga em cadeia em TODOS os inimigos, com dano elétrico e atordoamento de 1,3s. Recarga 21s."},
   {id:"venusaur",  name:"Venusaur",  dex:3,   type:"plant",    rarity:"raro",     cat:"suporte",  weapon:"Cajado da Floresta", price:140, dmg:26, rate:0, cd:27, abilityBase:145, utility:34, control:2.3, dotBase:38, buff:0.25, buffDur:6, ability:"Raízes Ancestrais", desc:"Não ataca sozinho. Ao ativar: raízes prendem TODOS os inimigos por 2,3s, envenenam, seu time ganha +25% de dano por 6s e o cristal recupera vida. Recarga 27s."},

@@ -55,7 +55,7 @@ function renderMenu(){
 
 /* ================= COLEÇÃO / DECK ================= */
 /* Dicas simples de sinergia para montar os decks pensando em
-   combinações: categorias, suporte+tipo e alinhamento. */
+   combinações: categorias, suporte+tipo e Sincronia do Mewtwo. */
 function deckSynergyHints(deck){
   var hints=[];
   var catCount={};
@@ -79,16 +79,18 @@ function deckSynergyHints(deck){
   });
   var legendary=deck.filter(function(idx){return SPECIES[idx].rarity==="lendario";}).length;
   if(legendary)hints.push("👑 "+legendary+" lendário"+(legendary>1?"s":"")+" no deck");
+  if(deck.some(function(idx){return isAlignmentSpecies(idx);}))
+    hints.push("🧠 Mewtwo no deck: alinhe Mewtwo na horizontal p/ dano, na vertical p/ velocidade e no cruzamento p/ Harmonia");
   if(deck.some(function(idx){return isSwapSpecies(idx);}))
-    hints.push("🔮 Abra no deck: arraste ele p/ cima de outra carta da mesma forma de fusão p/ trocar de lugar (10 de mana, recarga 8s) e fechar alinhamento");
+    hints.push("🔮 Abra no deck: arraste ele p/ cima de outra carta da mesma forma de fusão p/ trocar de lugar (10 de mana, recarga 8s) e fechar a Sincronia do Mewtwo");
   if(!hints.length)
-    hints.push("🔗 Alinhe 3 da mesma família (vertical/horizontal) p/ bônus de dano");
+    hints.push("✨ Monte suporte + tipos que ele buffa; só o Mewtwo ganha bônus por alinhar");
   var cats=Object.keys(CATEGORIES).filter(function(c){return catCount[c];})
     .map(function(c){return CATEGORIES[c].icon+" "+CATEGORIES[c].label+" ×"+catCount[c];}).join(" · ");
   return {cats:cats,hints:hints};
 }
 /* Sinergias do deck em caixa expansível: tocar abre a explicação
-   COMPLETA (suporte, categorias e alinhamento), sem corte — vale na
+   COMPLETA (suporte, categorias e Sincronia), sem corte — vale na
    Coleção e no modal da fase/Onda Infinita/PvP. */
 function deckSynergyHTML(deck){
   var syn=deckSynergyHints(deck);
@@ -101,17 +103,15 @@ function deckSynergyHTML(deck){
     '<div class="deck-synergy-body">'+
     syn.hints.map(function(h){return "<p>"+h+"</p>";}).join("")+
     supports+
-    "<p>🔗 <b>Alinhamento:</b> 3 da mesma família em linha (vertical ou horizontal) ganham "+
-    "<b>+25% de dano e +12% de velocidade</b>; fileira horizontal de 5 ganha "+
-    "<b>+70% de dano e +30% de velocidade</b>. Carta em campo não se move livremente: a linha se monta invocando e fundindo (só arrastando uma para cima da outra). Só Abra/Kadabra/Alakazam troca de lugar com outra carta do mesmo nível de fusão/forma, por 10 de mana e recarga de 8s.</p>"+
+    "<p>"+alignmentText()+"</p>"+
     "<p>✨ <b>Suporte</b> em campo buffa o time enquanto estiver no tabuleiro; "+
     "o buff cresce com o nível de fusão da unidade (até ×3,1 no nível 7, coroa).</p>"+
     "</div></details>";
 }
 function levelRowHTML(level,copies,need){
-  var pct=level>=10?100:Math.min(100,copies/need*100);
+  var pct=level>=COLLECTION_MAX?100:Math.min(100,copies/need*100);
   return '<div class="level-row"><span>Coleção Nv. '+level+'</span><div class="level-track"><div class="level-fill" style="width:'+pct+'%"></div></div><span>'+
-    (level>=10?"MÁX":copies+"/"+need+" cópias")+'</span></div>';
+    (level>=COLLECTION_MAX?"MÁX":copies+"/"+need+" cópias")+'</span></div>';
 }
 var collectionFilter="all"; /* filtro da grade: all|dano|suporte|controle|tanque|lendario */
 function renderCollection(){
@@ -121,7 +121,9 @@ function renderCollection(){
     if(i<META.deck.length){
       var idx=META.deck[i];
       var dd=speciesDisplay(idx);
-      slots+='<button class="deck-slot r-'+SPECIES[idx].rarity+'" data-deck-open="'+idx+'" aria-label="Detalhes de '+dd.name+'">'+
+      slots+='<button class="deck-slot r-'+SPECIES[idx].rarity+(dd.form?' form-active':'')+'"'+
+        (dd.form?' style="border-color:'+dd.form.fx.aura+';box-shadow:0 0 14px '+dd.form.fx.aura+'"':'')+
+        ' data-deck-open="'+idx+'" aria-label="Detalhes de '+dd.name+'">'+
         '<img src="'+imgSrc(dd.dex)+'" alt=""><span class="slot-name">'+dd.name+'</span>'+
         '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
     }else{
@@ -171,12 +173,13 @@ function renderCollection(){
     var st=META.cards[idx], inDeck=META.deck.indexOf(idx)>=0, disp=speciesDisplay(idx);
     var arenaLocked=!st.unlocked&&!cardArenaUnlocked(idx);
     var inDecks=decksContaining(idx);
-    var need=copiesToNext(st.level), cost=cardUpgradeCost(idx,st.level);
-    var canUp=st.unlocked&&st.level<10&&st.copies>=need&&META.coins>=cost;
-    var pct=st.level>=10?100:Math.min(100,st.copies/need*100);
+    var need=copiesToNext(st.level,idx), cost=cardUpgradeCost(idx,st.level);
+    var canUp=st.unlocked&&st.level<COLLECTION_MAX&&st.copies>=need&&META.coins>=cost;
+    var pct=st.level>=COLLECTION_MAX?100:Math.min(100,st.copies/need*100);
     var card=document.createElement("button");
     card.type="button";
-    card.className="card-tile r-"+sp.rarity+(st.unlocked?"":" locked")+(inDeck?" in-deck":"");
+    card.className="card-tile r-"+sp.rarity+(st.unlocked?"":" locked")+(inDeck?" in-deck":"")+(disp.form?" form-active":"");
+    if(disp.form)card.style.boxShadow="0 0 16px "+disp.form.fx.aura+", inset 0 0 0 2px "+disp.form.fx.aura;
     card.setAttribute("aria-label",disp.name+(st.unlocked?", coleção nível "+st.level:
       arenaLocked?" — libera na Arena "+speciesArena(idx):" — bloqueado")+". Toque para detalhes.");
     card.innerHTML=
@@ -192,7 +195,7 @@ function renderCollection(){
       (st.unlocked
         ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+talentProgressText(st,talentDefsFor(sp,idx))+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
-         '<span class="tile-copies">'+(st.level>=10?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
+         '<span class="tile-copies">'+(st.level>=COLLECTION_MAX?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
         :arenaLocked?'<span class="tile-level">🔒 Arena '+speciesArena(idx)+'</span>'
         :'<span class="tile-level">Baús/loja</span>');
     card.addEventListener("click",function(){CardDetail.openSpecies(idx);});
@@ -216,8 +219,8 @@ function toggleDeck(idx){
   renderMeta(); SaveManager.persistLocal();
 }
 function upgradeCard(idx){
-  var st=META.cards[idx], need=copiesToNext(st.level), cost=cardUpgradeCost(idx,st.level);
-  if(st.level>=10||st.copies<need||META.coins<cost)return;
+  var st=META.cards[idx], need=copiesToNext(st.level,idx), cost=cardUpgradeCost(idx,st.level);
+  if(st.level>=COLLECTION_MAX||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
   toast("⬆ "+speciesDisplay(idx).name+" agora é coleção nível "+st.level+"! Dano +12%.");
   sfx("merge"); trackMission("cardUpgrade",1); renderMeta();
@@ -225,7 +228,7 @@ function upgradeCard(idx){
 function upgradeHero(heroId){
   var hero=heroById(heroId), st=META.heroes[heroId];
   var need=heroCopiesToNext(st.level,hero), cost=heroUpgradeCost(hero,st.level);
-  if(st.level>=10||st.copies<need||META.coins<cost)return;
+  if(st.level>=COLLECTION_MAX||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
   toast("⬆ Herói "+heroDisplay(hero).name+" agora é nível "+st.level+"!");
   sfx("merge"); trackMission("cardUpgrade",1); renderMeta();
@@ -237,8 +240,8 @@ function renderHeroes(){
   HEROES.forEach(function(h){
     var st=META.heroes[h.id], active=META.heroId===h.id, disp=heroDisplay(h);
     var need=heroCopiesToNext(st.level,h), cost=heroUpgradeCost(h,st.level);
-    var canUp=st.unlocked&&st.level<10&&st.copies>=need&&META.coins>=cost;
-    var pct=st.level>=10?100:Math.min(100,st.copies/need*100);
+    var canUp=st.unlocked&&st.level<COLLECTION_MAX&&st.copies>=need&&META.coins>=cost;
+    var pct=st.level>=COLLECTION_MAX?100:Math.min(100,st.copies/need*100);
     var card=document.createElement("button");
     card.type="button";
     card.className="card-tile hero-tile r-"+h.rarity+(st.unlocked?"":" locked")+(active?" in-deck":"");
@@ -257,7 +260,7 @@ function renderHeroes(){
       (st.unlocked
         ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+talentProgressText(st,heroTalentDefs(h))+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
-         '<span class="tile-copies">'+(st.level>=10?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
+         '<span class="tile-copies">'+(st.level>=COLLECTION_MAX?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
         :'<span class="tile-level">🔒 '+heroObtainShort(h)+'</span>');
     card.addEventListener("click",function(){CardDetail.openHero(h.id);});
     grid.appendChild(card);

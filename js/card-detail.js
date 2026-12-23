@@ -5,9 +5,10 @@
    - Atributos em caixas, com valor atual + ganho do próximo nível.
    - Info (sobre a unidade): como ataca, prioridade de alvo,
      habilidade completa, suporte, alinhamento e prévia no tabuleiro.
-   - Talentos: árvore com nós ligados (tronco + caminhos exclusivos);
-     tocar num nó mostra a descrição COMPLETA e o botão de liberar.
-     Só lendários e quem tem forma exclusiva têm árvore; os demais
+   - Talentos: dois caminhos × quatro fileiras (Nv. 9/11/13/15);
+     tocar num nó mostra a descrição COMPLETA no painel do topo e o
+     botão de liberar/alternar (alternar de lado é grátis). Só
+     lendários e alguns épicos têm árvore; os demais (e os heróis)
      mostram isso de forma limpa.
    - Nenhuma descrição corta: o corpo da aba rola por dentro e os
      textos longos ficam em caixas expansíveis (details). */
@@ -92,7 +93,7 @@ var CardDetail={
     if(this.kind==="species"){
       var sp=SPECIES[this.idx], st=META.cards[this.idx];
       var stats=speciesDisplayStats(this.idx,st.level);
-      var next=st.level<10?speciesDisplayStats(this.idx,st.level+1):null;
+      var next=st.level<COLLECTION_MAX?speciesDisplayStats(this.idx,st.level+1):null;
       var disp=speciesDisplay(this.idx);
       var defs=talentDefsFor(sp,this.idx);
       return {
@@ -108,13 +109,13 @@ var CardDetail={
         targetingDesc:targetingOf(sp).desc,
         shortRange:sp.shortRange||0,
         defs:defs, hasTalents:defs.length>0,
-        need:copiesToNext(st.level), cost:cardUpgradeCost(this.idx,st.level),
+        need:copiesToNext(st.level,this.idx), cost:cardUpgradeCost(this.idx,st.level),
         inDeck:META.deck.indexOf(this.idx)>=0, inDecks:decksContaining(this.idx)
       };
     }
     var hero=heroById(this.heroId), hst=META.heroes[hero.id];
     var hstats=heroDisplayStats(hero,hst.level);
-    var hnext=hst.level<10?heroDisplayStats(hero,hst.level+1):null;
+    var hnext=hst.level<COLLECTION_MAX?heroDisplayStats(hero,hst.level+1):null;
     var hdisp=heroDisplay(hero);
     var hdefs=heroTalentDefs(hero);
     return {
@@ -123,7 +124,7 @@ var CardDetail={
       paths:formPathsForHero(hero),
       state:hst, stats:hstats, next:hnext,
       ability:hdisp.ability, abilityDesc:hdisp.abilityDesc,
-      abilityNumbers:"Dano base da habilidade ≈ "+fmt1(hstats.dmg)+" (raridade "+heroRarity(hero).label.toLowerCase()+" ×"+fmt1(heroPowerMul(hero)).replace(".",",")+", escala com nível, fase/onda, talentos e equipamentos) · poder "+hstats.power+" · recarga de "+fmt1(hstats.cd)+"s"+(hstats.critChance>0?" · crítico da habilidade "+Math.round(hstats.critChance*100)+"% (dano ×1,8)":"")+". O herói não ataca entre ativações.",
+      abilityNumbers:"Dano base da habilidade ≈ "+fmt1(hstats.dmg)+" (raridade "+heroRarity(hero).label.toLowerCase()+" ×"+fmt1(heroPowerMul(hero)).replace(".",",")+", escala com nível, fase/onda e equipamentos) · poder "+hstats.power+" · recarga de "+fmt1(hstats.cd)+"s"+(hstats.critChance>0?" · crítico da habilidade "+Math.round(hstats.critChance*100)+"% (dano ×1,8)":"")+". O herói não ataca entre ativações.",
       evo:heroRarityText(hero)+" · guarda o cristal (baixo-direita), sem ataque constante"+(hdisp.form?" · 🌟 "+hdisp.form.name:""),
       category:categoryText(hero), categoryDesc:categoryOf(hero).desc,
       support:supportText(hero),
@@ -135,7 +136,7 @@ var CardDetail={
     };
   },
   canUpgrade:function(d){
-    return d.state.unlocked&&d.state.level<10&&d.state.copies>=d.need&&META.coins>=d.cost;
+    return d.state.unlocked&&d.state.level<COLLECTION_MAX&&d.state.copies>=d.need&&META.coins>=d.cost;
   },
   rangeText:function(d){
     if(this.kind==="hero")
@@ -199,12 +200,12 @@ var CardDetail={
         :'<button class="btn '+(d.inDeck?"secondary":"green")+' detail-action" id="detailMainBtn" '+(d.inDeck?"disabled":"")+'>'+
            (d.inDeck?"✓ Herói ativo":"⭐ Usar este herói")+'</button>';
       var missing=[];
-      if(d.state.level<10){
+      if(d.state.level<COLLECTION_MAX){
         if(d.state.copies<d.need)missing.push("faltam "+(d.need-d.state.copies)+" cópias");
         if(META.coins<d.cost)missing.push("faltam 🪙 "+(d.cost-META.coins));
       }
       upBtn='<button class="btn detail-action" id="detailUpgradeBtn" '+(this.canUpgrade(d)?"":"disabled")+'>'+
-        (d.state.level>=10?"⭐ Nível máximo":
+        (d.state.level>=COLLECTION_MAX?"⭐ Nível máximo (15)":
           "⬆ Atualizar p/ Nv. "+(d.state.level+1)+"<br><span>🪙 "+d.cost+" · "+d.need+" cópias"+
           (missing.length?" · "+missing.join(" · "):"")+"</span>")+'</button>';
     }
@@ -216,12 +217,14 @@ var CardDetail={
       '<p>'+this.rangeText(d)+'</p>';
     if(d.support)body+='<p>'+d.support+'</p>';
     if(this.kind==="species"&&isSwapSpecies(this.idx))body+='<p>'+swapAbilityText()+'</p>';
+    if(this.kind==="species"&&isAlignmentSpecies(this.idx))body+='<p>'+alignmentText()+'</p>';
     return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
   },
   cardTabHTML:function(d){
     var st=d.state;
-    var pct=st.level>=10?100:Math.min(100,st.copies/d.need*100);
-    return '<div class="detail-hero r-'+d.rarity+(st.unlocked?"":" locked")+'">'+
+    var pct=st.level>=COLLECTION_MAX?100:Math.min(100,st.copies/d.need*100);
+    return '<div class="detail-hero r-'+d.rarity+(st.unlocked?"":" locked")+(d.form?" form-active":"")+'"'+
+        (d.form?' style="box-shadow:inset 0 0 0 3px '+d.form.fx.aura+',0 0 24px '+d.form.fx.aura+'"':'')+'>'+
         '<button class="detail-arrow left" id="detailPrev" aria-label="Carta anterior">‹</button>'+
         '<button class="detail-arrow right" id="detailNext" aria-label="Próxima carta">›</button>'+
         '<h2>'+d.name+'</h2>'+
@@ -234,14 +237,16 @@ var CardDetail={
         '<div class="detail-level-row">'+
           '<span class="detail-level-badge">Coleção<br><b>Nv. '+st.level+'</b></span>'+
           '<div class="detail-copies"><div class="level-track"><div class="level-fill" style="width:'+pct+'%"></div></div>'+
-          '<span>'+(st.level>=10?"Nível máximo ⭐":st.copies+"/"+d.need+" cópias para o Nv. "+(st.level+1))+'</span></div>'+
+          '<span>'+(st.level>=COLLECTION_MAX?"Nível máximo ⭐ (15)":st.copies+"/"+d.need+" cópias para o Nv. "+(st.level+1))+'</span></div>'+
         '</div>'+
       '</div>'+
       this.statTilesHTML(d)+
       this.abilityBoxHTML(d)+
       (this.kind==="hero"
         ?expandBoxHTML("🔒 Onde conseguir",
-          '<p>'+heroObtainText(d.hero)+'</p>',false):"")+
+          '<p>'+heroObtainText(d.hero)+'</p>',false)
+        :expandBoxHTML("🔒 Onde conseguir",
+          '<p>'+speciesObtainText(this.idx)+'</p>',false))+
       (d.next?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +12% de dano</b> permanente</p>'
              :'<p class="detail-up-note">⭐ Coleção no nível máximo</p>')+
       this.actionsHTML(d);
@@ -255,8 +260,8 @@ var CardDetail={
       return nxt?' <span class="stat-gain">+'+fmt1(nxt-cur)+'</span>':"";
     };
     var talentTxt=d.hasTalents
-      ?(st.talents||[]).length+"/4 · "+(d.form?"🌟 "+d.form.name:"sem forma ainda")
-      :"sem talentos exclusivos";
+      ?talentUnlockedCount(st)+"/4 fileiras · "+(d.form?"🌟 "+d.form.name:"sem forma final ainda")
+      :(this.kind==="hero"?"heróis sem talentos por enquanto":"sem talentos por enquanto");
     if(this.kind==="hero"){
       var eq=d.stats.equip;
       return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
@@ -313,10 +318,13 @@ var CardDetail={
   },
   infoTabHTML:function(d){
     var talentInfo=d.hasTalents
-      ?"Tem <b>talentos exclusivos</b>: tronco comum e um caminho à escolha — "+
-        d.paths.map(function(p){return "<b>"+p.name+"</b>";}).join(", ")+
-        ". Veja e libere na aba 🧩 Talentos (tocar num nó mostra a descrição completa)."
-      :"Não tem talentos exclusivos — só lendários e Pokémon com forma exclusiva (Mega, Gigantamax etc.) têm árvore. A força dele está na habilidade, na categoria e nas sinergias do deck.";
+      ?"Tem <b>talentos</b> em dois caminhos e quatro fileiras (coleção Nv. 9/11/13/15). "+
+        "Em cada fileira liberada dá para <b>alternar de lado grátis</b>; a última fileira "+
+        "muda a aparência para <b>"+d.paths.map(function(p){return p.name;}).join("</b> ou <b>")+
+        "</b>, conforme o lado ativo. Veja na aba 🧩 Talentos."
+      :(this.kind==="hero"
+        ?"Heróis não têm talentos por enquanto — a força está na habilidade única, na raridade e nos equipamentos."
+        :"Sem talentos por enquanto — nesta fase só lendários e alguns épicos (Gastly/Gengar, Abra/Alakazam, Dratini/Dragonite, Lapras, Snorlax, Aerodactyl) têm árvore. A força dele está na habilidade, na categoria e nas sinergias do deck.");
     return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
         '<h2>ℹ️ Sobre a unidade</h2><p>'+d.name+" · "+d.rarityLabel+" · "+d.category+'</p></div></div>'+
       this.previewHTML(d)+
@@ -326,8 +334,8 @@ var CardDetail={
       expandBoxHTML("✨ Habilidade · "+d.ability,
         '<p>'+d.abilityDesc+'</p><p>'+d.abilityNumbers+'</p>',true)+
       (d.support?expandBoxHTML("💚 Suporte ao time",'<p>'+d.support+'</p>',true):"")+
-      expandBoxHTML("🔗 Alinhamento",
-        '<p>3 unidades da mesma família em linha (vertical ou horizontal) ganham <b>+25% de dano e +12% de velocidade</b>; fileira horizontal de 5 ganha <b>+70% de dano e +30% de velocidade</b>. Vale para qualquer carta. Carta em campo não se move livremente: a linha se monta invocando e fundindo — só Abra/Kadabra/Alakazam troca de lugar com outra carta do mesmo nível de fusão/forma (10 de mana, recarga de 8s), arrastando ele para cima dela.</p>',false)+
+      expandBoxHTML("🧠 Sincronia Mental (alinhamento do Mewtwo)",
+        '<p>'+alignmentText()+'</p>',this.kind==="species"&&isAlignmentSpecies(this.idx))+
       (this.kind==="hero"
         ?expandBoxHTML(heroRarity(d.hero).icon+" Raridade e onde conseguir",
           '<p><b>'+heroRarityText(d.hero)+'</b> · poder da habilidade <b>'+d.stats.power+'</b>. '+
@@ -347,115 +355,118 @@ var CardDetail={
   talentNodeHTML:function(d,def){
     var status=talentStatus(d.state,def,d.defs);
     var selected=this.selectedTalentId===def.id;
-    var stateTxt=status.state==="unlocked"?"✓ Liberado":
+    var stateTxt=status.state==="active"?"✓ ATIVO":
+      status.state==="switchable"?"🔀 alternar grátis":
       status.state==="available"?"Liberar · 🧩 "+def.cost:
       "🔒 "+status.reason;
-    var path=def.pathId?(d.paths||[]).filter(function(x){return x.id===def.pathId;})[0]:null;
-    var desc=def.desc+(def.kind==="form"&&path?" Nova habilidade: "+path.ability+".":"");
-    return '<button type="button" class="talent-node '+def.kind+' '+status.state+
+    var formImg=def.kind==="form"&&def.form
+      ?'<img class="talent-form-img" src="'+imgSrc(def.form.dex)+'" alt="">':"";
+    return '<button type="button" class="talent-node v2 '+def.kind+' '+def.side+' '+status.state+
       (selected?" selected":"")+'" data-talent="'+def.id+'" '+
-      'aria-label="Talento '+def.name+'. '+desc+' '+stateTxt+'">'+
+      'aria-label="Talento '+def.name+'. '+def.desc+' '+stateTxt+'">'+
+      formImg+
       '<span class="talent-node-icon">'+def.icon+'</span>'+
       '<b>'+def.name+'</b>'+
-      '<span class="talent-desc">'+desc+'</span>'+
-      '<span class="talent-req">Coleção Nv. '+def.reqLevel+'+ · 🧩 '+def.cost+'</span>'+
+      '<span class="talent-req">Fileira '+def.row+' · Coleção Nv. '+def.reqLevel+
+        ' · 🧩 '+def.cost+'</span>'+
       '<span class="talent-state">'+stateTxt+'</span>'+
     '</button>';
   },
   talentDetailHTML:function(d,def){
     if(!def)return "";
     var status=talentStatus(d.state,def,d.defs);
-    var path=def.pathId?(d.paths||[]).filter(function(x){return x.id===def.pathId;})[0]:null;
-    var desc=def.desc;
-    if(def.kind==="form"&&path)
-      desc=path.desc+" Nova habilidade: <b>"+path.ability+"</b> · tipo "+typesLabel(path.types)+
-        ". A imagem, o nome e o tipo mudam no detalhe, no deck, no hub e na batalha.";
-    if(def.kind==="spec"&&path)
-      desc=def.desc+" É o primeiro passo do caminho <b>"+path.name+"</b> — escolher este caminho fecha os outros até resetar os talentos.";
-    var action=status.state==="available"
-      ?'<button type="button" class="btn green talent-unlock-btn" id="talentUnlockBtn">🧩 Liberar por '+def.cost+' Fragmento'+(def.cost>1?"s":"")+'</button>'
-      :status.state==="unlocked"
-        ?'<p class="talent-detail-status ok">✓ Talento já liberado e valendo na batalha.</p>'
-        :'<p class="talent-detail-status">🔒 '+status.reason+'</p>';
+    var sideTxt=def.side==="left"?"caminho da esquerda":"caminho da direita";
+    var action="";
+    if(status.state==="available")
+      action='<button type="button" class="btn green talent-unlock-btn" id="talentUnlockBtn">'+
+        '🧩 Liberar fileira '+def.row+' por '+def.cost+' Fragmento'+(def.cost>1?"s":"")+
+        ' — '+def.name+'</button>';
+    else if(status.state==="switchable")
+      action='<button type="button" class="btn green talent-unlock-btn" id="talentUnlockBtn">'+
+        '🔀 Alternar para '+def.name+' — grátis</button>'+
+        '<p class="talent-detail-status ok">A fileira '+def.row+' já está liberada: '+
+        'trocar de lado não custa Fragmentos. Só o lado ativo vale na batalha.</p>';
+    else if(status.state==="active")
+      action='<p class="talent-detail-status ok">✓ Talento ativo nesta fileira e valendo na batalha. '+
+        'Toque no talento do outro lado para alternar grátis.</p>';
+    else
+      action='<p class="talent-detail-status">🔒 '+status.reason+'</p>';
+    var formImg=def.kind==="form"&&def.form
+      ?'<img class="talent-detail-form" src="'+imgSrc(def.form.dex)+'" alt="'+def.form.name+'">':"";
     return '<div class="talent-detail" aria-live="polite">'+
       '<div class="talent-detail-head"><span class="talent-node-icon big">'+def.icon+'</span>'+
         '<div><b>'+def.name+'</b><span>'+
-        (def.kind==="trunk"?"Tronco comum":def.kind==="spec"?"Especialização exclusiva":"🌟 Forma exclusiva")+
-        ' · Coleção Nv. '+def.reqLevel+'+ · custo 🧩 '+def.cost+'</span></div></div>'+
-      '<p>'+desc+'</p>'+action+'</div>';
+        (def.kind==="form"?"🌟 Forma final":'Fileira '+def.row)+' · '+sideTxt+
+        ' · Coleção Nv. '+def.reqLevel+' · custo 🧩 '+def.cost+'</span></div>'+formImg+'</div>'+
+      '<p>'+def.desc+'</p>'+action+'</div>';
   },
   talentsTabHTML:function(d){
     var st=d.state;
+    var head='<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
+        '<h2>🧩 Talentos</h2><p>'+d.baseName+
+        (d.hasTalents?' · saldo: <b>🧩 '+(META.talentShards||0)+' Fragmentos</b> · '+
+          talentUnlockedCount(st)+'/4 fileiras liberadas':'')+'</p></div></div>';
+    var notice=META.talentNotice
+      ?'<p class="path-note talent-notice">'+META.talentNotice+'</p>':"";
     if(!d.hasTalents){
-      return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
-          '<h2>🧩 Talentos</h2><p>'+d.baseName+'</p></div></div>'+
+      var who=this.kind==="hero"
+        ?"Heróis não têm árvore de talentos por enquanto: a força deles está na "+
+          "habilidade única, na raridade e nos equipamentos 🎒."
+        :"Nesta fase, só os <b>lendários</b> (Articuno, Zapdos, Moltres, Mewtwo, Mew e "+
+          "Charizard Lendário) e alguns <b>épicos</b> (Gastly/Gengar, Abra/Alakazam, "+
+          "Dratini/Dragonite, Lapras, Snorlax e Aerodactyl) têm talentos.";
+      return head+notice+
         '<div class="talent-empty">'+
           '<span class="talent-empty-icon">🌿</span>'+
-          '<h3>Sem talentos exclusivos</h3>'+
-          '<p>Nem todo Pokémon tem árvore de talentos: só os <b>lendários</b> '+
-          '(Articuno, Zapdos, Moltres, Mewtwo e Mew) e quem tem <b>forma exclusiva</b> '+
-          '(Mega, Gigantamax, forma de Alola etc.) têm talento próprio.</p>'+
+          '<h3>Sem talentos por enquanto</h3>'+
+          '<p>'+who+'</p>'+
           '<p>O '+d.baseName+' continua forte do jeito dele: <b>'+d.ability+'</b> — '+
           d.abilityDesc+'</p>'+
           (d.support?'<p>'+d.support+'</p>':"")+
-          '<p>Suba o nível de coleção com cópias e monte sinergias no deck para ele render ainda mais.</p>'+
+          '<p>Suba o nível de coleção com cópias (até o Nv. 15) e monte sinergias no deck para ele render ainda mais.</p>'+
         '</div>'+
         this.actionsHTML(d);
     }
-    var chosen=chosenPathId(st);
     var self=this;
     var defs=d.defs;
     if(!defs.some(function(x){return x.id===self.selectedTalentId;})){
       var pick=defs.filter(function(x){
         return talentStatus(st,x,defs).state==="available";
       })[0]||defs.filter(function(x){
-        return talentStatus(st,x,defs).state==="unlocked";
+        return talentStatus(st,x,defs).state==="active";
       })[0]||defs[0];
       this.selectedTalentId=pick?pick.id:null;
     }
     var selectedDef=defs.filter(function(x){return x.id===self.selectedTalentId;})[0];
-    var trunk=defs.filter(function(def){return def.kind==="trunk";})
-      .map(function(def){return self.talentNodeHTML(d,def);}).join("");
-    var cols=(d.paths||[]).map(function(path){
-      var spec=defs.filter(function(def){return def.id==="path:"+path.id+":spec";})[0];
-      var form=defs.filter(function(def){return def.id==="path:"+path.id+":form";})[0];
-      var closed=chosen&&chosen!==path.id;
-      var active=chosen===path.id;
-      return '<div class="path-col'+(closed?" closed":"")+(active?" active":"")+'">'+
-        '<div class="path-head"><img src="'+imgSrc(path.dex)+'" alt="">'+
-          '<b>'+path.name+'</b><span>'+typesLabel(path.types)+'</span>'+
-          (closed?'<span class="path-closed">🔒 caminho fechado</span>':
-           active?'<span class="path-chosen">✓ caminho escolhido</span>':
-           '<span class="path-open">escolha exclusiva</span>')+
-        '</div>'+
-        '<span class="tree-link" aria-hidden="true"></span>'+
-        self.talentNodeHTML(d,spec)+
-        '<span class="tree-link" aria-hidden="true"></span>'+
-        self.talentNodeHTML(d,form)+
-      '</div>';
-    }).join("");
+    var rows=TALENT_ROWS.map(function(r){
+      var left=defs.filter(function(def){return def.row===r.row&&def.side==="left";})[0];
+      var right=defs.filter(function(def){return def.row===r.row&&def.side==="right";})[0];
+      var active=talentActiveSide(st,r.row);
+      return '<div class="talent-row-v2'+(active?" lit-"+active:"")+'">'+
+        '<span class="talent-tier-label">Fileira '+r.row+' · Coleção Nv. '+r.reqLevel+
+          ' · 🧩 '+r.cost+(active?" · ✓ liberada":"")+'</span>'+
+        '<div class="talent-pair">'+
+          self.talentNodeHTML(d,left)+
+          '<span class="talent-spine" aria-hidden="true"></span>'+
+          self.talentNodeHTML(d,right)+
+        '</div></div>';
+    }).join('<span class="tree-link" aria-hidden="true"></span>');
     var spent=talentSpent(st,d.defs);
-    return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
-        '<h2>🧩 Talentos exclusivos</h2><p>'+d.baseName+
-        ' · saldo: <b>🧩 '+(META.talentShards||0)+' Fragmentos</b> · '+
-        (st.talents||[]).length+'/4 liberados</p></div></div>'+
-      '<p class="path-note">Cada nó mostra <b>o que o talento faz</b>; toque para o painel completo e liberar. '+
-      'Comece pelo tronco, depois escolha <b>UM caminho</b>: a especialização '+
-      '(Coleção Nv. 3+) e a <b>🌟 forma</b> (Nv. 5+) mudam imagem, tipo e habilidade. '+
-      'Os outros caminhos fecham — resete para trocar, com os Fragmentos de volta.</p>'+
-      '<div class="talent-tree">'+
-        '<div class="talent-root"><img src="'+d.img+'" alt=""><b>'+d.baseName+'</b></div>'+
-        '<span class="tree-link" aria-hidden="true"></span>'+
-        '<span class="talent-tier-label">Tronco comum · Coleção Nv. 1+</span>'+
-        '<div class="talent-row">'+trunk+'</div>'+
-        '<span class="tree-link" aria-hidden="true"></span>'+
-        '<span class="talent-tier-label">Caminhos exclusivos · escolha um</span>'+
-        '<div class="path-grid paths-'+(d.paths||[]).length+'">'+cols+'</div>'+
-      '</div>'+
+    return head+notice+
+      '<p class="path-note">Dois caminhos, quatro fileiras: <b>Nv. 9 · 11 · 13 · 15</b>. '+
+      'Toque num talento para ler a descrição completa no painel. '+
+      'Liberar a fileira custa Fragmentos; depois, <b>alternar entre esquerda e direita é grátis</b> '+
+      '— toque no outro lado e confirme no painel. A <b>última fileira muda a aparência</b> da carta.</p>'+
       this.talentDetailHTML(d,selectedDef)+
+      '<div class="talent-tree v2">'+
+        '<div class="talent-root"><img src="'+d.img+'" alt=""><b>'+d.baseName+'</b>'+
+        '<span>Coleção Nv. '+st.level+'/15</span></div>'+
+        '<span class="tree-link" aria-hidden="true"></span>'+
+        rows+
+      '</div>'+
       (spent>0
         ?'<button class="btn secondary talent-reset" id="talentResetBtn">'+
-           (this.resetArmed?"⚠️ Confirmar reset? Devolve 🧩 "+spent+" e fecha a forma":
+           (this.resetArmed?"⚠️ Confirmar reset? Devolve 🧩 "+spent+" e fecha as fileiras":
              "↩ Resetar talentos (devolve 🧩 "+spent+")")+'</button>'
         :'<p class="detail-up-note">🧩 Fragmentos são <b>raros</b>: prêmio de <b>subir de arena</b>, <b>missões difíceis</b> e <b>passe</b> (níveis altos). Baú comum quase nunca traz; loja vende 1, caro.</p>');
   },
@@ -520,7 +531,7 @@ var CardDetail={
       '<button class="detail-tab'+(this.tab==="card"?" on":"")+'" data-detail-tab="card">🎴<span>Carta</span></button>'+
       '<button class="detail-tab'+(this.tab==="attrs"?" on":"")+'" data-detail-tab="attrs">📊<span>Atributos</span></button>'+
       '<button class="detail-tab'+(this.tab==="talents"?" on":"")+'" data-detail-tab="talents">🧩<span>Talentos'+
-        (d.hasTalents?" "+(d.state.talents||[]).length+"/4":"")+'</span></button>'+
+        (d.hasTalents?" "+talentUnlockedCount(d.state)+"/4":"")+'</span></button>'+
       (this.kind==="hero"
         ?'<button class="detail-tab'+(this.tab==="equip"?" on":"")+'" data-detail-tab="equip">🎒<span>Equip.</span></button>':"")+
       '<button class="detail-tab'+(this.tab==="info"?" on":"")+'" data-detail-tab="info">ℹ️<span>Info</span></button>';
@@ -581,7 +592,7 @@ var CardDetail={
         self.resetArmed=false;
         self.render();
         var panel=$("cardDetailBody").querySelector(".talent-detail");
-        if(panel&&panel.scrollIntoView)panel.scrollIntoView({block:"nearest",behavior:"smooth"});
+        if(panel&&panel.scrollIntoView)panel.scrollIntoView({block:"start",behavior:"smooth"});
       });
     });
     $("cardDetailBody").querySelectorAll("[data-equip]").forEach(function(b){

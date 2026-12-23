@@ -16,25 +16,36 @@ function importSave(code){
   META.coins=Math.max(0,state.coins|0); META.gems=Math.max(0,state.gems|0);
   /* Save antigo (sem o campo): presente de 3 Fragmentos para começar os talentos. */
   META.talentShards=state.talentShards===undefined?3:Math.max(0,state.talentShards|0);
-  /* Talentos: árvore antiga vira caminhos de forma; nós antigos fora do
-     tronco são devolvidos em Fragmentos (conversão justa, sem perda). */
+  /* Talentos novos (2 caminhos × 4 fileiras, Nv. 9/11/13/15): o
+     formato antigo é convertido em fileiras equivalentes quando o
+     nível permite; o restante dos Fragmentos gastos volta ao saldo.
+     Carta/herói que ficou sem talentos recebe tudo de volta. */
   /* Elenco cresceu (cartas de Kanto por arena): save antigo tem menos
      cartas — as novas entram bloqueadas; nada do progresso se perde. */
+  var talentRefundTotal=0;
   META.cards=SPECIES.map(function(sp,idx){
     var c=state.cards[idx];
-    if(!c)return {unlocked:false,level:1,copies:0,talents:[]};
-    var conv=convertTalents(c.talents,talentDefsFor(sp,idx));
+    if(!c)return {unlocked:false,level:1,copies:0,talents:{}};
+    var lvl=Math.min(COLLECTION_MAX,Math.max(1,c.level|0||1));
+    var conv=convertTalents(c.talents,talentDefsFor(sp,idx),lvl,idx);
     META.talentShards+=conv.refund;
-    return {unlocked:!!c.unlocked,level:Math.min(10,Math.max(1,c.level|0||1)),copies:Math.max(0,c.copies|0),talents:conv.talents};
+    if(conv.refund>0)talentRefundTotal+=conv.refund;
+    return {unlocked:!!c.unlocked,level:lvl,copies:Math.max(0,c.copies|0),talents:conv.talents};
   });
   HEROES.forEach(function(h){
     var s=state.heroes&&state.heroes[h.id];
     if(s){
-      var conv=convertTalents(s.talents,heroTalentDefs(h));
+      var hlvl=Math.min(COLLECTION_MAX,Math.max(1,s.level|0||1));
+      var conv=convertTalents(s.talents,heroTalentDefs(h),hlvl);
       META.talentShards+=conv.refund;
-      META.heroes[h.id]={unlocked:!!s.unlocked,level:Math.min(10,Math.max(1,s.level|0||1)),copies:Math.max(0,s.copies|0),talents:conv.talents};
+      if(conv.refund>0)talentRefundTotal+=conv.refund;
+      META.heroes[h.id]={unlocked:!!s.unlocked,level:hlvl,copies:Math.max(0,s.copies|0),talents:conv.talents};
     }
   });
+  if(talentRefundTotal>0)
+    META.talentNotice="🧩 Talentos atualizados: fileiras novas nos níveis 9/11/13/15, "+
+      "com alternância grátis de lado. Você recebeu de volta 🧩 "+talentRefundTotal+
+      " Fragmentos dos talentos do formato anterior.";
   /* 5 decks: save novo traz decks/activeDeck; save antigo (só deck)
      vira o Deck 1 e os demais começam como cópia dele, prontos para
      editar na Coleção sem travar a batalha. */
@@ -106,12 +117,12 @@ function progressScore(state){
   var stars=state.stars||{};
   Object.keys(stars).forEach(function(k){score+=(stars[k]||0)*10000;});
   (state.cards||[]).forEach(function(c){
-    if(c.unlocked)score+=1000+(c.level||1)*50+Math.min(c.copies||0,50)+(Array.isArray(c.talents)?c.talents.length:0)*300;
+    if(c.unlocked)score+=1000+(c.level||1)*50+Math.min(c.copies||0,50)+(Array.isArray(c.talents)?c.talents.length:Object.keys(c.talents||{}).length)*300;
   });
   var heroes=state.heroes||{};
   Object.keys(heroes).forEach(function(k){
     var h=heroes[k];
-    if(h&&h.unlocked)score+=2000+(h.level||1)*80+Math.min(h.copies||0,50)+(Array.isArray(h.talents)?h.talents.length:0)*300;
+    if(h&&h.unlocked)score+=2000+(h.level||1)*80+Math.min(h.copies||0,50)+(Array.isArray(h.talents)?h.talents.length:Object.keys(h.talents||{}).length)*300;
   });
   score+=Math.min(state.coins||0,5000)/10+Math.min(state.gems||0,500)+Math.min(state.talentShards||0,100)*20;
   if(state.equipment&&Array.isArray(state.equipment.items))

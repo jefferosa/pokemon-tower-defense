@@ -145,7 +145,8 @@ function updateBossBar(){
    - Exceção única: arrastar Abra/Kadabra/Alakazam (épica) para
      cima de outra carta DIFERENTE com o mesmo nível de fusão/forma
      troca as duas de lugar (alvo roxo "SOLTE P/ TROCAR"), por
-     SWAP_MANA_COST de mana e recarga SWAP_COOLDOWN nesta unidade.
+     SWAP_MANA_COST de mana e recarga SWAP_COOLDOWN nesta unidade
+     (talentos do Abra podem reduzir custo/recarga).
      Arrastar Abra para cima de outro Abra igual funde normalmente.
      Arrastar outra carta para cima do Abra funde normalmente.
    - Casa vazia, forma diferente, coroa (nível 7) ou soltar
@@ -191,7 +192,7 @@ function mergeUnits(fromC,fromR,toC,toR){
   addFloat(ctr.x,ctr.y-62,
     (evolved?"EVOLUIU! ":"")+"Fusão "+fusionLevel(newStage)+" · "+
     fusionShape(newStage).name+" ✨","#ffc93c",18);
-  G.mana+=5;
+  G.mana+=5+(talentBonuses(newSpecies).mergeMana||0);
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
@@ -202,11 +203,13 @@ function swapUnits(fromC,fromR,toC,toR){
   if(!sel||!target||sel===target)return false;
   if(!isSwapSpecies(sel.species)||target.species===sel.species)return false;
   if(target.stage!==sel.stage)return false;
-  if(G.time<(sel.swapCdUntil||0)||G.mana<SWAP_MANA_COST)return false;
-  G.mana-=SWAP_MANA_COST;
+  var tb=talentBonuses(sel.species);
+  var swapCost=Math.round(SWAP_MANA_COST*(tb.swapCostMul||1));
+  if(G.time<(sel.swapCdUntil||0)||G.mana<swapCost)return false;
+  G.mana-=swapCost;
   delete G.board[key(fromC,fromR)];
   delete G.board[key(toC,toR)];
-  sel.c=toC;sel.r=toR;sel.pop=0.7;sel.swapCdUntil=G.time+SWAP_COOLDOWN;
+  sel.c=toC;sel.r=toR;sel.pop=0.7;sel.swapCdUntil=G.time+SWAP_COOLDOWN*(tb.swapCdMul||1);
   target.c=fromC;target.r=fromR;target.pop=0.7;
   G.board[key(toC,toR)]=sel;
   G.board[key(fromC,fromR)]=target;
@@ -231,7 +234,7 @@ function dragHoverState(drag){
   if(isSwapSpecies(source.species)&&target.species!==source.species){
     if(G.time<(source.swapCdUntil||0))
       return {cell:cell,kind:"invalid",label:"RECARGA "+Math.ceil(source.swapCdUntil-G.time)+"s"};
-    if(G.mana<SWAP_MANA_COST)
+    if(G.mana<Math.round(SWAP_MANA_COST*(talentBonuses(source.species).swapCostMul||1)))
       return {cell:cell,kind:"invalid",label:"SEM MANA P/ TROCAR"};
     return {cell:cell,kind:"swap",label:"SOLTE P/ TROCAR 🔮"};
   }

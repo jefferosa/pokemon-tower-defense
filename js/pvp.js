@@ -148,9 +148,24 @@ function botProfileFor(playerTrophies){
     var chosen=matching.length?pick(matching):(supports.length?pick(supports):null);
     if(chosen!==null&&deck.length>=5)deck[deck.length-1]=chosen;
   }
-  var levels={};
+  var levels={}, talents={};
   deck.forEach(function(idx){
-    levels[idx]=Math.max(1,Math.min(10,arena.n+Math.round(rand(-1,1))));
+    var lvl=Math.max(1,Math.min(COLLECTION_MAX,arena.n+Math.round(rand(-1,1))));
+    /* Carta com talentos em arena alta: nível coerente com as
+       fileiras (9/11/13/15) — na Arena 10 o bot pode ter forma final. */
+    if(speciesHasTalents(idx)&&arena.n>=9){
+      var roll=Math.random();
+      lvl=arena.n>=10?(roll<0.30?15:roll<0.65?13:roll<0.90?11:9)
+                     :(roll<0.25?13:roll<0.65?11:9);
+    }
+    levels[idx]=lvl;
+    if(speciesHasTalents(idx)){
+      var rows={};
+      TALENT_ROWS.forEach(function(r){
+        if(lvl>=r.reqLevel)rows[r.row]=Math.random()<0.5?"left":"right";
+      });
+      talents[idx]=rows;
+    }
   });
   /* Herói do bot conforme a arena: comum/raro no começo, épico no
      meio, lendário só nas arenas altas (e ainda assim incomum). */
@@ -169,13 +184,14 @@ function botProfileFor(playerTrophies){
     userId:"bot-"+Math.random().toString(36).slice(2,9),
     name:pick(BOT_NAMES)+" (Bot)", isBot:true,
     trophies:trophies, arena:arenaForTrophies(trophies).n,
-    deck:deck, levels:levels,
+    deck:deck, levels:levels, talents:talents,
     deckDisp:deck.map(function(idx){
-      return {idx:idx,dex:SPECIES[idx].dex[0],rarity:SPECIES[idx].rarity,
-        name:SPECIES[idx].names[0],cat:SPECIES[idx].cat,target:SPECIES[idx].target};
+      var disp=botSpeciesDisplay({talents:talents},idx);
+      return {idx:idx,dex:disp.dex,rarity:SPECIES[idx].rarity,
+        name:disp.name,cat:SPECIES[idx].cat,target:SPECIES[idx].target};
     }),
     heroId:hero.id, heroDex:hero.dex, heroRarity:hero.rarity,
-    heroLevel:Math.max(1,Math.min(10,arena.n)),
+    heroLevel:Math.max(1,Math.min(COLLECTION_MAX,arena.n+(arena.n>=10?5:0))),
     /* Equipamentos do bot conforme a arena (sem inventário real):
        bônus modestos, como um jogador daquela arena teria. */
     equip:{abilityDmg:Math.min(0.30,(arena.n-1)*0.035),
@@ -222,19 +238,32 @@ BotSim.prototype.unitDps=function(u){
   var sp=SPECIES[u.species];
   var lvl=this.profile.levels[u.species]||1;
   var card=this.cardLevels[u.species]||1;
-  var talentMul=1+Math.min(0.35,(this.arena-1)*0.04);
+  var tb=botTalentBonuses(this.profile,u.species);
+  var disp=botSpeciesDisplay(this.profile,u.species);
   /* Mesmas regras do jogador: alcance livre 0,65x, curto alcance
-     cheio, suporte/alinhamento valendo no tabuleiro do bot. */
+     cheio, suporte e Sincronia Mental (só Mewtwo) no tabuleiro do
+     bot, com os talentos dele por arena/nível. */
   var aura=pvpBossAura(this.enemies);
   var heroBuff=this.time<(this.heroBuffUntil||0)?(this.heroBuffDmg||0):0;
+  var alignIdx=alignmentSpeciesIdx();
+  var supportMulBySpecies={};
+  this.profile.deck.forEach(function(di){
+    var sm=botTalentBonuses(this.profile,di).supportMul;
+    if(sm&&sm!==1)supportMulBySpecies[di]=sm;
+  },this);
   var bonus=computeBoardBonuses(this.board,this.hero.def,
     {silenced:aura.silenced,
      teamDmg:((this.hero.equip&&this.hero.equip.teamDmg)||0)+heroBuff,
-     teamRate:(this.hero.equip&&this.hero.equip.teamRate)||0})[u.c+","+u.r];
-  var dmg=sp.dmg*FUSION_DMG_MUL[u.stage]*levelMul(lvl)*battleCardDmgMul(card)*talentMul*
+     teamRate:(this.hero.equip&&this.hero.equip.teamRate)||0,
+     alignMul:alignIdx>=0?botTalentBonuses(this.profile,alignIdx).alignMul:1,
+     supportMulBySpecies:supportMulBySpecies})[u.c+","+u.r];
+  var dmg=sp.dmg*FUSION_DMG_MUL[u.stage]*levelMul(lvl)*battleCardDmgMul(card)*tb.dmgMul*
     (sp.shortRange?1:FREE_RANGE_DMG_MUL)*(bonus?bonus.dmgMul:1)*aura.unitDmgMul;
-  var rate=sp.rate*FUSION_RATE_MUL[u.stage]*battleCardRateMul(card)*(bonus?bonus.rateMul:1);
-  return {dmg:dmg,rate:rate,type:sp.type,target:sp.target||"first",
+  var rate=sp.rate*FUSION_RATE_MUL[u.stage]*battleCardRateMul(card)*tb.rateMul*(bonus?bonus.rateMul:1);
+  return {dmg:dmg,rate:rate,type:disp.type,target:sp.target||"first",
+    abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type),
+    tb:tb,harmony:!!(bonus&&bonus.harmony),
+    harmonySplash:bonus?bonus.harmonySplash:null,
     fusionMul:FUSION_ABILITY_MUL[u.stage],
     shortRange:sp.shortRange?sp.shortRange+u.stage*6+(card-1)*4:0};
 };
@@ -351,11 +380,23 @@ BotSim.prototype.think=function(){
   }
   /* Troca de lugar do Abra: mesmas regras do jogador — só
      arrastando o Abra sobre carta diferente com o mesmo nível de
-     fusão/forma, custando mana e com recarga. O bot só troca se
-     isso melhorar o alinhamento dele. Nunca move livremente. */
-  if(this.mana>=SWAP_MANA_COST){
+     fusão/forma, custando mana e com recarga (talentos do Abra do
+     bot reduzem custo/recarga). O bot só troca se melhorar a
+     Sincronia Mental dele — sem Mewtwo em campo, não há o que
+     alinhar. Nunca move livremente. */
+  var botSwapTb=botTalentBonuses(this.profile,
+    this.profile.deck.filter(function(i){return isSwapSpecies(i);})[0]);
+  var botSwapCost=Math.round(SWAP_MANA_COST*(botSwapTb.swapCostMul||1));
+  if(this.mana>=botSwapCost){
     var alignScore=function(board){
-      return alignmentLines(board).reduce(function(n,l){return n+l.size;},0);
+      var bonuses=computeBoardBonuses(board,null,{});
+      var score=alignmentLines(board).reduce(function(n,l){
+        return n+(l.dir==="h"?l.size*2:6);
+      },0);
+      Object.keys(board).forEach(function(k){
+        if(bonuses[k]&&bonuses[k].harmony)score+=10;
+      });
+      return score;
     };
     var baseScore=alignScore(this.board), bestSwap=null, bestGain=0;
     var selfSwap=this;
@@ -373,11 +414,11 @@ BotSim.prototype.think=function(){
     });
     if(bestSwap){
       var sa=bestSwap[0], sb=bestSwap[1];
-      this.mana-=SWAP_MANA_COST;
+      this.mana-=botSwapCost;
       delete this.board[sa.c+","+sa.r];
       delete this.board[sb.c+","+sb.r];
       var ac=sa.c, ar=sa.r;
-      sa.c=sb.c;sa.r=sb.r;sa.pop=0.7;sa.swapCdUntil=this.time+SWAP_COOLDOWN;
+      sa.c=sb.c;sa.r=sb.r;sa.pop=0.7;sa.swapCdUntil=this.time+SWAP_COOLDOWN*(botSwapTb.swapCdMul||1);
       sb.c=ac;sb.r=ar;sb.pop=0.7;
       this.board[sa.c+","+sa.r]=sa;
       this.board[sb.c+","+sb.r]=sb;
@@ -398,14 +439,18 @@ BotSim.prototype.think=function(){
     var list=byStage[stage]||[];
     var mergeChance=stage<2?0.3:stage<4?0.2:0.12;
     if(list.length>=2&&(empties.length<=3||Math.random()<mergeChance)){
-      var a=list[0], b=list.filter(function(u){return u!==a&&u.species===a.species;})[0]||list[1];
+      /* Não desfaz linha de Mewtwo à toa: prefere fundir outras cartas. */
+      var sorted=list.slice().sort(function(x,y){
+        return (isAlignmentSpecies(x.species)?1:0)-(isAlignmentSpecies(y.species)?1:0);
+      });
+      var a=sorted[0], b=sorted.filter(function(u){return u!==a&&u.species===a.species;})[0]||sorted[1];
       var target=b;
       if(isSwapSpecies(a.species)&&a.species!==b.species)target=a;
       var newSpecies=a.species===b.species?a.species:pick(this.profile.deck);
       delete this.board[a.c+","+a.r];
       delete this.board[b.c+","+b.r];
       this.place(target.c,target.r,newSpecies,stage+1);
-      this.mana+=5;
+      this.mana+=5+(botTalentBonuses(this.profile,newSpecies).mergeMana||0);
       return;
     }
   }
@@ -421,8 +466,9 @@ BotSim.prototype.think=function(){
     this.cardLevels[idx]++;
     return;
   }
-  /* Invocar: prefere casa que continua/completa linha da família
-     (bônus de alinhamento), como um jogador faria. */
+  /* Invocar: se a carta sorteada é o Mewtwo, prefere casa que
+     continua/completa a Sincronia Mental (horizontal/vertical/
+     Harmonia), como um jogador faria. Outra carta não alinha. */
   if(!locked&&empties.length&&this.mana>=cost){
     this.mana-=cost; this.summons++;
     var species=pick(this.profile.deck);
@@ -430,13 +476,19 @@ BotSim.prototype.think=function(){
     var self2=this;
     empties.forEach(function(cell){
       var score=Math.random()*0.6;
-      [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dir){
-        var n=self2.board[(cell[0]+dir[0])+","+(cell[1]+dir[1])];
-        if(n&&n.species===species)score+=2;
-      });
-      var trial=Object.assign({},self2.board);
-      trial[cell[0]+","+cell[1]]={c:cell[0],r:cell[1],species:species,stage:0};
-      if(alignmentLines(trial).length>alignmentLines(self2.board).length)score+=5;
+      if(isAlignmentSpecies(species)){
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dir){
+          var n=self2.board[(cell[0]+dir[0])+","+(cell[1]+dir[1])];
+          if(n&&isAlignmentSpecies(n.species))score+=2;
+        });
+        var trial=Object.assign({},self2.board);
+        trial[cell[0]+","+cell[1]]={c:cell[0],r:cell[1],species:species,stage:0};
+        var trialBonuses=computeBoardBonuses(trial,null,{});
+        var tb2=trialBonuses[cell[0]+","+cell[1]]||{};
+        if(tb2.harmony)score+=12;
+        else if(tb2.alignH)score+=6+tb2.alignH;
+        else if(tb2.alignV)score+=6;
+      }
       if(score>bestScore){bestScore=score;bestCell=cell;}
     });
     this.place(bestCell[0],bestCell[1],species,0);
@@ -510,12 +562,32 @@ BotSim.prototype.step=function(dt){
      curto alcance só perto, prioridade por característica.
      O herói do bot NÃO ataca constantemente — só a habilidade. */
   var self=this;
-  var attack=function(dmg,rate,type,stage,species,mode,x,y,shortRange){
-    var target=pickTarget(self.enemies,mode||"first",x||360,y||OPP_GEO.BY+144,shortRange||0);
+  var attack=function(st,stage,species,x,y){
+    var dmg=st.dmg,type=st.type,tb=st.tb||{};
+    var target=pickTarget(self.enemies,st.target||"first",x||360,y||OPP_GEO.BY+144,st.shortRange||0);
     if(!target)return false;
+    if(tb.critChance&&Math.random()<tb.critChance)dmg*=(tb.critDmgMul||2);
     self.damage(target,dmg,type);
+    /* Talentos/Harmonia do bot: área, empurrão, lentidão, atordoar e mana. */
+    var splashFx=tb.splash||null;
+    if(st.harmonySplash)splashFx=splashFx
+      ?{radius:Math.max(splashFx.radius,st.harmonySplash.radius),
+        factor:Math.max(splashFx.factor,st.harmonySplash.factor)}
+      :st.harmonySplash;
+    if(splashFx)self.enemies.slice().forEach(function(en){
+      if(en!==target&&!en.dead&&Math.abs(en.dist-target.dist)<splashFx.radius)
+        self.damage(en,dmg*splashFx.factor,type);
+    });
+    if(tb.push)target.dist=Math.max(0,target.dist-tb.push*(target.kind==="boss"?0.4:1));
+    if(tb.slowOnHit){
+      target.slowFactor=Math.min(target.slowFactor,tb.slowOnHit);
+      target.slowUntil=self.time+1.6;
+    }
+    if(tb.stunChance&&Math.random()<tb.stunChance)
+      target.stunUntil=Math.max(target.stunUntil,self.time+0.9);
+    if(tb.manaChance&&Math.random()<tb.manaChance)self.mana+=1;
     if(target.dead)return true;
-    var ab=species!==undefined?(SPECIES[species].abilityKind||SPECIES[species].type):type;
+    var ab=st.abilityKind||type;
     var fstage=Math.max(0,Math.min(6,stage||0)), fdur=1+fstage*0.09;
     if(ab==="fire"||ab==="plant"||ab==="poison"||ab==="bug"||ab==="ghost"){
       var kind=ab==="fire"?"fire":ab==="ghost"?"ghost":"poison";
@@ -555,8 +627,7 @@ BotSim.prototype.step=function(dt){
     if(u.cool<=0&&self.enemies.length){
       var ctr=cellCenterGeo(OPP_GEO,u.c,u.r);
       if(!(u.frozenUntil>self.time)&&
-         attack(st.dmg,st.rate,st.type,u.stage,u.species,
-                st.target,ctr.x,ctr.y,st.shortRange))
+         attack(st,u.stage,u.species,ctr.x,ctr.y))
         u.cool=1/st.rate;
     }
   });
@@ -879,9 +950,11 @@ var PVP={
       summonLockIn:Math.max(0,(G.summonLockUntil||0)-G.time),
       units:Object.keys(G.board).map(function(k){
         var u=G.board[k], disp=speciesDisplay(u.species);
+        var b=computeBoardBonuses(G.board,G.hero.def,{})[k]||{};
         return {c:u.c,r:u.r,species:u.species,stage:u.stage,
           dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
           aura:disp.form?disp.form.fx.aura:null,pop:u.pop,
+          alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
           frozen:(u.frozenUntil||0)>G.time};
       }),
       enemies:G.enemies.map(function(e){
@@ -1144,16 +1217,27 @@ var PVP={
     var phase=PHASES[G&&G.themePhase!=null?G.themePhase:0];
     if(this.isBot&&this.bot){
       var bot=this.bot;
+      var alignIdx=alignmentSpeciesIdx();
+      var supportMulBySpecies={};
+      bot.profile.deck.forEach(function(di){
+        var sm=botTalentBonuses(bot.profile,di).supportMul;
+        if(sm&&sm!==1)supportMulBySpecies[di]=sm;
+      });
       var bonuses=computeBoardBonuses(bot.board,bot.hero.def,
-        {silenced:pvpBossAura(bot.enemies).silenced});
+        {silenced:pvpBossAura(bot.enemies).silenced,
+         alignMul:alignIdx>=0?botTalentBonuses(bot.profile,alignIdx).alignMul:1,
+         supportMulBySpecies:supportMulBySpecies});
       return {
         phase:phase,time:bot.time,
         units:Object.keys(bot.board).map(function(k){
           var u=bot.board[k], b=bonuses[k]||{};
+          var disp=botSpeciesDisplay(bot.profile,u.species);
           return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop||0,
-            dex:fusionDex(u.species,u.stage),aura:null,
+            dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
+            aura:disp.form?disp.form.fx.aura:null,
             frozen:(u.frozenUntil||0)>bot.time,
             buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
+            alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
             fallback:TYPES[SPECIES[u.species].type].icon};
         }),
         enemies:bot.enemies,lines:bonuses._lines,
@@ -1179,6 +1263,10 @@ var PVP={
     units.forEach(function(u){
       var b=bonuses2[key(u.c,u.r)]||{};
       u.buffed=!!b.buffed;u.isSupport=!!b.isSupport;u.alignSize=b.alignSize||0;
+      var raw=(st.units||[]).filter(function(x){return x.c===u.c&&x.r===u.r;})[0]||{};
+      u.alignH=raw.alignH!=null?raw.alignH:(b.alignH||0);
+      u.alignV=raw.alignV!=null?raw.alignV:!!b.alignV;
+      u.harmony=raw.harmony!=null?raw.harmony:!!b.harmony;
     });
     return {
       phase:phase,time:G?G.time:0,units:units,lines:bonuses2._lines,

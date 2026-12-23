@@ -90,10 +90,14 @@ function cardArenaUnlocked(idx){
   return currentArena().n>=speciesArena(idx);
 }
 /* Pool de cartas que baús/loja/recompensas podem entregar agora:
-   só cartas da arena atual para baixo (ADM: todas). */
-function obtainablePool(rarity){
+   só cartas da arena atual para baixo (ADM: todas). Carta
+   masterOnly (Charizard Lendário) só entra com source="mestre"
+   (Baú Mestre) — nunca em loja nem recompensa comum. */
+function obtainablePool(rarity,source){
   return SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){
     if(rarity&&SPECIES[idx].rarity!==rarity)return false;
+    if(SPECIES[idx].masterOnly&&source!=="mestre"&&
+       !(window.ADMIN&&ADMIN.enabled))return false;
     if(window.ADMIN&&ADMIN.enabled)return true;
     return speciesArena(idx)<=currentArena().n;
   });
@@ -101,11 +105,11 @@ function obtainablePool(rarity){
 /* Pool para uma raridade sorteada, com queda justa: se a raridade
    ainda não tem carta liberada na arena atual (ex.: lendário antes
    da Arena 9), entrega épico em vez de uma carta qualquer. */
-function poolForRarity(rarity){
-  var pool=obtainablePool(rarity);
-  if(!pool.length&&rarity==="lendario")pool=obtainablePool("epico");
-  if(!pool.length&&(rarity==="lendario"||rarity==="epico"))pool=obtainablePool("raro");
-  if(!pool.length)pool=obtainablePool(null);
+function poolForRarity(rarity,source){
+  var pool=obtainablePool(rarity,source);
+  if(!pool.length&&rarity==="lendario")pool=obtainablePool("epico",source);
+  if(!pool.length&&(rarity==="lendario"||rarity==="epico"))pool=obtainablePool("raro",source);
+  if(!pool.length)pool=obtainablePool(null,source);
   return pool;
 }
 /* Cartas que estreiam numa arena (para mostrar no hub/modal). */

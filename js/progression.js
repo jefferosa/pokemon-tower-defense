@@ -155,6 +155,7 @@ function rewardText(rw){
     case "gems":return "💎 "+rw.qty+" gemas";
     case "shards":return "🧩 "+rw.qty+" Fragmento"+(rw.qty>1?"s":"")+" de Talento";
     case "card":return "🎴 "+rw.qty+" cópias ("+RARITY_LABEL[rw.rarity||"comum"]+")";
+    case "cardSpecific":return "👑 "+SPECIES[rw.idx].names[0]+" ×"+rw.qty+" (carta lendária!)";
     case "heroCopies":return (rw.rarity?heroRarity({rarity:rw.rarity}).icon+" ":"⭐ ")+rw.qty+" cópias de herói"+(rw.rarity?" "+RARITY_LABEL[rw.rarity].toLowerCase():"");
     case "equipment":return "🎒 Equipamento "+EQUIP_RARITIES[rw.rarity||"comum"].label+
       (rw.slot?" · "+EQUIP_SLOTS[rw.slot].label:"");
@@ -167,8 +168,13 @@ function grantReward(rw){
   if(rw.kind==="coins"){META.coins+=rw.qty;return rewardText(rw);}
   if(rw.kind==="gems"){META.gems+=rw.qty;return rewardText(rw);}
   if(rw.kind==="shards"){grantTalentShards(rw.qty);return rewardText(rw);}
+  if(rw.kind==="cardSpecific"){
+    var rewards2=[];grantCard(rw.idx,rw.qty||1,rewards2);
+    return "👑 "+SPECIES[rw.idx].names[0]+" ×"+(rw.qty||1)+
+      (rewards2[0].isNew?" (NOVO! Carta lendária desbloqueada!)":"");
+  }
   if(rw.kind==="card"){
-    var pool=poolForRarity(rw.rarity||"comum");
+    var pool=poolForRarity(rw.rarity||"comum",rw.source);
     var rewards=[];grantCard(pick(pool),rw.qty,rewards);
     return "🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+rw.qty+
       (rewards[0].isNew?" (NOVO!)":"");
@@ -195,6 +201,7 @@ function grantReward(rw){
       var rarity=rollRarity({lendarioW:rw.chestId==="mestre"?0.03:0.008,
         epicoW:rw.chestId==="mestre"?0.32:0.14,raroW:0.38});
       parts.push(grantReward({kind:"card",rarity:rarity,
+        source:rw.chestId==="mestre"?"mestre":null,
         qty:rarity==="lendario"?1:rarity==="epico"?3:rarity==="raro"?6:10}));
     }
     if(Math.random()<(rw.chestId==="mestre"?0.7:rw.chestId==="grande"?0.4:0.15))
@@ -360,6 +367,7 @@ function passRewardsForMonth(monthKey){
   for(var level=1;level<=PASS_MAX_LEVEL;level++){
     var rw;
     if(level===30)rw=[{kind:"heroCopies",rarity:"lendario",qty:1},
+      {kind:"cardSpecific",idx:legendaryCharizardIdx(),qty:1},
       {kind:"equipment",rarity:"lendario",slot:slots[Math.floor(rng()*3)],seedHint:level},
       {kind:"gems",qty:30},{kind:"shards",qty:3}];
     else if(level===14)rw=[{kind:"heroCopies",rarity:"epico",qty:1},{kind:"coins",qty:600}];
@@ -441,7 +449,11 @@ function arenaReward(arenaN){
   /* Herói por arena: raro na 3, épico na 6 e lendário só na 10. */
   if(arenaN===3)rw.push({kind:"heroCopies",rarity:"raro",qty:1});
   if(arenaN===6)rw.push({kind:"heroCopies",rarity:"epico",qty:1});
-  if(arenaN===10)rw.push({kind:"heroCopies",rarity:"lendario",qty:1});
+  if(arenaN===10){
+    rw.push({kind:"heroCopies",rarity:"lendario",qty:1});
+    /* Charizard Lendário: prêmio de chegar à Arena 10. */
+    rw.push({kind:"cardSpecific",idx:legendaryCharizardIdx(),qty:1});
+  }
   return rw;
 }
 function ensureArenaRewards(){

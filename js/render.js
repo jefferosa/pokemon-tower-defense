@@ -299,17 +299,21 @@ function drawBoard(c,geo,view){
     var heroW=(hero.aura?118:104)*(1+(hero.pop||0)*0.25);
     drawPokemonOn(c,hero.x,hero.y-6,heroW,hero.dex,{wob:time*3,tilt:true,fallback:"⭐"});
   }
-  /* linhas de alinhamento completas: brilho dourado ligando a família */
+  /* Sincronia Mental do Mewtwo: linha horizontal rosa (dano),
+     vertical violeta (velocidade); cruzamento ganha selo Harmonia. */
   (view.lines||[]).forEach(function(line){
     var first=cellCenterGeo(geo,line.cells[0].c,line.cells[0].r);
     var last=cellCenterGeo(geo,line.cells[line.cells.length-1].c,
       line.cells[line.cells.length-1].r);
+    var off=line.dir==="h"?30:0;
     c.save();
-    c.strokeStyle="rgba(255,201,60,"+(0.55+Math.sin(time*6)*0.25)+")";
+    c.strokeStyle=line.dir==="h"
+      ?"rgba(242,114,184,"+(0.55+Math.sin(time*6)*0.25)+")"
+      :"rgba(139,92,246,"+(0.55+Math.sin(time*6)*0.25)+")";
     c.lineWidth=line.size>=5?16:12;c.lineCap="round";
-    c.beginPath();c.moveTo(first.x,first.y+30);c.lineTo(last.x,last.y+30);c.stroke();
+    c.beginPath();c.moveTo(first.x,first.y+off);c.lineTo(last.x,last.y+off);c.stroke();
     c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=3;
-    c.beginPath();c.moveTo(first.x,first.y+30);c.lineTo(last.x,last.y+30);c.stroke();
+    c.beginPath();c.moveTo(first.x,first.y+off);c.lineTo(last.x,last.y+off);c.stroke();
     c.restore();
   });
   /* Pokémon no tabuleiro */
@@ -354,12 +358,26 @@ function drawBoard(c,geo,view){
       c.strokeText(swapTxt,ctr.x+geo.CW/2-24,ctr.y-geo.CH/2+20);
       c.fillStyle="#c4b5fd";c.fillText(swapTxt,ctr.x+geo.CW/2-24,ctr.y-geo.CH/2+20);
     }
-    if(u.alignSize){
-      c.font="900 15px Nunito,sans-serif";c.textAlign="center";
+    if(u.harmony){
+      /* Harmonia: anel duplo pulsante + selo próprio. */
+      c.save();
+      c.strokeStyle="rgba(240,171,252,"+(0.75+Math.sin(time*7)*0.25)+")";
+      c.lineWidth=4;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,50,45,0,0,6.29);c.stroke();
+      c.strokeStyle="rgba(255,217,60,.9)";c.lineWidth=2.5;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,55,50,0,0,6.29);c.stroke();
+      c.font="900 13px Nunito,sans-serif";c.textAlign="center";
+      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
+      c.strokeText("✦ HARMONIA",ctr.x,ctr.y-geo.CH/2+16);
+      c.fillStyle="#f0abfc";c.fillText("✦ HARMONIA",ctr.x,ctr.y-geo.CH/2+16);
+      c.restore();
+    }else if(u.alignH||u.alignV||u.alignSize){
+      c.font="900 14px Nunito,sans-serif";c.textAlign="center";
       c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.6)";
-      var alignTxt="🔗×"+u.alignSize;
-      c.strokeText(alignTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
-      c.fillStyle="#ffd93c";c.fillText(alignTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
+      var alignTxt=u.alignH?("↔×"+u.alignH):"↕×3";
+      c.strokeText(alignTxt,ctr.x-geo.CW/2+24,ctr.y-geo.CH/2+20);
+      c.fillStyle=u.alignH?"#f9a8d4":"#c4b5fd";
+      c.fillText(alignTxt,ctr.x-geo.CW/2+24,ctr.y-geo.CH/2+20);
     }
     if(isDragSource)c.globalAlpha=1;
   });
@@ -457,14 +475,23 @@ function drawBoard(c,geo,view){
 /* Tabuleiro do jogador (estado G). */
 function draw(){
   if(!G)return;
+  var alignIdx=alignmentSpeciesIdx();
+  var supportMulBySpecies={};
+  META.deck.forEach(function(di){
+    var sm=talentBonuses(di).supportMul;
+    if(sm&&sm!==1)supportMulBySpecies[di]=sm;
+  });
   var bonuses=computeBoardBonuses(G.board,G.hero.def,
-    {silenced:G.mode==="pvp"&&window.pvpBossAura?pvpBossAura(G.enemies).silenced:false});
+    {silenced:G.mode==="pvp"&&window.pvpBossAura?pvpBossAura(G.enemies).silenced:false,
+     alignMul:alignIdx>=0?talentBonuses(alignIdx).alignMul:1,
+     supportMulBySpecies:supportMulBySpecies});
   var units=Object.keys(G.board).map(function(k){
     var u=G.board[k], disp=speciesDisplay(u.species), b=bonuses[k]||{};
     return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop,
       dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
       aura:disp.form?disp.form.fx.aura:null,
       buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
+      alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
       frozen:(u.frozenUntil||0)>G.time,swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
   });
@@ -472,8 +499,10 @@ function draw(){
   if(G.selected&&G.board[key(G.selected.c,G.selected.r)]){
     var su=G.board[key(G.selected.c,G.selected.r)], sst=unitStats(su);
     var sb=bonuses[key(su.c,su.r)]||{};
-    var synergy=(sb.alignSize?" · 🔗 linha ×"+sb.alignSize+" +"+
-        Math.round(sb.alignDmg*100)+"% dano":"")+
+    var synergy=(sb.harmony?" · ✦ HARMONIA +"+Math.round(sb.alignDmg*100)+
+        "% dano, +"+Math.round(sb.alignRate*100)+"% vel. e área":
+        sb.alignH?" · 🧠 linha ↔×"+sb.alignH+" +"+Math.round(sb.alignDmg*100)+"% dano":
+        sb.alignV?" · 🧠 coluna ↕ +"+Math.round(sb.alignRate*100)+"% velocidade":"")+
       (sb.buffed?" · ✨ suporte +"+Math.round(sb.supportDmg*100)+"% dano"+
         (sb.supportRate?" +"+Math.round(sb.supportRate*100)+"% vel.":""):"");
     selectedInfo={stage:su.stage,species:su.species,swap:isSwapSpecies(su.species),shortRange:sst.shortRange,

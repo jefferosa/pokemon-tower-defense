@@ -1,8 +1,10 @@
 /* Baús e loja. */
 /* ================= BAÚS ================= */
 /* Lendário é raro de verdade: chance pequena por carta e só sai nas
-   arenas altas (Articuno/Zapdos/Moltres na 9, Mewtwo/Mew na 10);
-   antes disso o sorteio de lendário vira épico (poolForRarity). */
+   arenas altas (Articuno/Zapdos/Moltres na 9, Mewtwo/Mew e
+   Charizard Lendário na 10); antes disso o sorteio de lendário vira
+   épico (poolForRarity). Charizard Lendário só sai no Baú Mestre
+   (masterOnly), nunca na loja. */
 /* Fragmentos de Talento ficaram RAROS: baú comum quase nunca traz
    (3%), Grande 12% (1) e Mestre 35% (2). O caminho principal é
    missão difícil, passe (níveis altos) e subir de arena. Baús são
@@ -13,7 +15,7 @@
 var CHESTS=[
   {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  lendarioW:0.004, epicoW:0.10, raroW:0.32, heroChance:0.03, heroRarityW:{comum:75,raro:25}, qtyMul:1,   shardChance:0.03, shardQty:1, equipChance:0.18, equipBoost:0,   desc:"3 cartas · 🎒 equipamento às vezes · herói comum/raro é raro (3%) · 🧩 Fragmento é raro (3%) · 👑 carta lendária só na Arena 9+"},
   {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  lendarioW:0.015, epicoW:0.24, raroW:0.40, heroChance:0.12, heroRarityW:{comum:25,raro:65,epico:10}, qtyMul:1.6, shardChance:0.12, shardQty:1, equipChance:0.45, equipBoost:0.5, desc:"6 cartas · épico garantido · 🎒 equipamento provável · herói raro/épico às vezes (12%) · 🧩 raro (12%)"},
-  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, lendarioW:0.04,  epicoW:0.40, raroW:0.42, heroChance:0.35, heroRarityW:{comum:10,raro:50,epico:37,lendario:3}, qtyMul:2.4, shardChance:0.35, shardQty:2, equipChance:0.85, equipBoost:1,   desc:"10 cartas · 2 épicos · 🎒 equipamento quase certo · melhor chance de herói épico e a única de herói 👑 lendário (baixíssima) · 🧩 às vezes (35%)"}
+  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, lendarioW:0.04,  epicoW:0.40, raroW:0.42, heroChance:0.35, heroRarityW:{comum:10,raro:50,epico:37,lendario:3}, qtyMul:2.4, shardChance:0.35, shardQty:2, equipChance:0.85, equipBoost:1,   desc:"10 cartas · 2 épicos · 🎒 equipamento quase certo · melhor chance de herói épico e a única de herói 👑 lendário e do Charizard Lendário (baixíssima, Arena 10) · 🧩 às vezes (35%)"}
 ];
 function rollHeroRarity(weights){
   var total=0, r;
@@ -72,7 +74,7 @@ function openChest(ch){
   var guaranteedEpico=ch.id==="mestre"?2:ch.id==="grande"?1:0;
   for(var i=0;i<ch.slots;i++){
     var rarity=i<guaranteedEpico?"epico":rollRarity(ch);
-    var pool=poolForRarity(rarity);
+    var pool=poolForRarity(rarity,ch.id);
     var baseQty=rarity==="lendario"?1:rarity==="comum"?10:rarity==="raro"?6:3;
     grantCard(pick(pool),Math.round(baseQty*ch.qtyMul),rewards);
   }

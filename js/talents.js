@@ -1,15 +1,19 @@
-/* Talentos EXCLUSIVOS com CAMINHOS DE FORMA.
-   Nem todo Pokémon tem talentos: só os LENDÁRIOS e quem tem forma
-   exclusiva (Mega, Gigantamax ou forma especial) têm árvore. Quem tem
-   começa por um tronco comum (dano + velocidade) e depois escolhe UM
-   caminho exclusivo: cada caminho tem uma especialização e, no último
-   nó, uma FORMA que muda imagem, tipo e habilidade na batalha
-   (ex.: Charizard → Mega Charizard X, Mega Charizard Y ou Gigantamax).
-   Escolher um caminho fecha os outros; dá para resetar os talentos da
-   carta devolvendo todos os Fragmentos gastos nela e escolher de novo.
-   Liberar custa Fragmentos de Talento + nível de coleção mínimo.
-   Save antigo com talento de Pokémon que saiu da lista (ou de caminho
-   que mudou) recebe os Fragmentos de volta na conversão — sem perda. */
+/* Talentos em DOIS CAMINHOS e QUATRO FILEIRAS.
+   Começo enxuto, como pedido: só os LENDÁRIOS (Articuno, Zapdos,
+   Moltres, Mewtwo, Mew e o Charizard Lendário) e alguns ÉPICOS
+   (Gastly/Gengar, Abra/Alakazam, Dratini/Dragonite, Lapras,
+   Snorlax e Aerodactyl) têm árvore. Todas as outras cartas e
+   TODOS os heróis ficam sem talentos por enquanto.
+   Fileiras: 1 no nível de coleção 9, 2 no 11, 3 no 13 e 4 no 15.
+   Liberar uma fileira consome Fragmentos de Talento (2/3/5/8) e
+   exige a fileira anterior liberada. Em cada fileira o jogador
+   escolhe o talento da esquerda ou da direita e pode ALTERNAR de
+   lado depois, sem pagar de novo — só o lado ativo vale. A última
+   fileira muda a aparência (forma/aura/moldura) no detalhe, na
+   coleção, no deck, no hub e na batalha, conforme o lado ativo.
+   Save antigo: talentos do formato anterior são convertidos em
+   fileiras equivalentes quando o nível permite e o restante dos
+   Fragmentos gastos volta para o saldo — sem perda. */
 
 var TALENT_ITEM = {name:"Fragmento de Talento", plural:"Fragmentos de Talento", icon:"🧩"};
 
@@ -351,227 +355,447 @@ FORM_PATHS.mew=[
    fx:{dmgMul:1.32, rateMul:1.12, mastery:true, push:30, aura:"#c2669c"}}
 ];
 
-/* Qual conjunto de caminhos cada espécie/herói usa.
-   null = SEM talentos (só lendários e quem tem forma exclusiva têm).
-   Alinhado por índice com SPECIES (33 cartas). */
-var SPECIES_FORM_KEY = ["charizard","blastoise","venusaur","pikachu","golem",null,
-  "machamp",null,null,"gengar","alakazam",null,
-  "pidgeot","butterfree",null,"beedrill",null,null,null,null,null,null,null,
-  "eevee","lapras","snorlax","aerodactyl","gyarados","zapdos","moltres",
-  "mewtwo","mew","articuno"];
-var HERO_FORM_KEY = {pikachu:"pikachu",venusaur:"venusaur",blastoise:"blastoise",
-  charizard:"charizard",gengar:"gengar"};
+/* Dratini/Dragonite (épico): formas finais próprias da árvore. */
+FORM_PATHS.dragoniteCard=[
+  {id:"tempestade", name:"Dragonite Tempestade Ancestral", dex:149, types:["dragon","flying"], type:"dragon",
+   ability:"Fúria Ancestral", abilityKind:"dragon",
+   desc:"O dragão ancestral desperta: dano de dragão em área, críticos e uma aura de tempestade ao redor.",
+   fx:{dmgMul:1.45, critChance:0.15, mastery:true, splash:{radius:92,factor:0.5}, aura:"#fb923c"}},
+  {id:"guardiao", name:"Dragonite Guardião do Céu", dex:149, types:["dragon","flying"], type:"flying",
+   ability:"Vendaval Guardião", abilityKind:"flying",
+   desc:"Guardião dos céus: rajadas que empurram a horda para trás e desaceleram quem tenta passar.",
+   fx:{dmgMul:1.3, rateMul:1.15, mastery:true, push:34, slowOnHit:{factor:0.65,dur:1.6}, aura:"#7dd3fc"}}
+];
+/* Charizard Lendário: esquerda Mega X (Fogo/Dragão), direita
+   Gigantamax — duas das muitas formas dele, uma por caminho. */
+FORM_PATHS.charizardLegendary=[FORM_PATHS.charizard[0],FORM_PATHS.charizard[2]];
 
-function formPathsForSpecies(idx){
-  var key=SPECIES_FORM_KEY[idx];
-  return (key&&FORM_PATHS[key])?FORM_PATHS[key]:[];
+/* ===== ÁRVORES NOVAS: 2 caminhos × 4 fileiras (Nv. 9/11/13/15) ===== */
+var TALENT_ROWS=[
+  {row:1, reqLevel:9,  cost:2},
+  {row:2, reqLevel:11, cost:3},
+  {row:3, reqLevel:13, cost:5},
+  {row:4, reqLevel:15, cost:8}
+];
+function talentRowDef(row){return TALENT_ROWS[row-1]||null;}
+function T(icon,name,desc,fx){return {icon:icon,name:name,desc:desc,fx:fx||{}};}
+/* Fileiras 1–3 de cada carta (esquerda/direita). A fileira 4 é a
+   forma final de FORM_PATHS[formKey] (esquerda = 1ª, direita = 2ª). */
+var TALENT_TREES={
+  gengar:{formKey:"gengar",rows:[
+    [T("👻","Maldição Persistente","+5% de dano e maldição 15% mais forte.",{dmgMul:1.05,abilityMul:1.15}),
+     T("💨","Passos da Sombra","+12% de velocidade de ataque.",{rateMul:1.12})],
+    [T("🌀","Sono Profundo","8% de chance de fazer o alvo dormir por 0,9s e habilidade 10% mais forte.",{stunChance:0.08,abilityMul:1.10}),
+     T("🗡️","Garra Espectral","+12% de chance de crítico (dano dobrado).",{critChance:0.12})],
+    [T("🌑","Dreno Vital","Maldição suprema: drena até 1,6% da vida máxima do alvo por segundo. +10% de dano.",{mastery:true,dmgMul:1.10}),
+     T("💥","Terror em Área","Ataques explodem: vizinhos do alvo recebem 40% do dano. +6% de velocidade.",{splash:{radius:84,factor:0.40},rateMul:1.06})]
+  ]},
+  alakazam:{formKey:"alakazam",rows:[
+    [T("🔮","Mente Focada","+10% de dano e habilidade 10% mais forte.",{dmgMul:1.10,abilityMul:1.10}),
+     T("🌀","Teletransporte Ágil","Trocar de lugar recarrega em 4s (metade). +6% de velocidade.",{swapCdMul:0.5,rateMul:1.06})],
+    [T("👁️","Precisão Psíquica","+12% de chance de crítico (dano dobrado).",{critChance:0.12}),
+     T("🧪","Economia Mental","Trocar de lugar custa 5 de mana (metade) e 8% de chance de roubar +1 de mana ao acertar.",{swapCostMul:0.5,manaChance:0.08})],
+    [T("🧠","Mente Dominante","Confusão suprema: 30% de chance de atordoar e empurrar longe. +8% de dano.",{mastery:true,dmgMul:1.08}),
+     T("✨","Campo de Confusão","Ataques explodem: vizinhos recebem 42% do dano e 6% de chance de atordoar.",{splash:{radius:88,factor:0.42},stunChance:0.06})]
+  ]},
+  dragonite:{formKey:"dragoniteCard",rows:[
+    [T("🐉","Escamas Antigas","+12% de dano.",{dmgMul:1.12}),
+     T("💨","Asas do Vendaval","+12% de velocidade e cada acerto empurra o alvo um pouco para trás.",{rateMul:1.12,push:12})],
+    [T("🔥","Fúria Crescente","+12% de crítico e habilidade 10% mais forte.",{critChance:0.12,abilityMul:1.10}),
+     T("🌀","Corrente de Ar","Cada acerto empurra o alvo para trás e desacelera 25% por 1,2s.",{push:24,slowOnHit:{factor:0.75,dur:1.2}})],
+    [T("☄️","Impacto Ancestral","Fúria ancestral: 30% de crítico e explosão em área maior. +10% de dano.",{mastery:true,dmgMul:1.10,splash:{radius:80,factor:0.40}}),
+     T("🌪️","Dança do Céu","+10% de velocidade, +8% de crítico e empurrão ao acertar.",{rateMul:1.10,critChance:0.08,push:16})]
+  ]},
+  lapras:{formKey:"lapras",rows:[
+    [T("🧊","Gelo Profundo","Habilidade 15% mais forte e cada acerto desacelera 35% por 1,6s.",{abilityMul:1.15,slowOnHit:{factor:0.65,dur:1.6}}),
+     T("🎵","Canção Serena","+10% de velocidade e 6% de chance de atordoar o alvo.",{rateMul:1.10,stunChance:0.06})],
+    [T("❄️","Congelamento Maior","Chance de congelar sobe para 25%.",{mastery:true}),
+     T("💧","Maré Protetora","Cada acerto empurra o alvo para trás e desacelera 30% por 1,4s.",{push:22,slowOnHit:{factor:0.70,dur:1.4}})],
+    [T("🌊","Onda Glacial","Ataques explodem em área de gelo: vizinhos recebem 45% do dano. +8% de dano.",{splash:{radius:92,factor:0.45},dmgMul:1.08}),
+     T("✨","Aurora do Mar","+12% de velocidade, habilidade 12% mais forte e 8% de chance de atordoar.",{rateMul:1.12,abilityMul:1.12,stunChance:0.08})]
+  ]},
+  snorlax:{formKey:"snorlax",rows:[
+    [T("🛡️","Corpo Pesado","+15% de dano.",{dmgMul:1.15}),
+     T("💤","Sono Restaurador","+10% de velocidade e fundir esta carta devolve +3 de mana extra.",{rateMul:1.10,mergeMana:3})],
+    [T("💥","Impacto Sísmico","Ataques abalam a área: vizinhos do alvo recebem 45% do dano.",{splash:{radius:88,factor:0.45}}),
+     T("🥊","Punho Sonolento","+15% de chance de crítico (dano dobrado).",{critChance:0.15})],
+    [T("🌋","Terremoto Vivo","Tremor supremo em área maior (80% nos vizinhos). +12% de dano.",{mastery:true,dmgMul:1.12,splash:{radius:100,factor:0.50}}),
+     T("🧱","Muralha em Movimento","Cada acerto empurra a horda bem para trás. +8% de dano.",{push:30,dmgMul:1.08})]
+  ]},
+  aerodactyl:{formKey:"aerodactyl",rows:[
+    [T("🪨","Presas de Pedra","+12% de dano.",{dmgMul:1.12}),
+     T("🕊️","Voo Rasante","+14% de velocidade de ataque.",{rateMul:1.14})],
+    [T("🦖","Instinto Predador","+14% de chance de crítico (dano dobrado).",{critChance:0.14}),
+     T("🌪️","Rajada Ancestral","Cada acerto empurra o alvo para trás. +6% de velocidade.",{push:26,rateMul:1.06})],
+    [T("☄️","Mergulho Pré-histórico","Rajadas supremas empurram muito mais longe e explodem em área. +10% de dano.",{mastery:true,dmgMul:1.10,splash:{radius:80,factor:0.40}}),
+     T("👁️","Olhos do Caçador","+10% de velocidade e +10% de crítico.",{rateMul:1.10,critChance:0.10})]
+  ]},
+  articuno:{formKey:"articuno",rows:[
+    [T("🧊","Plumas Congelantes","Habilidade 15% mais forte e cada acerto desacelera 35% por 1,6s.",{abilityMul:1.15,slowOnHit:{factor:0.65,dur:1.6}}),
+     T("💨","Vento Polar","+12% de velocidade e empurrão leve ao acertar.",{rateMul:1.12,push:14})],
+    [T("❄️","Zero Absoluto","Chance de congelar sobe para 25%.",{mastery:true}),
+     T("🌀","Nevasca Cortante","Ataques explodem em gelo: vizinhos recebem 42% do dano.",{splash:{radius:88,factor:0.42}})],
+    [T("🌌","Aurora Glacial","+14% de dano e explosão de gelo maior (50% nos vizinhos).",{dmgMul:1.14,splash:{radius:100,factor:0.50}}),
+     T("🕊️","Voo da Nevasca","+12% de velocidade, empurrão forte e desaceleração ao acertar.",{rateMul:1.12,push:28,slowOnHit:{factor:0.70,dur:1.6}})]
+  ]},
+  zapdos:{formKey:"zapdos",rows:[
+    [T("⚡","Penas Carregadas","Habilidade 15% mais forte: o raio em cadeia bate mais.",{abilityMul:1.15}),
+     T("💨","Asas do Raio","+14% de velocidade de ataque.",{rateMul:1.14})],
+    [T("🌩️","Nuvem Viva","O raio salta para +1 alvo e mantém 70% do dano.",{mastery:true}),
+     T("🎯","Relâmpago Preciso","+14% de chance de crítico (dano dobrado).",{critChance:0.14})],
+    [T("⛈️","Tempestade Perfeita","+14% de dano e 10% de chance de paralisar o alvo.",{dmgMul:1.14,stunChance:0.10}),
+     T("🔋","Sobrecarga","+10% de velocidade, +10% de crítico e 8% de chance de roubar +1 de mana.",{rateMul:1.10,critChance:0.10,manaChance:0.08})]
+  ]},
+  moltres:{formKey:"moltres",rows:[
+    [T("🔥","Plumas Incandescentes","Habilidade 15% mais forte: queimadura mais pesada.",{abilityMul:1.15}),
+     T("💨","Voo em Chamas","+12% de velocidade de ataque.",{rateMul:1.12})],
+    [T("🌋","Chama Eterna","Queimadura suprema: +60% de dano e dura +1s.",{mastery:true}),
+     T("🗡️","Bico Solar","+6% de dano e +14% de chance de crítico.",{dmgMul:1.06,critChance:0.14})],
+    [T("☀️","Incêndio Celeste","Ataques incendeiam a área: vizinhos recebem 50% do dano. +10% de dano.",{splash:{radius:96,factor:0.50},dmgMul:1.10}),
+     T("🦅","Fênix em Ascensão","+16% de dano e +10% de chance de crítico.",{dmgMul:1.16,critChance:0.10})]
+  ]},
+  mewtwo:{formKey:"mewtwo",rows:[
+    [T("🧠","Mente Expandida","+12% de dano e habilidade 10% mais forte.",{dmgMul:1.12,abilityMul:1.10}),
+     T("🌀","Reflexos Psíquicos","+12% de velocidade de ataque.",{rateMul:1.12})],
+    [T("🔗","Sincronia Amplificada","Bônus da Sincronia Mental 25% maiores (linha horizontal, vertical e Harmonia).",{alignMul:1.25}),
+     T("👁️","Olhar Dominante","Confusão suprema: 30% de chance de atordoar e empurrar longe.",{mastery:true})],
+    [T("✦","Harmonia Profunda","Bônus da Sincronia Mental 35% maiores — a Harmonia fica devastadora.",{alignMul:1.35}),
+     T("💥","Explosão Mental","Ataques explodem: vizinhos recebem 50% do dano. +10% de dano.",{splash:{radius:92,factor:0.50},dmgMul:1.10})]
+  ]},
+  mew:{formKey:"mew",rows:[
+    [T("✨","Encanto Ancestral","Suporte ao time 25% mais forte e habilidade 10% mais forte.",{supportMul:1.25,abilityMul:1.10}),
+     T("🧚","Dança Mística","+12% de velocidade de ataque.",{rateMul:1.12})],
+    [T("🌈","Metronome Aprimorado","Chance de encantar/atordoar bem maior.",{mastery:true,stunChance:0.08}),
+     T("💚","Aura Guardiã","Suporte ao time 40% mais forte.",{supportMul:1.40})],
+    [T("🌌","Magia Primordial","Ataques explodem em magia: vizinhos recebem 50% do dano. +12% de dano.",{splash:{radius:96,factor:0.50},dmgMul:1.12}),
+     T("🛡️","Memória Protetora","Suporte 30% mais forte, +8% de velocidade e empurrão ao acertar.",{supportMul:1.30,rateMul:1.08,push:24})]
+  ]},
+  charizardLegendary:{formKey:"charizardLegendary",rows:[
+    [T("🔥","Chama do Campeão","+12% de dano e habilidade 12% mais forte.",{dmgMul:1.12,abilityMul:1.12}),
+     T("🪽","Asas de Fogo","+14% de velocidade de ataque.",{rateMul:1.14})],
+    [T("🌋","Coração Vulcânico","Queimadura suprema: +60% de dano e dura +1s.",{mastery:true}),
+     T("🐉","Garra Draconiana","+15% de chance de crítico (dano dobrado).",{critChance:0.15})],
+    [T("☀️","Sol Interior","Ataques incendeiam a área: vizinhos recebem 50% do dano. +12% de dano.",{splash:{radius:96,factor:0.50},dmgMul:1.12}),
+     T("💥","Fúria Lendária","+18% de dano e +10% de chance de crítico.",{dmgMul:1.18,critChance:0.10})]
+  ]}
+};
+/* Qual árvore cada espécie usa (alinhado por índice com SPECIES,
+   34 cartas). null = SEM talentos nesta fase. */
+/* Índices de SPECIES: 9 Gastly, 10 Abra, 11 Dratini, 24 Lapras,
+   25 Snorlax, 26 Aerodactyl, 28 Zapdos, 29 Moltres, 30 Mewtwo,
+   31 Mew, 32 Articuno, 33 Charizard Lendário. */
+var SPECIES_TALENT_KEY=[null,null,null,null,null,null,null,null,null,
+  "gengar","alakazam","dragonite",null,null,null,null,null,null,null,
+  null,null,null,null,null,"lapras","snorlax","aerodactyl",null,
+  "zapdos","moltres","mewtwo","mew","articuno","charizardLegendary"];
+function talentTreeForSpecies(idx){
+  var key=SPECIES_TALENT_KEY[idx];
+  return (key&&TALENT_TREES[key])?TALENT_TREES[key]:null;
 }
-function formPathsForHero(hero){return FORM_PATHS[HERO_FORM_KEY[hero.id]]||[];}
-function speciesHasTalents(idx){return formPathsForSpecies(idx).length>0;}
-function heroHasTalents(hero){return formPathsForHero(hero).length>0;}
-/* Total que dá para liberar numa árvore (tronco 2 + especialização +
-   forma do caminho escolhido) e o texto curto p/ tiles/abas. */
+function speciesHasTalents(idx){return !!talentTreeForSpecies(idx);}
+function heroHasTalents(hero){return false;} /* heróis sem talentos por enquanto */
+function talentCardNames(){
+  return SPECIES.map(function(sp,idx){return speciesHasTalents(idx)?sp.names[0]:null;})
+    .filter(Boolean);
+}
+/* Formas finais (fileira 4) de uma espécie: [esquerda, direita]. */
+function finalFormsForSpecies(idx){
+  var tree=talentTreeForSpecies(idx);
+  if(!tree)return [];
+  return (FORM_PATHS[tree.formKey]||[]).slice(0,2);
+}
+function formPathsForSpecies(idx){return finalFormsForSpecies(idx);}
+function formPathsForHero(hero){return [];}
+
+/* Estado dos talentos de uma carta: {1:"left",2:"right",...}
+   Chave presente = fileira liberada; valor = lado ATIVO. */
+function talentStateOf(state){
+  if(!state||typeof state.talents!=="object"||Array.isArray(state.talents))
+    return {};
+  return state.talents;
+}
+function talentRowUnlocked(state,row){
+  var side=talentStateOf(state)[row];
+  return side==="left"||side==="right";
+}
+function talentActiveSide(state,row){
+  var side=talentStateOf(state)[row];
+  return (side==="left"||side==="right")?side:null;
+}
+function talentUnlockedCount(state){
+  return TALENT_ROWS.filter(function(r){return talentRowUnlocked(state,r.row);}).length;
+}
 function talentProgressText(state,defs){
   if(!defs||!defs.length)return "sem talentos";
-  return "🧩 "+(state.talents||[]).length+"/4";
+  return "🧩 "+talentUnlockedCount(state)+"/4";
 }
 
-/* Nós da árvore: tronco (dmg/rate) + especialização e forma de cada caminho. */
-function talentDefsForPaths(paths){
-  if(!paths||!paths.length)return []; /* sem forma exclusiva/lendário: sem árvore */
-  var defs=[
-    {id:"dmg",  kind:"trunk", icon:"⚔️", name:"Força Crescente",  desc:"+8% de dano.",                    cost:1, reqLevel:1},
-    {id:"rate", kind:"trunk", icon:"💨", name:"Reflexos Rápidos", desc:"+6% de velocidade de ataque.",    cost:1, reqLevel:1}
-  ];
-  (paths||[]).forEach(function(p){
-    defs.push({id:"path:"+p.id+":spec", kind:"spec", pathId:p.id, icon:"✨",
-      name:p.specName, desc:p.specDesc, cost:3, reqLevel:3});
-    defs.push({id:"path:"+p.id+":form", kind:"form", pathId:p.id, icon:"🌟",
-      name:p.name, desc:p.desc, cost:5, reqLevel:5});
+/* Definições dos 8 nós (4 fileiras × esquerda/direita). */
+function talentDefsForSpecies(idx){
+  var tree=talentTreeForSpecies(idx);
+  if(!tree)return [];
+  var forms=finalFormsForSpecies(idx);
+  var defs=[];
+  TALENT_ROWS.forEach(function(r){
+    ["left","right"].forEach(function(side,si){
+      if(r.row<4){
+        var t=tree.rows[r.row-1][si];
+        defs.push({id:"r"+r.row+":"+side,kind:"row",row:r.row,side:side,
+          icon:t.icon,name:t.name,desc:t.desc,fx:t.fx,
+          cost:r.cost,reqLevel:r.reqLevel});
+      }else{
+        var form=forms[si];
+        if(!form)return;
+        defs.push({id:"r4:"+side,kind:"form",row:4,side:side,
+          icon:"🌟",name:form.name,
+          desc:form.desc+" Nova habilidade: "+form.ability+" · tipo "+
+            typesLabel(form.types)+". A aparência muda no detalhe, na coleção, no deck, no hub e na batalha.",
+          fx:form.fx,form:form,cost:r.cost,reqLevel:r.reqLevel});
+      }
+    });
   });
   return defs;
 }
 function talentDefsFor(sp,idx){
-  if(idx===undefined) idx=SPECIES.indexOf(sp);
-  return talentDefsForPaths(formPathsForSpecies(idx));
+  if(idx===undefined)idx=SPECIES.indexOf(sp);
+  return talentDefsForSpecies(idx);
 }
-function heroTalentDefs(hero){return talentDefsForPaths(formPathsForHero(hero));}
+function heroTalentDefs(hero){return [];}
 
-/* Caminho escolhido (especialização ou forma liberada), se houver. */
+/* Forma ativa (fileira 4 liberada): muda nome/imagem/tipo/habilidade. */
+function activeFormForSpecies(state,idx){
+  var side=talentActiveSide(state,4);
+  if(!side)return null;
+  var forms=finalFormsForSpecies(idx);
+  return side==="left"?(forms[0]||null):(forms[1]||null);
+}
+function speciesForm(idx){return activeFormForSpecies(META.cards[idx],idx);}
+function heroForm(heroId){return null;}
 function chosenPathId(state){
-  var list=(state&&state.talents)||[];
-  for(var i=0;i<list.length;i++){
-    var m=/^path:([^:]+):/.exec(list[i]);
-    if(m)return m[1];
-  }
-  return null;
+  var side=talentActiveSide(state,4);
+  return side||null;
 }
 function hasTalent(state,id){
-  return !!(state && Array.isArray(state.talents) && state.talents.indexOf(id)>=0);
+  var m=/^r([1-4]):(left|right)$/.exec(id||"");
+  if(!m)return false;
+  return talentActiveSide(state,+m[1])===m[2];
 }
-/* Forma ativa de um estado (só quando o nó de forma foi liberado). */
-function activeForm(state,paths){
-  var pid=chosenPathId(state);
-  if(!pid||!hasTalent(state,"path:"+pid+":form"))return null;
-  return (paths||[]).filter(function(p){return p.id===pid;})[0]||null;
-}
-function speciesForm(idx){return activeForm(META.cards[idx],formPathsForSpecies(idx));}
-function heroForm(heroId){
-  var hero=heroById(heroId);
-  return activeForm(META.heroes[heroId],formPathsForHero(hero));
-}
-/* Nome/imagem/tipo efetivos (forma muda tudo isso). */
+/* Nome/imagem/tipo efetivos (forma final muda tudo isso). */
 function speciesDisplay(idx){
   var sp=SPECIES[idx], st=META.cards[idx], form=speciesForm(idx);
-  if(form)return {name:form.name, dex:form.dex, type:form.type, types:form.types,
-    ability:form.ability, abilityDesc:form.desc, form:form};
-  return {name:sp.names[0], dex:sp.dex[st&&st.unlocked?(st.level>=7?2:st.level>=4?1:0):0],
-    type:sp.type, types:[sp.type], ability:sp.ability, abilityDesc:sp.desc, form:null};
+  if(form)return {name:form.name,dex:form.dex,type:form.type,types:form.types,
+    ability:form.ability,abilityDesc:form.desc,form:form};
+  return {name:sp.names[0],
+    dex:sp.dex[st&&st.unlocked?(st.level>=7?2:st.level>=4?1:0):0],
+    type:sp.type,types:[sp.type],ability:sp.ability,
+    abilityDesc:sp.desc,form:null};
 }
 function heroDisplay(hero){
-  var form=heroForm(hero.id);
-  if(form)return {name:form.name, dex:form.dex, type:form.type, types:form.types,
-    ability:form.ability,
-    abilityDesc:form.desc+" Habilidade única do herói (sem ataque constante): "+hero.desc,
-    form:form};
-  return {name:hero.name, dex:hero.dex, type:hero.type, types:[hero.type],
-    ability:hero.ability, abilityDesc:hero.desc, form:null};
+  return {name:hero.name,dex:hero.dex,type:hero.type,types:[hero.type],
+    ability:hero.ability,abilityDesc:hero.desc,form:null};
 }
 function typesLabel(types){
-  return (types||[]).map(function(t){return TYPES[t].icon+" "+TYPES[t].label;}).join(" / ");
+  return (types||[]).map(function(t){
+    return TYPES[t].icon+" "+TYPES[t].label;
+  }).join(" / ");
 }
 
-/* Estado de um nó: "unlocked" | "available" | "locked" (+ motivo). */
-function talentStatus(state, def, defs){
-  if(hasTalent(state,def.id)) return {state:"unlocked", reason:"Liberado ✓"};
-  if(!state || !state.unlocked) return {state:"locked", reason:"Capture primeiro"};
-  if((state.level||1) < def.reqLevel)
-    return {state:"locked", reason:"Coleção Nv. "+def.reqLevel};
-  if(def.kind==="spec"||def.kind==="form"){
-    var chosen=chosenPathId(state);
-    if(chosen&&chosen!==def.pathId)
-      return {state:"locked", reason:"Caminho fechado — resete p/ trocar"};
-    if(!hasTalent(state,"dmg")&&!hasTalent(state,"rate"))
-      return {state:"locked", reason:"Libere 1 talento do tronco"};
-    if(def.kind==="form"&&!hasTalent(state,"path:"+def.pathId+":spec"))
-      return {state:"locked", reason:"Libere a especialização antes"};
-  }
-  if((META.talentShards||0) < def.cost)
-    return {state:"locked", reason:"Faltam "+TALENT_ITEM.icon+" "+(def.cost-(META.talentShards||0))};
-  return {state:"available", reason:"Liberar por "+TALENT_ITEM.icon+" "+def.cost};
+/* Estado de um nó: "active" | "switchable" | "available" | "locked". */
+function talentStatus(state,def,defs){
+  var active=talentActiveSide(state,def.row);
+  if(active===def.side)
+    return {state:"active",reason:"✓ Ativo nesta fileira"};
+  if(active)
+    return {state:"switchable",reason:"Alternar para este lado — grátis"};
+  if(!state||!state.unlocked)
+    return {state:"locked",reason:"Capture a carta primeiro"};
+  if((state.level||1)<def.reqLevel)
+    return {state:"locked",reason:"Coleção Nv. "+def.reqLevel};
+  if(def.row>1&&!talentRowUnlocked(state,def.row-1))
+    return {state:"locked",reason:"Libere a fileira "+(def.row-1)+" antes"};
+  if((META.talentShards||0)<def.cost)
+    return {state:"locked",
+      reason:"Faltam "+TALENT_ITEM.icon+" "+(def.cost-(META.talentShards||0))};
+  return {state:"available",
+    reason:"Liberar fileira "+def.row+" por "+TALENT_ITEM.icon+" "+def.cost};
 }
-function unlockTalent(state, def, defs, displayName){
-  var st = talentStatus(state,def,defs);
-  if(st.state!=="available"){ toast(st.reason); return false; }
-  META.talentShards -= def.cost;
-  if(!Array.isArray(state.talents)) state.talents = [];
-  state.talents.push(def.id);
+/* Liberar fileira (paga Fragmentos) ou alternar de lado (grátis). */
+function unlockTalent(state,def,defs,displayName){
+  var st=talentStatus(state,def,defs);
+  if(st.state==="active"){toast("Este talento já está ativo.");return false;}
+  if(st.state==="locked"){toast(st.reason);return false;}
+  if(!state.talents||typeof state.talents!=="object"||Array.isArray(state.talents))
+    state.talents={};
+  if(st.state==="switchable"){
+    state.talents[def.row]=def.side;
+    toast("🔀 "+displayName+": fileira "+def.row+" agora usa "+def.name+
+      " (alternar é grátis).");
+    sfx("merge");
+    return true;
+  }
+  META.talentShards-=def.cost;
+  state.talents[def.row]=def.side;
   toast(def.kind==="form"
-    ? "🌟 FORMA LIBERADA: "+def.name+"! Imagem, tipo e habilidade mudaram."
-    : "🧩 Talento liberado: "+def.name+" ("+displayName+")!");
+    ?"🌟 FORMA FINAL: "+def.name+"! Aparência, tipo e habilidade mudaram."
+    :"🧩 Talento liberado: "+def.name+" ("+displayName+")!");
   sfx(def.kind==="form"?"win":"merge");
   return true;
 }
-/* Custo conhecido de um nó mesmo se ele saiu da árvore atual
-   (save antigo): tronco 1, especialização 3, forma 5. */
-function talentCostOf(id,defs){
-  var def=(defs||[]).filter(function(d){return d.id===id;})[0];
-  if(def)return def.cost;
-  if(id==="dmg"||id==="rate")return 1;
-  if(/:spec$/.test(id))return 3;
-  if(/:form$/.test(id))return 5;
-  return OLD_TALENT_COSTS[id]||0;
-}
-/* Resetar os talentos de uma carta: devolve TODOS os Fragmentos gastos. */
 function talentSpent(state,defs){
-  return (state.talents||[]).reduce(function(sum,id){
-    return sum+talentCostOf(id,defs);
+  return TALENT_ROWS.reduce(function(sum,r){
+    return sum+(talentRowUnlocked(state,r.row)?r.cost:0);
   },0);
 }
 function resetTalents(state,defs,displayName){
   var refund=talentSpent(state,defs);
-  if(!refund&&!(state.talents||[]).length)return 0;
-  state.talents=[];
+  if(!refund&&!talentUnlockedCount(state))return 0;
+  state.talents={};
   META.talentShards=(META.talentShards||0)+refund;
   toast("↩ Talentos de "+displayName+" resetados: +🧩 "+refund+" Fragmentos de volta.");
   sfx("coin");
   return refund;
 }
 
-/* Bônus somados (tronco + especialização + forma) de uma carta. */
-function bonusesFromTalents(state,paths){
-  if(!paths||!paths.length){
-    return {dmgMul:1,rateMul:1,abilityMul:1,critChance:0,mastery:false,
-      form:null,pathId:null,hasSpec:false,splash:null,push:0,
-      stunChance:0,manaChance:0,slowOnHit:null};
+/* Bônus somados dos lados ATIVOS das fileiras liberadas. */
+function emptyTalentBonuses(){
+  return {dmgMul:1,rateMul:1,abilityMul:1,critChance:0,critDmgMul:2,
+    mastery:false,form:null,pathId:null,hasSpec:false,splash:null,
+    push:0,stunChance:0,manaChance:0,slowOnHit:null,supportMul:1,
+    alignMul:1,mergeMana:0,swapCdMul:1,swapCostMul:1,rows:0};
+}
+function applyTalentFx(b,fx){
+  if(!fx)return b;
+  if(fx.dmgMul)b.dmgMul*=fx.dmgMul;
+  if(fx.rateMul)b.rateMul*=fx.rateMul;
+  if(fx.abilityMul)b.abilityMul*=fx.abilityMul;
+  if(fx.critChance)b.critChance=Math.min(0.55,b.critChance+fx.critChance);
+  if(fx.critDmgMul)b.critDmgMul=Math.max(b.critDmgMul,fx.critDmgMul);
+  if(fx.mastery)b.mastery=true;
+  if(fx.splash){
+    b.splash=b.splash
+      ?{radius:Math.max(b.splash.radius,fx.splash.radius),
+        factor:Math.max(b.splash.factor,fx.splash.factor)}
+      :{radius:fx.splash.radius,factor:fx.splash.factor};
   }
-  var form=activeForm(state,paths);
-  var pid=chosenPathId(state);
-  var spec=pid?(paths||[]).filter(function(p){return p.id===pid;})[0]:null;
-  var hasSpec=!!(spec&&hasTalent(state,"path:"+pid+":spec"));
-  var fx=form?(form.fx||{}):(hasSpec?(spec.specFx||{}):{});
-  return {
-    dmgMul:(hasTalent(state,"dmg")?1.08:1)*(fx.dmgMul||1),
-    rateMul:(hasTalent(state,"rate")?1.06:1)*(fx.rateMul||1),
-    abilityMul:hasSpec||form?1.2:1,
-    critChance:fx.critChance||0,
-    mastery:!!(hasSpec||form),
-    form:form, pathId:pid, hasSpec:hasSpec,
-    splash:fx.splash||null, push:fx.push||0,
-    stunChance:fx.stunChance||0, manaChance:fx.manaChance||0,
-    slowOnHit:fx.slowOnHit||null
-  };
-}
-function talentBonuses(idx){
-  return bonusesFromTalents(META.cards[idx],formPathsForSpecies(idx));
-}
-function heroTalentBonuses(heroId){
-  var hero=heroById(heroId);
-  var b=bonusesFromTalents(META.heroes[heroId],formPathsForHero(hero));
-  /* Herói: forma também acelera a recarga da habilidade. */
-  b.cdMul=b.form?0.8:(b.hasSpec?0.9:1);
+  if(fx.push)b.push+=fx.push;
+  if(fx.stunChance)b.stunChance=Math.min(0.35,b.stunChance+fx.stunChance);
+  if(fx.manaChance)b.manaChance=Math.min(0.35,b.manaChance+fx.manaChance);
+  if(fx.slowOnHit){
+    b.slowOnHit=b.slowOnHit
+      ?{factor:Math.min(b.slowOnHit.factor,fx.slowOnHit.factor),
+        dur:Math.max(b.slowOnHit.dur,fx.slowOnHit.dur)}
+      :{factor:fx.slowOnHit.factor,dur:fx.slowOnHit.dur};
+  }
+  if(fx.supportMul)b.supportMul*=fx.supportMul;
+  if(fx.alignMul)b.alignMul*=fx.alignMul;
+  if(fx.mergeMana)b.mergeMana+=fx.mergeMana;
+  if(fx.swapCdMul)b.swapCdMul*=fx.swapCdMul;
+  if(fx.swapCostMul)b.swapCostMul*=fx.swapCostMul;
   return b;
 }
+function bonusesFromTalentState(state,idx){
+  var b=emptyTalentBonuses();
+  var defs=talentDefsForSpecies(idx);
+  if(!defs.length)return b;
+  defs.forEach(function(def){
+    if(talentActiveSide(state,def.row)===def.side){
+      applyTalentFx(b,def.fx);
+      b.rows++;
+      if(def.kind==="form"){b.form=def.form;b.pathId=def.side;}
+    }
+  });
+  b.hasSpec=b.rows>0;
+  return b;
+}
+function talentBonuses(idx){
+  return bonusesFromTalentState(META.cards[idx],idx);
+}
+function heroTalentBonuses(heroId){
+  var b=emptyTalentBonuses();
+  b.cdMul=1;
+  return b;
+}
+/* Talentos sintéticos do bot: fileiras conforme nível/arena dele,
+   lado escolhido no perfil — mesmos efeitos do jogador. */
+function botTalentStateFor(profile,idx){
+  return (profile&&profile.talents&&profile.talents[idx])||{};
+}
+function botTalentBonuses(profile,idx){
+  return bonusesFromTalentState({talents:botTalentStateFor(profile,idx)},idx);
+}
+function botSpeciesDisplay(profile,idx){
+  var sp=SPECIES[idx];
+  var form=activeFormForSpecies({talents:botTalentStateFor(profile,idx)},idx);
+  if(form)return {name:form.name,dex:form.dex,type:form.type,types:form.types,
+    ability:form.ability,abilityDesc:form.desc,form:form};
+  return {name:sp.names[0],dex:sp.dex[0],type:sp.type,types:[sp.type],
+    ability:sp.ability,abilityDesc:sp.desc,form:null};
+}
 function grantTalentShards(qty){
-  qty = Math.max(0, qty|0);
-  META.talentShards = (META.talentShards||0) + qty;
+  qty=Math.max(0,qty|0);
+  META.talentShards=(META.talentShards||0)+qty;
   return qty;
 }
 
-/* Conversão do save antigo para a árvore atual, sem perda:
-   - nó que continua existindo é mantido;
-   - nó antigo (árvore de 6 nós), de Pokémon que ficou sem talentos ou
-     de caminho que mudou (ex.: Supremo/Furioso genéricos) é devolvido
-     em Fragmentos pelo custo conhecido dele;
-   - duplicado não devolve de novo (foi pago uma vez só). */
+/* ===== Migração do save antigo, sem perda =====
+   Formato novo ({1:"left",...}): valida fileiras em sequência.
+   Formato antigo (lista de nós tronco/especialização/forma):
+   - carta que ficou SEM talentos (e heróis): todos os Fragmentos
+     gastos voltam ao saldo;
+   - carta que mantém talentos: o total gasto vira fileiras
+     equivalentes (2/5/10 Fragmentos = fileiras 1/1–2/1–3) quando o
+     nível de coleção já alcança a fileira, no lado do caminho antigo
+     quando dá para identificar; o restante volta ao saldo. */
 var OLD_TALENT_COSTS={range:2,ability:2,crit:3,mastery:3};
-function convertTalents(list,defs){
-  var out=[], refund=0, pathSeen=null, seen={};
-  (Array.isArray(list)?list:[]).forEach(function(id){
+function oldTalentCostOf(id){
+  if(id==="dmg"||id==="rate")return 1;
+  if(/:spec$/.test(id))return 3;
+  if(/:form$/.test(id))return 5;
+  return OLD_TALENT_COSTS[id]||0;
+}
+function convertTalents(saved,defs,level,idx){
+  var out={}, refund=0;
+  if(saved&&typeof saved==="object"&&!Array.isArray(saved)){
+    /* Já é o formato novo: mantém fileiras válidas em sequência. */
+    for(var row=1;row<=4;row++){
+      var side=saved[row];
+      if(side!=="left"&&side!=="right")break;
+      if(!defs||!defs.length){refund+=talentRowDef(row).cost;continue;}
+      out[row]=side;
+    }
+    return {talents:out,refund:refund};
+  }
+  var list=Array.isArray(saved)?saved:[];
+  var seen={}, spent=0, oldPathId=null;
+  list.forEach(function(id){
     if(seen[id])return;
     seen[id]=true;
-    var def=(defs||[]).filter(function(d){return d.id===id;})[0];
-    if(!def){refund+=talentCostOf(id,defs);return;}
-    if(def.pathId){
-      if(pathSeen&&pathSeen!==def.pathId){refund+=def.cost;return;}
-      pathSeen=def.pathId;
-    }
-    out.push(id);
+    spent+=oldTalentCostOf(id);
+    var m=/^path:([^:]+):/.exec(id);
+    if(m)oldPathId=m[1];
   });
-  /* Forma sem especialização (save inconsistente): devolve a forma. */
-  out=out.filter(function(id){
-    var def=(defs||[]).filter(function(d){return d.id===id;})[0];
-    if(def&&def.kind==="form"&&out.indexOf("path:"+def.pathId+":spec")<0){
-      refund+=def.cost; return false;
-    }
-    return true;
-  });
-  return {talents:out, refund:refund};
+  if(!spent)return {talents:out,refund:0};
+  if(!defs||!defs.length)return {talents:out,refund:spent};
+  /* Lado equivalente ao caminho antigo (pela forma final). */
+  var side="left";
+  if(oldPathId&&idx!==undefined){
+    var forms=finalFormsForSpecies(idx);
+    if(forms[1]&&forms[1].id===oldPathId)side="right";
+  }
+  var remaining=spent;
+  for(var r=1;r<=3;r++){
+    var rd=talentRowDef(r);
+    if(remaining>=rd.cost&&(level||1)>=rd.reqLevel){
+      out[r]=side;
+      remaining-=rd.cost;
+    }else break;
+  }
+  return {talents:out,refund:remaining};
 }
-function sanitizeTalents(list,defs){
-  return convertTalents(list,defs||[]).talents;
+function sanitizeTalents(saved,defs){
+  return convertTalents(saved,defs||[],1).talents;
 }
-/* Pré-carrega as artes das formas para não piscar na batalha. */
+/* Pré-carrega as artes das formas finais. */
 Object.keys(FORM_PATHS).forEach(function(k){
   FORM_PATHS[k].forEach(function(p){imgFor(p.dex);});
 });

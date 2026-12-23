@@ -14,15 +14,17 @@ js/
   data.js             Dados: tipos, espécies, heróis, inimigos, fases
   utils.js            Utilidades (caminho, DOM, imagens)
   state.js            Estado global (META), regras de nível, som, toast
+  arenas.js           Arenas/troféus do PvP e desbloqueio de cartas por arena
   menu.js             Abas, campanha, coleção/deck, heróis
   talents.js          Talentos: tronco + caminhos exclusivos que mudam forma/habilidade
   card-detail.js      Detalhe da carta: atributos, Atualizar, talentos
-  phase-modal.js      Modal da fase/Onda Infinita: chefão, escolha de deck, iniciar
+  phase-modal.js      Modal da fase/Onda Infinita/PvP: chefão, escolha de deck, iniciar
   admin.js            Conta ADM do dono (testes): entra infinita/desbloqueada, sem botão e sem gravar no save
   home.js             Tela inicial (hub): modos de jogo e atalhos
   shop-chests.js      Baús e loja
   battle.js           Batalha: invocação, ondas, combate, habilidade
-  endless.js          Modo Onda Infinita (rankeada): ondas sem fim e recompensas
+  endless.js          Modo Onda Infinita (só recompensas): ondas sem fim
+  pvp.js              PvP ranqueado online (Realtime) + bot por arena
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
@@ -117,13 +119,68 @@ http://localhost:8000.
   desabilitado. Os decks persistem no save da conta; save antigo (um
   deck só) vira o **Deck 1** e os demais começam como cópia dele,
   prontos para editar — nada do progresso é apagado.
-- **Onda Infinita (rankeada):** ondas sem fim, cada vez mais fortes
+- **Onda Infinita (só recompensas):** ondas sem fim, cada vez mais fortes
   (vida ~+18% por onda, tipos novos conforme avança), **mini-chefe a cada
   5 ondas** e **chefão a cada 10**. O jogador tem **3 corações**: monstro
   que passa tira 1 coração (chefão tira 2). Ao perder, a tela de resultado
   mostra ondas sobrevividas, dano total causado, monstros derrotados e as
   recompensas (Gold/moedas, gemas, Fragmentos de Talento e cópias a partir da onda 10), além do
-  recorde pessoal, que fica salvo na conta.
+  recorde pessoal, que fica salvo na conta. Não dá troféus nem sobe arena.
+
+## PvP ranqueado e arenas
+
+- **Formato:** batalha online em tempo real contra outro treinador, cada
+  um no seu tabuleiro, defendendo das **mesmas ondas** (geradas por uma
+  seed compartilhada; mini-chefe a cada 5 ondas, chefão a cada 10, nova
+  onda a cada 17s mesmo sem limpar a anterior). Cada jogador tem
+  **3 corações** (chefão que passa tira 2); monstro que passa de um lado
+  vira **monstro de pressão** no tabuleiro do oponente. Quem perder os
+  corações primeiro perde; teto de 5 minutos decide por corações e
+  depois por dano total. Valem invocação com mana, fusão, cartas até
+  Nv. 7 na partida, herói/habilidade e talentos/formas. Pausa e
+  velocidade ficam desabilitadas no PvP; sair é desistir (derrota).
+  Desconexão do oponente dá a vitória a quem ficou.
+- **Transporte:** Supabase Realtime (presence + broadcast) na mesma base
+  gratuita do jogo — lobby de matchmaking e canal por partida.
+  **Nenhuma tabela nova e nenhum SQL novo**: troféus/arena vão no save
+  existente (`game_saves`). Limite honesto: é client-authoritative (sem
+  validação no servidor), adequado para uso próprio entre conhecidos;
+  o plano gratuito do Realtime tem limites de conexões/mensagens que só
+  pesariam com muitos jogadores simultâneos.
+- **Busca e bot:** a tela de busca mostra a contagem e permite cancelar;
+  se nenhum treinador aparecer em ~18s, entra um **bot da sua arena**
+  (deck só com cartas liberadas até a arena, níveis e ritmo de
+  invocação/fusão/upgrade compatíveis, sem mana infinita), valendo
+  troféus normalmente. O bot joga numa simulação do tabuleiro dele
+  (invoca, funde, sobe cartas, usa a habilidade) e os vazamentos dele
+  viram pressão no seu tabuleiro, e vice-versa.
+- **Arenas e troféus:** todo mundo começa na **Arena 1 com 0 troféus**.
+  Vencer ganha troféus e perder tira, conforme a diferença de troféus
+  entre os jogadores (base 28, entre 15 e 45; troféus nunca ficam
+  negativos). Escada: Arena 1 Pallet 0 · Arena 2 Viridian 500 · Arena 3
+  Pewter 1000 · Arena 4 Cerulean 1600 · Arena 5 Vermilion 2300 · Arena 6
+  Celadon 3100 · Arena 7 Fuchsia 4000 · Arena 8 Saffron 5000 · Arena 9
+  Cinnabar 6200 · Arena 10 Liga Pokémon 7600. O hub mostra arena atual,
+  troféus, progresso e o que a próxima arena libera. **Campanha e Onda
+  Infinita são só recompensas** (moedas, gemas, Fragmentos, cópias) —
+  não dão troféus. Migração: quem já jogava mantém campanha, recorde,
+  recursos, decks, cartas e talentos; os troféus antigos derivados da
+  campanha foram substituídos pelo PvP começando do zero na Arena 1,
+  como pedido ("jogadores devem começar na arena 1").
+- **Cartas por arena (151 de Kanto):** o elenco novo é só de Kanto
+  (dex ≤ 151) e cada carta libera ao alcançar a arena dela — aparece
+  bloqueada com "🔒 Arena X" na coleção/detalhe e baús/loja/recompensas
+  só entregam cartas já liberadas. Arena 1: iniciais, Geodude, Pidgey,
+  Caterpie · Arena 2: Swinub, Zubat, Oddish, Weedle · Arena 3: Machop,
+  Nidoran♂, Poliwag · Arena 4: Magnemite, Bellsprout, Tentacool ·
+  Arena 5: Abra, Ponyta, Rhyhorn · Arena 6: Gastly, Scyther, Eevee ·
+  Arena 7: Dratini, Lapras, Snorlax · Arena 8: Aerodactyl, Magikarp ·
+  Arena 9: Zapdos, Moltres · Arena 10: Mewtwo, Mew. Linhas antigas já
+  desbloqueadas continuam utilizáveis mesmo acima da arena atual, para
+  não quebrar decks salvos. Cartas novas têm tipos/habilidades próprios
+  (Normal, Voador, Terra, Inseto, Fada incluídos) e árvore de talentos
+  com dois caminhos (Mega quando existe — Pidgeot, Gyarados, Aerodactyl,
+  Mewtwo X/Y — ou formas Supremo/Furioso).
 
 ## Conta ADM (testes do dono)
 
@@ -132,7 +189,8 @@ http://localhost:8000.
   (`js/config.js`), a conta já entra **automaticamente** com moedas,
   gemas e Fragmentos infinitos (carteira mostra ∞), todos os
   Pokémon/heróis desbloqueados no Nv. 10, todas as fases liberadas e
-  talentos/formas liberáveis sem custo. Qualquer outra conta joga
+  talentos/formas liberáveis sem custo e troféus de Arena 10 para testar
+  o PvP. Qualquer outra conta joga
   normal, sem acesso nem sinal de ADM.
 - Não há senha/segredo no código público: a identificação é o e-mail
   da sessão autenticada. Limite honesto: o jogo é 100% cliente e o

@@ -27,6 +27,9 @@ function importSave(code){
     var c=state.cards[idx];
     if(!c)return {unlocked:false,level:1,copies:0,talents:{}};
     var lvl=Math.min(COLLECTION_MAX,Math.max(1,c.level|0||1));
+    /* Lendária já adquirida nunca fica abaixo do Nv. 7 (cópias e
+       talentos preservados); bloqueada continua Nv. 1 até obter. */
+    if(c.unlocked&&isLegendaryCard(idx))lvl=Math.max(lvl,LEGENDARY_START_LEVEL);
     var conv=convertTalents(c.talents,talentDefsFor(sp,idx),lvl,idx);
     META.talentShards+=conv.refund;
     if(conv.refund>0)talentRefundTotal+=conv.refund;

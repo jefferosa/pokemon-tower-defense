@@ -155,7 +155,7 @@ function rewardText(rw){
     case "gems":return "💎 "+rw.qty+" gemas";
     case "shards":return "🧩 "+rw.qty+" Fragmento"+(rw.qty>1?"s":"")+" de Talento";
     case "card":return "🎴 "+rw.qty+" cópias ("+RARITY_LABEL[rw.rarity||"comum"]+")";
-    case "cardSpecific":return "👑 "+SPECIES[rw.idx].names[0]+" ×"+rw.qty+" (carta lendária!)";
+    case "cardSpecific":return "👑 "+SPECIES[rw.idx].names[0]+" ×"+rw.qty+" (carta lendária — já vem no Nv. "+LEGENDARY_START_LEVEL+"!)";
     case "heroCopies":return (rw.rarity?heroRarity({rarity:rw.rarity}).icon+" ":"⭐ ")+rw.qty+" cópias de herói"+(rw.rarity?" "+RARITY_LABEL[rw.rarity].toLowerCase():"");
     case "equipment":return "🎒 Equipamento "+EQUIP_RARITIES[rw.rarity||"comum"].label+
       (rw.slot?" · "+EQUIP_SLOTS[rw.slot].label:"");
@@ -171,13 +171,14 @@ function grantReward(rw){
   if(rw.kind==="cardSpecific"){
     var rewards2=[];grantCard(rw.idx,rw.qty||1,rewards2);
     return "👑 "+SPECIES[rw.idx].names[0]+" ×"+(rw.qty||1)+
-      (rewards2[0].isNew?" (NOVO! Carta lendária desbloqueada!)":"");
+      (rewards2[0].isNew?" (NOVO! Carta lendária desbloqueada já no Nv. "+LEGENDARY_START_LEVEL+"!)":"");
   }
   if(rw.kind==="card"){
     var pool=poolForRarity(rw.rarity||"comum",rw.source);
     var rewards=[];grantCard(pick(pool),rw.qty,rewards);
     return "🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+rw.qty+
-      (rewards[0].isNew?" (NOVO!)":"");
+      (rewards[0].isNew?(rewards[0].rarity==="lendario"
+        ?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
   }
   if(rw.kind==="heroCopies"){
     var pool=rw.heroId?[heroById(rw.heroId)]

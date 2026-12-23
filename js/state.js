@@ -45,6 +45,18 @@ function heroById(id){for(var i=0;i<HEROES.length;i++)if(HEROES[i].id===id)retur
    Quem já estava no antigo máximo (10) mantém nível e cópias e pode
    continuar subindo. */
 var COLLECTION_MAX=15;
+/* Carta lendária é tão rara de conseguir que já entra forte:
+   ao ser adquirida pela primeira vez, nasce no nível de coleção 7.
+   Vale só para CARTAS lendárias — herói lendário não muda. Quem já
+   tinha uma abaixo do 7 sobe para o 7 ao carregar o save, mantendo
+   cópias e talentos; quem está acima mantém o nível. */
+var LEGENDARY_START_LEVEL=7;
+function isLegendaryCard(idx){return !!(SPECIES[idx]&&SPECIES[idx].rarity==="lendario");}
+function applyLegendaryStartLevel(idx,st){
+  if(st&&st.unlocked&&isLegendaryCard(idx)&&st.level<LEGENDARY_START_LEVEL)
+    st.level=LEGENDARY_START_LEVEL;
+  return st;
+}
 var COPIES_BASE=[0,2,4,8,15,25,40,60,90,130,180,240,320,430,570];
 /* Cópia de épico/lendário é rara de encontrar, então a quantidade
    pedida cai conforme a raridade — o esforço continua alto porque

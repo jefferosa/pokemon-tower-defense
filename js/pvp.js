@@ -158,6 +158,8 @@ function botProfileFor(playerTrophies){
       lvl=arena.n>=10?(roll<0.30?15:roll<0.65?13:roll<0.90?11:9)
                      :(roll<0.25?13:roll<0.65?11:9);
     }
+    /* Lendária do bot também já nasce no Nv. 7, como a do jogador. */
+    if(isLegendaryCard(idx))lvl=Math.max(lvl,LEGENDARY_START_LEVEL);
     levels[idx]=lvl;
     if(speciesHasTalents(idx)){
       var rows={};
@@ -1327,7 +1329,7 @@ var PVP={
         grantCard(pick(pool),qty,rewards);
         copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+qty+
           (rarity==="lendario"?" 👑 LENDÁRIO!":"")+
-          (rewards[0].isNew?" (NOVO!)":"");
+          (rewards[0].isNew?(rewards[0].rarity==="lendario"?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
       }
     }
     var reasonTxt={

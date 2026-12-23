@@ -191,9 +191,11 @@ function speciesObtainText(idx){
   if(sp.masterOnly)
     return "👑 Carta lendária raríssima: prêmio ao subir para a Arena 10, chance baixíssima no Baú Mestre "+
       "e recompensa do Passe de Batalha nível 30. Não é vendida na loja e não sai em recompensa comum. "+
-      "É uma carta separada do Charmander comum, que continua evoluindo em batalha.";
+      "É uma carta separada do Charmander comum, que continua evoluindo em batalha. "+
+      "Como toda carta lendária, já vem no nível de coleção 7 ao ser adquirida.";
   if(sp.rarity==="lendario")
-    return "👑 Carta lendária: libera na Arena "+sp.arena+" e aparece com chance pequena em baús, loja e recompensas da arena atual para cima.";
+    return "👑 Carta lendária: libera na Arena "+sp.arena+" e aparece com chance pequena em baús, loja e recompensas da arena atual para cima. "+
+      "Pela raridade de obtenção, já vem no nível de coleção 7 ao ser adquirida.";
   return "Libera na Arena "+sp.arena+": depois disso aparece em baús, loja e recompensas.";
 }
 var RARITY_LABEL = {comum:"Comum", raro:"Raro", epico:"Épico", lendario:"Lendário", heroi:"Herói"};

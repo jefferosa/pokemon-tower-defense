@@ -54,7 +54,10 @@ function rollRarity(ch){
 function grantCard(idx,qty,rewards){
   var st=META.cards[idx], isNew=!st.unlocked;
   st.unlocked=true; st.copies+=qty;
-  rewards.push({kind:"card",idx:idx,qty:qty,isNew:isNew,rarity:SPECIES[idx].rarity});
+  /* Lendária nova já vem no Nv. 7; repetida só soma cópias para
+     subir do 7 em diante (talentos seguem em 9/11/13/15). */
+  applyLegendaryStartLevel(idx,st);
+  rewards.push({kind:"card",idx:idx,qty:qty,isNew:isNew,rarity:SPECIES[idx].rarity,level:st.level});
 }
 function grantHero(rewards,chest){
   var rarity=rollHeroRarity(chest&&chest.heroRarityW);
@@ -105,7 +108,8 @@ function openChest(ch){
         '<img src="'+imgSrc(SPECIES[rw.idx].dex[0])+'" alt="'+SPECIES[rw.idx].names[0]+'">'+
         '<div class="rname">'+SPECIES[rw.idx].names[0]+'</div>'+
         '<div class="rqty">×'+rw.qty+" cópias</div>"+
-        '<div class="stats">'+RARITY_LABEL[rw.rarity]+(rw.isNew?" · desbloqueado!":"")+'</div>';
+        '<div class="stats">'+RARITY_LABEL[rw.rarity]+(rw.isNew?" · desbloqueado!":"")+
+        (rw.isNew&&rw.rarity==="lendario"?" · já vem no Nv. "+LEGENDARY_START_LEVEL+"!":"")+'</div>';
     }else if(rw.kind==="hero"){
       d.innerHTML=(rw.isNew?'<span class="new-tag">NOVO HERÓI!</span>':"")+
         '<img src="'+imgSrc(rw.hero.dex)+'" alt="'+rw.hero.name+'">'+
@@ -185,7 +189,7 @@ function renderShop(){
       sub=(rarity==="lendario"?"👑 ":"")+RARITY_LABEL[rarity]+" · "+categoryText(sp)+" · "+
         targetingText(sp)+(META.cards[off.idx].unlocked
           ?" · você tem "+META.cards[off.idx].copies+" cópias"
-          :" · 🔓 DESBLOQUEIA este Pokémon!");
+          :" · 🔓 DESBLOQUEIA este Pokémon!"+(rarity==="lendario"?" Já vem no Nv. "+LEGENDARY_START_LEVEL+".":""));
     }else if(off.kind==="hero"){
       rarity=off.hero.rarity; title=heroRarity(off.hero).icon+" Herói "+off.hero.name;
       artHTML='<div class="art"><img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'"></div>';
@@ -227,7 +231,10 @@ function buyOffer(off){
   if(off.kind==="card"){
     var st=META.cards[off.idx], isNew=!st.unlocked;
     st.unlocked=true; st.copies+=off.qty;
-    toast(isNew?("🎉 "+SPECIES[off.idx].names[0]+" desbloqueado! Veja na Coleção."):("+"+off.qty+" cópias de "+SPECIES[off.idx].names[0]+"!"));
+    applyLegendaryStartLevel(off.idx,st);
+    toast(isNew?("🎉 "+SPECIES[off.idx].names[0]+" desbloqueado"+
+      (isLegendaryCard(off.idx)?" já no Nv. "+LEGENDARY_START_LEVEL:"")+"! Veja na Coleção.")
+      :("+"+off.qty+" cópias de "+SPECIES[off.idx].names[0]+"!"));
   }else if(off.kind==="hero"){
     META.heroes[off.hero.id].unlocked=true; META.heroId=off.hero.id;
     toast("🎉 "+heroRarityText(off.hero)+" "+off.hero.name+" desbloqueado e ativado!");

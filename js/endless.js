@@ -147,7 +147,7 @@ function endEndless(){
   }).join("");
   $("resultStats").classList.remove("hidden");
   var copiesTxt=rw.copies.map(function(c){
-    return "🎴 "+SPECIES[c.idx].names[0]+" ×"+c.qty+(c.isNew?" (NOVO!)":"");
+    return "🎴 "+SPECIES[c.idx].names[0]+" ×"+c.qty+(c.isNew?(c.rarity==="lendario"?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
   }).join(" · ");
   $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+rw.coins+" Gold</b>"+
     (rw.gems?" · <b>💎 +"+rw.gems+"</b>":"")+

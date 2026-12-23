@@ -25,6 +25,7 @@ js/
   shop-chests.js      Baús e loja
   battle.js           Batalha: invocação, ondas, combate, habilidade
   endless.js          Modo Onda Infinita (só recompensas): ondas sem fim
+  pvp-bosses.js       Chefes do PvP: agenda de 1 min, HP por monstros vivos, habilidades
   pvp.js              PvP ranqueado online (Realtime) + bot por arena
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
@@ -176,15 +177,58 @@ http://localhost:8000.
   sentido do caminho. Vale online e contra bot.
 - **Formato:** batalha online em tempo real contra outro treinador, cada
   um no seu tabuleiro, defendendo das **mesmas ondas** (geradas por uma
-  seed compartilhada; mini-chefe a cada 5 ondas, chefão a cada 10, nova
-  onda a cada 17s mesmo sem limpar a anterior). Cada jogador tem
-  **3 corações** (chefão que passa tira 2); monstro que passa de um lado
-  vira **monstro de pressão** no tabuleiro do oponente. Quem perder os
-  corações primeiro perde; teto de 5 minutos decide por corações e
-  depois por dano total. Valem invocação com mana, fusão, cartas até
-  Nv. 7 na partida, herói/habilidade e talentos/formas. Pausa e
-  velocidade ficam desabilitadas no PvP; sair é desistir (derrota).
-  Desconexão do oponente dá a vitória a quem ficou.
+  seed compartilhada; nova onda a cada 17s mesmo sem limpar a anterior,
+  apertando para 15s/13s/11s conforme a partida avança). Cada jogador
+  tem **3 corações** (chefão que passa tira 2); monstro que passa de um
+  lado vira **monstro de pressão** no tabuleiro do oponente.
+  **Sem limite de tempo**: a partida acaba só quando alguém perder os
+  3 corações (desistência/desconexão continuam valendo como
+  derrota/vitória); o relógio mostra o tempo decorrido e ondas/chefes
+  escalam sem teto até alguém cair. Valem invocação com mana, fusão,
+  cartas até Nv. 7 na partida, herói/habilidade e talentos/formas.
+  Pausa e velocidade ficam desabilitadas no PvP; sair é desistir
+  (derrota). Desconexão do oponente dá a vitória a quem ficou.
+- **Chefes a cada 1 minuto (estilo Rush Royale):** com 1:00, 2:00, 3:00…
+  de partida nasce um chefe nos **dois tabuleiros** — o mesmo chefe dos
+  dois lados (determinístico pela seed, sem repetir o anterior),
+  alternando **mini-chefe** (ímpar, tira 1 coração se passar) e
+  **chefão** (par, tira 2, habilidade mais rápida/forte). A contagem no
+  topo da arena e na faixa central mostra quem vem e em quanto tempo;
+  ao nascer, um aviso mostra nome, habilidade e o multiplicador de HP.
+  **HP conforme os monstros vivos de cada lado:** quem está com
+  **menos monstros vivos recebe o chefe com menos HP** (controlar o
+  tabuleiro é recompensado — "não faz sentido quem está ganhando pegar
+  chefe com mais HP"); quem está apertado, com mais monstros, recebe o
+  chefe mais forte. Fórmula: multiplicador =
+  `1 + 0,06 × (meus vivos − vivos do oponente)`, entre **0,60× e
+  1,75×**, contando só monstros comuns/rápidos/tanques em campo
+  (chefes e fila de nascimento não contam). Ex.: você com 2 vivos e o
+  oponente com 12 → seu chefe nasce com 0,60× de HP e o dele com
+  1,60×. No online, o anfitrião calcula os dois multiplicadores
+  (contagem dele + snapshot do oponente) e anuncia no canal da
+  partida, para os dois clientes concordarem no HP de cada chefe; se o
+  anúncio não chegar em 4s, o convidado calcula localmente (fallback).
+  Contra bot, os dois lados são calculados na hora e o bot sofre os
+  mesmos efeitos no tabuleiro dele. Campanha e Onda Infinita mantêm o
+  ritmo próprio (chefão na última onda / mini-chefe a cada 5 e chefão
+  a cada 10) — chefe por minuto é regra do PvP.
+- **Habilidade única de cada chefe** (atrapalha enquanto ele estiver
+  vivo; aura acaba quando ele morre/passa, efeito instantâneo fica até
+  o jogador se recuperar):
+  🎭 **Mr. Mime — Pantomima:** a cada 12s embaralha as posições dos
+  seus Pokémon. 🧠 **Mewtwo — Dreno Psíquico:** a cada 15s abaixa 1
+  nível da sua carta mais alta na partida (todas no L.1 → rouba 10 de
+  mana). 💤 **Gengar — Pesadelo:** a cada 14s faz 2 Pokémon seus
+  dormirem por 3s (não atacam). 🚫 **Alakazam — Barreira Psíquica:**
+  a cada 16s bloqueia Invocar e subir cartas por 6s. 🔋 **Electrode —
+  Curto-Circuito:** a cada 10s rouba 12 de mana. 💗 **Chansey — Cura
+  em Massa:** a cada 8s cura os outros monstros em 10% da vida.
+  🦘 **Kangaskhan — Filhotes:** a cada 12s solta 3 Cubone no caminho.
+  😴 **Snorlax — Ronco Sísmico (aura):** silencia suporte e
+  alinhamento. ☠️ **Muk — Névoa Tóxica (aura):** seus Pokémon causam
+  25% menos dano. 💨 **Arcanine — Fúria Veloz (aura):** monstros do
+  caminho andam 35% mais rápido. O nome/habilidade aparecem na barra
+  sobre o chefe, no selo do HUD e no espelho do oponente.
 - **Transporte:** Supabase Realtime (presence + broadcast) na mesma base
   gratuita do jogo — lobby de matchmaking e canal por partida, com
   **snapshot do tabuleiro** a cada 800ms e a cada

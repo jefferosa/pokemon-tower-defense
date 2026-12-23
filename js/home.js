@@ -12,7 +12,8 @@ function renderHome(){
   $("homeProfileMeta").textContent="⭐ "+disp.name+" · salvo na conta";
   $("homeHeroLevel").textContent="Nv. "+META.heroes[hero.id].level;
   $("homeHeroName").textContent="⭐ "+disp.name;
-  $("homeHeroInfo").innerHTML="<b>"+disp.ability+"</b> — "+disp.abilityDesc;
+  $("homeHeroInfo").innerHTML="<b>"+disp.ability+"</b> — "+disp.abilityDesc+
+    " · 🎴 Deck "+(META.activeDeck+1);
   $("homeHeroInfo").title=disp.ability+": "+disp.abilityDesc;
   var deck=$("homeDeck"); deck.innerHTML="";
   for(var i=0;i<5;i++){
@@ -51,5 +52,5 @@ function formatNumber(n){
 }
 
 $("modeCampaignBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("campaign");});
-$("modeEndlessBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);startEndless();});
+$("modeEndlessBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openEndless();});
 $("homeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});

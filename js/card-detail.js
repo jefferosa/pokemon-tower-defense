@@ -78,7 +78,7 @@ var CardDetail={
         evo:sp.names.join(" → ")+(disp.form?" → 🌟 "+disp.form.name:""),
         defs:talentDefsFor(sp,this.idx),
         need:copiesToNext(st.level), cost:upgradeCoinCost(st.level),
-        inDeck:META.deck.indexOf(this.idx)>=0
+        inDeck:META.deck.indexOf(this.idx)>=0, inDecks:decksContaining(this.idx)
       };
     }
     var hero=heroById(this.heroId), hst=META.heroes[hero.id];
@@ -130,7 +130,9 @@ var CardDetail={
     }else{
       mainBtn=this.kind==="species"
         ?'<button class="btn '+(d.inDeck?"secondary":"green")+' detail-action" id="detailMainBtn">'+
-           (d.inDeck?"✓ No deck — remover":"➕ Usar no deck")+'</button>'
+           (d.inDeck?"✓ No Deck "+(META.activeDeck+1)+" — remover"
+                    :"➕ Usar no Deck "+(META.activeDeck+1))+
+           (d.inDecks&&d.inDecks.length?'<br><span>nos decks '+d.inDecks.join(", ")+'</span>':"")+'</button>'
         :'<button class="btn '+(d.inDeck?"secondary":"green")+' detail-action" id="detailMainBtn" '+(d.inDeck?"disabled":"")+'>'+
            (d.inDeck?"✓ Herói ativo":"⭐ Usar este herói")+'</button>';
       var missing=[];

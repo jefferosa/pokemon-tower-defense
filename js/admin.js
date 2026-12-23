@@ -1,0 +1,55 @@
+/* Conta ADM (testes do dono): NÃO há botão nem opção de ADM na
+   interface. Se o usuário logado no Supabase for um dos e-mails em
+   GAME_CONFIG.adminEmails, a conta já entra automaticamente com
+   recursos infinitos, tudo desbloqueado e todas as fases liberadas.
+   Qualquer outra conta joga normal, sem acesso nem sinal de ADM.
+   Não há senha/segredo no código: a identificação é o e-mail da
+   sessão autenticada. (Limite honesto: o jogo é 100% cliente e o
+   código é público — a proteção prática é que só a sessão da conta
+   dele ativa o ADM e o save de cada conta é separado por RLS.)
+   Proteção do progresso real: ao ativar, guarda um retrato do save
+   real e bloqueia autosave local + nuvem; sair da conta ou recarregar
+   restaura o progresso real exatamente como estava. Ou seja, na conta
+   ADM ele testa tudo sem gravar por cima — e o progresso real fica
+   preservado, mas congelado enquanto essa conta for a ADM. */
+
+var ADMIN={enabled:false,snapshot:null};
+var ADMIN_INFINITE=999999;
+
+function isAdminAccount(){
+  var email=window.Account&&Account.user&&Account.user.email;
+  if(!email)return false;
+  return (GAME_CONFIG.adminEmails||[]).some(function(e){
+    return String(e).toLowerCase()===String(email).toLowerCase();
+  });
+}
+function adminApply(){
+  META.coins=ADMIN_INFINITE;
+  META.gems=ADMIN_INFINITE;
+  META.talentShards=ADMIN_INFINITE;
+  META.cards.forEach(function(c){c.unlocked=true;c.level=10;c.copies=Math.max(c.copies,999);});
+  HEROES.forEach(function(h){
+    var st=META.heroes[h.id];
+    st.unlocked=true;st.level=10;st.copies=Math.max(st.copies,999);
+  });
+  unlockedUpTo=PHASES.length-1;
+}
+/* Chamado após carregar o save da conta (auth.js): só a conta ADM
+   ativa, automaticamente e sem botão. */
+function maybeEnableAdmin(){
+  if(ADMIN.enabled||!isAdminAccount())return false;
+  ADMIN.snapshot=exportSave();
+  ADMIN.enabled=true;
+  adminApply();
+  renderMeta();
+  toast("🛠️ Conta ADM: recursos infinitos para testes. Seu progresso real está guardado e não é sobrescrito.");
+  return true;
+}
+/* Restaura o progresso real (sair da conta / portão de login). */
+function adminRestoreIfNeeded(){
+  if(!ADMIN.enabled)return;
+  var snapshot=ADMIN.snapshot;
+  ADMIN.enabled=false;
+  ADMIN.snapshot=null;
+  if(snapshot){try{importSave(snapshot);}catch(e){}}
+}

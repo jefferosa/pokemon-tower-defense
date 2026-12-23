@@ -18,11 +18,12 @@ function trophyTotal(){
   return cleared*25+stars*10+(best.wave||0)*5;
 }
 function renderWallet(){
-  $("walletCoins").textContent=formatNumber(META.coins);
-  $("walletGems").textContent=formatNumber(META.gems);
+  var adm=window.ADMIN&&ADMIN.enabled;
+  $("walletCoins").textContent=adm?"∞":formatNumber(META.coins);
+  $("walletGems").textContent=adm?"∞":formatNumber(META.gems);
   var trophies=trophyTotal();
   if($("walletTrophies"))$("walletTrophies").textContent=formatNumber(trophies);
-  if($("walletShards"))$("walletShards").textContent=formatNumber(META.talentShards||0);
+  if($("walletShards"))$("walletShards").textContent=adm?"∞":formatNumber(META.talentShards||0);
   if($("homeTrophies"))$("homeTrophies").textContent=formatNumber(trophies);
 }
 document.querySelectorAll("[data-resource-goto]").forEach(function(btn){
@@ -33,45 +34,26 @@ function renderMeta(){
 }
 
 /* ================= CAMPANHA ================= */
+/* Tocar numa fase abre o modal da fase (chefão, recompensas, escolha
+   entre os 5 decks e Iniciar batalha) — sem detalhe espremido embaixo. */
 function renderMenu(){
   var route=$("phaseRoute"); route.innerHTML="";
   PHASES.forEach(function(p,idx){
     var locked = idx>unlockedUpTo;
     var btn=document.createElement("button");
+    btn.type="button";
     btn.className="phase-btn"+(idx===selectedPhase?" selected":"")+(locked?" locked":"");
-    btn.disabled=locked;
+    btn.setAttribute("aria-label","Fase "+(idx+1)+" "+p.name+(locked?" — bloqueada. Toque para ver o requisito.":
+      ". Toque para ver detalhes, escolher o time e iniciar a batalha."));
     var stars=starsByPhase[idx]||0;
     var starTxt=locked?"🔒":("★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars));
     btn.innerHTML='<span class="phase-node">'+(idx+1)+'</span>'+
-      '<span><span class="pname">'+p.emoji+" "+p.name+'</span>'+
-      '<span class="pmeta">'+p.waves+' ondas · chefão: '+p.boss+'</span></span>'+
+      '<span class="phase-main"><span class="pname">'+p.emoji+" "+p.name+'</span>'+
+      '<span class="pmeta">'+p.waves+' ondas · 👑 '+p.boss+'</span></span>'+
       '<span class="stars">'+starTxt+'</span>';
-    btn.addEventListener("click",function(){selectedPhase=idx;renderMenu();});
+    btn.addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openPhase(idx);});
     route.appendChild(btn);
   });
-  var p=PHASES[selectedPhase];
-  var bossImg=$("detailBossImg");
-  bossImg.src=imgSrc(p.bossDex); bossImg.alt=p.boss;
-  $("detailName").textContent="Fase "+(selectedPhase+1)+" · "+p.name;
-  $("detailDesc").textContent=p.desc;
-  var chips=$("detailChips"); chips.innerHTML="";
-  var typeNames=p.types.map(function(t){return TYPES[t].icon+" "+TYPES[t].label;}).join(" · ");
-  var rewardCoins=180+selectedPhase*70+(clearedPhases[selectedPhase]?0:150);
-  var rewardGems=clearedPhases[selectedPhase]?3:8+selectedPhase*2;
-  [p.waves+" ondas","Inimigos: "+typeNames,"Chefão: "+p.boss,"Recompensa: 🪙 "+rewardCoins+" + 💎 "+rewardGems].forEach(function(txt){
-    var s=document.createElement("span"); s.className="chip"; s.textContent=txt; chips.appendChild(s);
-  });
-  var hero=heroById(META.heroId), heroDisp=heroDisplay(hero);
-  var deckImgs=META.deck.map(function(idx){
-    var d=speciesDisplay(idx);
-    return '<img src="'+imgSrc(d.dex)+'" alt="'+d.name+'" title="'+d.name+'">';
-  }).join("");
-  $("teamSummary").innerHTML='<h3>Seu time</h3><div class="team-row">'+
-    '<img class="hero-img" src="'+imgSrc(heroDisp.dex)+'" alt="'+heroDisp.name+'" title="Herói: '+heroDisp.name+'">'+
-    '<span class="vs">+</span>'+deckImgs+'</div>'+
-    '<div class="team-names">⭐ Herói: <b>'+heroDisp.name+'</b> Nv. '+META.heroes[hero.id].level+' · '+heroDisp.ability+
-    '<br>🎴 Deck: '+META.deck.map(function(idx){return speciesDisplay(idx).name+" (coleção Nv."+META.cards[idx].level+")";}).join(", ")+
-    (META.deck.length<5?'<br>⚠️ Deck incompleto ('+META.deck.length+'/5) — complete na aba Coleção!':'')+'</div>';
 }
 
 /* ================= COLEÇÃO / DECK ================= */
@@ -93,15 +75,31 @@ function renderCollection(){
       slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
     }
   }
-  bar.innerHTML='<div class="deck-bar-head"><b>🎴 Seu deck ('+META.deck.length+'/5)</b>'+
-    '<span>Toque numa carta para detalhes, nível e talentos 🧩 '+(META.talentShards||0)+'</span></div>'+
+  var tabs="";
+  for(var t=0;t<5;t++){
+    tabs+='<button type="button" class="deck-tab'+(t===META.activeDeck?" on":"")+
+      (META.decks[t].length>=5?"":" incomplete")+'" data-deck-tab="'+t+
+      '" aria-label="Montar o Deck '+(t+1)+'">'+(t+1)+
+      (META.decks[t].length>=5?"":" ⚠️")+'</button>';
+  }
+  bar.innerHTML='<div class="deck-bar-head"><b>🎴 Deck '+(META.activeDeck+1)+' ('+META.deck.length+'/5)</b>'+
+    '<span>Monte os 5 decks · 🧩 '+(META.talentShards||0)+'</span></div>'+
+    '<div class="deck-tabs" role="tablist" aria-label="Decks de 1 a 5">'+tabs+'</div>'+
     '<div class="deck-bar-slots">'+slots+'</div>';
+  bar.querySelectorAll("[data-deck-tab]").forEach(function(b){
+    b.addEventListener("click",function(){
+      setActiveDeck(+b.getAttribute("data-deck-tab"));
+      beep(880,.08,"sine",.05);
+      renderMeta(); SaveManager.persistLocal();
+    });
+  });
   bar.querySelectorAll("[data-deck-open]").forEach(function(b){
     b.addEventListener("click",function(){CardDetail.openSpecies(+b.getAttribute("data-deck-open"));});
   });
   var grid=$("cardsGrid"); grid.innerHTML="";
   SPECIES.forEach(function(sp,idx){
     var st=META.cards[idx], inDeck=META.deck.indexOf(idx)>=0, disp=speciesDisplay(idx);
+    var inDecks=decksContaining(idx);
     var need=copiesToNext(st.level), cost=upgradeCoinCost(st.level);
     var canUp=st.unlocked&&st.level<10&&st.copies>=need&&META.coins>=cost;
     var pct=st.level>=10?100:Math.min(100,st.copies/need*100);
@@ -110,7 +108,7 @@ function renderCollection(){
     card.className="card-tile r-"+sp.rarity+(st.unlocked?"":" locked")+(inDeck?" in-deck":"");
     card.setAttribute("aria-label",disp.name+(st.unlocked?", coleção nível "+st.level:" — bloqueado")+". Toque para detalhes.");
     card.innerHTML=
-      (inDeck?'<span class="tile-badge deck-badge">✓ DECK</span>':"")+
+      (inDecks.length?'<span class="tile-badge deck-badge">✓ DECK '+inDecks.join("·")+'</span>':"")+
       (disp.form?'<span class="tile-badge form-badge">🌟 FORMA</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
@@ -126,14 +124,15 @@ function renderCollection(){
     grid.appendChild(card);
   });
 }
+/* Adiciona/remove do deck ATIVO (1–5); os outros decks não mudam. */
 function toggleDeck(idx){
-  var pos=META.deck.indexOf(idx);
-  if(pos>=0){META.deck.splice(pos,1);toast(speciesDisplay(idx).name+" saiu do deck.");}
+  var pos=META.deck.indexOf(idx), n=META.activeDeck+1;
+  if(pos>=0){META.deck.splice(pos,1);toast(speciesDisplay(idx).name+" saiu do Deck "+n+".");}
   else{
-    if(META.deck.length>=5){toast("Deck cheio! Remova um Pokémon antes de adicionar outro.");return;}
-    META.deck.push(idx);toast(speciesDisplay(idx).name+" entrou no deck! 🎴");sfx("coin");
+    if(META.deck.length>=5){toast("Deck "+n+" cheio! Remova um Pokémon antes de adicionar outro.");return;}
+    META.deck.push(idx);toast(speciesDisplay(idx).name+" entrou no Deck "+n+"! 🎴");sfx("coin");
   }
-  renderMeta();
+  renderMeta(); SaveManager.persistLocal();
 }
 function upgradeCard(idx){
   var st=META.cards[idx], need=copiesToNext(st.level), cost=upgradeCoinCost(st.level);

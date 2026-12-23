@@ -171,13 +171,12 @@ function backToMenu(tab){
   if(G)G.active=false;
   document.body.classList.remove("battle-open");
   $("resultOverlay").classList.remove("show");
+  if(window.PhaseModal)PhaseModal.close();
   $("battleScreen").classList.add("hidden");
   $("menuScreen").classList.remove("hidden");
   showTab(tab||"home");
   window.scrollTo(0,0);
 }
-$("startBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);startBattle(selectedPhase);});
-$("helpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});
 $("closeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.remove("show");});
 $("summonBtn").addEventListener("click",summon);
 $("abilityBtn").addEventListener("click",useAbility);

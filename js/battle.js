@@ -2,9 +2,10 @@
 /* ================= BATALHA: INÍCIO ================= */
 function startBattle(phaseIdx,mode){
   if(META.deck.length<5){
-    toast("Monte um deck de 5 Pokémon na aba Coleção antes de batalhar!");
+    toast("Deck "+(META.activeDeck+1)+" incompleto — monte 5 Pokémon na aba Coleção antes de batalhar!");
     showTab("collection"); return;
   }
+  if(window.PhaseModal)PhaseModal.close();
   mode=mode==="endless"?"endless":"campaign";
   var p=PHASES[phaseIdx], hero=heroById(META.heroId);
   G={

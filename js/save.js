@@ -3,7 +3,8 @@
    usados pela sincronização com a conta e pela reserva neste aparelho. */
 function exportSave(){
   var state={v:1,coins:META.coins,gems:META.gems,talentShards:META.talentShards||0,cards:META.cards,heroes:META.heroes,
-    deck:META.deck,heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
+    deck:META.deck,decks:META.decks,activeDeck:META.activeDeck,
+    heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
     endlessBest:META.endlessBest};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
 }
@@ -28,14 +29,37 @@ function importSave(code){
       META.heroes[h.id]={unlocked:!!s.unlocked,level:Math.min(10,Math.max(1,s.level|0||1)),copies:Math.max(0,s.copies|0),talents:conv.talents};
     }
   });
-  META.deck=(Array.isArray(state.deck)?state.deck:[]).filter(function(idx){
-    return idx>=0&&idx<SPECIES.length&&META.cards[idx].unlocked;
-  }).slice(0,5);
-  if(META.deck.length<5){
+  /* 5 decks: save novo traz decks/activeDeck; save antigo (só deck)
+     vira o Deck 1 e os demais começam como cópia dele, prontos para
+     editar na Coleção sem travar a batalha. */
+  var sanitizeDeck=function(list){
+    var seen={},out=[];
+    (Array.isArray(list)?list:[]).forEach(function(idx){
+      if(typeof idx!=="number")return;
+      idx=idx|0;
+      if(idx>=0&&idx<SPECIES.length&&META.cards[idx].unlocked&&!seen[idx]&&out.length<5){
+        seen[idx]=true;out.push(idx);
+      }
+    });
+    return out;
+  };
+  var legacyDeck=sanitizeDeck(state.deck);
+  if(legacyDeck.length<5){
     SPECIES.forEach(function(sp,idx){
-      if(META.deck.length<5&&META.cards[idx].unlocked&&META.deck.indexOf(idx)<0)META.deck.push(idx);
+      if(legacyDeck.length<5&&META.cards[idx].unlocked&&legacyDeck.indexOf(idx)<0)legacyDeck.push(idx);
     });
   }
+  if(Array.isArray(state.decks)&&state.decks.length){
+    META.decks=[];
+    for(var di=0;di<5;di++){
+      var d=sanitizeDeck(state.decks[di]);
+      /* Deck salvo vazio/inválido volta a ser cópia do deck legado. */
+      META.decks.push(d.length?d:legacyDeck.slice());
+    }
+  }else{
+    META.decks=[legacyDeck,legacyDeck.slice(),legacyDeck.slice(),legacyDeck.slice(),legacyDeck.slice()];
+  }
+  setActiveDeck(state.activeDeck===undefined?0:state.activeDeck);
   META.heroId=META.heroes[state.heroId]&&META.heroes[state.heroId].unlocked?state.heroId:"pikachu";
   unlockedUpTo=Math.min(PHASES.length-1,Math.max(0,state.unlockedUpTo|0));
   starsByPhase=state.stars||{}; clearedPhases=state.cleared||{};
@@ -70,6 +94,7 @@ function progressScore(state){
     if(h&&h.unlocked)score+=2000+(h.level||1)*80+Math.min(h.copies||0,50)+(Array.isArray(h.talents)?h.talents.length:0)*300;
   });
   score+=Math.min(state.coins||0,5000)/10+Math.min(state.gems||0,500)+Math.min(state.talentShards||0,100)*20;
+  if(Array.isArray(state.decks))score+=state.decks.filter(function(d){return Array.isArray(d)&&d.length>=5;}).length*10;
   var eb=state.endlessBest||{};
   score+=(eb.wave||0)*20+Math.min(eb.damage||0,100000)/1000;
   return score;
@@ -93,6 +118,8 @@ var SaveManager={
     /* Sem conta conectada não salva: o jogo só abre após o login e o
        progresso pertence à conta (o autosave local é só a reserva dela). */
     if(!window.Account||!Account.user)return;
+    /* Modo ADM: estado de teste nunca grava por cima do save real. */
+    if(window.ADMIN&&ADMIN.enabled)return;
     try{
       var code=exportSave();
       if(code!==this.lastCode){

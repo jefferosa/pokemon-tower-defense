@@ -56,7 +56,8 @@ var Account = {
     }
     /* Sem login: fecha qualquer tela do jogo e para a batalha. */
     if(window.G) G.active = false;
-    ["resultOverlay","chestOverlay","helpOverlay","accountOverlay","cardDetailOverlay"]
+    if(window.adminRestoreIfNeeded) adminRestoreIfNeeded();
+    ["resultOverlay","chestOverlay","helpOverlay","accountOverlay","cardDetailOverlay","phaseOverlay"]
       .forEach(function(id){ var el = $(id); if(el) el.classList.remove("show"); });
     game.classList.add("hidden");
     auth.classList.remove("hidden");
@@ -96,6 +97,7 @@ var Account = {
         if(res.error){
           self.setStatus("Não consegui ler o progresso da conta (" + res.error.message +
             "). Seu progresso local continua valendo.");
+          if(window.maybeEnableAdmin) maybeEnableAdmin();
           return;
         }
         var localCode = null;
@@ -116,11 +118,13 @@ var Account = {
               toast("☁️ Progresso da conta carregado! Bem-vindo de volta, treinador!");
             }catch(e){}
             self.setStatus("Progresso da conta carregado e sincronizado.");
+            if(window.maybeEnableAdmin) maybeEnableAdmin();
             return;
           }
           if(localScore > cloudScore){
             self.pushCloudSave(exportSave(), true);
             self.setStatus("Seu progresso deste aparelho era o mais avançado e foi enviado para a conta.");
+            if(window.maybeEnableAdmin) maybeEnableAdmin();
             return;
           }
           self.setStatus("Progresso sincronizado com a conta.");
@@ -129,6 +133,7 @@ var Account = {
           self.pushCloudSave(exportSave(), true);
           self.setStatus("Conta conectada! Seu progresso agora fica salvo nela.");
         }
+        if(window.maybeEnableAdmin) maybeEnableAdmin();
       });
   },
 
@@ -141,6 +146,7 @@ var Account = {
 
   pushCloudSave: function(code, immediate){
     if(!this.user || !this.client) return;
+    if(window.ADMIN && ADMIN.enabled) return; /* teste ADM não grava na conta */
     var self = this;
     var row = {
       user_id: this.user.id,
@@ -205,6 +211,8 @@ var Account = {
 
   signOut: function(){
     var self = this;
+    /* Se o Modo ADM estiver ligado, restaura o progresso real antes. */
+    if(window.adminRestoreIfNeeded) adminRestoreIfNeeded();
     /* Garante o último progresso na conta antes de sair. */
     SaveManager.persistLocal();
     this.pushCloudSave(exportSave(), true);

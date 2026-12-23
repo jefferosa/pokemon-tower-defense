@@ -1,0 +1,135 @@
+/* Modal da fase / Onda Infinita: tocar numa fase da Campanha (ou no
+   botão Onda Infinita) abre esta tela em tela cheia, sem scroll, com
+   detalhes (chefão, ondas, recompensas, estrelas), escolha entre os
+   5 decks e botão grande de Iniciar batalha sempre visível.
+   O herói é global (aba Heróis) e aparece junto do time. */
+
+var PhaseModal={
+  mode:"campaign", phase:0,
+  openPhase:function(idx){this.mode="campaign";this.phase=idx;selectedPhase=idx;this.show();},
+  openEndless:function(){this.mode="endless";this.show();},
+  show:function(){$("phaseOverlay").classList.add("show");this.render();},
+  close:function(){$("phaseOverlay").classList.remove("show");},
+  isOpen:function(){return $("phaseOverlay").classList.contains("show");},
+
+  deckTabsHTML:function(){
+    var tabs="";
+    for(var i=0;i<5;i++){
+      var valid=META.decks[i].length>=5;
+      tabs+='<button type="button" class="deck-tab'+(i===META.activeDeck?" on":"")+(valid?"":" incomplete")+
+        '" data-phase-deck="'+i+'" aria-label="Usar o Deck '+(i+1)+(valid?"":" (incompleto)")+'">'+
+        (i+1)+(valid?"":" ⚠️")+'</button>';
+    }
+    return '<div class="phase-deck-head"><b>🎴 Escolha o time</b>'+
+      '<span>Deck '+(META.activeDeck+1)+' de 5 · monte na Coleção</span></div>'+
+      '<div class="deck-tabs" role="tablist" aria-label="Decks de 1 a 5">'+tabs+'</div>';
+  },
+  teamHTML:function(){
+    var hero=heroById(META.heroId), heroDisp=heroDisplay(hero);
+    var slots="";
+    for(var i=0;i<5;i++){
+      if(i<META.deck.length){
+        var idx=META.deck[i], dd=speciesDisplay(idx);
+        slots+='<button type="button" class="deck-slot r-'+SPECIES[idx].rarity+'" data-phase-card="'+idx+
+          '" aria-label="Detalhes de '+dd.name+'">'+
+          (dd.form?'<span class="deck-form-star">🌟</span>':"")+
+          '<img src="'+imgSrc(dd.dex)+'" alt=""><span>'+dd.name+' · Nv.'+META.cards[idx].level+'</span></button>';
+      }else{
+        slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
+      }
+    }
+    return '<div class="phase-team">'+
+      '<button type="button" class="phase-hero-slot" id="phaseHeroSlot" aria-label="Herói '+heroDisp.name+' — toque para detalhes">'+
+        (heroDisp.form?'<span class="deck-form-star">🌟</span>':"")+
+        '<img src="'+imgSrc(heroDisp.dex)+'" alt=""><span>⭐ '+heroDisp.name+' · Nv.'+META.heroes[hero.id].level+'</span></button>'+
+      '<span class="vs">+</span>'+
+      '<div class="phase-deck-slots">'+slots+'</div>'+
+    '</div>'+
+    '<p class="phase-hero-note">Herói global: <b>'+heroDisp.ability+'</b> — troque na aba Heróis.</p>';
+  },
+  render:function(){
+    var endless=this.mode==="endless";
+    var p=PHASES[endless?0:this.phase];
+    var locked=!endless&&this.phase>unlockedUpTo;
+    var stars=endless?0:(starsByPhase[this.phase]||0);
+    var starTxt="★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars);
+    var best=META.endlessBest||{wave:0,damage:0};
+    var title,desc,bossImg,bossAlt,chips;
+    if(endless){
+      title="♾️ Onda Infinita";
+      desc="Ondas sem fim, cada vez mais fortes. Sobreviva o máximo que puder!";
+      bossImg=imgSrc(150); bossAlt="Mewtwo, um dos chefões da Onda Infinita";
+      chips=["❤️❤️❤️ 3 corações","⭐ Mini-chefe a cada 5 ondas","👑 Chefão a cada 10 (tira 2 ❤️)",
+        "Recompensas: 🪙 Gold · 💎 · 🧩 · cópias",
+        best.wave>0?"🏆 Recorde: onda "+best.wave+" · 💥 "+formatNumber(best.damage):"🏆 Faça sua primeira corrida!"];
+    }else{
+      title="Fase "+(this.phase+1)+" · "+p.emoji+" "+p.name;
+      desc=p.desc;
+      bossImg=imgSrc(p.bossDex); bossAlt="Chefão final: "+p.boss;
+      var typeNames=p.types.map(function(t){return TYPES[t].icon+" "+TYPES[t].label;}).join(" · ");
+      var rewardCoins=180+this.phase*70+(clearedPhases[this.phase]?0:150);
+      var rewardGems=clearedPhases[this.phase]?3:8+this.phase*2;
+      var rewardShards=1+Math.floor(this.phase/2)+(clearedPhases[this.phase]?0:2);
+      chips=[p.waves+" ondas","Inimigos: "+typeNames,"👑 Chefão final: "+p.boss,
+        "Recompensa: 🪙 "+rewardCoins+" + 💎 "+rewardGems+" + 🧩 "+rewardShards,
+        clearedPhases[this.phase]?"✓ Fase vencida · "+starTxt:"Estrelas: "+starTxt];
+    }
+    var deckValid=META.deck.length>=5;
+    var startBtn=locked
+      ?'<p class="phase-locked-note">🔒 Vença a <b>Fase '+this.phase+" · "+PHASES[this.phase-1].name+
+        '</b> para liberar esta fase.</p>'
+      :'<button class="btn green phase-start-btn" id="phaseStartBtn" '+(deckValid?"":"disabled")+'>'+
+        (endless?"♾️ Iniciar Onda Infinita":"⚔️ Iniciar batalha")+'</button>'+
+        (deckValid?"":'<p class="phase-locked-note">⚠️ Deck '+(META.activeDeck+1)+' incompleto ('+
+          META.deck.length+'/5) — complete na Coleção ou escolha outro deck.</p>');
+    $("phaseModalBody").innerHTML=
+      '<div class="phase-modal-head">'+
+        '<div class="phase-modal-title"><h2>'+title+'</h2>'+
+          (endless?"":'<span class="phase-modal-stars">'+starTxt+'</span>')+
+          '<p>'+desc+'</p></div>'+
+        '<figure class="phase-boss-fig"><img src="'+bossImg+'" alt="'+bossAlt+'">'+
+          '<figcaption>'+(endless?"👑 Chefões rotativos":"👑 "+p.boss)+'</figcaption></figure>'+
+      '</div>'+
+      '<div class="chips phase-chips">'+chips.map(function(txt){
+        return '<span class="chip">'+txt+'</span>';
+      }).join("")+'</div>'+
+      this.deckTabsHTML()+
+      this.teamHTML()+
+      '<div class="phase-modal-actions">'+
+        '<button class="btn secondary" id="phaseEditDeckBtn" type="button">🎴 Montar decks</button>'+
+        startBtn+
+      '</div>';
+    this.bind(locked,deckValid);
+  },
+  bind:function(locked,deckValid){
+    var self=this;
+    $("phaseModalBody").querySelectorAll("[data-phase-deck]").forEach(function(b){
+      b.addEventListener("click",function(){
+        setActiveDeck(+b.getAttribute("data-phase-deck"));
+        beep(880,.08,"sine",.05);
+        renderMeta(); self.render();
+        SaveManager.persistLocal();
+      });
+    });
+    $("phaseModalBody").querySelectorAll("[data-phase-card]").forEach(function(b){
+      b.addEventListener("click",function(){CardDetail.openSpecies(+b.getAttribute("data-phase-card"));});
+    });
+    var heroSlot=$("phaseHeroSlot");
+    if(heroSlot)heroSlot.addEventListener("click",function(){CardDetail.openHero(META.heroId);});
+    $("phaseEditDeckBtn").addEventListener("click",function(){
+      self.close(); showTab("collection");
+    });
+    var start=$("phaseStartBtn");
+    if(start)start.addEventListener("click",function(){
+      if(locked||!deckValid)return;
+      beep(880,.08,"sine",.05);
+      self.close();
+      if(self.mode==="endless")startEndless();
+      else startBattle(self.phase);
+    });
+  }
+};
+$("closePhaseBtn").addEventListener("click",function(){PhaseModal.close();});
+$("phaseOverlay").addEventListener("click",function(ev){
+  if(ev.target===this)PhaseModal.close();
+});

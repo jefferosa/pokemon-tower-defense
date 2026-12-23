@@ -4,12 +4,29 @@ var META = {
   coins: 1000, gems: 60, talentShards: 3,
   cards: SPECIES.map(function(sp,idx){return {unlocked:idx<5, level:1, copies:0, talents:[]};}),
   heroes: {},
-  deck: [0,1,2,3,4],
+  /* 5 decks montáveis (slots 1–5, estilo Rush Royale). META.deck é
+     sempre o deck ativo (mesma referência de decks[activeDeck]);
+     o herói é global, escolhido na aba Heróis. */
+  decks: [[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3,4]],
+  activeDeck: 0,
+  deck: null,
   heroId: "pikachu",
   shop: [],
   endlessBest: {wave:0, damage:0, kills:0} /* recorde da Onda Infinita */
 };
 HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.price===0, level:1, copies:0, talents:[]};});
+META.deck=META.decks[META.activeDeck];
+/* Troca o deck ativo (1–5) mantendo META.deck apontando para ele. */
+function setActiveDeck(i){
+  META.activeDeck=Math.min(4,Math.max(0,i|0));
+  META.deck=META.decks[META.activeDeck];
+  return META.activeDeck;
+}
+function decksContaining(idx){
+  var out=[];
+  META.decks.forEach(function(d,i){if(d.indexOf(idx)>=0)out.push(i+1);});
+  return out;
+}
 var unlockedUpTo = 0, starsByPhase = {}, clearedPhases = {}, selectedPhase = 0;
 var G = null, soundOn = true, audioCtx = null;
 

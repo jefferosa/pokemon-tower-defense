@@ -14,9 +14,11 @@ var ENDLESS_BOSSES=[
   {name:"Mewtwo",dex:150,type:"psychic"}
 ];
 
+/* Início direto (botão do modal e "jogar de novo" do resultado).
+   A escolha do deck acontece no modal da Onda Infinita. */
 function startEndless(){
   if(META.deck.length<5){
-    toast("Monte um deck de 5 Pokémon na aba Coleção antes de entrar na Onda Infinita!");
+    toast("Deck "+(META.activeDeck+1)+" incompleto — monte 5 Pokémon na aba Coleção!");
     showTab("collection"); return;
   }
   startBattle(0,"endless");

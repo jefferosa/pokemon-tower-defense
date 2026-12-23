@@ -1850,3 +1850,13 @@ body.reduced-effects *,body.reduced-effects *::before,body.reduced-effects *::af
 .auth-logo p{font-size:13.5px;margin-top:5px}
 .auth-form h2{font-size:23px;margin-bottom:8px}
 .auth-note{font-size:12px}
+
+/* ===== CHEFES DO PVP A CADA 1 MIN (23/12/2026) =====
+   Selos do próximo chefe/habilidade cabem no celular sem vazar:
+   a fileira encolhe e o texto corta com reticências se precisar. */
+.boss-chips{min-width:0;flex:0 1 auto}
+.boss-chip{max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:380px){
+  .boss-chip{max-width:38vw;font-size:11px;padding:4px 6px}
+}
+#battleScreen.pvp-split .boss-chip{font-size:11px;padding:4px 6px}

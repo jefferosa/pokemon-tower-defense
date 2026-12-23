@@ -2616,3 +2616,67 @@ canvas#arena{touch-action:none}
   #battleScreen.pvp-split .deck-mini .dm img{width:24px;height:24px}
   #battleScreen.pvp-split .hero-ability-orb{width:46px;height:46px;min-height:46px}
 }
+
+/* ===== Talentos v2: 2 caminhos × 4 fileiras (Nv. 9/11/13/15) =====
+   Painel de descrição preso no topo da aba; linhas acesas mostram o
+   lado ativo de cada fileira; alternar de lado é grátis. */
+.talent-detail{position:sticky;top:0;z-index:5;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.talent-detail-form{width:64px;height:64px;object-fit:contain;margin-left:auto;flex:0 0 auto;
+  filter:drop-shadow(0 8px 10px rgba(0,0,0,.4))}
+.talent-notice{background:rgba(255,201,60,.14);border:1px solid rgba(255,201,60,.5);
+  border-radius:13px;padding:10px;color:#fde68a}
+.talent-tree.v2{display:flex;flex-direction:column;align-items:center;gap:0;width:100%}
+.talent-root span{font-size:11.5px;font-weight:900;color:#bfdbfe}
+.talent-row-v2{width:100%;display:flex;flex-direction:column;gap:6px}
+.talent-pair{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);
+  align-items:stretch;width:100%}
+.talent-spine{position:relative;display:block}
+.talent-spine::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;
+  transform:translateX(-50%);border-radius:99px;background:rgba(255,255,255,.22)}
+.talent-spine::after{content:"";position:absolute;left:0;right:0;top:50%;height:4px;
+  transform:translateY(-50%);border-radius:99px;background:rgba(255,255,255,.22)}
+.talent-row-v2.lit-left .talent-spine::before,
+.talent-row-v2.lit-right .talent-spine::before{
+  background:linear-gradient(180deg,#ffd93c,#22c55e);box-shadow:0 0 10px rgba(255,217,60,.8)}
+.talent-row-v2.lit-left .talent-spine::after{
+  background:linear-gradient(90deg,#22c55e 0 50%,rgba(255,255,255,.22) 50% 100%)}
+.talent-row-v2.lit-right .talent-spine::after{
+  background:linear-gradient(90deg,rgba(255,255,255,.22) 0 50%,#22c55e 50% 100%)}
+.talent-node.v2{min-height:118px;justify-content:flex-start;padding:9px 6px;gap:3px}
+.talent-node.v2 .talent-form-img{width:54px;height:54px;object-fit:contain;
+  filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.talent-node.v2.active{background:linear-gradient(180deg,#22c55e,#15803d);
+  border-color:#bbf7d0;box-shadow:0 0 16px rgba(67,209,124,.65)}
+.talent-node.v2.switchable{border-color:#7dd3fc;box-shadow:0 0 12px rgba(125,211,252,.45)}
+.talent-node.v2.available{border-color:var(--green);box-shadow:0 0 14px rgba(67,209,124,.55)}
+.talent-node.v2.locked{opacity:.72}
+.talent-node.v2 b{font-size:13px;line-height:1.2;overflow-wrap:break-word}
+.talent-node.v2 .talent-req{font-size:10.5px}
+.talent-node.v2 .talent-state{font-size:11.5px;overflow-wrap:break-word}
+.card-tile.form-active,.deck-slot.form-active,.phase-team .deck-slot.form-active{
+  outline:2px solid rgba(255,217,60,.85);outline-offset:-2px}
+@media (max-width:380px){
+  .talent-pair{grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}
+  .talent-node.v2{min-height:108px;padding:8px 4px}
+  .talent-node.v2 b{font-size:12px}
+  .talent-node.v2 .talent-form-img{width:46px;height:46px}
+  .talent-detail-form{width:52px;height:52px}
+}
+@media (max-height:600px){
+  .talent-node.v2{min-height:96px}
+  .talent-node.v2 .talent-form-img{width:42px;height:42px}
+}
+.talent-detail-head{display:flex;align-items:center;gap:10px;text-align:left}
+.talent-detail-head>div{min-width:0;flex:1}
+.talent-detail-head b{font-size:19px;line-height:1.15;display:block;overflow-wrap:break-word}
+.talent-detail-head span{font-size:12.5px;font-weight:800;color:#475569}
+.talent-detail .talent-node-icon.big{width:46px;height:46px;font-size:26px;flex:0 0 auto}
+.talent-detail p{font-size:14px;line-height:1.35;margin:8px 0}
+.talent-detail .talent-unlock-btn{width:100%;margin:6px 0 2px}
+/* Painel de descrição no topo da aba (não fixo: a árvore rola abaixo;
+   ao tocar num nó, a aba rola de volta ao painel). */
+.talent-detail{position:static}
+.talent-detail-head{flex-wrap:nowrap}
+.talent-detail-head>div{flex:1 1 0;min-width:0}
+.talent-detail-head>div span{display:block}
+.talent-detail-form{width:56px;height:56px}

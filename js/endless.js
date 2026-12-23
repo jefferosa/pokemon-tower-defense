@@ -1,4 +1,4 @@
-/* Modo Onda Infinita (rankeada estilo Rush Royale): ondas sem fim,
+/* Modo Onda Infinita (só recompensas; ranqueado é o PvP): ondas sem fim,
    cada vez mais fortes, mini-chefe a cada 5 ondas, chefão a cada 10,
    3 corações de vida e tela de resultado com dano e recompensas.
    Reutiliza o motor de batalha (invocação, fusão, herói, habilidade). */
@@ -101,8 +101,8 @@ function endlessRewards(){
 }
 function grantEndlessCopies(qty){
   var rarity=rollRarity({epicoW:0.18,raroW:0.38});
-  var pool=SPECIES.map(function(sp,idx){return idx;})
-    .filter(function(idx){return SPECIES[idx].rarity===rarity;});
+  var pool=obtainablePool(rarity);
+  if(!pool.length)pool=obtainablePool(null);
   var idx=pick(pool);
   var rewards=[];
   grantCard(idx,qty,rewards);

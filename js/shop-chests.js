@@ -46,7 +46,8 @@ function openChest(ch){
   var guaranteedEpico=ch.id==="mestre"?2:ch.id==="grande"?1:0;
   for(var i=0;i<ch.slots;i++){
     var rarity=i<guaranteedEpico?"epico":rollRarity(ch);
-    var pool=SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){return SPECIES[idx].rarity===rarity;});
+    var pool=obtainablePool(rarity);
+    if(!pool.length)pool=obtainablePool(null);
     var baseQty=rarity==="comum"?10:rarity==="raro"?6:3;
     grantCard(pick(pool),Math.round(baseQty*ch.qtyMul),rewards);
   }
@@ -98,7 +99,8 @@ function genShop(){
   var offers=[];
   for(var i=0;i<3;i++){
     var rarity=rollRarity({epicoW:0.18,raroW:0.38});
-    var pool=SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){return SPECIES[idx].rarity===rarity;});
+    var pool=obtainablePool(rarity);
+    if(!pool.length)pool=obtainablePool(null);
     var idx=pick(pool);
     var qty=rarity==="epico"?5:10;
     var price=rarity==="comum"?120:rarity==="raro"?260:520;

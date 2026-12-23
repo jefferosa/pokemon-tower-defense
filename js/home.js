@@ -33,13 +33,21 @@ function renderHome(){
     }
     deck.appendChild(slot);
   }
-  var cleared=Object.keys(clearedPhases).filter(function(k){return clearedPhases[k];}).length;
-  var stars=Object.keys(starsByPhase).reduce(function(s,k){return s+(starsByPhase[k]||0);},0);
-  var arena=Math.min(PHASES.length,unlockedUpTo+1);
-  $("homeArenaLabel").textContent="Arena "+arena;
-  $("homeArenaFill").style.width=Math.round((cleared/PHASES.length)*100)+"%";
-  $("homeArenaInfo").textContent="🏆 "+formatNumber(trophyTotal())+" troféus · "+cleared+"/"+PHASES.length+
-    " fases · ⭐ "+stars+" estrelas";
+  /* Arena/troféus são do PvP ranqueado (começa Arena 1, 0 troféus);
+     campanha e Onda Infinita são só recompensas. */
+  var arena=currentArena(), next=nextArena(), trophies=pvpTrophies();
+  var pvp=pvpState();
+  $("homeArenaLabel").textContent="Arena "+arena.n+" · "+arena.icon+" "+arena.name;
+  $("homeArenaFill").style.width=Math.round(arenaProgress()*100)+"%";
+  $("homeArenaInfo").textContent="🏆 "+formatNumber(trophies)+" troféus"+
+    (next?" · faltam "+formatNumber(next.trophies-trophies)+" p/ Arena "+next.n+" "+next.name
+         :" · arena máxima!")+
+    (pvp.wins+pvp.losses>0?" · PvP "+pvp.wins+"V/"+pvp.losses+"D":" · jogue PvP p/ subir");
+  var newCards=next?speciesUnlockedAtArena(next.n):[];
+  $("homePvpInfo").textContent=next
+    ?"Vença p/ subir de arena"+(newCards.length?" · Arena "+next.n+" libera "+
+      newCards.map(function(idx){return SPECIES[idx].names[0];}).join(", "):"")
+    :"Você está no topo — defenda seus troféus!";
   var next=PHASES[Math.min(unlockedUpTo,PHASES.length-1)];
   $("homeCampaignInfo").textContent="Próxima: Fase "+(Math.min(unlockedUpTo,PHASES.length-1)+1)+" · "+next.name;
   var best=META.endlessBest||{wave:0,damage:0,kills:0};
@@ -51,6 +59,7 @@ function formatNumber(n){
   return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
 }
 
+$("modePvpBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openPvp();});
 $("modeCampaignBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("campaign");});
 $("modeEndlessBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openEndless();});
 $("homeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});

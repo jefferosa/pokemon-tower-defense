@@ -42,6 +42,11 @@ function abilityDetailText(idx){
     case "ghost": return "Maldição: dano contínuo de até "+(st.mastery?"1,6":"1,0")+"% da vida máxima do alvo por segundo, e desacelera.";
     case "psychic": return (st.mastery?"30":"18")+"% de chance de atordoar por 1s e empurrar o inimigo para trás.";
     case "dragon": return "Dano em área (60% nos vizinhos) e "+(st.mastery?"30":"15")+"% de chance de crítico com 2× de dano.";
+    case "normal": return (st.mastery?"35":"20")+"% de chance de crítico com dano quase dobrado.";
+    case "flying": return "Cada acerto empurra o inimigo "+(st.mastery?"bem ":"")+"para trás.";
+    case "ground": return "Tremor em área: vizinhos do alvo recebem "+(st.mastery?"80":"60")+"% do dano.";
+    case "bug": return "Veneno acumulável de "+fmt1(base*0.15*m)+" de dano/s e "+(st.mastery?"22":"12")+"% de chance de fazer dormir.";
+    case "fairy": return (st.mastery?"32":"20")+"% de chance de encantar e atordoar o alvo.";
     default: return sp.desc;
   }
 }
@@ -125,7 +130,10 @@ var CardDetail={
     if(!d.state.unlocked){
       mainBtn=this.kind==="hero"
         ?'<button class="btn green detail-action" id="detailMainBtn" '+(META.gems<d.hero.price?"disabled":"")+'>Desbloquear · 💎 '+d.hero.price+'</button>'
-        :'<button class="btn green detail-action" id="detailMainBtn">🧰 Capturar em baús/loja</button>';
+        :!cardArenaUnlocked(this.idx)
+          ?'<button class="btn green detail-action" id="detailMainBtn" disabled>🔒 Libera na Arena '+
+             speciesArena(this.idx)+' — vença no PvP</button>'
+          :'<button class="btn green detail-action" id="detailMainBtn">🧰 Capturar em baús/loja</button>';
       upBtn='<button class="btn detail-action" disabled>Atualizar<br><span>🔒 bloqueado</span></button>';
     }else{
       mainBtn=this.kind==="species"
@@ -155,6 +163,7 @@ var CardDetail={
         '<button class="detail-arrow right" id="detailNext" aria-label="Próxima carta">›</button>'+
         '<h2>'+d.name+'</h2>'+
         '<p class="detail-rarity">Carta '+d.rarityLabel.toLowerCase()+' · '+typesLabel(d.types)+
+          (this.kind==="species"?' · ⚔️ Arena '+speciesArena(this.idx):'')+
           (d.form?' · 🌟 forma de talento':'')+'</p>'+
         '<img class="detail-img" src="'+d.img+'" alt="'+d.name+'">'+
         '<div class="detail-level-row">'+

@@ -5,19 +5,23 @@ function exportSave(){
   var state={v:1,coins:META.coins,gems:META.gems,talentShards:META.talentShards||0,cards:META.cards,heroes:META.heroes,
     deck:META.deck,decks:META.decks,activeDeck:META.activeDeck,
     heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
-    endlessBest:META.endlessBest};
+    endlessBest:META.endlessBest,pvp:META.pvp};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
 }
 function importSave(code){
   var state=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-  if(!state||state.v!==1||!Array.isArray(state.cards)||state.cards.length!==SPECIES.length)throw new Error("invalid");
+  if(!state||state.v!==1||!Array.isArray(state.cards)||state.cards.length<5)throw new Error("invalid");
   META.coins=Math.max(0,state.coins|0); META.gems=Math.max(0,state.gems|0);
   /* Save antigo (sem o campo): presente de 3 Fragmentos para começar os talentos. */
   META.talentShards=state.talentShards===undefined?3:Math.max(0,state.talentShards|0);
   /* Talentos: árvore antiga vira caminhos de forma; nós antigos fora do
      tronco são devolvidos em Fragmentos (conversão justa, sem perda). */
-  META.cards=state.cards.map(function(c,idx){
-    var conv=convertTalents(c.talents,talentDefsFor(SPECIES[idx],idx));
+  /* Elenco cresceu (cartas de Kanto por arena): save antigo tem menos
+     cartas — as novas entram bloqueadas; nada do progresso se perde. */
+  META.cards=SPECIES.map(function(sp,idx){
+    var c=state.cards[idx];
+    if(!c)return {unlocked:false,level:1,copies:0,talents:[]};
+    var conv=convertTalents(c.talents,talentDefsFor(sp,idx));
     META.talentShards+=conv.refund;
     return {unlocked:!!c.unlocked,level:Math.min(10,Math.max(1,c.level|0||1)),copies:Math.max(0,c.copies|0),talents:conv.talents};
   });
@@ -65,6 +69,11 @@ function importSave(code){
   starsByPhase=state.stars||{}; clearedPhases=state.cleared||{};
   var eb=state.endlessBest||{};
   META.endlessBest={wave:Math.max(0,eb.wave|0),damage:Math.max(0,eb.damage|0),kills:Math.max(0,eb.kills|0)};
+  /* PvP: save antigo (sem o campo) começa na Arena 1 com 0 troféus,
+     como todo jogador — campanha, recorde e recursos são preservados. */
+  var pv=state.pvp||{};
+  META.pvp={trophies:Math.max(0,pv.trophies|0),wins:Math.max(0,pv.wins|0),
+    losses:Math.max(0,pv.losses|0),best:Math.max(0,pv.best|0)};
   selectedPhase=unlockedUpTo;
   genShop();
 }
@@ -97,6 +106,8 @@ function progressScore(state){
   if(Array.isArray(state.decks))score+=state.decks.filter(function(d){return Array.isArray(d)&&d.length>=5;}).length*10;
   var eb=state.endlessBest||{};
   score+=(eb.wave||0)*20+Math.min(eb.damage||0,100000)/1000;
+  var pv=state.pvp||{};
+  score+=Math.min(pv.trophies||0,10000)*2+(pv.wins||0)*30;
   return score;
 }
 

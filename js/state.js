@@ -12,7 +12,10 @@ var META = {
   deck: null,
   heroId: "pikachu",
   shop: [],
-  endlessBest: {wave:0, damage:0, kills:0} /* recorde da Onda Infinita */
+  endlessBest: {wave:0, damage:0, kills:0}, /* recorde da Onda Infinita */
+  /* PvP ranqueado: todo jogador começa na Arena 1 com 0 troféus;
+     só o PvP mexe aqui (campanha/Onda Infinita são só recompensas). */
+  pvp: {trophies:0, wins:0, losses:0, best:0}
 };
 HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.price===0, level:1, copies:0, talents:[]};});
 META.deck=META.decks[META.activeDeck];

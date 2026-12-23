@@ -11,12 +11,9 @@ function showTab(tab){
 $("tabNav").addEventListener("click",function(ev){
   var b=ev.target.closest(".tab-btn"); if(b)showTab(b.getAttribute("data-tab"));
 });
-function trophyTotal(){
-  var stars=Object.keys(starsByPhase).reduce(function(s,k){return s+(starsByPhase[k]||0);},0);
-  var cleared=Object.keys(clearedPhases).filter(function(k){return clearedPhases[k];}).length;
-  var best=META.endlessBest||{wave:0};
-  return cleared*25+stars*10+(best.wave||0)*5;
-}
+/* Troféus são só do PvP ranqueado (Arena 1 = 0). Campanha e Onda
+   Infinita dão recompensas, não troféus. */
+function trophyTotal(){return pvpTrophies();}
 function renderWallet(){
   var adm=window.ADMIN&&ADMIN.enabled;
   $("walletCoins").textContent=adm?"∞":formatNumber(META.coins);
@@ -99,6 +96,7 @@ function renderCollection(){
   var grid=$("cardsGrid"); grid.innerHTML="";
   SPECIES.forEach(function(sp,idx){
     var st=META.cards[idx], inDeck=META.deck.indexOf(idx)>=0, disp=speciesDisplay(idx);
+    var arenaLocked=!st.unlocked&&!cardArenaUnlocked(idx);
     var inDecks=decksContaining(idx);
     var need=copiesToNext(st.level), cost=upgradeCoinCost(st.level);
     var canUp=st.unlocked&&st.level<10&&st.copies>=need&&META.coins>=cost;
@@ -106,7 +104,8 @@ function renderCollection(){
     var card=document.createElement("button");
     card.type="button";
     card.className="card-tile r-"+sp.rarity+(st.unlocked?"":" locked")+(inDeck?" in-deck":"");
-    card.setAttribute("aria-label",disp.name+(st.unlocked?", coleção nível "+st.level:" — bloqueado")+". Toque para detalhes.");
+    card.setAttribute("aria-label",disp.name+(st.unlocked?", coleção nível "+st.level:
+      arenaLocked?" — libera na Arena "+speciesArena(idx):" — bloqueado")+". Toque para detalhes.");
     card.innerHTML=
       (inDecks.length?'<span class="tile-badge deck-badge">✓ DECK '+inDecks.join("·")+'</span>':"")+
       (disp.form?'<span class="tile-badge form-badge">🌟 FORMA</span>':"")+
@@ -119,6 +118,7 @@ function renderCollection(){
         ?'<span class="tile-level">Coleção Nv. '+st.level+' · 🧩 '+(st.talents||[]).length+'/4</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
          '<span class="tile-copies">'+(st.level>=10?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
+        :arenaLocked?'<span class="tile-level">🔒 Arena '+speciesArena(idx)+'</span>'
         :'<span class="tile-level">Baús/loja</span>');
     card.addEventListener("click",function(){CardDetail.openSpecies(idx);});
     grid.appendChild(card);
@@ -126,6 +126,12 @@ function renderCollection(){
 }
 /* Adiciona/remove do deck ATIVO (1–5); os outros decks não mudam. */
 function toggleDeck(idx){
+  if(!META.cards[idx].unlocked){
+    toast(cardArenaUnlocked(idx)
+      ?"Capture "+SPECIES[idx].names[0]+" em baús/loja primeiro!"
+      :"🔒 "+SPECIES[idx].names[0]+" libera na Arena "+speciesArena(idx)+" — vença no PvP para subir!");
+    return;
+  }
   var pos=META.deck.indexOf(idx), n=META.activeDeck+1;
   if(pos>=0){META.deck.splice(pos,1);toast(speciesDisplay(idx).name+" saiu do Deck "+n+".");}
   else{

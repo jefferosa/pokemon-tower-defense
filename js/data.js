@@ -12,26 +12,56 @@ var TYPES = {
   dragon:  {label:"Dragão",  icon:"🐉", color:"#7c6ff0", dark:"#4330b8"},
   fighting:{label:"Lutador", icon:"🥊", color:"#e0563c", dark:"#8f2d18"},
   steel:   {label:"Aço",     icon:"⚙️", color:"#9fb4c7", dark:"#54687c"},
-  poison:  {label:"Veneno",  icon:"☠️", color:"#b45fd6", dark:"#6d2187"}
+  poison:  {label:"Veneno",  icon:"☠️", color:"#b45fd6", dark:"#6d2187"},
+  normal:  {label:"Normal",  icon:"⭐", color:"#c9b8a3", dark:"#8a7355"},
+  flying:  {label:"Voador",  icon:"🕊️", color:"#a8c8ec", dark:"#5b7fb8"},
+  ground:  {label:"Terra",   icon:"🏜️", color:"#d9b06c", dark:"#9c742f"},
+  bug:     {label:"Inseto",  icon:"🐛", color:"#a8c256", dark:"#6d8a2a"},
+  fairy:   {label:"Fada",    icon:"🧚", color:"#f4b8d9", dark:"#c2669c"}
 };
 var BEATS = { fire:["plant","ice","steel"], water:["fire","rock"], plant:["water","rock"],
               electric:["water"], ice:["plant","dragon"], rock:["fire","ice"],
               ghost:["psychic","ghost"], psychic:["fighting","poison"], dragon:["dragon"],
-              fighting:["rock","ice","steel"], steel:["ice","rock"], poison:["plant"] };
+              fighting:["rock","ice","steel"], steel:["ice","rock"], poison:["plant"],
+              normal:[], flying:["plant","fighting","bug"], ground:["fire","electric","poison","rock","steel"],
+              bug:["plant","psychic"], fairy:["fighting","dragon"] };
 /* Coleção: os 5 primeiros são os iniciais liberados; os demais vêm de baús/loja */
 var SPECIES = [
-  {type:"fire",     rarity:"comum", dex:[4,5,6],       names:["Charmander","Charmeleon","Charizard"], dmg:14, rate:0.95, range:195, ability:"Chama Viva",       desc:"Queima os inimigos ao longo do tempo."},
-  {type:"water",    rarity:"comum", dex:[7,8,9],       names:["Squirtle","Wartortle","Blastoise"],    dmg:12, rate:1.05, range:195, ability:"Jato d'Água",      desc:"Desacelera quem atinge."},
-  {type:"plant",    rarity:"comum", dex:[1,2,3],       names:["Bulbasaur","Ivysaur","Venusaur"],      dmg:11, rate:1.1,  range:190, ability:"Semente Drenante", desc:"Envenena e pode prender o inimigo com cipós."},
-  {type:"electric", rarity:"comum", dex:[172,25,26],   names:["Pichu","Pikachu","Raichu"],            dmg:10, rate:1.45, range:185, ability:"Choque em Cadeia", desc:"O raio salta para alvos vizinhos."},
-  {type:"rock",     rarity:"comum", dex:[74,75,76],    names:["Geodude","Graveler","Golem"],          dmg:20, rate:0.6,  range:175, ability:"Desmoronamento",   desc:"Dano em área ao redor do alvo."},
-  {type:"ice",      rarity:"raro",  dex:[220,221,473], names:["Swinub","Piloswine","Mamoswine"],      dmg:15, rate:0.85, range:190, ability:"Congelamento",     desc:"Desacelera muito e pode congelar de vez."},
-  {type:"fighting", rarity:"raro",  dex:[66,67,68],    names:["Machop","Machoke","Machamp"],          dmg:16, rate:0.9,  range:180, ability:"Soco Crítico",     desc:"25% de chance de crítico com 2,5× de dano."},
-  {type:"poison",   rarity:"raro",  dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:8,  rate:1.7,  range:185, ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos."},
-  {type:"steel",    rarity:"raro",  dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:12, rate:1.2,  range:190, ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano."},
-  {type:"ghost",    rarity:"epico", dex:[92,93,94],    names:["Gastly","Haunter","Gengar"],           dmg:15, rate:1.05, range:195, ability:"Maldição",         desc:"Amaldiçoa: dano contínuo baseado na vida do alvo."},
-  {type:"psychic",  rarity:"epico", dex:[63,64,65],    names:["Abra","Kadabra","Alakazam"],           dmg:17, rate:0.8,  range:205, ability:"Confusão",         desc:"Pode atordoar e empurrar o inimigo para trás."},
-  {type:"dragon",   rarity:"epico", dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:18, rate:0.85, range:200, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."}
+  {arena:1, type:"fire",     rarity:"comum", dex:[4,5,6],       names:["Charmander","Charmeleon","Charizard"], dmg:14, rate:0.95, range:195, ability:"Chama Viva",       desc:"Queima os inimigos ao longo do tempo."},
+  {arena:1, type:"water",    rarity:"comum", dex:[7,8,9],       names:["Squirtle","Wartortle","Blastoise"],    dmg:12, rate:1.05, range:195, ability:"Jato d'Água",      desc:"Desacelera quem atinge."},
+  {arena:1, type:"plant",    rarity:"comum", dex:[1,2,3],       names:["Bulbasaur","Ivysaur","Venusaur"],      dmg:11, rate:1.1,  range:190, ability:"Semente Drenante", desc:"Envenena e pode prender o inimigo com cipós."},
+  {arena:1, type:"electric", rarity:"comum", dex:[172,25,26],   names:["Pichu","Pikachu","Raichu"],            dmg:10, rate:1.45, range:185, ability:"Choque em Cadeia", desc:"O raio salta para alvos vizinhos."},
+  {arena:1, type:"rock",     rarity:"comum", dex:[74,75,76],    names:["Geodude","Graveler","Golem"],          dmg:20, rate:0.6,  range:175, ability:"Desmoronamento",   desc:"Dano em área ao redor do alvo."},
+  {arena:2, type:"ice",      rarity:"raro",  dex:[220,221,473], names:["Swinub","Piloswine","Mamoswine"],      dmg:15, rate:0.85, range:190, ability:"Congelamento",     desc:"Desacelera muito e pode congelar de vez."},
+  {arena:3, type:"fighting", rarity:"raro",  dex:[66,67,68],    names:["Machop","Machoke","Machamp"],          dmg:16, rate:0.9,  range:180, ability:"Soco Crítico",     desc:"25% de chance de crítico com 2,5× de dano."},
+  {arena:2, type:"poison",   rarity:"raro",  dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:8,  rate:1.7,  range:185, ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos."},
+  {arena:4, type:"steel",    rarity:"raro",  dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:12, rate:1.2,  range:190, ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano."},
+  {arena:6, type:"ghost",    rarity:"epico", dex:[92,93,94],    names:["Gastly","Haunter","Gengar"],           dmg:15, rate:1.05, range:195, ability:"Maldição",         desc:"Amaldiçoa: dano contínuo baseado na vida do alvo."},
+  {arena:5, type:"psychic",  rarity:"epico", dex:[63,64,65],    names:["Abra","Kadabra","Alakazam"],           dmg:17, rate:0.8,  range:205, ability:"Confusão",         desc:"Pode atordoar e empurrar o inimigo para trás."},
+  {arena:7, type:"dragon",   rarity:"epico", dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:18, rate:0.85, range:200, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."}  ,
+  /* ===== Novas cartas de Kanto, liberadas por arena (PvP) =====
+     Só os 151 de Kanto nesta fase. Linhas de 1–2 estágios repetem a
+     arte no estágio de fusão seguinte (nome "Alfa/Supremo"). */
+  {arena:1, type:"flying",   rarity:"comum", dex:[16,17,18],    names:["Pidgey","Pidgeotto","Pidgeot"],        dmg:11, rate:1.25, range:190, ability:"Vendaval",         desc:"Rajadas empurram o inimigo para trás."},
+  {arena:1, type:"bug",      rarity:"comum", dex:[10,11,12],    names:["Caterpie","Metapod","Butterfree"],     dmg:10, rate:1.15, range:185, ability:"Pó do Sono",       desc:"Pode fazer o inimigo dormir por um instante."},
+  {arena:2, type:"plant",    rarity:"comum", dex:[43,44,45],    names:["Oddish","Gloom","Vileplume"],          dmg:12, rate:1.0,  range:190, ability:"Dança das Pétalas",desc:"Envenena e pode prender com cipós."},
+  {arena:2, type:"bug",      rarity:"comum", dex:[13,14,15],    names:["Weedle","Kakuna","Beedrill"],          dmg:11, rate:1.35, range:180, ability:"Ferrão Venenoso",  desc:"Veneno que acumula a cada picada."},
+  {arena:3, type:"poison",   rarity:"comum", dex:[32,33,34],    names:["Nidoran♂","Nidorino","Nidoking"],      dmg:14, rate:0.95, range:185, ability:"Chifre Venenoso",  desc:"Veneno acumulável e chance de roubar mana."},
+  {arena:3, type:"water",    rarity:"raro",  dex:[60,61,62],    names:["Poliwag","Poliwhirl","Poliwrath"],     dmg:14, rate:1.0,  range:190, ability:"Hipnose Aquática", desc:"Desacelera quem atinge."},
+  {arena:4, type:"plant",    rarity:"raro",  dex:[69,70,71],    names:["Bellsprout","Weepinbell","Victreebel"],dmg:15, rate:0.95, range:195, ability:"Chicote de Cipó",  desc:"Envenena e pode prender com cipós."},
+  {arena:4, type:"water",    rarity:"raro",  dex:[72,73,73],    names:["Tentacool","Tentacruel","Tentacruel Alfa"],dmg:13, rate:1.15, range:195, ability:"Tentáculos Tóxicos",desc:"Desacelera quem atinge."},
+  {arena:5, type:"fire",     rarity:"raro",  dex:[77,78,78],    names:["Ponyta","Rapidash","Rapidash Alfa"],   dmg:16, rate:1.1,  range:190, ability:"Crina em Chamas",  desc:"Queima os inimigos ao longo do tempo."},
+  {arena:5, type:"ground",   rarity:"raro",  dex:[111,112,112], names:["Rhyhorn","Rhydon","Rhydon Alfa"],       dmg:19, rate:0.65, range:180, ability:"Tremor de Terra",  desc:"Dano em área ao redor do alvo."},
+  {arena:6, type:"bug",      rarity:"epico", dex:[123,123,123], names:["Scyther","Scyther Alfa","Scyther Supremo"],dmg:18, rate:1.3, range:185, ability:"Lâminas Gêmeas", desc:"Cortes críticos em sequência."},
+  {arena:6, type:"normal",   rarity:"raro",  dex:[133,134,135], names:["Eevee","Vaporeon","Jolteon"],          dmg:14, rate:1.2,  range:190, ability:"Adaptabilidade",   desc:"Críticos frequentes, evolui para tudo."},
+  {arena:7, type:"ice",      rarity:"epico", dex:[131,131,131], names:["Lapras","Lapras Alfa","Lapras Supremo"],dmg:17, rate:0.9, range:200, ability:"Canção de Gelo",   desc:"Desacelera muito e pode congelar de vez."},
+  {arena:7, type:"normal",   rarity:"epico", dex:[143,143,143], names:["Snorlax","Snorlax Alfa","Snorlax Supremo"],dmg:22, rate:0.55,range:185, ability:"Impacto Corporal", desc:"Dano em área ao redor do alvo."},
+  {arena:8, type:"flying",   rarity:"epico", dex:[142,142,142], names:["Aerodactyl","Aerodactyl Alfa","Aerodactyl Supremo"],dmg:19, rate:1.05, range:195, ability:"Presas Antigas", desc:"Rajadas empurram o inimigo para trás."},
+  {arena:8, type:"water",    rarity:"epico", dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:18, rate:0.9,  range:200, ability:"Fúria do Lago",    desc:"Desacelera quem atinge."},
+  {arena:9, type:"electric", rarity:"epico", dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:20, rate:1.1,  range:205, ability:"Tempestade Lendária",desc:"O raio salta para alvos vizinhos."},
+  {arena:9, type:"fire",     rarity:"epico", dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:20, rate:0.95, range:205, ability:"Chama Lendária", desc:"Queima os inimigos ao longo do tempo."},
+  {arena:10,type:"psychic",  rarity:"epico", dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:23, rate:0.9,  range:210, ability:"Psíquico Supremo", desc:"Pode atordoar e empurrar o inimigo para trás."},
+  {arena:10,type:"fairy",    rarity:"epico", dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:19, rate:1.25, range:205, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo."}
 ];
 var RARITY_LABEL = {comum:"Comum", raro:"Raro", epico:"Épico", heroi:"Herói"};
 var HEROES = [
@@ -52,7 +82,14 @@ var ENEMIES = {
   ghost:   [{name:"Gastly",dex:92},{name:"Haunter",dex:93}],
   poison:  [{name:"Ekans",dex:23},{name:"Grimer",dex:88},{name:"Koffing",dex:109}],
   psychic: [{name:"Abra",dex:63},{name:"Kadabra",dex:64}],
-  dragon:  [{name:"Dratini",dex:147},{name:"Dragonair",dex:148}]
+  dragon:  [{name:"Dratini",dex:147},{name:"Dragonair",dex:148}],
+  normal:  [{name:"Rattata",dex:19},{name:"Meowth",dex:52},{name:"Tauros",dex:128}],
+  flying:  [{name:"Pidgey",dex:16},{name:"Spearow",dex:21},{name:"Farfetch'd",dex:83}],
+  ground:  [{name:"Diglett",dex:50},{name:"Cubone",dex:104},{name:"Rhyhorn",dex:111}],
+  bug:     [{name:"Caterpie",dex:10},{name:"Weedle",dex:13},{name:"Paras",dex:46},{name:"Venonat",dex:48}],
+  fairy:   [{name:"Clefairy",dex:35},{name:"Jigglypuff",dex:39},{name:"Mr. Mime",dex:122}],
+  fighting:[{name:"Mankey",dex:56},{name:"Machop",dex:66},{name:"Hitmonlee",dex:106},{name:"Hitmonchan",dex:107}],
+  steel:   [{name:"Magnemite",dex:81},{name:"Magneton",dex:82}]
 };
 var STAGE_MUL = [1, 2.7, 7.2];
 var STAGE_LABEL = ["Nv. 1","Nv. 2","Nv. 3 · Forma final"];

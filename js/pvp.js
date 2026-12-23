@@ -1,0 +1,846 @@
+/* Modo PvP online ranqueado (estilo Rush Royale) + bot de reserva.
+   - Formato: cada jogador defende o próprio tabuleiro das MESMAS
+     ondas (geradas por seed compartilhada), com 3 corações. Monstro
+     que passa tira coração e vira um monstro de pressão extra no
+     tabuleiro do oponente. Quem perder os 3 corações primeiro perde;
+     teto de 5 min decide por corações e depois por dano total.
+   - Online: Supabase Realtime (presence + broadcast) na mesma base
+     gratuita do jogo — sem tabela nova e sem SQL para rodar. A fila
+     é um canal de presence; a partida é um canal de broadcast com
+     início/seed, estado (corações/onda/dano), vazamentos, derrota e
+     heartbeat. Desconexão do oponente = vitória de quem ficou.
+   - Se não achar oponente em ~18s, entra um BOT com deck, níveis e
+     ritmo de acordo com a arena do jogador, valendo troféus igual.
+   - Troféus/arena: ver js/arenas.js. Campanha e Onda Infinita são
+     só recompensas e não mexem em troféus.
+   Limite honesto: o jogo é 100% cliente (código público, save na
+   conta via RLS). O PvP é casual e client-authoritative: cada lado
+   simula o próprio tabuleiro e anuncia o resultado; não há servidor
+   de partida validando jogadas nem anti-cheat. */
+
+var PVP_SEARCH_MS=18000;      /* tempo procurando jogador antes do bot */
+var PVP_MATCH_CAP_S=300;      /* teto da partida: decide por corações/dano */
+var PVP_HEARTBEAT_MS=2000;
+var PVP_DISCONNECT_MS=12000;
+
+/* RNG com seed: os dois lados geram as mesmas ondas. */
+function mulberry32(seed){
+  var a=seed>>>0;
+  return function(){
+    a|=0; a=(a+0x6D2B79F5)|0;
+    var t=Math.imul(a^(a>>>15),1|a);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t;
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+
+/* Tipos das ondas do PvP conforme a onda avança (só Kanto). */
+function pvpTypes(wave){
+  var types=["plant","water","normal","bug"];
+  if(wave>=3)types.push("fire","electric","flying");
+  if(wave>=5)types.push("rock","ground","poison");
+  if(wave>=7)types.push("ice","fighting","steel");
+  if(wave>=9)types.push("ghost","psychic","dragon","fairy");
+  return types;
+}
+function pvpBaseHp(wave,arenaN){
+  return 30*Math.pow(1.16,wave-1)*(1+wave*0.03)*(1+((arenaN||1)-1)*0.32);
+}
+/* Especificações de uma onda, idênticas nos dois lados (seed+onda). */
+function pvpWaveSpecs(wave,seed,arenaN){
+  var rng=mulberry32((seed^Math.imul(wave,2654435761))>>>0);
+  var types=pvpTypes(wave), baseHp=pvpBaseHp(wave,arenaN);
+  var count=8+Math.min(20,Math.round(wave*1.1));
+  var isBoss=wave%10===0, isMini=!isBoss&&wave%5===0;
+  var specs=[];
+  var make=function(type,mon,kind,hp){
+    var speed=60+rng()*10, reward=3, leak=1, size=21;
+    if(kind==="fast"){hp*=0.6;speed*=1.5;size=18;}
+    if(kind==="tank"){hp*=3.1;speed*=0.62;reward=8;size=28;}
+    if(kind==="miniboss"){speed=50;reward=45;size=38;}
+    if(kind==="boss"){speed=42;reward=100;leak=2;size=46;}
+    return {type:type,name:mon.name,dex:mon.dex,kind:kind,
+      hp:hp*(0.9+rng()*0.2),speed:speed,reward:reward,leak:leak,size:size};
+  };
+  for(var i=0;i<count;i++){
+    var roll=rng(), kind="normal";
+    var fastChance=wave>=3?Math.min(0.34,0.16+wave*0.008):0;
+    var tankChance=wave>=4?Math.min(0.30,0.10+wave*0.007):0;
+    if(roll<fastChance)kind="fast";
+    else if(roll>1-tankChance)kind="tank";
+    var type=types[Math.floor(rng()*types.length)];
+    var pool=ENEMIES[type];
+    specs.push(make(type,pool[Math.floor(rng()*pool.length)],kind,baseHp));
+  }
+  if(isBoss||isMini){
+    var tier=Math.floor(wave/5)-1;
+    var boss=ENDLESS_BOSSES[tier%ENDLESS_BOSSES.length];
+    var cycle=Math.floor(tier/ENDLESS_BOSSES.length);
+    var name=boss.name+(cycle>0?" +"+cycle:"");
+    var spec=isBoss
+      ?make(boss.type,{name:name,dex:boss.dex},"boss",baseHp*14*(1+wave/60))
+      :make(boss.type,{name:name,dex:boss.dex},"miniboss",baseHp*7*(1+wave/50));
+    specs.splice(Math.floor(specs.length/2),0,spec);
+  }
+  return specs;
+}
+/* Monstro de pressão: nasce no tabuleiro de quem recebe o vazamento. */
+function pvpPressureSpec(kind,wave,arenaN){
+  var types=pvpTypes(wave), type=types[Math.floor(Math.random()*types.length)];
+  var mon=pick(ENEMIES[type]);
+  var mul=kind==="boss"?8:kind==="miniboss"?4:kind==="tank"?3:1.6;
+  return {type:type,name:"Pressão: "+mon.name,dex:mon.dex,
+    kind:kind==="boss"||kind==="miniboss"?"tank":"normal",
+    hp:pvpBaseHp(wave,arenaN)*mul,speed:64,reward:6,leak:1,size:kind==="normal"?21:27};
+}
+
+/* ================= BOT ================= */
+var BOT_NAMES=["Treinador Red","Treinadora Leaf","Rival Blue","Líder Brock","Líder Misty",
+  "Líder Surge","Líder Erika","Líder Koga","Líder Sabrina","Líder Blaine",
+  "Elite Lorelei","Elite Bruno","Elite Agatha","Elite Lance","Campeão Gary"];
+function botProfileFor(playerTrophies){
+  var arena=arenaForTrophies(playerTrophies);
+  var bandTop=arena.n<ARENAS.length?ARENAS[arena.n].trophies-1:playerTrophies+400;
+  var trophies=Math.max(arena.trophies,
+    Math.min(bandTop,playerTrophies+Math.round(rand(-120,120))));
+  /* Deck do bot: cartas liberadas até a arena dele, mistura de raridades. */
+  var pool=SPECIES.map(function(sp,idx){return idx;})
+    .filter(function(idx){return speciesArena(idx)<=arena.n;});
+  var deck=[], guard=0;
+  while(deck.length<5&&guard++<200){
+    var rarity=rollRarity({epicoW:0.08+arena.n*0.03,raroW:0.34});
+    var cand=pool.filter(function(idx){
+      return SPECIES[idx].rarity===rarity&&deck.indexOf(idx)<0;
+    });
+    if(!cand.length)cand=pool.filter(function(idx){return deck.indexOf(idx)<0;});
+    if(cand.length)deck.push(pick(cand));
+  }
+  var levels={};
+  deck.forEach(function(idx){
+    levels[idx]=Math.max(1,Math.min(10,arena.n+Math.round(rand(-1,1))));
+  });
+  var heroes=HEROES.filter(function(h){return h.price<=40+arena.n*20;});
+  var hero=pick(heroes.length?heroes:HEROES);
+  return {
+    userId:"bot-"+Math.random().toString(36).slice(2,9),
+    name:pick(BOT_NAMES)+" (Bot)", isBot:true,
+    trophies:trophies, arena:arenaForTrophies(trophies).n,
+    deck:deck, levels:levels,
+    heroId:hero.id, heroLevel:Math.max(1,Math.min(10,arena.n))
+  };
+}
+
+/* Simulação leve do tabuleiro do bot: invoca, funde, sobe cartas e
+   usa a habilidade, com ritmo/força de acordo com a arena. */
+function BotSim(profile,seed,callbacks){
+  this.profile=profile; this.seed=seed; this.cb=callbacks||{};
+  this.arena=profile.arena||1;
+  this.hearts=3; this.mana=80; this.summons=0;
+  this.board={}; this.enemies=[]; this.spawnQueue=[]; this.spawnTimer=0;
+  this.wave=0; this.waveActive=false; this.nextWaveTimer=3; this.waveClock=0;
+  this.kills=0; this.totalDamage=0; this.leaked=0; this.time=0;
+  this.cardLevels={}; this.finished=false;
+  var self=this;
+  profile.deck.forEach(function(idx){self.cardLevels[idx]=1;});
+  this.hero={def:heroById(profile.heroId),level:profile.heroLevel||1,cool:0.4,abilityCd:8};
+  this.thinkTimer=1;
+  this.place(1,1,pick(profile.deck),0);
+  this.place(3,1,pick(profile.deck),0);
+}
+BotSim.prototype.place=function(c,r,species,stage){
+  this.board[c+","+r]={c:c,r:r,species:species,stage:stage,cool:rand(0,0.3)};
+};
+BotSim.prototype.emptyCells=function(){
+  var out=[];
+  for(var c=0;c<COLS;c++)for(var r=0;r<ROWS;r++)
+    if(!this.board[c+","+r])out.push([c,r]);
+  return out;
+};
+BotSim.prototype.summonCost=function(){return Math.min(60,10+this.summons*4);};
+BotSim.prototype.unitDps=function(u){
+  var sp=SPECIES[u.species];
+  var lvl=this.profile.levels[u.species]||1;
+  var card=this.cardLevels[u.species]||1;
+  var talentMul=1+Math.min(0.35,(this.arena-1)*0.04);
+  var dmg=sp.dmg*STAGE_MUL[u.stage]*levelMul(lvl)*battleCardDmgMul(card)*talentMul;
+  var rate=sp.rate*(1+u.stage*0.12)*battleCardRateMul(card);
+  return {dmg:dmg,rate:rate,type:sp.type};
+};
+BotSim.prototype.power=function(){
+  var self=this,total=0;
+  Object.keys(this.board).forEach(function(k){
+    var s=self.unitDps(self.board[k]); total+=s.dmg*s.rate;
+  });
+  return Math.round(total);
+};
+BotSim.prototype.startWave=function(){
+  this.wave++; this.waveActive=true; this.waveClock=0;
+  var self=this;
+  pvpWaveSpecs(this.wave,this.seed,this.arena).forEach(function(s){
+    self.spawnQueue.push(Object.assign({},s));
+  });
+};
+BotSim.prototype.receivePressure=function(kind){
+  if(this.finished)return;
+  var spec=pvpPressureSpec(kind,Math.max(1,this.wave),this.arena);
+  this.spawnQueue.unshift(spec);
+  if(!this.waveActive)this.waveActive=true;
+};
+BotSim.prototype.think=function(){
+  var empties=this.emptyCells(), cost=this.summonCost();
+  var units=Object.keys(this.board).map(function(k){return this.board[k];},this);
+  /* Habilidade do herói quando o campo enche ou vem chefão. */
+  var boss=this.enemies.some(function(e){return e.kind==="boss"||e.kind==="miniboss";});
+  if(this.hero.abilityCd<=0&&(this.enemies.length>=6||boss)){
+    this.hero.abilityCd=this.hero.def.cd;
+    var s=levelMul(this.hero.level)*(1+0.05*this.wave);
+    var self=this;
+    this.enemies.slice().forEach(function(e){
+      self.damage(e,70*s,self.hero.def.type);
+      if(!e.dead)e.stunUntil=Math.max(e.stunUntil,self.time+1.2);
+    });
+    return;
+  }
+  /* Fundir par do mesmo estágio (prefere mesma espécie). */
+  var byStage={};
+  units.forEach(function(u){(byStage[u.stage]=byStage[u.stage]||[]).push(u);});
+  for(var stage=0;stage<2;stage++){
+    var list=byStage[stage]||[];
+    if(list.length>=2&&(empties.length<=3||Math.random()<0.3)){
+      var a=list[0], b=list.filter(function(u){return u!==a&&u.species===a.species;})[0]||list[1];
+      var newSpecies=a.species===b.species?a.species:pick(this.profile.deck);
+      delete this.board[a.c+","+a.r];
+      delete this.board[b.c+","+b.r];
+      this.place(b.c,b.r,newSpecies,stage+1);
+      this.mana+=5;
+      return;
+    }
+  }
+  /* Subir carta na partida quando sobra mana. */
+  var upgradable=this.profile.deck.filter(function(idx){
+    return this.cardLevels[idx]<BATTLE_CARD_MAX&&
+      this.mana>=battleCardCost(this.cardLevels[idx])+cost;
+  },this);
+  if(upgradable.length&&(empties.length===0||Math.random()<0.25)){
+    var idx=pick(upgradable);
+    this.mana-=battleCardCost(this.cardLevels[idx]);
+    this.cardLevels[idx]++;
+    return;
+  }
+  /* Invocar. */
+  if(empties.length&&this.mana>=cost){
+    this.mana-=cost; this.summons++;
+    var cell=pick(empties);
+    this.place(cell[0],cell[1],pick(this.profile.deck),0);
+  }
+};
+BotSim.prototype.damage=function(e,amount,atkType){
+  if(e.dead||e.hp<=0)return;
+  var dealt=amount*effectiveness(atkType,e.type);
+  this.totalDamage+=Math.min(e.hp,dealt);
+  e.hp-=dealt;
+  if(e.hp<=0){
+    e.dead=true; this.kills++; this.mana+=e.reward;
+  }
+};
+BotSim.prototype.step=function(dt){
+  if(this.finished)return;
+  this.time+=dt;
+  if(this.hero.abilityCd>0)this.hero.abilityCd-=dt;
+  this.thinkTimer-=dt;
+  if(this.thinkTimer<=0){
+    this.think();
+    /* Ritmo de decisão sobe com a arena (sem trapaça de mana). */
+    this.thinkTimer=Math.max(0.65,1.5-this.arena*0.09)*rand(0.8,1.25);
+  }
+  if(this.spawnQueue.length){
+    this.spawnTimer-=dt;
+    if(this.spawnTimer<=0){
+      var spec=this.spawnQueue.shift();
+      this.enemies.push({type:spec.type,name:spec.name,dex:spec.dex,kind:spec.kind,
+        hp:spec.hp,maxHp:spec.hp,speed:spec.speed,reward:spec.reward,leak:spec.leak,
+        dist:0,slowUntil:0,slowFactor:1,stunUntil:0,dots:[],dead:false});
+      this.spawnTimer=0.5;
+    }
+  }
+  var i,e;
+  for(i=this.enemies.length-1;i>=0;i--){
+    e=this.enemies[i];
+    for(var d=e.dots.length-1;d>=0;d--){
+      if(this.time>e.dots[d].until){e.dots.splice(d,1);continue;}
+      var dotDmg=e.dots[d].dps*dt;
+      this.totalDamage+=Math.min(Math.max(e.hp,0),dotDmg);
+      e.hp-=dotDmg;
+      if(e.hp<=0){e.dead=true;this.kills++;this.mana+=e.reward;break;}
+    }
+    if(e.dead){this.enemies.splice(i,1);continue;}
+    var slow=this.time<e.slowUntil?e.slowFactor:1;
+    if(this.time<e.stunUntil)slow=0;
+    e.dist+=e.speed*slow*dt;
+    if(e.dist>=pathLen-4){
+      this.enemies.splice(i,1);
+      this.hearts-=e.leak; this.leaked+=e.leak;
+      if(this.cb.onLeak)this.cb.onLeak(e);
+      if(this.hearts<=0){
+        this.hearts=0; this.finished=true;
+        if(this.cb.onDefeat)this.cb.onDefeat();
+        return;
+      }
+    }
+  }
+  /* Unidades + herói atacam o inimigo mais avançado (alcance abstrato
+     com fator de cobertura, para o DPS ser crível sem canvas). */
+  var self=this;
+  var attack=function(dmg,rate,type,stage,species){
+    var target=null,best=-1;
+    self.enemies.forEach(function(en){
+      if(!en.dead&&en.dist>best){best=en.dist;target=en;}
+    });
+    if(!target)return false;
+    self.damage(target,dmg,type);
+    if(target.dead)return true;
+    var ab=species!==undefined?(SPECIES[species].abilityKind||SPECIES[species].type):type;
+    if(ab==="fire"||ab==="plant"||ab==="poison"||ab==="bug"||ab==="ghost"){
+      var kind=ab==="fire"?"fire":ab==="ghost"?"ghost":"poison";
+      var found=target.dots.filter(function(x){return x.kind===kind;})[0];
+      if(found){found.dps=Math.max(found.dps,dmg*0.18);found.until=self.time+3;}
+      else target.dots.push({kind:kind,dps:dmg*0.18,until:self.time+3});
+    }else if(ab==="water"||ab==="ice"){
+      target.slowFactor=Math.min(target.slowFactor,ab==="ice"?0.45:0.65);
+      target.slowUntil=self.time+1.8;
+      if(ab==="ice"&&Math.random()<0.12)target.stunUntil=Math.max(target.stunUntil,self.time+0.8);
+    }else if(ab==="electric"){
+      var others=self.enemies.filter(function(en){return en!==target&&!en.dead;})
+        .sort(function(a,b){return b.dist-a.dist;}).slice(0,1+stage);
+      others.forEach(function(en){self.damage(en,dmg*0.55,type);});
+    }else if(ab==="rock"||ab==="ground"||ab==="dragon"||ab==="normal"){
+      self.enemies.slice().forEach(function(en){
+        if(en!==target&&!en.dead&&Math.abs(en.dist-target.dist)<90)
+          self.damage(en,dmg*0.55,type);
+      });
+    }else if(ab==="psychic"||ab==="fairy"){
+      if(Math.random()<0.18){
+        target.stunUntil=Math.max(target.stunUntil,self.time+0.9);
+        target.dist=Math.max(0,target.dist-38);
+      }
+    }else if(ab==="flying"){
+      target.dist=Math.max(0,target.dist-30);
+    }
+    return true;
+  };
+  this.hero.cool-=dt;
+  if(this.hero.cool<=0&&this.enemies.length){
+    if(attack(this.hero.def.dmg*levelMul(this.hero.level)*0.9,
+              this.hero.def.rate,this.hero.def.type,2,undefined))
+      this.hero.cool=1/this.hero.def.rate;
+  }
+  Object.keys(this.board).forEach(function(k){
+    var u=self.board[k], st=self.unitDps(u);
+    u.cool-=dt;
+    if(u.cool<=0&&self.enemies.length){
+      /* Cobertura: nem toda unidade alcança todo o caminho. */
+      if(attack(st.dmg*0.4,st.rate,st.type,u.stage,u.species))
+        u.cool=1/st.rate;
+    }
+  });
+  this.enemies=this.enemies.filter(function(en){return !en.dead;});
+  if(this.waveActive&&!this.spawnQueue.length&&!this.enemies.length){
+    this.waveActive=false;
+    this.mana+=14+this.wave*2;
+    this.nextWaveTimer=2.2;
+  }
+  if(!this.waveActive){
+    this.nextWaveTimer-=dt;
+    if(this.nextWaveTimer<=0)this.startWave();
+  }else{
+    /* Pressão crescente: nova onda a cada 17s mesmo sem limpar a anterior. */
+    this.waveClock+=dt;
+    if(this.waveClock>=17)this.startWave();
+  }
+};
+
+/* ================= PVP (online + bot) ================= */
+var PVP={
+  state:"idle", /* idle|searching|matched|countdown|playing|finished */
+  opponent:null, isBot:false, bot:null,
+  seed:0, matchId:null, isHost:false,
+  lobbyChannel:null, matchChannel:null,
+  searchDeadline:0, searchTimer:null, heartbeatTimer:null,
+  lastOppSeen:0, oppState:null, resultApplied:false,
+  capDecisionAt:0,
+
+  profile:function(){
+    var email=window.Account&&Account.user?Account.user.email||"":"";
+    var levels={};
+    META.deck.forEach(function(idx){levels[idx]=META.cards[idx].level;});
+    return {
+      userId:window.Account&&Account.user?Account.user.id:"local",
+      name:email?email.split("@")[0]:"Treinador",
+      trophies:pvpTrophies(), arena:currentArena().n,
+      deck:META.deck.slice(), levels:levels,
+      heroId:META.heroId, heroLevel:META.heroes[META.heroId].level
+    };
+  },
+
+  /* ----- busca de oponente ----- */
+  startSearch:function(){
+    if(META.deck.length<5){
+      toast("Deck "+(META.activeDeck+1)+" incompleto — monte 5 Pokémon na Coleção!");
+      showTab("collection"); return;
+    }
+    if(window.PhaseModal)PhaseModal.close();
+    this.cleanup();
+    this.state="searching"; this.isBot=false; this.opponent=null;
+    this.resultApplied=false; this.oppState=null;
+    this.searchDeadline=Date.now()+PVP_SEARCH_MS;
+    this.showSearch("Procurando um treinador da sua arena…");
+    var self=this;
+    this.searchTimer=setInterval(function(){
+      if(self.state!=="searching")return;
+      var left=Math.max(0,Math.ceil((self.searchDeadline-Date.now())/1000));
+      self.showSearch("Procurando um treinador da sua arena… "+
+        (left>0?"(bot em "+left+"s se ninguém aparecer)":""));
+      if(left<=0)self.startBotMatch("Ninguém online agora — você vai lutar contra um bot da sua arena!");
+    },250);
+    var client=window.Account&&Account.client;
+    if(!client||!Account.user){
+      /* Sem Realtime: bot direto (login continua obrigatório). */
+      setTimeout(function(){
+        if(self.state==="searching")
+          self.startBotMatch("Sem conexão com o servidor de partidas — bot da sua arena!");
+      },1200);
+      return;
+    }
+    try{
+      var me=this.profile();
+      var ch=client.channel("pvp-lobby-v1",{config:{presence:{key:me.userId}}});
+      this.lobbyChannel=ch;
+      ch.on("presence",{event:"sync"},function(){self.onLobbySync();});
+      ch.on("broadcast",{event:"invite"},function(msg){
+        self.onInvite(msg&&msg.payload);
+      });
+      ch.subscribe(function(status){
+        if(status==="SUBSCRIBED"){
+          ch.track({profile:me,looking:true,ts:Date.now()});
+          self.onLobbySync();
+        }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+          if(self.state==="searching")
+            self.startBotMatch("Servidor de partidas indisponível — bot da sua arena!");
+        }
+      });
+    }catch(e){
+      setTimeout(function(){
+        if(self.state==="searching")
+          self.startBotMatch("Servidor de partidas indisponível — bot da sua arena!");
+      },1200);
+    }
+  },
+  lobbyCandidates:function(){
+    if(!this.lobbyChannel)return [];
+    var me=this.profile(), out=[];
+    var state=this.lobbyChannel.presenceState()||{};
+    Object.keys(state).forEach(function(key){
+      (state[key]||[]).forEach(function(entry){
+        var p=entry&&entry.profile;
+        if(p&&entry.looking&&p.userId&&p.userId!==me.userId)out.push(p);
+      });
+    });
+    /* Mais perto nos troféus primeiro. */
+    out.sort(function(a,b){
+      return Math.abs(a.trophies-me.trophies)-Math.abs(b.trophies-me.trophies);
+    });
+    return out;
+  },
+  onLobbySync:function(){
+    if(this.state!=="searching"||!this.lobbyChannel)return;
+    var me=this.profile();
+    var candidates=this.lobbyCandidates();
+    if(!candidates.length)return;
+    /* Pareamento determinístico: só convida quem tem o menor userId
+       do par — o outro lado aceita o convite. Sem corrida dupla. */
+    var target=null;
+    for(var i=0;i<candidates.length;i++){
+      if(String(me.userId)<String(candidates[i].userId)){target=candidates[i];break;}
+    }
+    if(!target)return; /* o outro lado convida */
+    this.isHost=true;
+    this.opponent=target;
+    this.matchId="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    this.seed=(Math.random()*4294967295)>>>0;
+    this.state="matched";
+    this.showSearch("Oponente encontrado: "+target.name+" · Arena "+target.arena+
+      " · 🏆 "+target.trophies+" — conectando…");
+    this.lobbyChannel.send({type:"broadcast",event:"invite",payload:{
+      to:target.userId,matchId:this.matchId,seed:this.seed,host:me
+    }});
+    this.joinMatchChannel();
+    /* Se o oponente não responder, volta a procurar (prazo continua). */
+    var self=this, matchId=this.matchId;
+    setTimeout(function(){
+      if(self.state==="matched"&&self.matchId===matchId){
+        self.state="searching"; self.opponent=null; self.matchId=null;
+        self.leaveMatchChannel();
+        self.onLobbySync();
+      }
+    },6000);
+  },
+  onInvite:function(payload){
+    if(this.state!=="searching"||!payload)return;
+    var me=this.profile();
+    if(payload.to!==me.userId||!payload.host)return;
+    this.isHost=false;
+    this.opponent=payload.host;
+    this.matchId=payload.matchId;
+    this.seed=payload.seed>>>0;
+    this.state="matched";
+    this.showSearch("Oponente encontrado: "+payload.host.name+" · Arena "+
+      payload.host.arena+" · 🏆 "+payload.host.trophies+" — conectando…");
+    this.joinMatchChannel();
+  },
+  joinMatchChannel:function(){
+    var client=Account.client, me=this.profile(), self=this;
+    this.leaveLobby();
+    var ch=client.channel("pvp-match-"+this.matchId,
+      {config:{presence:{key:me.userId}}});
+    this.matchChannel=ch;
+    ch.on("broadcast",{event:"ready"},function(msg){
+      if(!self.isHost||self.state!=="matched")return;
+      var guest=msg&&msg.payload&&msg.payload.profile;
+      if(guest)self.opponent=guest;
+      var startAt=Date.now()+3000;
+      ch.send({type:"broadcast",event:"start",payload:{
+        seed:self.seed,startAt:startAt,host:self.profile()
+      }});
+      self.beginCountdown(startAt);
+    });
+    ch.on("broadcast",{event:"start"},function(msg){
+      if(self.isHost||self.state!=="matched")return;
+      var p=msg&&msg.payload; if(!p)return;
+      self.seed=p.seed>>>0;
+      if(p.host)self.opponent=p.host;
+      self.beginCountdown(p.startAt||Date.now()+3000);
+    });
+    ch.on("broadcast",{event:"state"},function(msg){
+      self.oppState=msg&&msg.payload;
+      self.lastOppSeen=Date.now();
+      self.updateOppChip();
+    });
+    ch.on("broadcast",{event:"leak"},function(msg){
+      var p=msg&&msg.payload; if(!p)return;
+      self.lastOppSeen=Date.now();
+      if(self.state==="playing"&&G&&!G.over){
+        spawnEnemy(pvpPressureSpec(p.kind||"normal",Math.max(1,G.wave),currentArena().n));
+        toast("⚔️ "+self.opponent.name+" deixou um monstro passar — pressão no seu tabuleiro!");
+        updateHUD();
+      }
+    });
+    ch.on("broadcast",{event:"defeat"},function(msg){
+      if(self.state==="playing"||self.state==="countdown")
+        self.finish(true,(msg&&msg.payload&&msg.payload.reason)||"opponent-hearts");
+    });
+    ch.on("presence",{event:"leave"},function(msg){
+      if(self.state!=="playing")return;
+      var left=(msg&&msg.leftPresences)||[];
+      var oppLeft=left.some(function(entry){
+        return entry&&entry.profile&&self.opponent&&
+          entry.profile.userId===self.opponent.userId;
+      });
+      if(oppLeft){
+        /* Graça curta para reconexão; depois, vitória de quem ficou. */
+        setTimeout(function(){
+          if(self.state==="playing"&&Date.now()-self.lastOppSeen>PVP_DISCONNECT_MS-6000)
+            self.finish(true,"disconnect");
+        },6000);
+      }
+    });
+    ch.subscribe(function(status){
+      if(status!=="SUBSCRIBED")return;
+      ch.track({profile:me});
+      if(!self.isHost){
+        ch.send({type:"broadcast",event:"ready",payload:{profile:me}});
+      }
+    });
+  },
+  beginCountdown:function(startAt){
+    if(this.state==="countdown"||this.state==="playing")return;
+    this.state="countdown";
+    clearInterval(this.searchTimer); this.searchTimer=null;
+    var opp=this.opponent, self=this;
+    var tick=function(){
+      var left=Math.max(0,Math.ceil((startAt-Date.now())/1000));
+      self.showSearch("⚔️ "+opp.name+" · Arena "+opp.arena+" · 🏆 "+opp.trophies+
+        (left>0?" — a batalha começa em "+left+"s…":" — valendo!"));
+      if(left<=0){clearInterval(iv);self.startMatch();}
+    };
+    var iv=setInterval(tick,200); tick();
+  },
+  startBotMatch:function(note){
+    if(this.state==="playing"||this.state==="countdown")return;
+    clearInterval(this.searchTimer); this.searchTimer=null;
+    this.leaveLobby();
+    this.isBot=true; this.isHost=true;
+    this.opponent=botProfileFor(pvpTrophies());
+    this.seed=(Math.random()*4294967295)>>>0;
+    this.state="countdown";
+    this.showSearch((note?note+" ":"")+"⚔️ "+this.opponent.name+" · Arena "+
+      this.opponent.arena+" · 🏆 "+this.opponent.trophies);
+    var self=this;
+    setTimeout(function(){if(self.state==="countdown")self.startMatch();},1400);
+  },
+  cancelSearch:function(){
+    if(this.state==="playing")return;
+    this.cleanup();
+    this.hideSearch();
+    toast("Busca de oponente cancelada.");
+  },
+
+  /* ----- partida ----- */
+  startMatch:function(){
+    this.hideSearch();
+    this.state="playing";
+    this.resultApplied=false;
+    this.oppState={hearts:3,wave:0,kills:0,damage:0,power:0};
+    this.lastOppSeen=Date.now();
+    this.capDecisionAt=0;
+    startBattle(Math.min(PHASES.length-1,currentArena().n-1),"pvp");
+    if(!G||G.mode!=="pvp"){this.state="idle";return;}
+    G.pvp={opponent:this.opponent,isBot:this.isBot,seed:this.seed};
+    if(this.isBot){
+      var self=this;
+      this.bot=new BotSim(this.opponent,this.seed,{
+        onLeak:function(e){
+          if(self.state!=="playing"||!G||G.over)return;
+          spawnEnemy(pvpPressureSpec(e.kind,Math.max(1,G.wave),currentArena().n));
+          toast("⚔️ "+self.opponent.name+" deixou um monstro passar — pressão no seu tabuleiro!");
+          updateHUD();
+        },
+        onDefeat:function(){self.finish(true,"opponent-hearts");}
+      });
+      this.oppState.power=this.bot.power();
+    }
+    this.updateOppChip();
+    toast("⚔️ PvP contra "+this.opponent.name+" — 3 corações, quem perder todos primeiro perde!");
+    var self2=this;
+    clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer=setInterval(function(){
+      if(self2.state!=="playing")return;
+      self2.broadcastState();
+      /* Oponente online sumiu: vitória de quem ficou. */
+      if(!self2.isBot&&Date.now()-self2.lastOppSeen>PVP_DISCONNECT_MS)
+        self2.finish(true,"disconnect");
+    },PVP_HEARTBEAT_MS);
+    this.broadcastState();
+  },
+  broadcastState:function(){
+    if(this.isBot||!this.matchChannel||!G)return;
+    try{
+      this.matchChannel.send({type:"broadcast",event:"state",payload:{
+        hearts:G.lives,wave:G.wave,kills:G.kills,
+        damage:Math.round(G.totalDamage),power:0
+      }});
+    }catch(e){}
+  },
+  startWave:function(){
+    G.wave++; G.waveActive=true; G.spawnTimer=0;
+    G.themePhase=Math.floor((G.wave-1)/5)%PHASES.length;
+    var specs=pvpWaveSpecs(G.wave,this.seed,currentArena().n);
+    specs.forEach(function(s){G.spawnQueue.push(s);});
+    G.waveTotal=G.spawnQueue.length;
+    this.waveClock=0;
+    G.waveStartedAt=G.time;
+    if(G.wave%10===0)toast("👑 Onda "+G.wave+": chefão nos dois tabuleiros! Se passar, tira 2 corações!");
+    else if(G.wave%5===0)toast("⭐ Onda "+G.wave+": mini-chefe nos dois tabuleiros!");
+    sfx("wave"); updateHUD();
+  },
+  tick:function(dt){
+    if(this.state!=="playing"||!G||G.over)return;
+    /* Pressão crescente: nova onda a cada 17s nos dois tabuleiros. */
+    if(G.wave>0){
+      this.waveClock=(this.waveClock||0)+dt;
+      if(this.waveClock>=17)this.startWave();
+    }
+    if(this.isBot&&this.bot){
+      this.bot.step(dt);
+      if(this.state!=="playing")return; /* bot perdeu dentro do step */
+      this.oppState={hearts:this.bot.hearts,wave:this.bot.wave,
+        kills:this.bot.kills,damage:Math.round(this.bot.totalDamage),
+        power:this.bot.power()};
+      this.updateOppChip();
+    }
+    /* Teto da partida: decide por corações, depois por dano total. */
+    if(G.time>=PVP_MATCH_CAP_S){
+      var oppHearts=this.oppState?this.oppState.hearts:3;
+      var oppDamage=this.oppState?this.oppState.damage:0;
+      var iWin=G.lives>oppHearts||
+        (G.lives===oppHearts&&G.totalDamage>=oppDamage);
+      if(this.isBot){
+        this.finish(iWin,"time");
+      }else if(!iWin){
+        this.finish(false,"time");
+      }else if(!this.capDecisionAt){
+        /* Venci no critério: espero a derrota do oponente por 3s. */
+        this.capDecisionAt=Date.now();
+        this.broadcastState();
+      }else if(Date.now()-this.capDecisionAt>3000){
+        this.finish(true,"time");
+      }
+    }
+  },
+  onLocalLeak:function(e){
+    this.broadcastState();
+    this.updateOppChip();
+    if(this.isBot&&this.bot){
+      this.bot.receivePressure(e.kind);
+    }else if(this.matchChannel){
+      try{
+        this.matchChannel.send({type:"broadcast",event:"leak",
+          payload:{kind:e.kind,wave:G.wave}});
+      }catch(err){}
+    }
+  },
+  onLocalHeartsChanged:function(){this.broadcastState();},
+  surrender:function(){
+    if(this.state!=="playing"||!G||G.over)return;
+    this.finish(false,"surrender");
+  },
+  updateOppChip:function(){
+    var chip=$("pvpOppChip");
+    if(!chip)return;
+    if(this.state!=="playing"||!this.opponent){
+      chip.classList.add("hidden"); return;
+    }
+    var st=this.oppState||{hearts:3,wave:0};
+    chip.classList.remove("hidden");
+    chip.innerHTML="⚔️ <b>"+this.opponent.name+"</b> "+
+      "❤️".repeat(Math.max(0,st.hearts))+"🖤".repeat(Math.max(0,3-st.hearts))+
+      " · 🌊 "+(st.wave||0);
+    chip.title="Oponente: Arena "+this.opponent.arena+" · 🏆 "+this.opponent.trophies+
+      (this.isBot?" · bot da sua arena":" · online");
+  },
+
+  /* ----- fim da partida ----- */
+  finish:function(won,reason){
+    if(this.resultApplied||this.state==="finished")return;
+    if(!G)return;
+    this.resultApplied=true;
+    this.state="finished";
+    G.over=true; G.active=false;
+    clearInterval(this.heartbeatTimer); this.heartbeatTimer=null;
+    var opp=this.opponent||{name:"Oponente",trophies:pvpTrophies(),arena:currentArena().n};
+    if(!won&&!this.isBot&&this.matchChannel){
+      try{
+        this.matchChannel.send({type:"broadcast",event:"defeat",
+          payload:{reason:reason||"hearts"}});
+      }catch(e){}
+    }
+    var arenaBefore=currentArena();
+    var res=applyPvpTrophies(won,opp.trophies);
+    var arenaN=arenaBefore.n;
+    var coins=won?100+arenaN*25:35+arenaN*5;
+    var gems=won?2+Math.floor(arenaN/3):0;
+    var shards=won&&arenaN>=3?1:0;
+    META.coins+=coins; META.gems+=gems; grantTalentShards(shards);
+    var copiesTxt="";
+    if(won){
+      var rarity=rollRarity({epicoW:0.14,raroW:0.36});
+      var pool=obtainablePool(rarity);
+      if(!pool.length)pool=obtainablePool(null);
+      if(pool.length){
+        var rewards=[];
+        grantCard(pick(pool),3,rewards);
+        copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+" ×3"+
+          (rewards[0].isNew?" (NOVO!)":"");
+      }
+    }
+    var reasonTxt={
+      "hearts":"Seus 3 corações acabaram.",
+      "opponent-hearts":opp.name+" perdeu os 3 corações!",
+      "surrender":"Você desistiu da partida.",
+      "disconnect":opp.name+" desconectou — vitória sua!",
+      "time":"Tempo esgotado: decisão por corações/dano."
+    }[reason]||"";
+    var promoted=res.arenaAfter.n>res.arenaBefore.n;
+    var demoted=res.arenaAfter.n<res.arenaBefore.n;
+    var newCards=promoted?speciesUnlockedAtArena(res.arenaAfter.n):[];
+    $("resultTitle").textContent=won?"🏆 Vitória no PvP!":"💔 Derrota no PvP";
+    $("resultStars").textContent=won?"⚔️":"";
+    $("resultText").innerHTML=reasonTxt+"<br>Você: ❤️ "+Math.max(0,G.lives)+
+      " · 🌊 onda "+G.wave+" · 💥 "+formatNumber(Math.round(G.totalDamage))+" de dano"+
+      "<br>"+opp.name+": ❤️ "+(this.oppState?Math.max(0,this.oppState.hearts):0)+
+      " · 🌊 onda "+(this.oppState?this.oppState.wave||0:0)+
+      (promoted?"<br><b>🎉 Você subiu para a Arena "+res.arenaAfter.n+" · "+
+        res.arenaAfter.icon+" "+res.arenaAfter.name+"!</b>"+
+        (newCards.length?"<br>Cartas liberadas: <b>"+
+          newCards.map(function(idx){return SPECIES[idx].names[0];}).join(", ")+
+          "</b> (em baús/loja)":""):"")+
+      (demoted?"<br>Você caiu para a Arena "+res.arenaAfter.n+" · "+
+        res.arenaAfter.icon+" "+res.arenaAfter.name+".":"");
+    var stats=[
+      [(res.delta>=0?"+":"")+res.delta,"🏆 Troféus"],
+      [formatNumber(res.after),"🏆 Total"],
+      ["Arena "+res.arenaAfter.n,"⚔️ "+res.arenaAfter.icon+" "+res.arenaAfter.name],
+      [pvpState().wins+"V · "+pvpState().losses+"D","📊 PvP"]
+    ];
+    $("resultStats").innerHTML=stats.map(function(s){
+      return '<div class="result-stat"><div class="rvalue">'+s[0]+
+        '</div><div class="rlabel">'+s[1]+"</div></div>";
+    }).join("");
+    $("resultStats").classList.remove("hidden");
+    $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+coins+"</b>"+
+      (gems?" · <b>💎 +"+gems+"</b>":"")+
+      (shards?" · <b>🧩 +"+shards+" Fragmento</b>":"")+copiesTxt;
+    $("nextBtn").style.display="none";
+    $("retryBtn").textContent="⚔️ Jogar PvP de novo";
+    $("menuBtn").textContent="Voltar ao início";
+    sfx(won?"win":"lose");
+    setTimeout(function(){$("resultOverlay").classList.add("show");},650);
+    updateHUD(); renderMeta(); SaveManager.persistLocal();
+    var self=this;
+    setTimeout(function(){self.cleanup();},1500);
+  },
+
+  /* ----- limpeza / overlay de busca ----- */
+  leaveLobby:function(){
+    if(this.lobbyChannel){
+      try{Account.client.removeChannel(this.lobbyChannel);}catch(e){}
+      this.lobbyChannel=null;
+    }
+  },
+  leaveMatchChannel:function(){
+    if(this.matchChannel){
+      try{Account.client.removeChannel(this.matchChannel);}catch(e){}
+      this.matchChannel=null;
+    }
+  },
+  cleanup:function(){
+    clearInterval(this.searchTimer); this.searchTimer=null;
+    clearInterval(this.heartbeatTimer); this.heartbeatTimer=null;
+    this.leaveLobby(); this.leaveMatchChannel();
+    this.bot=null;
+    if(this.state!=="playing")this.state="idle";
+    var chip=$("pvpOppChip");
+    if(chip)chip.classList.add("hidden");
+  },
+  showSearch:function(text){
+    var ov=$("pvpSearchOverlay");
+    if(!ov)return;
+    ov.classList.add("show");
+    $("pvpSearchText").textContent=text;
+    var arena=currentArena();
+    var next=nextArena();
+    $("pvpSearchMeta").textContent="Arena "+arena.n+" · "+arena.icon+" "+arena.name+
+      " · 🏆 "+formatNumber(pvpTrophies())+
+      (next?" · faltam "+formatNumber(next.trophies-pvpTrophies())+
+        " p/ Arena "+next.n:" · arena máxima!");
+  },
+  hideSearch:function(){
+    var ov=$("pvpSearchOverlay");
+    if(ov)ov.classList.remove("show");
+  }
+};
+
+/* Botão de cancelar a busca de oponente. */
+(function(){
+  var btn=$("pvpCancelBtn");
+  if(btn)btn.addEventListener("click",function(){PVP.cancelSearch();});
+})();

@@ -57,7 +57,8 @@ var Account = {
     /* Sem login: fecha qualquer tela do jogo e para a batalha. */
     if(window.G) G.active = false;
     if(window.adminRestoreIfNeeded) adminRestoreIfNeeded();
-    ["resultOverlay","chestOverlay","helpOverlay","accountOverlay","cardDetailOverlay","phaseOverlay"]
+    if(window.PVP)PVP.cleanup();
+    ["resultOverlay","chestOverlay","helpOverlay","accountOverlay","cardDetailOverlay","phaseOverlay","pvpSearchOverlay"]
       .forEach(function(id){ var el = $(id); if(el) el.classList.remove("show"); });
     game.classList.add("hidden");
     auth.classList.remove("hidden");

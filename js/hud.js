@@ -25,7 +25,7 @@ function nextMultipleWave(step){
 }
 function bossCountdownInfo(){
   var phase=PHASES[G.phase];
-  if(G.mode!=="endless"){
+  if(G.mode==="campaign"){
     var bossWave=phase.waves;
     var bossInField=G.enemies.some(function(e){return e.kind==="boss";});
     return {
@@ -64,16 +64,19 @@ function updateBossCountdown(){
 }
 function updateHUD(){
   if(!G)return;
-  var phase=PHASES[G.phase], endless=G.mode==="endless";
+  var phase=PHASES[G.phase], endless=G.mode!=="campaign", pvp=G.mode==="pvp";
   $("hudLivesPill").innerHTML=endless
     ?"<b>"+("❤️".repeat(Math.max(0,G.lives))+"🖤".repeat(Math.max(0,G.maxLives-G.lives)))+"</b>"
     :"💎 <b>"+G.lives+"</b>";
   $("hudLivesPill").title=endless?"Corações restantes":"Vida do cristal";
   $("hudMana").textContent=Math.floor(G.mana);
-  $("hudWave").textContent=endless
+  $("hudWave").textContent=pvp
+    ?("🌊 "+G.wave+" · ⏱ "+formatCountdown(Math.max(0,PVP_MATCH_CAP_S-G.time)))
+    :endless
     ?("🌊 "+G.wave+(META.endlessBest.wave?" · 🏆"+META.endlessBest.wave:""))
     :("🌊 "+G.wave+"/"+phase.waves);
-  $("hudWave").title=endless?"Onda atual da Onda Infinita":"Onda atual da fase";
+  $("hudWave").title=pvp?"Onda atual e tempo restante da partida":
+    endless?"Onda atual da Onda Infinita":"Onda atual da fase";
   var cost=summonCost(), empties=emptyCells().length;
   $("summonBtn").innerHTML="🎴 Invocar · 🧪 "+cost;
   $("summonBtn").disabled=G.over||G.mana<cost||empties===0;
@@ -82,12 +85,12 @@ function updateHUD(){
     :"Invoca um Pokémon aleatório do deck por "+cost+" de mana";
   /* Banner só entre ondas (contagem) — durante a onda, a arena fica limpa. */
   var banner=$("waveBanner");
-  if(G.over||G.waveActive||(!endless&&G.wave>=phase.waves)){
+  if(G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
     banner.classList.add("hidden");
   }else{
     var next=G.wave+1, secs=Math.max(1,Math.ceil(G.nextWaveTimer));
     var label=endless&&next%10===0?"👑 Onda do CHEFÃO":endless&&next%5===0?"⭐ Onda do mini-chefe":
-      !endless&&next===phase.waves?"👑 Onda do chefão":"🌊 Onda";
+      G.mode==="campaign"&&next===phase.waves?"👑 Onda do chefão":"🌊 Onda";
     banner.textContent=label+" "+next+" em "+secs+"s";
     banner.classList.remove("hidden");
   }
@@ -169,6 +172,7 @@ requestAnimationFrame(loop);
 
 function backToMenu(tab){
   if(G)G.active=false;
+  if(window.PVP)PVP.cleanup();
   document.body.classList.remove("battle-open");
   $("resultOverlay").classList.remove("show");
   if(window.PhaseModal)PhaseModal.close();
@@ -181,12 +185,12 @@ $("closeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList
 $("summonBtn").addEventListener("click",summon);
 $("abilityBtn").addEventListener("click",useAbility);
 $("speedBtn").addEventListener("click",function(){
-  if(!G)return;
+  if(!G||G.mode==="pvp")return;
   G.speed=G.speed>=3?1:G.speed+1;
   this.textContent=G.speed+"x";
 });
 $("pauseBtn").addEventListener("click",function(){
-  if(!G||G.over)return;
+  if(!G||G.over||G.mode==="pvp")return;
   G.paused=!G.paused;
   this.textContent=G.paused?"▶":"⏸";
 });
@@ -196,6 +200,8 @@ $("soundBtn").addEventListener("click",function(){
   if(soundOn)sfx("coin");
 });
 $("quitBtn").addEventListener("click",function(){
+  /* No PvP, sair é desistir (derrota e perda de troféus). */
+  if(G&&G.mode==="pvp"&&!G.over){PVP.surrender();return;}
   /* Na Onda Infinita, encerrar a corrida mostra o resultado e as recompensas. */
   if(G&&G.mode==="endless"&&!G.over&&G.wave>0){endEndless();return;}
   backToMenu("home");
@@ -207,7 +213,8 @@ $("nextBtn").addEventListener("click",function(){
 $("chestsBtn").addEventListener("click",function(){backToMenu("chests");});
 $("retryBtn").addEventListener("click",function(){
   $("resultOverlay").classList.remove("show");
-  if(G&&G.mode==="endless")startEndless();
+  if(G&&G.mode==="pvp"){backToMenu("home");PhaseModal.openPvp();}
+  else if(G&&G.mode==="endless")startEndless();
   else startBattle(G.phase);
 });
 $("menuBtn").addEventListener("click",function(){backToMenu("home");});

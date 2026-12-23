@@ -22,7 +22,12 @@ var TALENT_MASTERY = {
   dragon:  {name:"Fúria Ancestral",   desc:"Crítico de 30% e explosão em área maior."},
   fighting:{name:"Punho Perfeito",    desc:"Chance de crítico sobe para 40% (2,5× de dano)."},
   steel:   {name:"Campo Total",       desc:"Defesa quebrada: cada acúmulo faz o alvo receber +12% (até 8)."},
-  poison:  {name:"Veneno Mortal",     desc:"Veneno acumula mais forte e rouba mana com 25% de chance."}
+  poison:  {name:"Veneno Mortal",     desc:"Veneno acumula mais forte e rouba mana com 25% de chance."},
+  normal:  {name:"Instinto Supremo",  desc:"Críticos bem mais frequentes e fortes."},
+  flying:  {name:"Ventos Dominantes", desc:"Rajadas empurram muito mais longe."},
+  ground:  {name:"Falha Sísmica",     desc:"Tremor em área maior, com dano em área de 80%."},
+  bug:     {name:"Enxame Implacável", desc:"Veneno/sonolência reforçados e ataques rapidíssimos."},
+  fairy:   {name:"Encanto Supremo",   desc:"Chance de atordoar bem maior."}
 };
 
 /* Caminhos de forma. dex = arte oficial da forma (PokeAPI/sprites);
@@ -205,13 +210,100 @@ var FORM_PATHS = {
      fx:{dmgMul:1.25, rangeAdd:16, mastery:true, push:34, slowOnHit:{factor:0.7,dur:1.4}, aura:"#38bdf8"}}
   ]
 };
+/* Formas reais de algumas cartas novas de Kanto. */
+FORM_PATHS.pidgeot=[
+  {id:"mega", name:"Mega Pidgeot", dex:10073, types:["flying"], type:"flying",
+   ability:"Furacão", abilityKind:"flying",
+   desc:"Ventos de furacão: empurra o bando inteiro para trás.",
+   specName:"Asas do Vendaval", specDesc:"Rajadas empurram mais longe (maestria).",
+   specFx:{},
+   fx:{dmgMul:1.35, mastery:true, push:30, aura:"#a8c8ec"}},
+  {id:"tempestade", name:"Pidgeot Tempestade", dex:18, types:["flying"], type:"flying",
+   ability:"Mergulho Sônico", abilityKind:"flying",
+   desc:"Mergulhos em velocidade absurda, com críticos constantes.",
+   specName:"Voo Rasante", specDesc:"+15% de velocidade de ataque já na especialização.",
+   specFx:{rateMul:1.15},
+   fx:{dmgMul:1.2, rateMul:1.25, critChance:0.15, mastery:true, aura:"#7dd3fc"}}
+];
+FORM_PATHS.gyarados=[
+  {id:"mega", name:"Mega Gyarados", dex:10041, types:["water","dragon"], type:"dragon",
+   ability:"Fúria Mega", abilityKind:"water",
+   desc:"Vira Água/Dragão: dano brutal que desacelera o bando todo.",
+   specName:"Escamas Negras", specDesc:"+20% de dano já na especialização.",
+   specFx:{dmgMul:1.2},
+   fx:{dmgMul:1.5, mastery:true, splash:{radius:96,factor:0.5}, aura:"#4330b8"}},
+  {id:"abissal", name:"Gyarados Abissal", dex:130, types:["water"], type:"water",
+   ability:"Correnteza Abissal", abilityKind:"water",
+   desc:"O terror do lago: correnteza que segura e empurra as hordas.",
+   specName:"Olhar Aterrorizante", specDesc:"Desaceleração reforçada (maestria).",
+   specFx:{},
+   fx:{dmgMul:1.3, mastery:true, push:30, slowOnHit:{factor:0.6,dur:1.6}, aura:"#0369a1"}}
+];
+FORM_PATHS.aerodactyl=[
+  {id:"mega", name:"Mega Aerodactyl", dex:10042, types:["flying"], type:"flying",
+   ability:"Predador Ancestral", abilityKind:"flying",
+   desc:"O predador pré-histórico volta: dano e empurrão devastadores.",
+   specName:"Garras de Pedra", specDesc:"+20% de dano já na especialização.",
+   specFx:{dmgMul:1.2},
+   fx:{dmgMul:1.45, mastery:true, push:26, aura:"#b08968"}},
+  {id:"sombrio", name:"Aerodactyl Sombrio", dex:142, types:["flying"], type:"flying",
+   ability:"Voo Sombrio", abilityKind:"flying",
+   desc:"Caça no escuro: críticos precisos em velocidade absurda.",
+   specName:"Olhos da Noite", specDesc:"+10% de crítico já na especialização.",
+   specFx:{critChance:0.10},
+   fx:{dmgMul:1.25, rateMul:1.15, critChance:0.2, mastery:true, aura:"#5b3a9e"}}
+];
+FORM_PATHS.mewtwo=[
+  {id:"megax", name:"Mega Mewtwo X", dex:10043, types:["psychic","fighting"], type:"fighting",
+   ability:"Punho Psíquico", abilityKind:"fighting",
+   desc:"Vira Psíquico/Lutador: força física absurda e críticos constantes.",
+   specName:"Corpo Perfeito", specDesc:"+20% de dano já na especialização.",
+   specFx:{dmgMul:1.2},
+   fx:{dmgMul:1.5, mastery:true, aura:"#e0563c"}},
+  {id:"megay", name:"Mega Mewtwo Y", dex:10044, types:["psychic"], type:"psychic",
+   ability:"Mente Absoluta", abilityKind:"psychic",
+   desc:"Poder mental puro: confunde, atordoa e empurra o bando inteiro.",
+   specName:"Terceiro Olho", specDesc:"Confusão reforçada (maestria) e +16 de alcance.",
+   specFx:{rangeAdd:16},
+   fx:{dmgMul:1.4, rangeAdd:16, mastery:true, splash:{radius:92,factor:0.5}, aura:"#f272b8"}}
+];
+
+/* Caminhos genéricos para espécies sem forma oficial: duas
+   especializações nomeadas a partir da forma final, com aura e
+   efeito novo de verdade (não só número), no padrão atual. */
+function genericFormPaths(sp){
+  var finalName=sp.names[2].replace(/ (Alfa|Supremo)$/,"");
+  var mastery=TALENT_MASTERY[sp.type]||{name:"Maestria",desc:"Habilidade reforçada."};
+  return [
+    {id:"supremo", name:finalName+" Supremo", dex:sp.dex[2], types:[sp.type], type:sp.type,
+     ability:mastery.name, abilityKind:sp.type,
+     desc:"Especialização suprema: "+mastery.desc,
+     specName:mastery.name, specDesc:mastery.desc+" (maestria)",
+     specFx:{},
+     fx:{dmgMul:1.35, mastery:true, aura:TYPES[sp.type].color}},
+    {id:"furioso", name:finalName+" Furioso", dex:sp.dex[2], types:[sp.type], type:sp.type,
+     ability:"Fúria de "+finalName, abilityKind:sp.type,
+     desc:"Força bruta: dano enorme, críticos e explosão em área.",
+     specName:"Fúria Crescente", specDesc:"+20% de dano já na especialização.",
+     specFx:{dmgMul:1.2},
+     fx:{dmgMul:1.45, rateMul:0.94, critChance:0.12, mastery:true,
+         splash:{radius:88,factor:0.45}, aura:TYPES[sp.type].dark}}
+  ];
+}
+
 /* Qual conjunto de caminhos cada espécie/herói usa. */
 var SPECIES_FORM_KEY = ["charizard","blastoise","venusaur","pikachu","golem","mamoswine",
-  "machamp","crobat","magnezone","gengar","alakazam","dragonite"];
+  "machamp","crobat","magnezone","gengar","alakazam","dragonite",
+  "pidgeot",null,null,null,null,null,null,null,null,null,null,null,null,
+  "aerodactyl","gyarados",null,null,"mewtwo",null];
 var HERO_FORM_KEY = {pikachu:"pikachu",venusaur:"venusaur",blastoise:"blastoise",
   charizard:"charizard",gengar:"gengar",dragonite:"dragonite"};
 
-function formPathsForSpecies(idx){return FORM_PATHS[SPECIES_FORM_KEY[idx]]||[];}
+function formPathsForSpecies(idx){
+  var key=SPECIES_FORM_KEY[idx];
+  if(key&&FORM_PATHS[key])return FORM_PATHS[key];
+  return genericFormPaths(SPECIES[idx]);
+}
 function formPathsForHero(hero){return FORM_PATHS[HERO_FORM_KEY[hero.id]]||[];}
 
 /* Nós da árvore: tronco (dmg/rate) + especialização e forma de cada caminho. */

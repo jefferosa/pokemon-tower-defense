@@ -33,6 +33,9 @@ function adminApply(){
     st.unlocked=true;st.level=10;st.copies=Math.max(st.copies,999);
   });
   unlockedUpTo=PHASES.length-1;
+  /* ADM testa todas as arenas/cartas (snapshot restaura o real). */
+  META.pvp={trophies:ARENAS[ARENAS.length-1].trophies,wins:0,losses:0,
+    best:ARENAS[ARENAS.length-1].trophies};
 }
 /* Chamado após carregar o save da conta (auth.js): só a conta ADM
    ativa, automaticamente e sem botão. */

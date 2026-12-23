@@ -6,13 +6,13 @@ function startBattle(phaseIdx,mode){
     showTab("collection"); return;
   }
   if(window.PhaseModal)PhaseModal.close();
-  mode=mode==="endless"?"endless":"campaign";
+  mode=(mode==="endless"||mode==="pvp")?mode:"campaign";
   var p=PHASES[phaseIdx], hero=heroById(META.heroId);
   G={
     mode:mode, phase:phaseIdx, themePhase:phaseIdx,
     active:true, over:false, paused:false, speed:1,
     auto:true, /* Campanha e Onda Infinita: toda onda começa sozinha */
-    time:0, mana:80, lives:mode==="endless"?3:20, maxLives:mode==="endless"?3:20,
+    time:0, mana:80, lives:mode==="campaign"?20:3, maxLives:mode==="campaign"?20:3,
     wave:0, waveActive:false, nextWaveTimer:3, waveTotal:0, waveStartedAt:0,
     avgWaveDuration:18, completedWaveDurations:0,
     summons:0, board:{}, enemies:[], projectiles:[], particles:[], floats:[],
@@ -30,9 +30,13 @@ function startBattle(phaseIdx,mode){
   document.body.classList.add("battle-open");
   layoutBattleArena(); /* arena enche a tela, sem distorcer */
   G.hero.y=HERO_Y;
-  $("quitBtn").textContent=mode==="endless"?"🏳️":"←";
-  $("quitBtn").title=mode==="endless"?"Encerrar corrida":"Voltar ao início";
-  $("quitBtn").setAttribute("aria-label",mode==="endless"?"Encerrar corrida":"Voltar ao início");
+  $("quitBtn").textContent=mode==="campaign"?"←":"🏳️";
+  $("quitBtn").title=mode==="pvp"?"Desistir da partida (derrota)":
+    mode==="endless"?"Encerrar corrida":"Voltar ao início";
+  $("quitBtn").setAttribute("aria-label",$("quitBtn").title);
+  /* PvP é em tempo real: sem pausa nem velocidade (justo p/ os dois). */
+  $("speedBtn").disabled=mode==="pvp";
+  $("pauseBtn").disabled=mode==="pvp";
   $("speedBtn").textContent="1x";
   $("pauseBtn").textContent="⏸";
   var heroDisp=heroDisplay(hero);
@@ -134,6 +138,7 @@ function upgradeBattleCard(idx){
 function startWave(){
   if(!G||G.over||G.waveActive)return;
   if(G.mode==="endless"){startEndlessWave();return;}
+  if(G.mode==="pvp"){PVP.startWave();return;}
   var p=PHASES[G.phase];
   if(G.wave>=p.waves)return;
   G.wave++; G.waveActive=true; G.spawnTimer=0;
@@ -176,7 +181,7 @@ function spawnEnemy(spec){
 function unitStats(u){
   var sp=SPECIES[u.species], tb=talentBonuses(u.species), disp=speciesDisplay(u.species);
   return {
-    type:disp.type, abilityKind:tb.form?tb.form.abilityKind:sp.type, form:tb.form,
+    type:disp.type, abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type), form:tb.form,
     dmg: sp.dmg*STAGE_MUL[u.stage]*levelMul(META.cards[u.species].level)*
       battleCardDmgMul(battleCardLevel(u.species))*tb.dmgMul,
     rate: sp.rate*(1+u.stage*0.12)*battleCardRateMul(battleCardLevel(u.species))*tb.rateMul,
@@ -277,8 +282,38 @@ function applyHit(e,proj){
     addDot(e,"poison",dmg*0.16*m*(mastery?1.5:1),3.5,true,mastery?8:5);
     if(Math.random()<(mastery?0.25:0.1)){G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();}
   }
+  else if(ab==="normal"){
+    if(Math.random()<Math.min(0.55,(mastery?0.35:0.2)*m)){
+      damageEnemy(e,dmg*0.9,type);
+      addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ffe9c9",16);
+    }
+  }
+  else if(ab==="flying"){
+    if(!e.dead)e.dist=Math.max(0,e.dist-(mastery?52:34)*m);
+  }
+  else if(ab==="ground"){
+    burst(e.x,e.y,"#d9b06c",10);
+    var gradius=76+(mastery?30:0);
+    var gsplash=Math.min(0.9,(mastery?0.8:0.6)*m);
+    G.enemies.slice().forEach(function(o){
+      if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<gradius) damageEnemy(o,dmg*gsplash,type);
+    });
+  }
+  else if(ab==="bug"){
+    addDot(e,"bug",dmg*0.15*m*(mastery?1.5:1),3.5,true,mastery?8:5);
+    if(Math.random()<(mastery?0.22:0.12*m)&&!e.dead){
+      e.stunUntil=Math.max(e.stunUntil,G.time+0.7);
+      addFloat(e.x,e.y-e.size-16,"💤 Dormiu!","#d9f99d",13);
+    }
+  }
+  else if(ab==="fairy"){
+    if(Math.random()<(mastery?0.32:0.2*m)&&!e.dead){
+      e.stunUntil=Math.max(e.stunUntil,G.time+0.9);
+      addFloat(e.x,e.y-e.size-16,"🧚 Encantado!","#fbcfe8",13);
+    }
+  }
   /* Extras da forma/especialização (caminhos de talento). */
-  if(tb.splash&&ab!=="rock"&&ab!=="dragon"){
+  if(tb.splash&&ab!=="rock"&&ab!=="dragon"&&ab!=="ground"){
     burst(e.x,e.y,TYPES[type].color,12);
     G.enemies.slice().forEach(function(o){
       if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<tb.splash.radius){
@@ -330,7 +365,7 @@ function addFloat(x,y,text,color,size){
 
 /* ================= HABILIDADE DO HERÓI ================= */
 function heroScale(){
-  return levelMul(G.hero.level)*(G.mode==="endless"?(1+0.05*G.wave):(1+0.06*G.phase))*
+  return levelMul(G.hero.level)*(G.mode==="campaign"?(1+0.06*G.phase):(1+0.05*G.wave))*
     heroTalentBonuses(G.hero.def.id).abilityMul;
 }
 function useAbility(){
@@ -368,8 +403,9 @@ function useAbility(){
       damageEnemy(e,260*s,hType);
       if(!e.dead)addDot(e,"plant",40*s,4,false);
     });
-    if(G.mode==="endless"){
+    if(G.mode==="endless"||G.mode==="pvp"){
       if(G.lives<G.maxLives){G.lives++;addFloat(58,CRYSTAL_Y-40,"+1 ❤️","#7bf0a8",18);}
+      if(G.mode==="pvp"&&window.PVP)PVP.onLocalHeartsChanged();
     }else{
       G.lives=Math.min(G.maxLives,G.lives+2);
       addFloat(58,CRYSTAL_Y-40,"+2 💎","#7bf0a8",18);
@@ -409,6 +445,7 @@ function updateAbilityBtn(){
 
 function update(dt){
   G.time+=dt;
+  if(G.mode==="pvp"&&window.PVP){PVP.tick(dt);if(G.over)return;}
   if(G.flash>0)G.flash-=dt;
   if(G.shake>0)G.shake=Math.max(0,G.shake-dt*22);
   if(G.hero.abilityCd>0)G.hero.abilityCd=Math.max(0,G.hero.abilityCd-dt);
@@ -436,8 +473,9 @@ function update(dt){
     if(e.dist>=pathLen-4){
       G.enemies.splice(i,1);
       G.lives-=e.leak; G.leaked+=e.leak; G.flash=0.45; G.shake=6;
-      addFloat(70,CRYSTAL_Y-40,"-"+e.leak+(G.mode==="endless"?" ❤️":" 💎"),"#ff8fa3",20);
-      if(G.mode==="endless"&&G.lives>0)toast("💔 "+e.name+" passou! Restam "+"❤️".repeat(G.lives));
+      addFloat(70,CRYSTAL_Y-40,"-"+e.leak+(G.mode==="campaign"?" 💎":" ❤️"),"#ff8fa3",20);
+      if(G.mode!=="campaign"&&G.lives>0)toast("💔 "+e.name+" passou! Restam "+"❤️".repeat(G.lives));
+      if(G.mode==="pvp"&&window.PVP)PVP.onLocalLeak(e);
       sfx("leak"); updateHUD();
       if(G.lives<=0){G.lives=0;endBattle(false);return;}
     }
@@ -497,7 +535,7 @@ function update(dt){
     G.avgWaveDuration=(G.avgWaveDuration*G.completedWaveDurations+duration)/
       (G.completedWaveDurations+1);
     G.completedWaveDurations++;
-    if(G.mode!=="endless"&&G.wave>=PHASES[G.phase].waves){endBattle(true);return;}
+    if(G.mode==="campaign"&&G.wave>=PHASES[G.phase].waves){endBattle(true);return;}
     var bonus=14+G.wave*2;
     G.mana+=bonus;
     G.nextWaveTimer=2.2;
@@ -506,7 +544,7 @@ function update(dt){
     updateHUD();
   }
   /* Todas as ondas, inclusive a primeira, começam automaticamente. */
-  if(!G.waveActive&&!G.over&&(G.mode==="endless"||G.wave<PHASES[G.phase].waves)){
+  if(!G.waveActive&&!G.over&&(G.mode!=="campaign"||G.wave<PHASES[G.phase].waves)){
     G.nextWaveTimer-=dt;
     if(G.nextWaveTimer<=0)startWave();
   }
@@ -515,6 +553,7 @@ function update(dt){
 function endBattle(won){
   if(G.over)return;
   if(G.mode==="endless"){endEndless();return;}
+  if(G.mode==="pvp"){PVP.finish(won,won?"opponent-hearts":"hearts");return;}
   G.over=true; G.active=false;
   var phase=PHASES[G.phase], coins, gems, shards=0;
   if(won){

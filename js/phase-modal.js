@@ -8,6 +8,7 @@ var PhaseModal={
   mode:"campaign", phase:0,
   openPhase:function(idx){this.mode="campaign";this.phase=idx;selectedPhase=idx;this.show();},
   openEndless:function(){this.mode="endless";this.show();},
+  openPvp:function(){this.mode="pvp";this.show();},
   show:function(){$("phaseOverlay").classList.add("show");this.render();},
   close:function(){$("phaseOverlay").classList.remove("show");},
   isOpen:function(){return $("phaseOverlay").classList.contains("show");},
@@ -48,14 +49,30 @@ var PhaseModal={
     '<p class="phase-hero-note">Herói global: <b>'+heroDisp.ability+'</b> — troque na aba Heróis.</p>';
   },
   render:function(){
-    var endless=this.mode==="endless";
-    var p=PHASES[endless?0:this.phase];
-    var locked=!endless&&this.phase>unlockedUpTo;
+    var endless=this.mode==="endless", pvp=this.mode==="pvp";
+    var p=PHASES[endless||pvp?0:this.phase];
+    var locked=this.mode==="campaign"&&this.phase>unlockedUpTo;
     var stars=endless?0:(starsByPhase[this.phase]||0);
     var starTxt="★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars);
     var best=META.endlessBest||{wave:0,damage:0};
     var title,desc,bossImg,bossAlt,chips;
-    if(endless){
+    if(pvp){
+      var arena=currentArena(), next=nextArena(), pvpSt=pvpState();
+      var newCards=next?speciesUnlockedAtArena(next.n):[];
+      title="🏆 PvP Ranqueado";
+      desc="Batalha online contra outro treinador — se ninguém aparecer, "+
+        "um bot da sua arena entra. Vença para ganhar troféus e subir de arena!";
+      bossImg=imgSrc(6); bossAlt="Charizard, símbolo do PvP ranqueado";
+      chips=["⚔️ Arena "+arena.n+" · "+arena.icon+" "+arena.name,
+        "🏆 "+formatNumber(pvpTrophies())+" troféus"+
+          (next?" · faltam "+formatNumber(next.trophies-pvpTrophies())+" p/ Arena "+next.n:" · topo!"),
+        "❤️❤️❤️ 3 corações · monstro que passa vira pressão no oponente",
+        "📊 "+pvpSt.wins+" vitórias · "+pvpSt.losses+" derrotas"+
+          (pvpSt.best?" · recorde 🏆 "+formatNumber(pvpSt.best):""),
+        newCards.length?"🎴 Arena "+next.n+" libera: "+
+          newCards.map(function(idx){return SPECIES[idx].names[0];}).join(", ")
+          :"🎴 Cartas liberadas por arena (151 de Kanto)"];
+    }else if(endless){
       title="♾️ Onda Infinita";
       desc="Ondas sem fim, cada vez mais fortes. Sobreviva o máximo que puder!";
       bossImg=imgSrc(150); bossAlt="Mewtwo, um dos chefões da Onda Infinita";
@@ -79,16 +96,16 @@ var PhaseModal={
       ?'<p class="phase-locked-note">🔒 Vença a <b>Fase '+this.phase+" · "+PHASES[this.phase-1].name+
         '</b> para liberar esta fase.</p>'
       :'<button class="btn green phase-start-btn" id="phaseStartBtn" '+(deckValid?"":"disabled")+'>'+
-        (endless?"♾️ Iniciar Onda Infinita":"⚔️ Iniciar batalha")+'</button>'+
+        (pvp?"🏆 Procurar oponente":endless?"♾️ Iniciar Onda Infinita":"⚔️ Iniciar batalha")+'</button>'+
         (deckValid?"":'<p class="phase-locked-note">⚠️ Deck '+(META.activeDeck+1)+' incompleto ('+
           META.deck.length+'/5) — complete na Coleção ou escolha outro deck.</p>');
     $("phaseModalBody").innerHTML=
       '<div class="phase-modal-head">'+
         '<div class="phase-modal-title"><h2>'+title+'</h2>'+
-          (endless?"":'<span class="phase-modal-stars">'+starTxt+'</span>')+
+          (this.mode==="campaign"?'<span class="phase-modal-stars">'+starTxt+'</span>':"")+
           '<p>'+desc+'</p></div>'+
         '<figure class="phase-boss-fig"><img src="'+bossImg+'" alt="'+bossAlt+'">'+
-          '<figcaption>'+(endless?"👑 Chefões rotativos":"👑 "+p.boss)+'</figcaption></figure>'+
+          '<figcaption>'+(pvp?"🏆 Suba de arena!":endless?"👑 Chefões rotativos":"👑 "+p.boss)+'</figcaption></figure>'+
       '</div>'+
       '<div class="chips phase-chips">'+chips.map(function(txt){
         return '<span class="chip">'+txt+'</span>';
@@ -124,7 +141,8 @@ var PhaseModal={
       if(locked||!deckValid)return;
       beep(880,.08,"sine",.05);
       self.close();
-      if(self.mode==="endless")startEndless();
+      if(self.mode==="pvp")PVP.startSearch();
+      else if(self.mode==="endless")startEndless();
       else startBattle(self.phase);
     });
   }

@@ -117,7 +117,10 @@ http://localhost:8000.
   velocidade/pausa/som; abaixo do tabuleiro, mana e o botão **Invocar**; e
   as **5 cartas do deck** embaixo, ao lado do botão circular do herói com
   anel de recarga. O banner de contagem entre ondas é uma faixa fina
-  própria, também fora do tabuleiro.
+  própria, também fora do tabuleiro. No **PvP dividido**, o tabuleiro do
+  oponente é um pouco menor que o do jogador, mas os dois mantêm a
+  **mesma proporção de casa** e são desenhados na **resolução real do
+  aparelho**, sem achatar Pokémon, formas de fusão ou selos.
 - **Nível de mana da carta na partida (máx. 5):** tocar numa carta embaixo
   da arena sobe o nível dela na partida pagando mana (50/80/120/175), do
   nível 1 ao **5** (botão mostra "Nv. 5 MÁX"). Cada nível dá +38% de dano e

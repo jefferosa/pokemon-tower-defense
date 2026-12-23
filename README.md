@@ -88,8 +88,10 @@ http://localhost:8000.
   o herói Dragonite — a força deles é habilidade/categoria/sinergia.
   A árvore tem **nós ligados** (raiz → tronco comum dano +8% /
   velocidade +6%, 1 Fragmento cada, coleção Nv. 1+ → caminhos
-  exclusivos); tocar num nó mostra **nome, ícone, requisito de nível,
-  custo e descrição completa**, com botão de liberar. Escolher um
+  exclusivos); **cada nó mostra a descrição do efeito** (com números)
+  direto na árvore, junto de requisito, custo e estado; tocar num nó
+  abre o painel com nome, requisito, custo, descrição completa e
+  botão de liberar, sem cobrir a árvore. Escolher um
   caminho fecha os outros até resetar. Cada caminho tem a
   **especialização** (3 Fragmentos, Nv. 3+, exige 1 talento do tronco)
   e a **forma** (5 Fragmentos, Nv. 5+): ao liberar a forma, o Pokémon

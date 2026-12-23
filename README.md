@@ -118,23 +118,45 @@ http://localhost:8000.
   embaixo, ao lado do botão circular do herói com anel de recarga. Sem
   painéis ou textos abaixo da arena; o banner de contagem só aparece entre
   ondas.
-- **Nível da carta na partida (máx. 7):** tocar numa carta embaixo da arena
-  sobe o nível dela na partida pagando mana (40/60/85/115/150/190), do
-  nível 1 ao **7**. Cada nível dá +25% de dano, +8% de velocidade de ataque
-  (e raio maior nas cartas de curto alcance), valendo para as unidades em campo
-  e as próximas invocações; ao fim da partida volta ao nível 1. É separado
-  do **nível de coleção** (cópias, bônus permanente de +12% de dano por
-  nível, até 10), que continua salvo como antes. As antigas melhorias de
-  tipo foram substituídas por esse sistema.
-- **Fundir arrastando:** na batalha, **arrastar uma unidade para cima
-  de outra do mesmo estágio** funde e evolui (alvo válido acende em
-  dourado com "SOLTE P/ FUNDIR", casa vazia em azul para mover/montar
-  alinhamento, inválido em vermelho; soltar fora cancela e a unidade
-  volta). Alternativa por toque continua: tocar numa unidade e depois
-  na outra do mesmo estágio funde; tocar em casa vazia move. O arrasto
-  é local/visual — o tabuleiro só muda ao soltar, então PvP
-  online/bot/campanha/Onda Infinita e o espelho do oponente recebem só
-  o resultado, como antes.
+- **Nível de mana da carta na partida (máx. 5):** tocar numa carta embaixo
+  da arena sobe o nível dela na partida pagando mana (50/80/120/175), do
+  nível 1 ao **5** (botão mostra "Nv. 5 MÁX"). Cada nível dá +38% de dano e
+  +12% de velocidade de ataque (nível 5: dano ×3,63, velocidade ×1,57; raio
+  maior nas cartas de curto alcance), valendo para as unidades em campo e as
+  próximas invocações; ao fim da partida volta ao nível 1. É separado do
+  **nível de coleção** (cópias, bônus permanente de +12% de dano por nível,
+  até 10) e do **nível de fusão** da unidade em campo (abaixo).
+- **7 níveis de fusão com forma ao redor:** a unidade invocada nasce no
+  **nível de fusão 1, com um círculo** ao redor. Fundir duas unidades do
+  mesmo nível gera uma do nível seguinte e **muda a forma da moldura**:
+  círculo (1) → triângulo (2) → quadrado (3) → pentágono (4) → hexágono
+  (5) → estrela (6) → **coroa dourada (7, máximo, não funde mais)**, com
+  cor/brilho crescendo e o número do nível num selo no canto da unidade
+  (vale no tabuleiro do jogador, no arrasto e no espelho do oponente).
+  Força por nível: **dano ×1 / ×2,2 / ×4,6 / ×9,2 / ×17,5 / ×32 / ×56**,
+  **velocidade de ataque +7% por nível** (até +42%) e **habilidade/efeito
+  +18% por nível** (até ×2,08: queimadura, lentidão, controle, empurrão,
+  área, cadeia e suporte crescem; suporte até ×3,1). Chegar ao 7 consome
+  64 invocações fundidas — raro e forte. A **espécie evolui nos marcos**:
+  fusão 1–2 forma base, 3–5 forma intermediária, 6–7 forma final (linhas
+  de 1–2 estágios usam nome Alfa/Supremo na arte repetida).
+- **Fundir só arrastando + Teletransporte do Abra:** na batalha,
+  fusão acontece **apenas arrastando uma unidade para cima de outra
+  com o mesmo nível de fusão/forma** (círculo com círculo, triângulo com
+  triângulo, até coroa com coroa) e soltando — alvo válido em dourado
+  ("SOLTE P/ FUNDIR"), +5 de mana. **Clique/toque não funde** (só
+  seleciona para ver mira/sinergia) e **carta em campo não se move
+  livremente**: casa vazia, forma diferente, coroa (nível 7) ou
+  soltar fora cancela e a unidade volta. Única exceção: a carta
+  épica **Abra/Kadabra/Alakazam** (psíquica) tem **Teletransporte** —
+  arrastar ela para cima de outra carta **diferente** com o mesmo
+  nível de fusão/forma (inclusive coroa) faz as duas **trocarem de
+  lugar** (alvo roxo "SOLTE P/ TROCAR"), por **10 de mana** e
+  **recarga de 8s** naquela unidade. Abra arrastado sobre outro Abra
+  igual funde normalmente; outra carta arrastada sobre o Abra também
+  funde. O bot segue as mesmas regras (só troca se melhorar o
+  alinhamento dele) e o espelho do PvP recebe só o resultado. O
+  arrasto é local/visual — o tabuleiro só muda ao soltar.
 - **Caminho e chefe:** os monstros **nascem embaixo à esquerda**, sobem
   pela esquerda, atravessam o topo, descem pela direita e terminam
   **embaixo à direita**, no cristal/limite que tira coração (o herói
@@ -156,15 +178,15 @@ http://localhost:8000.
   e herói tem categoria — ⚔️ Dano (11), ✨ Suporte (9), 🌀 Controle (9),
   🛡️ Tanque (4) — visível na coleção, no detalhe e nas dicas de
   sinergia ao montar os 5 decks. **Suporte em campo buffa as outras
-  unidades** (vale o maior estágio de cada espécie; suportes diferentes
+  **unidades** (vale o maior nível de fusão de cada espécie; suportes diferentes
   acumulam com teto de +60% dano/+40% velocidade; quem recebe ganha um
   ✨ discreto): Ponyta +12% dano de Fogo, Oddish +12% de Planta,
   Tentacool +12% de Água, Magnemite +12% de Aço/Elétrico, Pichu +12%
   de velocidade de Elétrico, Caterpie +8% de velocidade de todos,
   Eevee +7% de dano de todos, Mew +10% dano e +5% velocidade de todos,
-  Zubat gera +1 de mana a cada 5s. O buff cresce com a fusão (×1,6/×2,4). **Alinhamento
+  Zubat gera +1 de mana a cada 5s. O buff cresce com o nível de fusão (até ×3,1 no nível 7). **Alinhamento
   :** 3+ unidades da **mesma família** (mesma carta,
-  qualquer estágio — Charmander/Charmeleon/Charizard contam juntos)
+  qualquer nível de fusão — Charmander/Charmeleon/Charizard contam juntos)
   consecutivas na horizontal, ou a coluna vertical inteira (3), ganham
   **+25% de dano e +12% de velocidade**; fileira horizontal de 5 ganha
   **+70% de dano e +30% de velocidade**, com brilho dourado na linha e
@@ -272,7 +294,7 @@ http://localhost:8000.
 ## PvP ranqueado e arenas
 
 - **Tela dividida:** oponente **em cima** (avatar/nome, corações, deck
-  dele com níveis L.1–L.7 e o tabuleiro dele ao vivo), faixa central
+  dele com níveis de mana L.1–L.5 e o tabuleiro dele ao vivo, com a forma de fusão de cada unidade), faixa central
   com onda/tempo/corações dos dois e o jogador **embaixo** (tabuleiro
   maior, cartas do deck, Invocar e herói). O tabuleiro do oponente é
   espelho vivo: invocações, fusões, níveis de carta, monstros,

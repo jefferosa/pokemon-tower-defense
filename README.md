@@ -17,8 +17,8 @@ js/
   settings.js         Configurações do aparelho (⚙️): som, vibração, efeitos
   arenas.js           Arenas/troféus do PvP e desbloqueio de cartas por arena
   menu.js             Abas, campanha, coleção/deck, heróis
-  talents.js          Talentos: tronco + caminhos exclusivos que mudam forma/habilidade
-  card-detail.js      Detalhe da carta: atributos, Atualizar, talentos
+  talents.js          Talentos exclusivos (lendários/formas): tronco + caminhos que mudam forma/habilidade
+  card-detail.js      Detalhe da carta: abas Carta/Atributos/Talentos/Info, Atualizar
   phase-modal.js      Modal da fase/Onda Infinita/PvP: chefão, deck, Iniciar sempre visível
   admin.js            Conta ADM separada (testes): infinita/desbloqueada, sem botão e sem gravar no save
   home.js             Tela inicial (hub): modos de jogo e atalhos
@@ -54,37 +54,55 @@ http://localhost:8000.
   detalhe da carta cabem inteiros na tela do celular sem rolar a página
   (layout em flex/grid com altura `dvh`). O layout foi inspirado nos
   prints de referência enviados pelo dono, sem copiar arte ou assets.
-- **Detalhe da carta (estilo Rush Royale):** tocar numa carta da coleção
-  (ou num herói, ou numa carta do deck na tela inicial) abre o detalhe
-  com imagem grande, raridade/tipo, nível de coleção e progresso de
-  cópias, atributos com o ganho do próximo nível em destaque, botão
-  **Atualizar** (sobe o nível pagando cópias + moedas), montar deck /
-  ativar herói, setas para a carta anterior/próxima e abas
-  **Carta · Atributos · Talentos**.
-- **Talentos com caminhos que mudam forma e habilidade 🧩:** cada
-  Pokémon e herói tem um **tronco comum** (dano +8%, velocidade +6%;
-  1 Fragmento cada, coleção Nv. 1+) e **caminhos exclusivos** (2 por
-  Pokémon; o Charizard tem 3). Escolher um caminho fecha os outros até
-  resetar. Cada caminho tem a **especialização** (3 Fragmentos, Nv. 3+,
-  exige 1 talento do tronco) e a **forma** (5 Fragmentos, Nv. 5+): ao
-  liberar a forma, o Pokémon **muda de imagem, nome, tipo e habilidade**
-  no detalhe, no deck, no hub, na coleção/heróis e na batalha (com aura
-  da cor do caminho). Ex.: Charizard vira **Mega Charizard X**
-  (Fogo/Dragão, Garra de Dragão), **Mega Charizard Y** (Fogo, Sol
-  Ardente com splash que incendeia vizinhos) ou **Gigantamax Charizard**
-  (G-Max Wildfire); Venusaur/Blastoise/Gengar têm Mega e Gigantamax,
-  Alakazam tem Mega, Pikachu tem Gigantamax e Raichu de Alola, Golem
-  tem forma de Alola, Machamp tem Gigantamax; quem não tem forma oficial
-  (Dragonite, Mamoswine, Crobat, Magnezone) ganha especialização nomeada
-  com aura própria e efeito novo (empurrão, congelamento, roubo de
-  mana, paralisia em cadeia etc.), não só número. **Resetar talentos**
-  devolve todos os Fragmentos gastos naquela carta/herói e reabre a
-  escolha de caminho. Fragmentos vêm de baús (1/3/6), fases da campanha,
-  Onda Infinita (1 a cada 5 ondas) e loja (pacote de 5 por 💎 15); save
-  antigo ganha 3 de presente e, na conversão para a árvore nova, mantém
-  o tronco e **recebe de volta** os Fragmentos dos nós antigos que
-  saíram — progresso e talentos nunca somem sem compensação. Talentos e
-  saldo ficam salvos na conta junto com o resto do progresso.
+- **Detalhe da carta (estilo prints de referência):** tocar numa carta
+  da coleção (ou num herói, ou numa carta do deck) abre o detalhe com
+  imagem grande, nome e raridade (lendário com moldura dourada e 👑),
+  nível de coleção e barra de cópias, atributos em caixas com o ganho
+  do próximo nível em verde, botão **Atualizar** com custo (cópias +
+  moedas), montar deck/ativar herói, setas anterior/próxima e abas
+  **Carta · Atributos · Talentos · Info**. A aba **Info** (sobre a
+  unidade) mostra prévia no tabuleiro, como ataca, prioridade de alvo,
+  habilidade completa, suporte, alinhamento e fusão. A **Coleção** tem
+  deck no topo (5 cartas com nível/cópias), abas de deck 1–5, filtros
+  por categoria/lendários e grade rolando por dentro.
+- **Descrições sem corte:** habilidade, suporte, categoria, mira e
+  talentos aparecem inteiros — corpo das abas rolando por dentro,
+  caixas expansíveis (toque para abrir/fechar) no detalhe, nas
+  sinergias do deck (Coleção e modal da fase), no herói do hub/modal e
+  na ajuda. Nada de ellipsis escondendo regra do jogo.
+- **Talentos exclusivos com caminhos que mudam forma e habilidade 🧩:**
+  nem todo Pokémon tem talentos. Só têm árvore os **lendários**
+  (Articuno, Zapdos, Moltres, Mewtwo e Mew — cada um com dois caminhos
+  próprios, ex.: Articuno Nevasca Eterna/Voo Glacial, Mew Metronome
+  Supremo/Guardião Ancestral, Mewtwo Mega X/Y) e quem tem **forma
+  exclusiva**: Charmander/Charizard (Mega X, Mega Y, Gigantamax),
+  Squirtle/Blastoise, Bulbasaur/Venusaur, Pichu/Pikachu (Gigantamax,
+  Raichu de Alola), Geodude/Golem (Alola), Machop/Machamp
+  (Gigantamax), Gastly/Gengar, Abra/Alakazam, Pidgey/Pidgeot (Mega),
+  Caterpie/Butterfree (Gigantamax), Weedle/Beedrill (Mega), Eevee
+  (Gigantamax), Lapras (Gigantamax), Snorlax (Gigantamax), Aerodactyl
+  (Mega) e Magikarp/Gyarados (Mega); heróis Pikachu, Venusaur,
+  Blastoise, Charizard e Gengar idem. **Sem talentos** (mostrado de
+  forma limpa no detalhe): Swinub, Zubat, Magnemite, Dratini, Oddish,
+  Nidoran♂, Poliwag, Bellsprout, Tentacool, Ponyta, Rhyhorn, Scyther e
+  o herói Dragonite — a força deles é habilidade/categoria/sinergia.
+  A árvore tem **nós ligados** (raiz → tronco comum dano +8% /
+  velocidade +6%, 1 Fragmento cada, coleção Nv. 1+ → caminhos
+  exclusivos); tocar num nó mostra **nome, ícone, requisito de nível,
+  custo e descrição completa**, com botão de liberar. Escolher um
+  caminho fecha os outros até resetar. Cada caminho tem a
+  **especialização** (3 Fragmentos, Nv. 3+, exige 1 talento do tronco)
+  e a **forma** (5 Fragmentos, Nv. 5+): ao liberar a forma, o Pokémon
+  **muda de imagem, nome, tipo e habilidade** no detalhe, no deck, no
+  hub, na coleção/heróis e na batalha (com aura da cor do caminho).
+  **Resetar talentos** devolve todos os Fragmentos gastos naquela
+  carta/herói e reabre a escolha. Fragmentos vêm de baús (1/3/6),
+  fases da campanha, Onda Infinita (1 a cada 5 ondas) e loja (pacote
+  de 5 por 💎 15); save antigo ganha 3 de presente e, na conversão,
+  mantém o que continua existindo e **recebe de volta** os Fragmentos
+  de nós antigos, de Pokémon que ficou sem talentos e de caminhos que
+  mudaram (ex.: Supremo/Furioso genéricos) — progresso nunca some sem
+  compensação. Talentos e saldo ficam salvos na conta.
 - **Batalha limpa em tela cheia:** a arena enche a tela do celular (a altura
   lógica do canvas se ajusta à tela, sem distorcer; o espaço extra vira
   cenário acima/abaixo do tabuleiro). HUD mínimo sobreposto à arena: sair,
@@ -102,6 +120,15 @@ http://localhost:8000.
   do **nível de coleção** (cópias, bônus permanente de +12% de dano por
   nível, até 10), que continua salvo como antes. As antigas melhorias de
   tipo foram substituídas por esse sistema.
+- **Fundir arrastando:** na batalha, **arrastar uma unidade para cima
+  de outra do mesmo estágio** funde e evolui (alvo válido acende em
+  dourado com "SOLTE P/ FUNDIR", casa vazia em azul para mover/montar
+  alinhamento, inválido em vermelho; soltar fora cancela e a unidade
+  volta). Alternativa por toque continua: tocar numa unidade e depois
+  na outra do mesmo estágio funde; tocar em casa vazia move. O arrasto
+  é local/visual — o tabuleiro só muda ao soltar, então PvP
+  online/bot/campanha/Onda Infinita e o espelho do oponente recebem só
+  o resultado, como antes.
 - **Caminho e chefe:** os monstros **nascem embaixo à esquerda**, sobem
   pela esquerda, atravessam o topo, descem pela direita e terminam
   **embaixo à direita**, no cristal/limite que tira coração (o herói

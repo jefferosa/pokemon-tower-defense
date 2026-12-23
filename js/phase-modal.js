@@ -76,12 +76,13 @@ var PhaseModal={
       bossImg=imgSrc(6); bossAlt="Charizard, símbolo do PvP ranqueado";
       chips=["⚔️ Arena "+arena.n+" · "+arena.icon+" "+arena.name,
         "🏆 "+formatNumber(pvpTrophies())+" troféus"+
-          (next?" · faltam "+formatNumber(next.trophies-pvpTrophies())+" p/ Arena "+next.n:" · topo!"),
+          " · faltam "+formatNumber(next.trophies-pvpTrophies())+" p/ Arena "+next.n+
+          (arena.prestige?" · prestígio da Liga":""),
         "❤️❤️❤️ 3 corações · monstro que passa vira pressão no oponente",
         "♾️ Sem limite de tempo — acaba só nos corações",
         "👑 Chefe a cada 1 min, com habilidade única (Mr. Mime embaralha, Mewtwo baixa nível…)",
         "🐾 Menos monstros vivos = chefe com menos HP para você",
-        "🎁 Subir de arena paga 💎 gemas + 🧩 Fragmentos + 🎒 equipamento (1 vez por arena) · herói raro na Arena 3, épico na 6 e 👑 lendário na 10",
+        "🎁 Subir de arena paga 💎 gemas + 🧩 Fragmentos + 🎒 equipamento (1 vez por arena) · herói raro na Arena 3, épico na 6 e 👑 lendário na 10 · depois da 10, a Liga continua a cada +300 troféus (11 aos 2.900, 12 aos 3.200…)",
         "📊 "+pvpSt.wins+" vitórias · "+pvpSt.losses+" derrotas"+
           (pvpSt.best?" · recorde 🏆 "+formatNumber(pvpSt.best):""),
         newCards.length?"🎴 Arena "+next.n+" libera: "+

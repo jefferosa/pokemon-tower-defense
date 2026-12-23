@@ -9,19 +9,49 @@
      Carta já desbloqueada antes desta versão continua sua para
      sempre (nada do deck salvo quebra). */
 
-/* Escada de arenas: Arena 2 aos 500 troféus, subindo  (intervalos cada vez maiores). */
+/* Escada de arenas: Arena 2 aos 200 troféus e Arena 10 aos 2.600.
+   Depois da Arena 10 a escada continua sem fim nas arenas de
+   prestígio da Liga Pokémon (11, 12, 13...), uma a cada +300
+   troféus: 11 aos 2.900, 12 aos 3.200, 13 aos 3.500 e por aí vai.
+   Nenhuma carta nova trava além da Arena 10. */
 var ARENAS=[
   {n:1,  name:"Pallet",        trophies:0,    icon:"🌱"},
-  {n:2,  name:"Viridian",      trophies:500,  icon:"🌲"},
-  {n:3,  name:"Pewter",        trophies:1000, icon:"🪨"},
-  {n:4,  name:"Cerulean",      trophies:1600, icon:"💧"},
-  {n:5,  name:"Vermilion",     trophies:2300, icon:"⚡"},
-  {n:6,  name:"Celadon",       trophies:3100, icon:"🌿"},
-  {n:7,  name:"Fuchsia",       trophies:4000, icon:"☠️"},
-  {n:8,  name:"Saffron",       trophies:5000, icon:"🔮"},
-  {n:9,  name:"Cinnabar",      trophies:6200, icon:"🌋"},
-  {n:10, name:"Liga Pokémon",  trophies:7600, icon:"👑"}
+  {n:2,  name:"Viridian",      trophies:200,  icon:"🌲"},
+  {n:3,  name:"Pewter",        trophies:400,  icon:"🪨"},
+  {n:4,  name:"Cerulean",      trophies:700,  icon:"💧"},
+  {n:5,  name:"Vermilion",     trophies:1000, icon:"⚡"},
+  {n:6,  name:"Celadon",       trophies:1300, icon:"🌿"},
+  {n:7,  name:"Fuchsia",       trophies:1600, icon:"☠️"},
+  {n:8,  name:"Saffron",       trophies:2000, icon:"🔮"},
+  {n:9,  name:"Cinnabar",      trophies:2300, icon:"🌋"},
+  {n:10, name:"Liga Pokémon",  trophies:2600, icon:"👑"}
 ];
+var ARENA_BASE_MAX=10;
+var ARENA_PRESTIGE_STEP=300;
+function romanNumeral(n){
+  var table=[[1000,"M"],[900,"CM"],[500,"D"],[400,"CD"],[100,"C"],
+    [90,"XC"],[50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];
+  var out="";
+  table.forEach(function(pair){
+    while(n>=pair[0]){out+=pair[1];n-=pair[0];}
+  });
+  return out||"I";
+}
+/* Arena pelo número, inclusive prestígio acima da 10:
+   Arena 11 = Liga Pokémon II (2.900), 12 = III (3.200)... */
+function arenaByNumber(n){
+  n=Math.max(1,Math.floor(n)||1);
+  if(n<=ARENA_BASE_MAX)return ARENAS[n-1];
+  return {n:n,name:"Liga Pokémon "+romanNumeral(n-ARENA_BASE_MAX+1),
+    trophies:ARENAS[ARENA_BASE_MAX-1].trophies+
+      (n-ARENA_BASE_MAX)*ARENA_PRESTIGE_STEP,
+    icon:"👑",prestige:true};
+}
+/* Força de batalha/bot/recompensa por arena tem teto na Arena 10:
+   prestígio é título e prêmio, não monstros infinitamente fortes. */
+function arenaPowerLevel(n){
+  return Math.max(1,Math.min(ARENA_BASE_MAX,Math.floor(n)||1));
+}
 
 function pvpState(){
   if(!META.pvp)META.pvp={trophies:0,wins:0,losses:0,best:0};
@@ -29,23 +59,28 @@ function pvpState(){
 }
 function pvpTrophies(){return Math.max(0,pvpState().trophies|0);}
 function arenaForTrophies(trophies){
+  var t=Math.max(0,Math.floor(trophies)||0);
+  var top=ARENAS[ARENA_BASE_MAX-1];
+  if(t>=top.trophies)
+    return arenaByNumber(ARENA_BASE_MAX+
+      Math.floor((t-top.trophies)/ARENA_PRESTIGE_STEP));
   var cur=ARENAS[0];
-  ARENAS.forEach(function(a){if(trophies>=a.trophies)cur=a;});
+  ARENAS.forEach(function(a){if(t>=a.trophies)cur=a;});
   return cur;
 }
 function currentArena(){
-  /* ADM testa tudo: arena máxima para desbloqueio de cartas. */
-  if(window.ADMIN&&ADMIN.enabled)return ARENAS[ARENAS.length-1];
+  /* ADM testa tudo: Arena 13 (prestígio) para desbloqueio de cartas
+     e exibições acima da Liga. O snapshot restaura o save real. */
+  if(window.ADMIN&&ADMIN.enabled)return arenaByNumber(13);
   return arenaForTrophies(pvpTrophies());
 }
+/* Sempre existe próxima arena: depois da 10 vêm as de prestígio. */
 function nextArena(){
-  var cur=arenaForTrophies(pvpTrophies());
-  return ARENAS[cur.n]||null; /* ARENAS é 0-based: cur.n é o próximo índice */
+  return arenaByNumber(arenaForTrophies(pvpTrophies()).n+1);
 }
 /* Progresso (0–1) dentro da arena atual até a próxima. */
 function arenaProgress(){
-  var t=pvpTrophies(), cur=arenaForTrophies(t), next=ARENAS[cur.n];
-  if(!next)return 1;
+  var t=pvpTrophies(), cur=arenaForTrophies(t), next=arenaByNumber(cur.n+1);
   return Math.max(0,Math.min(1,(t-cur.trophies)/(next.trophies-cur.trophies)));
 }
 

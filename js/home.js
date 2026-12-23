@@ -46,10 +46,15 @@ function renderHome(){
   $("homeArenaLabel").textContent="Arena "+arena.n+" · "+arena.icon+" "+arena.name;
   $("homeArenaFill").style.width=Math.round(arenaProgress()*100)+"%";
   $("homeArenaInfo").textContent="🏆 "+formatNumber(trophies)+
-    (next?" · faltam "+formatNumber(next.trophies-trophies)+" p/ Arena "+next.n
-         :" · arena máxima!");
-  $("homePvpInfo").textContent=next
-    ?"Vença p/ subir de arena":"Você está no topo!";
+    " · faltam "+formatNumber(next.trophies-trophies)+" p/ Arena "+next.n+
+    (arena.prestige?" · prestígio da Liga":"");
+  $("homePvpInfo").textContent="Vença p/ subir de arena";
+  /* Aviso da migração de escada/prêmios: mostra uma vez, já logado. */
+  if(META.arenaRewardNotice&&window.Account&&Account.user&&
+     !(window.ADMIN&&ADMIN.enabled)){
+    toast(META.arenaRewardNotice);
+    META.arenaRewardNotice="";
+  }
   var nextPhase=PHASES[Math.min(unlockedUpTo,PHASES.length-1)];
   $("homeCampaignInfo").textContent="Fase "+(Math.min(unlockedUpTo,PHASES.length-1)+1)+" · "+nextPhase.name;
   var best=META.endlessBest||{wave:0,damage:0,kills:0};

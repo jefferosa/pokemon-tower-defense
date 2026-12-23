@@ -441,6 +441,14 @@ function claimablePassLevels(){
    Fragmentos e equipamento, maiores nas arenas altas. */
 function arenaReward(arenaN){
   if(arenaN<2)return null;
+  /* Prestígio (Arena 11+): prêmio enxuto e repetível a cada +300
+     troféus, sem herói/Charizard de novo e sem farmar (uma vez por
+     arena, registrado em arenaRewardsClaimed). */
+  if(arenaN>ARENA_BASE_MAX)return [
+    {kind:"gems",qty:20},
+    {kind:"shards",qty:1},
+    {kind:"equipment",rarity:"epico",seedHint:arenaN}
+  ];
   var rw=[
     {kind:"gems",qty:10+arenaN*5},
     {kind:"shards",qty:Math.max(1,Math.floor(arenaN/2))},
@@ -459,11 +467,52 @@ function arenaReward(arenaN){
 }
 function ensureArenaRewards(){
   if(!Array.isArray(META.arenaRewardsClaimed)){
-    /* Save antigo: arenas já alcançadas contam como já premiadas
-       (sem farm retroativo); a próxima subida paga normalmente. */
-    var cur=arenaForTrophies(pvpTrophies()).n;
+    /* Save bem antigo, sem registro de prêmios: as arenas que ele já
+       tinha alcançado na escada anterior contam como premiadas; as
+       que a nova escada libera a mais pagam normalmente abaixo. */
+    var oldLadder=[0,500,1000,1600,2300,3100,4000,5000,6200,7600];
+    var oldCur=1;
+    oldLadder.forEach(function(min,idx){
+      if(pvpTrophies()>=min)oldCur=idx+1;
+    });
     META.arenaRewardsClaimed=[];
-    for(var n=1;n<=cur;n++)META.arenaRewardsClaimed.push(n);
+    for(var n=1;n<=oldCur;n++)META.arenaRewardsClaimed.push(n);
+  }
+  /* Limpa o registro sem perder nada já pago. */
+  var seen={};
+  META.arenaRewardsClaimed=META.arenaRewardsClaimed.filter(function(n){
+    n=Math.floor(n);
+    if(n<1||seen[n])return false;
+    seen[n]=true;return true;
+  }).map(function(n){return Math.floor(n);});
+  /* Migração da escada: os troféus não mudam, mas a arena pode ter
+     subido (ex.: 500 troféus agora é Arena 3). Toda arena alcançada
+     e ainda não premiada paga uma única vez — inclusive prestígio.
+     No ADM não paga: o snapshot guarda o save real e ele recebe ao
+     restaurar. Descer e subir de novo não paga outra vez. */
+  /* Só paga com a conta conectada: antes do login a reserva local
+     não é reescrita, e a comparação local × conta usa os saves como
+     estavam. Ao entrar, o save vencedor recebe os prêmios. */
+  if(window.Account&&Account.user&&!(window.ADMIN&&ADMIN.enabled)){
+    var curArena=arenaForTrophies(pvpTrophies());
+    var grantedArenas=[];
+    for(var a=2;a<=curArena.n;a++){
+      if(!seen[a]){
+        seen[a]=true;
+        META.arenaRewardsClaimed.push(a);
+        grantRewards(arenaReward(a));
+        grantedArenas.push(a);
+      }
+    }
+    if(grantedArenas.length){
+      var first=grantedArenas[0], last=grantedArenas[grantedArenas.length-1];
+      META.arenaRewardNotice="🏆 Nova escada de arenas: você está na Arena "+
+        curArena.n+" · "+curArena.icon+" "+curArena.name+
+        "! Prêmio"+(grantedArenas.length>1?"s":"")+" da"+
+        (grantedArenas.length>1?"s Arenas "+first+"–"+last:" Arena "+first)+
+        " entregue"+(grantedArenas.length>1?"s":"")+" uma vez. "+
+        "Depois da Arena 10, a Liga continua a cada +300 troféus.";
+    }
   }
   return META.arenaRewardsClaimed;
 }

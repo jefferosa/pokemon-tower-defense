@@ -53,7 +53,10 @@ function pvpTypes(wave){
   return types;
 }
 function pvpBaseHp(wave,arenaN){
-  return 30*Math.pow(1.16,wave-1)*(1+wave*0.03)*(1+((arenaN||1)-1)*0.32);
+  /* Prestígio não deixa os monstros infinitamente fortes: o HP das
+     ondas usa no máximo o nível da Arena 10. */
+  return 30*Math.pow(1.16,wave-1)*(1+wave*0.03)*
+    (1+(arenaPowerLevel(arenaN||1)-1)*0.32);
 }
 /* Especificações de uma onda, idênticas nos dois lados (seed+onda). */
 function pvpWaveSpecs(wave,seed,arenaN){
@@ -108,16 +111,17 @@ var BOT_NAMES=["Treinador Red","Treinadora Leaf","Rival Blue","Líder Brock","L�
   "Elite Lorelei","Elite Bruno","Elite Agatha","Elite Lance","Campeão Gary"];
 function botProfileFor(playerTrophies){
   var arena=arenaForTrophies(playerTrophies);
-  var bandTop=arena.n<ARENAS.length?ARENAS[arena.n].trophies-1:playerTrophies+400;
+  var power=arenaPowerLevel(arena.n);
+  var bandTop=arenaByNumber(arena.n+1).trophies-1;
   var trophies=Math.max(arena.trophies,
     Math.min(bandTop,playerTrophies+Math.round(rand(-120,120))));
   /* Deck do bot: cartas liberadas até a arena dele, mistura de raridades. */
   var pool=SPECIES.map(function(sp,idx){return idx;})
-    .filter(function(idx){return speciesArena(idx)<=arena.n;});
+    .filter(function(idx){return speciesArena(idx)<=power;});
   var deck=[], guard=0;
   while(deck.length<5&&guard++<200){
-    var rarity=rollRarity({lendarioW:arena.n>=9?0.10:0,
-      epicoW:0.08+arena.n*0.03,raroW:0.34});
+    var rarity=rollRarity({lendarioW:power>=9?0.10:0,
+      epicoW:0.08+power*0.03,raroW:0.34});
     var cand=pool.filter(function(idx){
       return SPECIES[idx].rarity===rarity&&deck.indexOf(idx)<0;
     });
@@ -150,12 +154,12 @@ function botProfileFor(playerTrophies){
   }
   var levels={}, talents={};
   deck.forEach(function(idx){
-    var lvl=Math.max(1,Math.min(COLLECTION_MAX,arena.n+Math.round(rand(-1,1))));
+    var lvl=Math.max(1,Math.min(COLLECTION_MAX,power+Math.round(rand(-1,1))));
     /* Carta com talentos em arena alta: nível coerente com as
        fileiras (9/11/13/15) — na Arena 10 o bot pode ter forma final. */
-    if(speciesHasTalents(idx)&&arena.n>=9){
+    if(speciesHasTalents(idx)&&power>=9){
       var roll=Math.random();
-      lvl=arena.n>=10?(roll<0.30?15:roll<0.65?13:roll<0.90?11:9)
+      lvl=power>=10?(roll<0.30?15:roll<0.65?13:roll<0.90?11:9)
                      :(roll<0.25?13:roll<0.65?11:9);
     }
     /* Lendária do bot também já nasce no Nv. 7, como a do jogador. */
@@ -171,10 +175,10 @@ function botProfileFor(playerTrophies){
   });
   /* Herói do bot conforme a arena: comum/raro no começo, épico no
      meio, lendário só nas arenas altas (e ainda assim incomum). */
-  var heroWeights=arena.n<=1?{comum:100}
-    :arena.n<=3?{comum:45,raro:55}
-    :arena.n<=6?{comum:15,raro:45,epico:40}
-    :arena.n<=9?{raro:25,epico:60,lendario:15}
+  var heroWeights=power<=1?{comum:100}
+    :power<=3?{comum:45,raro:55}
+    :power<=6?{comum:15,raro:45,epico:40}
+    :power<=9?{raro:25,epico:60,lendario:15}
     :{epico:55,lendario:45};
   var heroPool=[];
   HEROES.forEach(function(h){
@@ -193,14 +197,14 @@ function botProfileFor(playerTrophies){
         name:disp.name,cat:SPECIES[idx].cat,target:SPECIES[idx].target};
     }),
     heroId:hero.id, heroDex:hero.dex, heroRarity:hero.rarity,
-    heroLevel:Math.max(1,Math.min(COLLECTION_MAX,arena.n+(arena.n>=10?5:0))),
+    heroLevel:Math.max(1,Math.min(COLLECTION_MAX,power+(power>=10?5:0))),
     /* Equipamentos do bot conforme a arena (sem inventário real):
        bônus modestos, como um jogador daquela arena teria. */
-    equip:{abilityDmg:Math.min(0.30,(arena.n-1)*0.035),
-      cd:Math.min(0.18,(arena.n-1)*0.02),crit:Math.min(0.18,(arena.n-1)*0.02),
-      teamDmg:Math.min(0.12,(arena.n-1)*0.014),
-      teamRate:Math.min(0.08,(arena.n-1)*0.01),
-      startMana:Math.min(24,(arena.n-1)*3)}
+    equip:{abilityDmg:Math.min(0.30,(power-1)*0.035),
+      cd:Math.min(0.18,(power-1)*0.02),crit:Math.min(0.18,(power-1)*0.02),
+      teamDmg:Math.min(0.12,(power-1)*0.014),
+      teamRate:Math.min(0.08,(power-1)*0.01),
+      startMana:Math.min(24,(power-1)*3)}
   };
 }
 
@@ -524,7 +528,7 @@ BotSim.prototype.step=function(dt){
   if(this.thinkTimer<=0){
     this.think();
     /* Ritmo de decisão sobe com a arena (sem trapaça de mana). */
-    this.thinkTimer=Math.max(0.65,1.5-this.arena*0.09)*rand(0.8,1.25);
+    this.thinkTimer=Math.max(0.65,1.5-arenaPowerLevel(this.arena)*0.09)*rand(0.8,1.25);
   }
   if(this.spawnQueue.length){
     this.spawnTimer-=dt;
@@ -1307,7 +1311,7 @@ var PVP={
     }
     var arenaBefore=currentArena();
     var res=applyPvpTrophies(won,opp.trophies);
-    var arenaN=arenaBefore.n;
+    var arenaN=arenaPowerLevel(arenaBefore.n);
     var coins=won?100+arenaN*25:35+arenaN*5;
     /* Vitória comum não farma gema/Fragmento: prêmio grande é
        SUBIR de arena (uma vez por arena), missões e passe. */
@@ -1439,8 +1443,8 @@ var PVP={
     var next=nextArena();
     $("pvpSearchMeta").textContent="Arena "+arena.n+" · "+arena.icon+" "+arena.name+
       " · 🏆 "+formatNumber(pvpTrophies())+
-      (next?" · faltam "+formatNumber(next.trophies-pvpTrophies())+
-        " p/ Arena "+next.n:" · arena máxima!");
+      " · faltam "+formatNumber(next.trophies-pvpTrophies())+
+      " p/ Arena "+next.n+(arena.prestige?" · prestígio da Liga":"");
   },
   hideSearch:function(){
     var ov=$("pvpSearchOverlay");

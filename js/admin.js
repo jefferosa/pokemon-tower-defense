@@ -44,9 +44,10 @@ function adminApply(){
     st.unlocked=true;st.level=COLLECTION_MAX;st.copies=Math.max(st.copies,999);
   });
   unlockedUpTo=PHASES.length-1;
-  /* ADM testa todas as arenas/cartas (snapshot restaura o real). */
-  META.pvp={trophies:ARENAS[ARENAS.length-1].trophies,wins:0,losses:0,
-    best:ARENAS[ARENAS.length-1].trophies};
+  /* ADM testa todas as arenas/cartas, inclusive prestígio acima da
+     Liga (Arena 13; snapshot restaura o real). */
+  META.pvp={trophies:arenaByNumber(13).trophies,wins:0,losses:0,
+    best:arenaByNumber(13).trophies};
   /* ADM testa equipamentos/passe: conjunto lendário equipado e
      passe cheio (snapshot restaura o save real ao sair). */
   ensureProgression();

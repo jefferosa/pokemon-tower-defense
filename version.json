@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Nova escada de arenas: Arena 2 aos 200 troféus, 3 aos 400, 4 aos 700, 5 aos 1.000, 6 aos 1.300, 7 aos 1.600, 8 aos 2.000, 9 aos 2.300 e Arena 10 · Liga Pokémon aos 2.600. Depois a Liga continua a cada +300 troféus (Arena 11 aos 2.900, 12 aos 3.200…). Seus troféus não mudam: sua arena é recalculada e prêmios de arenas alcançadas são entregues uma vez.",
-  "contentVersion": 8,
-  "contentVersionName": "1.7",
+  "changelog": "Épicos e lendários a partir da Arena 2, liberando aos poucos por arena. Carta lendária não é prêmio por subir de arena: vem por sorte em baú ou compra cara na loja, com novo Baú Lendário (💎 250, 8% de chance). Nova Trilha de Troféus: prêmio a cada 30 troféus, resgate único pelo recorde e baú de carta lendária nos marcos da Arena 7 em diante.",
+  "contentVersion": 9,
+  "contentVersionName": "1.8",
   "mandatory": true,
   "minShellVersion": 1
 }

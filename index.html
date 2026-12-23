@@ -98,14 +98,15 @@
         <button class="profile-help" id="homeHelpBtn" type="button" aria-label="Como jogar">?</button>
       </div>
 
-      <div class="home-arena" aria-label="Progresso na arena">
+      <button class="home-arena" id="homeArenaBtn" type="button" aria-label="Abrir a Trilha de Troféus">
         <div class="arena-shield" aria-hidden="true">⚔️</div>
         <div class="arena-main">
           <h1 id="homeArenaLabel">Arena Pokémon</h1>
           <div class="arena-track"><div class="arena-fill" id="homeArenaFill"></div></div>
           <p id="homeArenaInfo">Avance na campanha e sobreviva à Onda Infinita.</p>
+          <p class="home-arena-cta">🏆 Trilha de Troféus — toque para ver os prêmios <span class="prog-badge hidden" id="trophyBadge"></span></p>
         </div>
-      </div>
+      </button>
 
       <div class="home-stage" aria-label="Herói e deck atuais">
         <img id="homeHeroImg" alt="">
@@ -124,6 +125,7 @@
       <div class="prog-row" aria-label="Missões e Passe de Batalha">
         <button class="prog-btn" id="modeMissionsBtn" type="button">📋 Missões <span class="prog-badge hidden" id="missionsBadge"></span></button>
         <button class="prog-btn prog-btn-pass" id="modePassBtn" type="button">🎟️ Passe <span class="prog-badge hidden" id="passBadge"></span></button>
+        <button class="prog-btn prog-btn-trophy" id="modeTrophyBtn" type="button">🏆 Trilha</button>
       </div>
       <div class="mode-row" aria-label="Modos de recompensa">
         <div class="mode-choice">
@@ -176,6 +178,14 @@
       <div class="panel prog-panel">
         <div class="screen-head"><h1>🎟️ Passe de Batalha</h1><span class="screen-head-note">muda todo mês</span></div>
         <div class="prog-scroll" id="passBody"></div>
+      </div>
+    </div>
+
+    <!-- Trilha de Troféus -->
+    <div id="tab-trophies" class="hidden">
+      <div class="panel prog-panel">
+        <div class="screen-head"><h1>🏆 Trilha de Troféus</h1><span class="screen-head-note">prêmio a cada 30 troféus</span></div>
+        <div class="prog-scroll trophy-road-scroll" id="trophyRoadBody"></div>
       </div>
     </div>
 
@@ -303,7 +313,8 @@
       <li><b>Mira e alcance 🎯:</b> a maioria das cartas acerta em <b>qualquer distância</b>, seguindo a prioridade dela (primeiro da fila, mais perto, mais forte, caçador de chefes, grupo maior, finalizador). Só cartas de <b>curto alcance 👻</b> (Gengar, Machamp, Scyther, Snorlax) só acertam monstros próximos — em troca, batem muito mais forte. Veja a mira no detalhe da carta.</li>
       <li><b>Categorias e suporte ✨:</b> cada carta é ⚔️ Dano, ✨ Suporte, 🌀 Controle ou 🛡️ Tanque. Suporte em campo buffa o time (ex.: Ponyta +12% de dano de Fogo, Oddish de Planta, Tentacool de Água, Caterpie/Eevee/Mew para todos, Zubat gera mana). Quem recebe o buff ganha um ✨ discreto.</li>
       <li><b>Sincronia Mental do Mewtwo 🧠:</b> <b>só o Mewtwo</b> (carta lendária) ganha bônus por alinhar — nenhuma outra carta ganha nada em linha. Mewtwo em linha <b>horizontal</b> ganham <b>+35% de dano</b> (3), <b>+55%</b> (4) ou <b>+85%</b> (5); em <b>coluna vertical</b> de 3 ganham <b>+35% de velocidade de ataque</b>. O Mewtwo no <b>cruzamento</b> da linha com a coluna entra em <b>✦ Harmonia</b>: recebe os dois bônus, <b>+50% de dano adicional</b> e os ataques <b>explodem em área</b>. A linha se monta com invocação e fusão — carta em campo não se move livremente. Só o Abra/Kadabra/Alakazam troca de lugar (veja abaixo).</li>
-      <li><b>Lendários 👑:</b> Articuno, Zapdos e Moltres (Arena 9) e Mewtwo, Mew e <b>Charizard Lendário</b> (Arena 10) são cartas <b>lendárias</b> — acima de épico e fortes em campo. O <b>Charizard Lendário</b> é uma carta separada e mais forte que a linha do Charmander (que continua comum): só vem do <b>prêmio da Arena 10</b>, com chance baixíssima no <b>Baú Mestre</b> ou no <b>nível 30 do Passe</b> — não vende na loja. Pela raridade de obtenção, <b>toda carta lendária já vem no nível de coleção 7</b> ao ser adquirida — e quem já tinha uma abaixo disso sobe para o 7. Os talentos continuam liberando nos níveis 9/11/13/15.</li>
+      <li><b>Épicos e lendários por arena 🔮👑:</b> na <b>Arena 1</b> ainda não vem épico nem lendário. A partir da <b>Arena 2</b> já começa a ter chance: <b>1 épico (Abra) e 1 lendário (Articuno)</b> no sorteio. Depois libera <b>+1 épico por arena</b> (Gastly na 3, Scyther na 4, Dratini na 5, Lapras na 6, Snorlax na 7, Aerodactyl na 8 e Magikarp na 9) e <b>+1 lendário a cada duas arenas</b> (Zapdos na 4, Moltres na 6, Mew na 8, Mewtwo na 9 e Charizard Lendário na 10). A chance também sobe com a arena e com a qualidade do baú. <b>Carta lendária não é recompensa por subir de arena:</b> adquire-se por <b>sorte em baú</b> ou <b>comprando na loja por preço alto</b> (oferta rara, 💎 600). O <b>Baú Lendário</b> da loja (💎 250, a partir da Arena 2) tem <b>8% de chance de trazer um lendário</b> liberado na sua arena. O <b>Charizard Lendário</b> é separado do Charmander comum e o mais difícil: só na Arena 10+, como a parte mais rara do Baú Lendário, em oferta direta raríssima (💎 1.500) ou no <b>Passe nível 30</b>. Pela raridade, <b>toda carta lendária já vem no nível de coleção 7</b> ao ser adquirida. Talentos seguem nos níveis 9/11/13/15.</li>
+      <li><b>Trilha de Troféus 🏆:</b> toque na sua arena no início ou no botão <b>Trilha</b>. A cada <b>30 troféus</b> há um prêmio (moedas, cópias, cristais, equipamento, Fragmento, baú), e cada faixa de arena mostra o <b>poder recomendado</b> e as <b>cartas que ela desbloqueia</b>. Resgate é <b>uma vez só pelo seu recorde de troféus</b> — descer de arena não libera de novo, e quem já tem troféus resgata os marcos atrasados. A partir do marco da <b>Arena 7</b> (e 8, 9, 10 e prestígio), o prêmio é um <b>👑 baú de carta lendária</b>: uma lendária aleatória entre as liberadas naquela arena.</li>
       <li><b>Campanha e Onda Infinita</b> são só para <b>recompensas</b> (moedas e cópias; gemas/Fragmentos só em marcos raros) — não dão troféus.</li>
       <li><b>Invocar:</b> botão abaixo do tabuleiro traz um Pokémon do deck (custo de mana sobe a cada invocação).</li>
       <li><b>Cartas na partida (mana):</b> toque nas 5 cartas embaixo para subir até o <b>nível 5</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível).</li>
@@ -427,6 +438,7 @@
 <script src="js/arenas.js"></script>
 <script src="js/talents.js"></script>
 <script src="js/progression.js"></script>
+<script src="js/trophy-road.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/home.js"></script>
 <script src="js/shop-chests.js"></script>

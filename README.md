@@ -407,26 +407,53 @@ http://localhost:8000.
   (dex ≤ 151) e cada carta libera ao alcançar a arena dela — aparece
   bloqueada com "🔒 Arena X" na coleção/detalhe e baús/loja/recompensas
   só entregam cartas já liberadas. Arena 1: iniciais, Geodude, Pidgey,
-  Caterpie · Arena 2: Swinub, Zubat, Oddish, Weedle · Arena 3: Machop,
-  Nidoran♂, Poliwag · Arena 4: Magnemite, Bellsprout, Tentacool ·
-  Arena 5: Abra, Ponyta, Rhyhorn · Arena 6: Gastly, Scyther, Eevee ·
-  Arena 7: Dratini, Lapras, Snorlax · Arena 8: Aerodactyl, Magikarp ·
-  Arena 9: Zapdos, Moltres, Articuno · Arena 10: Mewtwo, Mew,
-  Charizard Lendário.
+  Caterpie (sem épico/lendário) · Arena 2: Swinub, Zubat, Oddish,
+  Weedle, **Abra 🔮, Articuno 👑** · Arena 3: Machop, Nidoran♂,
+  Poliwag, **Gastly 🔮** · Arena 4: Magnemite, Bellsprout, Tentacool,
+  **Scyther 🔮, Zapdos 👑** · Arena 5: Ponyta, Rhyhorn, **Dratini 🔮** ·
+  Arena 6: Eevee, **Lapras 🔮, Moltres 👑** · Arena 7: **Snorlax 🔮** ·
+  Arena 8: **Aerodactyl 🔮, Mew 👑** · Arena 9: **Magikarp 🔮,
+  Mewtwo 👑** · Arena 10: **Charizard Lendário 👑**. Ou seja: a partir
+  da Arena 2 já pode vir épico e lendário — +1 épico por arena até
+  todos na 9 e +1 lendário a cada duas arenas (1 na A2/A3, 2 na
+  A4/A5, 3 na A6/A7, 4 na A8, 5 na A9, 6 na A10).
+- **Trilha de Troféus 🏆:** tela própria pelo hub (tocar na arena
+  ou botão Trilha), rolando na vertical: marco a cada **30 troféus**
+  (moedas, cópias, 💎, equipamento, 🧩, baú, crescendo com a altura)
+  e faixa de cada arena com troféus, poder recomendado e cartas que
+  ela desbloqueia (tocáveis). Resgate **uma vez só pelo recorde de
+  troféus** (`pvp.best` + `trophyRoad.claimed` no save): descer não
+  farma, quem já tem troféus resgata os atrasados. Nos marcos das
+  **Arenas 7, 8, 9, 10 e prestígio**, o prêmio é um **baú de carta
+  lendária**: uma lendária aleatória entre as liberadas naquela
+  arena (A7: 3 possíveis, A8: 4, A9: 5, A10+: 6 com Charizard
+  Lendário); repetida vira cópia, nova entra no Nv. 7.
 - **Lendários 👑:** Articuno, Zapdos, Moltres, Mewtwo, Mew e
   **Charizard Lendário** são **raridade lendária**, acima de épico:
   moldura dourada, atributos reforçados, subir de nível custa 3×
-  moedas e são raros de verdade, só nas arenas 9–10. O elenco tem
+  moedas e são raros de verdade, liberando aos poucos da Arena 2
+  em diante. O elenco tem
   **34 cartas**; carta nova sempre entra no fim da lista para não
   deslocar índices do save. O **Charizard Lendário** é carta separada,
   mais forte que a linha comum (dano 28, mira grupo maior, habilidade
   Chama do Campeão, talentos Mega Charizard X/Gigantamax) — o
   **Charmander continua comum** e o herói Charizard épico continua
-  separado. Obtenção difícil: **prêmio ao subir para a Arena 10**,
-  chance baixíssima no **Baú Mestre** e **Passe nível 30**; nunca na
-  loja nem em recompensa comum/PvP/Onda Infinita. **Toda carta
-  lendária já vem no nível de coleção 7 ao ser adquirida** (baús,
-  loja, passe, prêmio de arena e qualquer recompensa), pela
+  separado. **Carta lendária não é recompensa por subir de arena:**
+  adquire-se por **sorte em baú** (chance pequena por carta, subindo
+  com a arena e a qualidade do baú — pesos da Arena 10 por carta:
+  Poké Baú 🔮 10%/👑 0,1%, Grande 🔮 24%/👑 0,4% + 1 épico
+  garantido, Mestre 🔮 40%/👑 0,8% + 2 épicos garantidos; na Arena 2
+  valem 35% do peso épico e 20% do lendário, crescendo até 100% na
+  Arena 10; Arena 1 zero) ou **comprando na loja por preço alto**
+  (oferta direta rara de lendário liberado por **💎 600**). O
+  **Baú Lendário** da loja (**💎 250**, a partir da Arena 2, 6
+  cartas com 1 épico garantido) tem **8% de chance por baú** de
+  trazer 1 lendário liberado na arena. Charizard Lendário é o mais
+  difícil: só Arena 10+, como 5% dos acertos do Baú Lendário
+  (0,4% por baú), oferta direta raríssima de **💎 1.500** ou
+  **Passe nível 30** — nunca em baú comum, prêmio de arena,
+  PvP ou Onda Infinita. **Toda carta lendária já vem no nível de
+  coleção 7 ao ser adquirida**, pela
   raridade de obtenção; quem já tinha uma abaixo do 7 sobe para o 7
   ao carregar o save, mantendo cópias/talentos, e cópias repetidas
   contam para subir do 7 em diante (talentos seguem em 9/11/13/15).

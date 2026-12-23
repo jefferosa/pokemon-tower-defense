@@ -98,9 +98,9 @@ var SPECIES = [
   {arena:3, type:"fighting", rarity:"raro",  cat:"dano", target:"short", shortRange:165, dex:[66,67,68], names:["Machop","Machoke","Machamp"], dmg:21, rate:0.9, ability:"Soco Crítico", desc:"25% de chance de crítico com 2,5× de dano. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
   {arena:2, type:"poison",   rarity:"raro",  cat:"suporte", support:[{kind:"mana",value:1}], target:"near",   dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:8,  rate:1.7,  ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos."},
   {arena:4, type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:12, rate:1.2,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano."},
-  {arena:6, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:175, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:21, rate:1.05, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
-  {arena:5, type:"psychic",  rarity:"epico", cat:"controle", target:"boss", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:17, rate:0.8, ability:"Confusão + Teletransporte", desc:"Pode atordoar e empurrar o inimigo para trás. No tabuleiro, é a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de posição, por 10 de mana e recarga de 8s. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente."},
-  {arena:7, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:18, rate:0.85, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
+  {arena:3, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:175, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:21, rate:1.05, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  {arena:2, type:"psychic",  rarity:"epico", cat:"controle", target:"boss", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:17, rate:0.8, ability:"Confusão + Teletransporte", desc:"Pode atordoar e empurrar o inimigo para trás. No tabuleiro, é a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de posição, por 10 de mana e recarga de 8s. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente."},
+  {arena:5, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:18, rate:0.85, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
   /* ===== Cartas de Kanto liberadas por arena (PvP) =====
      Só os 151 de Kanto nesta fase. Linhas de 1–2 estágios repetem a
      arte no estágio de fusão seguinte (nome "Alfa/Supremo"). */
@@ -114,20 +114,24 @@ var SPECIES = [
   {arena:4, type:"water",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["water"],value:0.12}], target:"weak",   dex:[72,73,73],    names:["Tentacool","Tentacruel","Tentacruel Alfa"],dmg:13, rate:1.15, ability:"Tentáculos Tóxicos",desc:"Desacelera quem atinge."},
   {arena:5, type:"fire",     rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["fire"],value:0.12}], target:"first",  dex:[77,78,78],    names:["Ponyta","Rapidash","Rapidash Alfa"],   dmg:16, rate:1.1,  ability:"Crina em Chamas",  desc:"Queima os inimigos ao longo do tempo."},
   {arena:5, type:"ground",   rarity:"raro",  cat:"tanque", target:"group",  dex:[111,112,112], names:["Rhyhorn","Rhydon","Rhydon Alfa"],       dmg:19, rate:0.65, ability:"Tremor de Terra",  desc:"Dano em área ao redor do alvo."},
-  {arena:6, type:"bug",      rarity:"epico", cat:"dano", target:"short", shortRange:170, dex:[123,123,123], names:["Scyther","Scyther Alfa","Scyther Supremo"], dmg:23, rate:1.3, ability:"Lâminas Gêmeas", desc:"Cortes críticos em sequência. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  {arena:4, type:"bug",      rarity:"epico", cat:"dano", target:"short", shortRange:170, dex:[123,123,123], names:["Scyther","Scyther Alfa","Scyther Supremo"], dmg:23, rate:1.3, ability:"Lâminas Gêmeas", desc:"Cortes críticos em sequência. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
   {arena:6, type:"normal",   rarity:"raro",  cat:"suporte", support:[{kind:"dmg",value:0.07}], target:"weak",   dex:[133,134,135], names:["Eevee","Vaporeon","Jolteon"],          dmg:14, rate:1.2,  ability:"Adaptabilidade",   desc:"Críticos frequentes, evolui para tudo."},
-  {arena:7, type:"ice",      rarity:"epico", cat:"controle", target:"boss",   dex:[131,131,131], names:["Lapras","Lapras Alfa","Lapras Supremo"],dmg:17, rate:0.9,  ability:"Canção de Gelo",   desc:"Desacelera muito e pode congelar de vez."},
+  {arena:6, type:"ice",      rarity:"epico", cat:"controle", target:"boss",   dex:[131,131,131], names:["Lapras","Lapras Alfa","Lapras Supremo"],dmg:17, rate:0.9,  ability:"Canção de Gelo",   desc:"Desacelera muito e pode congelar de vez."},
   {arena:7, type:"normal",   rarity:"epico", cat:"tanque", target:"short", shortRange:180, dex:[143,143,143], names:["Snorlax","Snorlax Alfa","Snorlax Supremo"], dmg:30, rate:0.55, ability:"Impacto Corporal", desc:"Dano em área ao redor do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
   {arena:8, type:"flying",   rarity:"epico", cat:"dano", target:"strong", dex:[142,142,142], names:["Aerodactyl","Aerodactyl Alfa","Aerodactyl Supremo"],dmg:19, rate:1.05, ability:"Presas Antigas", desc:"Rajadas empurram o inimigo para trás."},
-  {arena:8, type:"water",    rarity:"epico", cat:"tanque", target:"group",  dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:18, rate:0.9,  ability:"Fúria do Lago",    desc:"Desacelera quem atinge."},
-  /* ===== LENDÁRIOS: raridade acima de épico, arenas altas ===== */
-  {arena:9, type:"electric", rarity:"lendario", cat:"dano", target:"group",  dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:22, rate:1.1,  ability:"Tempestade Lendária",desc:"O raio salta para alvos vizinhos."},
-  {arena:9, type:"fire",     rarity:"lendario", cat:"dano", target:"strong", dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:22, rate:0.95, ability:"Chama Lendária", desc:"Queima os inimigos ao longo do tempo."},
-  {arena:10,type:"psychic",  rarity:"lendario", cat:"dano", target:"boss", alignment:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:26, rate:0.9,  ability:"Psíquico Supremo + Sincronia Mental", desc:"Pode atordoar e empurrar o inimigo para trás. É a única carta com Sincronia Mental: Mewtwo alinhados na horizontal ganham dano, na vertical ganham velocidade e, no cruzamento das duas linhas, entram em Harmonia com ataque em área."},
-  {arena:10,type:"fairy",    rarity:"lendario", cat:"suporte", support:[{kind:"dmg",value:0.10},{kind:"rate",value:0.05}], target:"near",   dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:21, rate:1.25, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo."},
+  {arena:9, type:"water",    rarity:"epico", cat:"tanque", target:"group",  dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:18, rate:0.9,  ability:"Fúria do Lago",    desc:"Desacelera quem atinge."},
+  /* ===== LENDÁRIOS: raridade acima de épico, liberando aos poucos =====
+     A partir da Arena 2 já pode vir lendário: Articuno (2), Zapdos (4),
+     Moltres (6), Mew (8), Mewtwo (9) e Charizard Lendário (10, só
+     fontes difíceis). Épicos: +1 por arena a partir da 2 (Abra, Gastly,
+     Scyther, Dratini, Lapras, Snorlax, Aerodactyl, Magikarp). */
+  {arena:4, type:"electric", rarity:"lendario", cat:"dano", target:"group",  dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:22, rate:1.1,  ability:"Tempestade Lendária",desc:"O raio salta para alvos vizinhos."},
+  {arena:6, type:"fire",     rarity:"lendario", cat:"dano", target:"strong", dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:22, rate:0.95, ability:"Chama Lendária", desc:"Queima os inimigos ao longo do tempo."},
+  {arena:9,type:"psychic",  rarity:"lendario", cat:"dano", target:"boss", alignment:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:26, rate:0.9,  ability:"Psíquico Supremo + Sincronia Mental", desc:"Pode atordoar e empurrar o inimigo para trás. É a única carta com Sincronia Mental: Mewtwo alinhados na horizontal ganham dano, na vertical ganham velocidade e, no cruzamento das duas linhas, entram em Harmonia com ataque em área."},
+  {arena:8,type:"fairy",    rarity:"lendario", cat:"suporte", support:[{kind:"dmg",value:0.10},{kind:"rate",value:0.05}], target:"near",   dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:21, rate:1.25, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo."},
   /* Articuno jogável (também é o chefão da Fase 6). Anexado no fim
      para não deslocar os índices do save. */
-  {arena:9, type:"ice",      rarity:"lendario", cat:"controle", target:"boss",   dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:21, rate:1.0, ability:"Nevasca Lendária", desc:"Desacelera muito e pode congelar de vez."},
+  {arena:2, type:"ice",      rarity:"lendario", cat:"controle", target:"boss",   dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:21, rate:1.0, ability:"Nevasca Lendária", desc:"Desacelera muito e pode congelar de vez."},
   /* Charizard LENDÁRIO: carta separada da linha comum do Charmander
      (índice 0, que continua comum e evoluindo em batalha). Entra no
      fim do elenco (índice 33) para não deslocar o save. Obtenção
@@ -189,13 +193,21 @@ function legendaryCharizardIdx(){
 function speciesObtainText(idx){
   var sp=SPECIES[idx];
   if(sp.masterOnly)
-    return "👑 Carta lendária raríssima: prêmio ao subir para a Arena 10, chance baixíssima no Baú Mestre "+
-      "e recompensa do Passe de Batalha nível 30. Não é vendida na loja e não sai em recompensa comum. "+
+    return "👑 Carta lendária raríssima, a partir da Arena 10: chance bem pequena no Baú Lendário da loja "+
+      "(💎 250, 8% de vir um lendário — ele é a parte mais rara desse sorteio), oferta direta raríssima "+
+      "e caríssima na loja (💎 1.500) e recompensa do Passe de Batalha nível 30. "+
+      "Não é recompensa por subir de arena e não sai em baú comum. "+
       "É uma carta separada do Charmander comum, que continua evoluindo em batalha. "+
       "Como toda carta lendária, já vem no nível de coleção 7 ao ser adquirida.";
   if(sp.rarity==="lendario")
-    return "👑 Carta lendária: libera na Arena "+sp.arena+" e aparece com chance pequena em baús, loja e recompensas da arena atual para cima. "+
+    return "👑 Carta lendária: a partir da Arena "+sp.arena+" pode ser adquirida por sorte em baú "+
+      "(chance pequena, que sobe com a arena e com a qualidade do baú; o Baú Lendário da loja, 💎 250, "+
+      "tem 8% de chance de trazer um lendário) ou comprando na loja por preço alto (💎 600, oferta rara). "+
+      "Não é recompensa por subir de arena. "+
       "Pela raridade de obtenção, já vem no nível de coleção 7 ao ser adquirida.";
+  if(sp.rarity==="epico")
+    return "🔮 Carta épica: a partir da Arena "+sp.arena+" aparece em baús e na loja "+
+      "(chance sobe com a arena e com a qualidade do baú).";
   return "Libera na Arena "+sp.arena+": depois disso aparece em baús, loja e recompensas.";
 }
 var RARITY_LABEL = {comum:"Comum", raro:"Raro", epico:"Épico", lendario:"Lendário", heroi:"Herói"};
@@ -214,7 +226,7 @@ var HERO_RARITIES={
             obtain:"Difícil de conseguir: chance pequena no Grande Baú e maior no Baú Mestre, oferta rara e cara na loja, Passe de Batalha nível 14 e prêmio ao subir para a Arena 6."},
   lendario:{label:"Lendário", icon:"👑", powerMul:1.65, upgradeMul:4,
             obtainShort:"Baú Mestre (raríssimo) · Passe Nv. 30 · Arena 10",
-            obtain:"Muito difícil de conseguir: chance baixíssima no Baú Mestre, Passe de Batalha nível 30 ou prêmio ao subir para a Arena 10. Não é vendido diretamente na loja."}
+            obtain:"Herói muito difícil de conseguir: chance baixíssima no Baú Mestre, Passe de Batalha nível 30 ou prêmio de herói ao subir para a Arena 10. Não é vendido diretamente na loja."}
 };
 function heroRarity(hero){return HERO_RARITIES[hero&&hero.rarity]||HERO_RARITIES.comum;}
 function heroPowerMul(hero){return heroRarity(hero).powerMul;}

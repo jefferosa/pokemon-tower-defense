@@ -82,7 +82,8 @@ var PhaseModal={
         "♾️ Sem limite de tempo — acaba só nos corações",
         "👑 Chefe a cada 1 min, com habilidade única (Mr. Mime embaralha, Mewtwo baixa nível…)",
         "🐾 Menos monstros vivos = chefe com menos HP para você",
-        "🎁 Subir de arena paga 💎 gemas + 🧩 Fragmentos + 🎒 equipamento (1 vez por arena) · herói raro na Arena 3, épico na 6 e 👑 lendário na 10 · depois da 10, a Liga continua a cada +300 troféus (11 aos 2.900, 12 aos 3.200…)",
+        "🎁 Subir de arena paga 💎 gemas + 🧩 Fragmentos + 🎒 equipamento (1 vez por arena) · herói raro na Arena 3, épico na 6 e herói 👑 lendário na 10 · carta lendária não vem por subir de arena: é sorte em baú ou compra cara na loja · depois da 10, a Liga continua a cada +300 troféus (11 aos 2.900, 12 aos 3.200…)",
+        epicLegendaryUnlockText(),
         "📊 "+pvpSt.wins+" vitórias · "+pvpSt.losses+" derrotas"+
           (pvpSt.best?" · recorde 🏆 "+formatNumber(pvpSt.best):""),
         newCards.length?"🎴 Arena "+next.n+" libera: "+

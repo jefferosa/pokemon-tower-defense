@@ -7,7 +7,8 @@ function exportSave(){
     heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
     endlessBest:META.endlessBest,pvp:META.pvp,
     equipment:META.equipment,missions:META.missions,
-    battlePass:META.battlePass,arenaRewardsClaimed:META.arenaRewardsClaimed};
+    battlePass:META.battlePass,arenaRewardsClaimed:META.arenaRewardsClaimed,
+    trophyRoad:META.trophyRoad};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
 }
 function importSave(code){
@@ -98,6 +99,10 @@ function importSave(code){
   META.battlePass=state.battlePass||null;
   META.arenaRewardsClaimed=Array.isArray(state.arenaRewardsClaimed)
     ?state.arenaRewardsClaimed:null;
+  /* Trilha de Troféus: save antigo entra sem marcos resgatados e
+     com recorde = best/troféus atuais (ensureTrophyRoad). */
+  META.trophyRoad=state.trophyRoad&&Array.isArray(state.trophyRoad.claimed)
+    ?{claimed:state.trophyRoad.claimed.slice()}:{claimed:[]};
   ensureProgression();
   selectedPhase=unlockedUpTo;
   genShop();
@@ -136,6 +141,8 @@ function progressScore(state){
   score+=(eb.wave||0)*20+Math.min(eb.damage||0,100000)/1000;
   var pv=state.pvp||{};
   score+=Math.min(pv.trophies||0,10000)*2+(pv.wins||0)*30;
+  if(state.trophyRoad&&Array.isArray(state.trophyRoad.claimed))
+    score+=state.trophyRoad.claimed.length*10;
   return score;
 }
 

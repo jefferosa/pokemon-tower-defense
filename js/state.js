@@ -21,7 +21,8 @@ var META = {
   equipment: {items:[], equipped:{}, nextUid:1},
   missions: null,
   battlePass: null,
-  arenaRewardsClaimed: [1]
+  arenaRewardsClaimed: [1],
+  trophyRoad: {claimed:[]}
 };
 HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.rarity==="comum", level:1, copies:0, talents:{}};});
 META.deck=META.decks[META.activeDeck];

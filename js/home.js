@@ -72,15 +72,18 @@ $("modeEndlessBtn").addEventListener("click",function(){beep(880,.08,"sine",.05)
 $("homeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});
 $("modeMissionsBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("missions");});
 $("modePassBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("pass");});
+$("modeTrophyBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("trophies");});
+$("homeArenaBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("trophies");});
 /* Selos de resgate pendente nos botões do hub. */
 (function(){
   var origRenderHome=renderHome;
   renderHome=function(){
     origRenderHome();
     var badges=progressionBadges();
-    var mb=$("missionsBadge"), pb=$("passBadge");
+    var mb=$("missionsBadge"), pb=$("passBadge"), tb=$("trophyBadge");
     if(mb){mb.textContent=badges.missions;mb.classList.toggle("hidden",!badges.missions);}
     if(pb){pb.textContent=badges.pass;pb.classList.toggle("hidden",!badges.pass);}
+    if(tb){tb.textContent=badges.trophies;tb.classList.toggle("hidden",!badges.trophies);}
   };
 })();
 $("homeHeroInfo").addEventListener("click",function(){CardDetail.openHero(META.heroId);});

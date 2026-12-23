@@ -100,7 +100,7 @@ function endlessRewards(){
   return {coins:coins,gems:gems,shards:shards,copies:copies};
 }
 function grantEndlessCopies(qty){
-  var rarity=rollRarity({lendarioW:0.015,epicoW:0.18,raroW:0.38});
+  var rarity=rollRarity({lendarioW:0,epicoW:0.18,raroW:0.38}); /* lendário só por baú/loja */
   var pool=poolForRarity(rarity);
   var idx=pick(pool);
   var rewards=[];

@@ -160,6 +160,7 @@ function rewardText(rw){
     case "equipment":return "🎒 Equipamento "+EQUIP_RARITIES[rw.rarity||"comum"].label+
       (rw.slot?" · "+EQUIP_SLOTS[rw.slot].label:"");
     case "chest":return "🧰 "+(rw.name||"Baú");
+    case "legendaryChest":return "👑 Baú de carta lendária (Arena "+rw.arenaN+")";
     default:return rw.label||"Recompensa";
   }
 }
@@ -168,6 +169,18 @@ function grantReward(rw){
   if(rw.kind==="coins"){META.coins+=rw.qty;return rewardText(rw);}
   if(rw.kind==="gems"){META.gems+=rw.qty;return rewardText(rw);}
   if(rw.kind==="shards"){grantTalentShards(rw.qty);return rewardText(rw);}
+  if(rw.kind==="legendaryChest"){
+    /* Baú lendário da trilha (Arena 7+): uma lendária aleatória
+       entre as liberadas NAQUELA arena, incluindo o Charizard
+       Lendário na Arena 10+. Repetida vira cópias; nova entra Nv. 7. */
+    var pool=SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){
+      return SPECIES[idx].rarity==="lendario"&&speciesArena(idx)<=rw.arenaN;
+    });
+    var rewards3=[];grantCard(pick(pool),1,rewards3);
+    return "👑 Baú lendário da Arena "+rw.arenaN+": "+SPECIES[rewards3[0].idx].names[0]+
+      (rewards3[0].isNew?" (NOVO! Carta lendária desbloqueada já no Nv. "+LEGENDARY_START_LEVEL+"!)"
+        :" ×1 cópia");
+  }
   if(rw.kind==="cardSpecific"){
     var rewards2=[];grantCard(rw.idx,rw.qty||1,rewards2);
     return "👑 "+SPECIES[rw.idx].names[0]+" ×"+(rw.qty||1)+
@@ -199,7 +212,7 @@ function grantReward(rw){
     var parts=[];
     var slots=rw.chestId==="mestre"?8:rw.chestId==="grande"?5:3;
     for(var i=0;i<slots;i++){
-      var rarity=rollRarity({lendarioW:rw.chestId==="mestre"?0.03:0.008,
+      var rarity=rollRarity({lendarioW:rw.chestId==="mestre"?0.008:0.003,
         epicoW:rw.chestId==="mestre"?0.32:0.14,raroW:0.38});
       parts.push(grantReward({kind:"card",rarity:rarity,
         source:rw.chestId==="mestre"?"mestre":null,
@@ -459,9 +472,10 @@ function arenaReward(arenaN){
   if(arenaN===3)rw.push({kind:"heroCopies",rarity:"raro",qty:1});
   if(arenaN===6)rw.push({kind:"heroCopies",rarity:"epico",qty:1});
   if(arenaN===10){
+    /* Só o HERÓI lendário: carta lendária NÃO é recompensa por
+       subir de arena — ela se adquire por sorte em baú ou compra
+       cara na loja, a partir da arena em que libera. */
     rw.push({kind:"heroCopies",rarity:"lendario",qty:1});
-    /* Charizard Lendário: prêmio de chegar à Arena 10. */
-    rw.push({kind:"cardSpecific",idx:legendaryCharizardIdx(),qty:1});
   }
   return rw;
 }
@@ -525,6 +539,7 @@ function claimArenaReward(arenaN){
 
 function ensureProgression(now){
   ensureEquipment();ensureMissions(now);ensurePass(now);ensureArenaRewards();
+  if(window.ensureTrophyRoad)ensureTrophyRoad();
 }
 
 /* ================= TELAS: MISSÕES E PASSE ================= */
@@ -602,5 +617,6 @@ function renderPass(){
 }
 function progressionBadges(){
   ensureProgression();
-  return {missions:claimableMissions(),pass:claimablePassLevels()};
+  return {missions:claimableMissions(),pass:claimablePassLevels(),
+    trophies:window.claimableTrophyMilestones?claimableTrophyMilestones().length:0};
 }

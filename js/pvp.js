@@ -120,8 +120,7 @@ function botProfileFor(playerTrophies){
     .filter(function(idx){return speciesArena(idx)<=power;});
   var deck=[], guard=0;
   while(deck.length<5&&guard++<200){
-    var rarity=rollRarity({lendarioW:power>=9?0.10:0,
-      epicoW:0.08+power*0.03,raroW:0.34});
+    var rarity=rollRarity({lendarioW:0.10,epicoW:0.38,raroW:0.34},power);
     var cand=pool.filter(function(idx){
       return SPECIES[idx].rarity===rarity&&deck.indexOf(idx)<0;
     });
@@ -1325,7 +1324,7 @@ var PVP={
     addPassXp(won?20:8);
     var copiesTxt="";
     if(won){
-      var rarity=rollRarity({lendarioW:0.02,epicoW:0.14,raroW:0.36});
+      var rarity=rollRarity({lendarioW:0,epicoW:0.14,raroW:0.36}); /* lendário só por baú/loja */
       var pool=poolForRarity(rarity);
       if(pool.length){
         var rewards=[];

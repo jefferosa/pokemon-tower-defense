@@ -1,12 +1,13 @@
 /* Menu: abas, campanha, coleção/deck e heróis. */
 /* ================= ABAS / CARTEIRA ================= */
 function showTab(tab){
-  ["home","campaign","collection","heroes","chests","shop","missions","pass"].forEach(function(t){
+  ["home","campaign","collection","heroes","chests","shop","missions","pass","trophies"].forEach(function(t){
     $("tab-"+t).classList.toggle("hidden",t!==tab);
   });
   var btns=$("tabNav").querySelectorAll(".tab-btn");
   btns.forEach(function(b){b.classList.toggle("on",b.getAttribute("data-tab")===tab);});
   renderMeta();
+  if(tab==="trophies")scrollTrophyRoadToCurrent();
 }
 $("tabNav").addEventListener("click",function(ev){
   var b=ev.target.closest(".tab-btn"); if(b)showTab(b.getAttribute("data-tab"));
@@ -27,7 +28,7 @@ document.querySelectorAll("[data-resource-goto]").forEach(function(btn){
   btn.addEventListener("click",function(){showTab(btn.getAttribute("data-resource-goto"));});
 });
 function renderMeta(){
-  ensureProgression(); renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop(); renderMissions(); renderPass();
+  ensureProgression(); renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop(); renderMissions(); renderPass(); renderTrophyRoad();
 }
 
 /* ================= CAMPANHA ================= */
@@ -139,6 +140,7 @@ function renderCollection(){
   }
   bar.innerHTML='<div class="deck-bar-head"><b>🎴 Deck '+(META.activeDeck+1)+' ('+META.deck.length+'/5)</b>'+
     '<span>Monte os 5 decks · 🧩 '+(META.talentShards||0)+'</span></div>'+
+    '<div class="deck-bar-note">'+epicLegendaryUnlockText()+'</div>'+
     '<div class="deck-tabs" role="tablist" aria-label="Decks de 1 a 5">'+tabs+'</div>'+
     '<div class="deck-bar-slots">'+slots+'</div>'+
     deckSynergyHTML(META.deck)+

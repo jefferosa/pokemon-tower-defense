@@ -126,20 +126,23 @@ function cardArenaUnlocked(idx){
 }
 /* Pool de cartas que baús/loja/recompensas podem entregar agora:
    só cartas da arena atual para baixo (ADM: todas). Carta
-   masterOnly (Charizard Lendário) só entra com source="mestre"
-   (Baú Mestre) — nunca em loja nem recompensa comum. */
+   masterOnly (Charizard Lendário) só entra com source="lendario"
+   (Baú Lendário da loja, Arena 10+) — nunca em baú comum, oferta
+   comum nem recompensa. Carta lendária não é prêmio de arena. */
 function obtainablePool(rarity,source){
   return SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){
     if(rarity&&SPECIES[idx].rarity!==rarity)return false;
-    if(SPECIES[idx].masterOnly&&source!=="mestre"&&
+    if(SPECIES[idx].masterOnly&&source!=="lendario"&&
        !(window.ADMIN&&ADMIN.enabled))return false;
     if(window.ADMIN&&ADMIN.enabled)return true;
     return speciesArena(idx)<=currentArena().n;
   });
 }
 /* Pool para uma raridade sorteada, com queda justa: se a raridade
-   ainda não tem carta liberada na arena atual (ex.: lendário antes
-   da Arena 9), entrega épico em vez de uma carta qualquer. */
+   ainda não tem carta liberada na arena atual (ex.: épico/lendário
+   na Arena 1), entrega a raridade abaixo em vez de uma carta
+   qualquer. A partir da Arena 2 já há 1 épico e 1 lendário no
+   sorteio, e o elenco cresce arena a arena. */
 function poolForRarity(rarity,source){
   var pool=obtainablePool(rarity,source);
   if(!pool.length&&rarity==="lendario")pool=obtainablePool("epico",source);
@@ -151,4 +154,48 @@ function poolForRarity(rarity,source){
 function speciesUnlockedAtArena(arenaN){
   return SPECIES.map(function(sp,idx){return idx;})
     .filter(function(idx){return speciesArena(idx)===arenaN;});
+}
+
+/* ===== Épicos/lendários liberados por arena =====
+   A partir da Arena 2 já começa a ter chance de vir épico e
+   lendário: +1 épico por arena (Abra 2, Gastly 3, Scyther 4,
+   Dratini 5, Lapras 6, Snorlax 7, Aerodactyl 8, Magikarp 9) e
+   +1 lendário a cada duas arenas (Articuno 2, Zapdos 4, Moltres 6,
+   Mew 8, Mewtwo 9 e Charizard Lendário 10 — este só em fontes
+   difíceis, fora de sorteio comum). */
+function rarityUnlockCounts(arenaN){
+  var n=arenaPowerLevel(arenaN==null?currentArena().n:arenaN);
+  var counts={epico:0,lendario:0,lendarioSorteio:0};
+  SPECIES.forEach(function(sp){
+    if((sp.arena||1)>n)return;
+    if(sp.rarity==="epico")counts.epico++;
+    if(sp.rarity==="lendario"){
+      counts.lendario++;
+      if(!sp.masterOnly)counts.lendarioSorteio++;
+    }
+  });
+  return counts;
+}
+function epicLegendaryUnlockText(arenaN){
+  var n=arenaPowerLevel(arenaN==null?currentArena().n:arenaN);
+  var c=rarityUnlockCounts(n);
+  if(n<2)return "🔮👑 Épicos e lendários começam a poder vir na Arena 2";
+  var txt="🔮 "+c.epico+" épico"+(c.epico===1?"":"s")+" e 👑 "+
+    c.lendarioSorteio+" lendário"+(c.lendarioSorteio===1?"":"s")+
+    " já podem vir na Arena "+n;
+  if(n>=10)txt+=" (+ Charizard Lendário só no Baú Lendário da loja, oferta raríssima da loja e Passe Nv. 30)";
+  return txt;
+}
+/* Chance de épico/lendário sobe com a arena: os pesos-base de cada
+   fonte valem na Arena 10; na Arena 2 valem uma fração deles e na
+   Arena 1 são zero (nada de épico/lendário antes da hora). */
+function arenaRarityWeights(weights,arenaN){
+  var n=arenaPowerLevel(arenaN==null?currentArena().n:arenaN);
+  var out={lendarioW:0,epicoW:0,raroW:(weights&&weights.raroW)||0};
+  if(n<2)return out;
+  var epicScale=Math.min(1,0.35+0.09*(n-2));
+  var lendScale=Math.min(1,0.20+0.11*(n-2));
+  out.epicoW=((weights&&weights.epicoW)||0)*epicScale;
+  out.lendarioW=((weights&&weights.lendarioW)||0)*lendScale;
+  return out;
 }

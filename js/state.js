@@ -59,7 +59,13 @@ function beep(freq, dur, type, vol, delay){
     o.start(t); o.stop(t+(dur||0.15)+0.02);
   }catch(e){}
 }
+function vibrate(pattern){
+  if(window.Settings)Settings.vibrate(pattern);
+}
 function sfx(name){
+  if(name==="leak")vibrate(60);
+  else if(name==="win")vibrate([40,60,40]);
+  else if(name==="lose")vibrate(140);
   if(name==="summon"){beep(660,.12,"sine",.12);beep(990,.16,"sine",.1,.07);}
   else if(name==="merge"){beep(523,.12,"triangle",.14);beep(784,.12,"triangle",.14,.09);beep(1046,.22,"triangle",.14,.18);}
   else if(name==="wave"){beep(392,.15,"square",.06);beep(392,.15,"square",.06,.18);}

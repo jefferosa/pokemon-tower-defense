@@ -1,7 +1,9 @@
 /* Conta ADM (testes do dono): NÃO há botão nem opção de ADM na
-   interface. Se o usuário logado no Supabase for um dos e-mails em
-   GAME_CONFIG.adminEmails, a conta já entra automaticamente com
-   recursos infinitos, tudo desbloqueado e todas as fases liberadas.
+   interface. O ADM vale só numa conta SEPARADA do dono: se o nome de
+   usuário logado estiver em GAME_CONFIG.adminUsernames (ou o e-mail
+   em adminEmails), a conta já entra automaticamente com recursos
+   infinitos, tudo desbloqueado e todas as fases liberadas. A conta
+   pessoal do dono não é ADM e joga/grava normalmente.
    Qualquer outra conta joga normal, sem acesso nem sinal de ADM.
    Não há senha/segredo no código: a identificação é o e-mail da
    sessão autenticada. (Limite honesto: o jogo é 100% cliente e o
@@ -17,7 +19,12 @@ var ADMIN={enabled:false,snapshot:null};
 var ADMIN_INFINITE=999999;
 
 function isAdminAccount(){
-  var email=window.Account&&Account.user&&Account.user.email;
+  if(!window.Account||!Account.user)return false;
+  var username=Account.username?Account.username():null;
+  if(username&&(GAME_CONFIG.adminUsernames||[]).some(function(u){
+    return String(u).toLowerCase()===String(username).toLowerCase();
+  }))return true;
+  var email=Account.user.email;
   if(!email)return false;
   return (GAME_CONFIG.adminEmails||[]).some(function(e){
     return String(e).toLowerCase()===String(email).toLowerCase();

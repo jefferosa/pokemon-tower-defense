@@ -2,6 +2,13 @@
    LOGIN OBRIGATÓRIO: sem sessão, só aparece a tela de login/criar conta
    (formulários separados) e o jogo não abre nem salva progresso novo.
    Com sessão, entra direto na tela inicial.
+   - Criar conta pede nome de usuário (nome da conta no jogo, ex.:
+     "Dark"), e-mail e senha. Entrar aceita usuário OU e-mail.
+   - Por trás, contas novas usam um e-mail interno derivado do usuário
+     (usuario@contas.example.com); o e-mail de verdade fica só no
+     perfil privado (public.profiles, RLS) e nunca é exposto no login
+     por usuário. Contas antigas (e-mail de verdade no Auth) continuam
+     entrando pelo e-mail e ganham usuário/nome na primeira entrada.
    - O progresso fica na tabela public.game_saves (uma linha por usuário,
      RLS: cada um só lê/escreve a própria linha — ver supabase/setup.sql).
    - O autosave local continua como reserva da conta conectada.
@@ -19,6 +26,9 @@ var Account = {
   lastCloudCode: null,
   cloudReady: false, /* vira true depois da primeira leitura da conta */
   sessionChecked: false,
+  profile: null, /* linha de public.profiles (username, display_name) */
+  profileChecked: false,
+  profilesUnavailable: false, /* tabela ainda não criada no Supabase */
 
   init: function(){
     this.bindUi();
@@ -58,7 +68,7 @@ var Account = {
     if(window.G) G.active = false;
     if(window.adminRestoreIfNeeded) adminRestoreIfNeeded();
     if(window.PVP)PVP.cleanup();
-    ["resultOverlay","chestOverlay","helpOverlay","accountOverlay","cardDetailOverlay","phaseOverlay","pvpSearchOverlay"]
+    ["resultOverlay","chestOverlay","helpOverlay","accountOverlay","cardDetailOverlay","phaseOverlay","pvpSearchOverlay","nameChoiceOverlay"]
       .forEach(function(id){ var el = $(id); if(el) el.classList.remove("show"); });
     game.classList.add("hidden");
     auth.classList.remove("hidden");
@@ -77,12 +87,19 @@ var Account = {
       this.showAuthGate("game");
       if(changed){
         this.cloudReady = false;
+        this.profile = null;
+        this.profileChecked = false;
         renderMeta();
         showTab("home");
+        this.loadProfile();
         this.loadCloudSave();
+      }else{
+        this.renderAccountBar();
       }
     }else{
       this.cloudReady = false;
+      this.profile = null;
+      this.profileChecked = false;
       this.lastCloudCode = null;
       this.showAuthGate(this.sessionChecked ? "signin" : "checking");
     }
@@ -167,35 +184,279 @@ var Account = {
       });
   },
 
-  /* ---------- ações de conta ---------- */
-  signUp: function(email, password){
+  /* ---------- nome de usuário / nome da conta ---------- */
+  usernameKey: function(raw){ return String(raw||"").trim().toLowerCase(); },
+  validUsername: function(raw){
+    return /^[a-z0-9._-]{3,20}$/.test(this.usernameKey(raw));
+  },
+  loginEmailFor: function(usernameKey){
+    return usernameKey + "@" + (GAME_CONFIG.loginEmailDomain || "contas.example.com");
+  },
+  isLoginEmail: function(email){
+    return !!email && String(email).toLowerCase()
+      .endsWith("@" + (GAME_CONFIG.loginEmailDomain || "contas.example.com"));
+  },
+  metadata: function(){
+    return (this.user && this.user.user_metadata) || {};
+  },
+  username: function(){
+    if(this.profile && this.profile.username) return this.profile.username;
+    var meta = this.metadata();
+    if(meta.username) return String(meta.username).toLowerCase();
+    return null;
+  },
+  displayName: function(){
+    if(this.profile && this.profile.display_name) return this.profile.display_name;
+    var meta = this.metadata();
+    if(meta.display_name) return meta.display_name;
+    if(meta.username) return meta.username;
+    var email = this.user && this.user.email;
+    if(email) return email.split("@")[0];
+    return "Treinador";
+  },
+  contactEmail: function(){
+    if(this.profile && this.profile.email) return this.profile.email;
+    var meta = this.metadata();
+    if(meta.contact_email) return meta.contact_email;
+    var email = this.user && this.user.email;
+    return (email && !this.isLoginEmail(email)) ? email : null;
+  },
+
+  /* Perfil (username único + nome de exibição) na tabela profiles.
+     Se a tabela ainda não existir no Supabase, o jogo continua com o
+     nome guardado nos metadados da conta — nada trava. */
+  loadProfile: function(){
     var self = this;
-    if(!this.client){ this.setStatus("Sem conexão com o servidor de contas. Recarregue a página."); return; }
-    this.setStatus("Criando sua conta…");
-    this.client.auth.signUp({email: email, password: password}).then(function(res){
-      if(res.error){ self.setStatus(self.friendlyError(res.error)); return; }
-      if(res.data && res.data.session){
-        toast("🎉 Conta criada! Seu progresso agora fica salvo nela.");
-        /* onAuthStateChange abre o jogo. */
-      }else{
-        /* Se a confirmação por e-mail estiver ligada no Supabase. */
-        self.showAuthGate("signin");
-        $("signInEmail").value = email;
-        self.setStatus("Conta criada! Confira seu e-mail para confirmar e depois entre aqui.");
+    if(!this.client || !this.user) return;
+    this.client.from("profiles").select("username,display_name,email")
+      .eq("user_id", this.user.id).maybeSingle()
+      .then(function(res){
+        self.profileChecked = true;
+        if(res.error){
+          self.profilesUnavailable = true;
+          self.renderAccountBar(); renderMeta();
+          if(window.maybeEnableAdmin) maybeEnableAdmin();
+          return;
+        }
+        if(res.data){
+          self.profile = res.data;
+          self.renderAccountBar(); renderMeta();
+          if(window.maybeEnableAdmin) maybeEnableAdmin();
+          return;
+        }
+        /* Sem perfil: conta nova já traz usuário/nome nos metadados. */
+        var meta = self.metadata();
+        if(meta.username){
+          self.createProfile(self.usernameKey(meta.username),
+            meta.display_name || meta.username,
+            meta.contact_email || self.contactEmail(),
+            function(ok){
+              if(!ok) self.openNameChoice();
+            });
+          return;
+        }
+        /* Conta antiga (só e-mail): pede o nome uma vez, sem travar. */
+        self.openNameChoice();
+      }, function(){
+        self.profileChecked = true;
+        self.profilesUnavailable = true;
+      });
+  },
+
+  createProfile: function(usernameKey, displayName, contactEmail, done){
+    var self = this;
+    if(!this.client || !this.user){ if(done) done(false); return; }
+    this.client.from("profiles").insert({
+      user_id: this.user.id,
+      username: usernameKey,
+      display_name: displayName,
+      email: contactEmail || null
+    }).then(function(res){
+      if(res.error){
+        if(/duplicate|unique/i.test(res.error.message || "")){
+          if(done) done(false, "taken");
+          return;
+        }
+        self.profilesUnavailable = true;
+        if(done) done(false, "unavailable");
+        return;
       }
+      self.profile = {username: usernameKey, display_name: displayName,
+                      email: contactEmail || null};
+      self.renderAccountBar(); renderMeta();
+      if(window.maybeEnableAdmin) maybeEnableAdmin();
+      if(done) done(true);
+    }, function(){ if(done) done(false, "unavailable"); });
+  },
+
+  openNameChoice: function(){
+    var email = (this.user && this.user.email) || "";
+    var suggestion = this.usernameKey(email.split("@")[0])
+      .replace(/[^a-z0-9._-]/g, "").slice(0, 20);
+    var input = $("nameChoiceUsername");
+    if(input && !input.value) input.value = suggestion;
+    $("nameChoiceStatus").textContent = "";
+    $("nameChoiceOverlay").classList.add("show");
+  },
+  closeNameChoice: function(){
+    $("nameChoiceOverlay").classList.remove("show");
+  },
+  saveNameChoice: function(){
+    var self = this;
+    var typed = $("nameChoiceUsername").value.trim();
+    var key = this.usernameKey(typed);
+    var status = $("nameChoiceStatus");
+    if(!this.validUsername(typed)){
+      status.textContent = "Use de 3 a 20 caracteres: letras, números, ponto, hífen ou _ (sem espaços).";
+      return;
+    }
+    status.textContent = "Salvando seu nome…";
+    this.createProfile(key, typed, this.contactEmail(), function(ok, why){
+      if(ok){
+        self.closeNameChoice();
+        toast("🏷️ Nome da conta salvo: " + typed + "! Agora você entra com esse usuário ou com seu e-mail.");
+        return;
+      }
+      if(why === "taken"){
+        status.textContent = "Esse nome de usuário já está em uso — escolha outro.";
+        return;
+      }
+      /* Tabela profiles ainda não criada: guarda nos metadados. */
+      self.client.auth.updateUser({data: {username: key, display_name: typed}})
+        .then(function(){
+          self.closeNameChoice();
+          renderMeta(); self.renderAccountBar();
+          toast("🏷️ Nome da conta salvo: " + typed + "!");
+        });
     });
   },
 
-  signIn: function(email, password){
+  saveDisplayName: function(){
+    var self = this;
+    var typed = $("settingsDisplayName").value.trim().slice(0, 20);
+    if(typed.length < 2){
+      this.setStatus("O nome no jogo precisa ter pelo menos 2 caracteres.");
+      return;
+    }
+    var finish = function(){
+      if(self.profile) self.profile.display_name = typed;
+      self.renderAccountBar(); renderMeta();
+      self.setStatus("Nome no jogo atualizado para " + typed + " ✓");
+      toast("🏷️ Agora você aparece como " + typed + ".");
+    };
+    if(this.profile && this.client){
+      this.client.from("profiles").update({display_name: typed})
+        .eq("user_id", this.user.id)
+        .then(function(res){
+          if(res.error){ self.setStatus("Não consegui salvar o nome (" + res.error.message + ")."); return; }
+          self.client.auth.updateUser({data: {display_name: typed}});
+          finish();
+        });
+    }else if(this.client){
+      this.client.auth.updateUser({data: {display_name: typed}})
+        .then(function(){ finish(); });
+    }
+  },
+
+  /* Conta antiga: troca o e-mail de login pelo interno do usuário,
+     para entrar também pelo nome de usuário. O e-mail de verdade
+     continua no perfil e o login por e-mail continua funcionando. */
+  activateUsernameLogin: function(){
+    var self = this;
+    var username = this.username();
+    if(!username || !this.client) return;
+    if(!window.confirm("Ativar o login pelo usuário \"" + username + "\"?\n\n" +
+      "Você vai poder entrar com o usuário ou com seu e-mail. " +
+      "Se o servidor pedir confirmação, ela chega no seu e-mail atual."))
+      return;
+    this.setStatus("Ativando login por usuário…");
+    this.client.auth.updateUser({email: this.loginEmailFor(username)})
+      .then(function(res){
+        if(res.error){
+          self.setStatus("Não consegui ativar agora (" + res.error.message +
+            "). Você continua entrando pelo e-mail normalmente.");
+          return;
+        }
+        self.setStatus("Login por usuário ativado! Da próxima vez, entre com \"" +
+          username + "\" ou com seu e-mail.");
+        self.renderAccountBar();
+      });
+  },
+
+  /* ---------- ações de conta ---------- */
+  signUp: function(usernameTyped, email, password){
     var self = this;
     if(!this.client){ this.setStatus("Sem conexão com o servidor de contas. Recarregue a página."); return; }
-    this.setStatus("Entrando…");
-    this.client.auth.signInWithPassword({email: email, password: password})
-      .then(function(res){
-        if(res.error){ self.setStatus(self.friendlyError(res.error)); return; }
-        toast("👋 Bem-vindo de volta, treinador!");
-        /* onAuthStateChange abre o jogo. */
+    var key = this.usernameKey(usernameTyped);
+    var doSignUp = function(){
+      self.setStatus("Criando sua conta…");
+      self.client.auth.signUp({
+        email: self.loginEmailFor(key),
+        password: password,
+        options: {data: {username: key, display_name: usernameTyped,
+                         contact_email: email}}
+      }).then(function(res){
+        if(res.error){
+          if(/already registered|already exists/i.test(res.error.message || ""))
+            self.setStatus("Esse nome de usuário já está em uso — escolha outro ou toque em Entrar.");
+          else self.setStatus(self.friendlyError(res.error));
+          return;
+        }
+        if(res.data && res.data.session){
+          toast("🎉 Conta criada, " + usernameTyped + "! Seu progresso fica salvo nela.");
+          /* onAuthStateChange abre o jogo e cria o perfil. */
+        }else{
+          self.showAuthGate("signin");
+          $("signInEmail").value = usernameTyped;
+          self.setStatus("Conta criada! Entre com seu usuário e senha.");
+        }
       });
+    };
+    /* Confere se o usuário está livre antes de criar (a tabela também
+       garante unicidade; isto é só para avisar com clareza). */
+    this.setStatus("Conferindo o nome de usuário…");
+    this.client.rpc("username_available", {p_username: key}).then(function(res){
+      if(!res.error && res.data === false){
+        self.setStatus("Esse nome de usuário já está em uso — escolha outro.");
+        return;
+      }
+      doSignUp();
+    }, doSignUp);
+  },
+
+  signIn: function(identifier, password){
+    var self = this;
+    if(!this.client){ this.setStatus("Sem conexão com o servidor de contas. Recarregue a página."); return; }
+    var id = String(identifier || "").trim();
+    var attempt = function(email){
+      self.setStatus("Entrando…");
+      self.client.auth.signInWithPassword({email: email, password: password})
+        .then(function(res){
+          if(res.error){ self.setStatus(self.friendlyError(res.error)); return; }
+          toast("👋 Bem-vindo de volta, treinador!");
+          /* onAuthStateChange abre o jogo. */
+        });
+    };
+    if(id.indexOf("@") < 0){
+      /* Login pelo nome de usuário: e-mail interno derivado, sem
+         consultar nem expor o e-mail de verdade de ninguém. */
+      if(!this.validUsername(id)){
+        this.setStatus("Digite seu nome de usuário (sem espaços) ou seu e-mail.");
+        return;
+      }
+      attempt(this.loginEmailFor(this.usernameKey(id)));
+      return;
+    }
+    if(this.isLoginEmail(id)){ attempt(id.toLowerCase()); return; }
+    /* Login pelo e-mail de verdade: descobre o usuário dono dele
+       (a função devolve só o usuário, nunca e-mails) e entra pela
+       conta dele. Conta antiga sem perfil entra direto pelo e-mail. */
+    this.setStatus("Entrando…");
+    this.client.rpc("username_for_email", {p_email: id.toLowerCase()})
+      .then(function(res){
+        if(!res.error && res.data) attempt(self.loginEmailFor(String(res.data).toLowerCase()));
+        else attempt(id);
+      }, function(){ attempt(id); });
   },
 
   /* Guardado para reativar depois (botão removido a pedido do dono). */
@@ -225,12 +486,13 @@ var Account = {
 
   friendlyError: function(error){
     var msg = (error && error.message) || "Algo deu errado. Tente de novo.";
-    if(/invalid login credentials/i.test(msg)) return "E-mail ou senha incorretos.";
-    if(/user already registered/i.test(msg)) return "Esse e-mail já tem conta — toque em Entrar.";
+    if(/invalid login credentials/i.test(msg))
+      return "Usuário/e-mail ou senha incorretos. Conta antiga? Entre com seu e-mail.";
+    if(/user already registered/i.test(msg)) return "Esse nome de usuário já está em uso — escolha outro ou toque em Entrar.";
     if(/password should be at least/i.test(msg)) return "A senha precisa ter pelo menos 6 caracteres.";
     if(/provider is not enabled|unsupported provider/i.test(msg))
       return "O login com Google ainda não foi ativado no servidor. Use e-mail e senha por enquanto.";
-    if(/email not confirmed/i.test(msg)) return "Confirme seu e-mail primeiro (veja a caixa de entrada).";
+    if(/email not confirmed/i.test(msg)) return "Sua conta ainda não foi confirmada no servidor. Fale com o dono do jogo.";
     if(/invalid email/i.test(msg)) return "Esse e-mail não parece válido — confira e tente de novo.";
     return msg;
   },
@@ -246,19 +508,33 @@ var Account = {
   renderAccountBar: function(){
     var btn = $("accountBtn");
     if(btn && this.user){
-      var label = (this.user.user_metadata &&
-        (this.user.user_metadata.full_name || this.user.user_metadata.name)) ||
-        this.user.email || "Minha conta";
-      btn.textContent = "☁️";
-      btn.title = "Conta conectada: " + label;
-      btn.setAttribute("aria-label", "Abrir minha conta conectada como " + label);
+      btn.textContent = "⚙️";
+      btn.title = "Configurações — conta " + this.displayName();
+      btn.setAttribute("aria-label", "Abrir configurações da conta " + this.displayName());
     }
-    var emailEl = $("accountEmail");
-    if(emailEl && this.user) emailEl.textContent = this.user.email || "";
+    var info = $("settingsAccountInfo");
+    if(info && this.user){
+      var username = this.username();
+      var email = this.contactEmail();
+      info.innerHTML = "Conta <b>" + this.displayName() + "</b>" +
+        (username ? " (@" + username + ")" : "") +
+        (email ? " · " + email : "") +
+        "<br>Progresso salvo automaticamente na conta.";
+    }
+    var nameInput = $("settingsDisplayName");
+    if(nameInput && this.user && document.activeElement !== nameInput)
+      nameInput.value = this.displayName();
+    var activateRow = $("activateUsernameRow");
+    if(activateRow){
+      var legacy = !!(this.user && this.username() &&
+        !this.isLoginEmail(this.user.email));
+      activateRow.classList.toggle("hidden", !legacy);
+    }
   },
 
   openModal: function(){
     this.renderAccountBar();
+    if(window.Settings) Settings.apply();
     $("accountOverlay").classList.add("show");
   },
   closeModal: function(){ $("accountOverlay").classList.remove("show"); },
@@ -268,37 +544,70 @@ var Account = {
     $("accountBtn").addEventListener("click", function(){ self.openModal(); });
     $("closeAccountBtn").addEventListener("click", function(){ self.closeModal(); });
     $("signOutBtn").addEventListener("click", function(){ self.signOut(); });
+    if(window.Settings) Settings.bindUi();
+    $("settingsHelpBtn").addEventListener("click", function(){
+      self.closeModal();
+      $("helpOverlay").classList.add("show");
+    });
+    $("saveDisplayNameBtn").addEventListener("click", function(){
+      self.saveDisplayName();
+    });
+    $("activateUsernameBtn").addEventListener("click", function(){
+      self.activateUsernameLogin();
+    });
+    $("nameChoiceSaveBtn").addEventListener("click", function(){
+      self.saveNameChoice();
+    });
+    $("nameChoiceSkipBtn").addEventListener("click", function(){
+      self.closeNameChoice();
+      toast("Sem problema — escolha seu nome depois, na engrenagem ⚙️.");
+    });
+    $("accountOverlay").addEventListener("click", function(ev){
+      if(ev.target === this) self.closeModal();
+    });
 
     /* Alternar entre entrar e criar conta */
     $("showSignUpBtn").addEventListener("click", function(){
       self.setStatus("");
-      var email = $("signInEmail").value.trim();
-      if(email) $("signUpEmail").value = email;
+      var id = $("signInEmail").value.trim();
+      if(id.indexOf("@") >= 0) $("signUpEmail").value = id;
+      else if(id) $("signUpUsername").value = id;
       self.showAuthGate("signup");
-      $("signUpEmail").focus();
+      $("signUpUsername").focus();
     });
     $("showSignInBtn").addEventListener("click", function(){
       self.setStatus("");
-      var email = $("signUpEmail").value.trim();
-      if(email) $("signInEmail").value = email;
+      var username = $("signUpUsername").value.trim();
+      if(username) $("signInEmail").value = username;
       self.showAuthGate("signin");
       $("signInEmail").focus();
     });
 
     $("signInForm").addEventListener("submit", function(ev){
       ev.preventDefault();
-      var email = $("signInEmail").value.trim();
+      var identifier = $("signInEmail").value.trim();
       var password = $("signInPassword").value;
-      if(!email || !password){ self.setStatus("Preencha e-mail e senha."); return; }
-      self.signIn(email, password);
+      if(!identifier || !password){
+        self.setStatus("Preencha usuário ou e-mail e a senha.");
+        return;
+      }
+      self.signIn(identifier, password);
     });
 
     $("signUpForm").addEventListener("submit", function(ev){
       ev.preventDefault();
+      var username = $("signUpUsername").value.trim();
       var email = $("signUpEmail").value.trim();
       var password = $("signUpPassword").value;
       var password2 = $("signUpPassword2").value;
-      if(!email){ self.setStatus("Preencha seu e-mail."); return; }
+      if(!self.validUsername(username)){
+        self.setStatus("Escolha um nome de usuário de 3 a 20 caracteres: letras, números, ponto, hífen ou _ (sem espaços). Ex.: Dark");
+        return;
+      }
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+        self.setStatus("Esse e-mail não parece válido — confira e tente de novo.");
+        return;
+      }
       if(password.length < 6){
         self.setStatus("A senha precisa ter pelo menos 6 caracteres.");
         return;
@@ -307,7 +616,7 @@ var Account = {
         self.setStatus("As senhas não conferem — digite a mesma senha nos dois campos.");
         return;
       }
-      self.signUp(email, password);
+      self.signUp(username, email, password);
     });
   }
 };

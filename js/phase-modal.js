@@ -1,7 +1,8 @@
-/* Modal da fase / Onda Infinita: tocar numa fase da Campanha (ou no
-   botão Onda Infinita) abre esta tela em tela cheia, sem scroll, com
-   detalhes (chefão, ondas, recompensas, estrelas), escolha entre os
-   5 decks e botão grande de Iniciar batalha sempre visível.
+/* Modal da fase / Onda Infinita / PvP: tocar numa fase da Campanha
+   abre esta tela com detalhes (chefão, ondas, recompensas, estrelas)
+   e escolha entre os 5 decks. O meio rola por dentro se a tela for
+   baixa e o rodapé com o botão grande de Iniciar fica SEMPRE visível
+   (correção de 23/12/2026: o botão caía fora da tela no celular).
    O herói é global (aba Heróis) e aparece junto do time. */
 
 var PhaseModal={
@@ -34,7 +35,8 @@ var PhaseModal={
         slots+='<button type="button" class="deck-slot r-'+SPECIES[idx].rarity+'" data-phase-card="'+idx+
           '" aria-label="Detalhes de '+dd.name+'">'+
           (dd.form?'<span class="deck-form-star">🌟</span>':"")+
-          '<img src="'+imgSrc(dd.dex)+'" alt=""><span>'+dd.name+' · Nv.'+META.cards[idx].level+'</span></button>';
+          '<img src="'+imgSrc(dd.dex)+'" alt=""><span class="slot-name">'+dd.name+'</span>'+
+          '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
       }else{
         slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
       }
@@ -42,7 +44,8 @@ var PhaseModal={
     return '<div class="phase-team">'+
       '<button type="button" class="phase-hero-slot" id="phaseHeroSlot" aria-label="Herói '+heroDisp.name+' — toque para detalhes">'+
         (heroDisp.form?'<span class="deck-form-star">🌟</span>':"")+
-        '<img src="'+imgSrc(heroDisp.dex)+'" alt=""><span>⭐ '+heroDisp.name+' · Nv.'+META.heroes[hero.id].level+'</span></button>'+
+        '<img src="'+imgSrc(heroDisp.dex)+'" alt=""><span class="slot-name">⭐ '+heroDisp.name+'</span>'+
+        '<span class="slot-level">Nv.'+META.heroes[hero.id].level+'</span></button>'+
       '<span class="vs">+</span>'+
       '<div class="phase-deck-slots">'+slots+'</div>'+
     '</div>'+
@@ -101,6 +104,7 @@ var PhaseModal={
         (deckValid?"":'<p class="phase-locked-note">⚠️ Deck '+(META.activeDeck+1)+' incompleto ('+
           META.deck.length+'/5) — complete na Coleção ou escolha outro deck.</p>');
     $("phaseModalBody").innerHTML=
+      '<div class="phase-modal-scroll">'+
       '<div class="phase-modal-head">'+
         '<div class="phase-modal-title"><h2>'+title+'</h2>'+
           (this.mode==="campaign"?'<span class="phase-modal-stars">'+starTxt+'</span>':"")+
@@ -113,6 +117,7 @@ var PhaseModal={
       }).join("")+'</div>'+
       this.deckTabsHTML()+
       this.teamHTML()+
+      '</div>'+
       '<div class="phase-modal-actions">'+
         '<button class="btn secondary" id="phaseEditDeckBtn" type="button">🎴 Montar decks</button>'+
         startBtn+

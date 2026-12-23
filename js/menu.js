@@ -103,7 +103,8 @@ function renderCollection(){
       var idx=META.deck[i];
       var dd=speciesDisplay(idx);
       slots+='<button class="deck-slot r-'+SPECIES[idx].rarity+'" data-deck-open="'+idx+'" aria-label="Detalhes de '+dd.name+'">'+
-        '<img src="'+imgSrc(dd.dex)+'" alt=""><span>'+dd.name+'</span></button>';
+        '<img src="'+imgSrc(dd.dex)+'" alt=""><span class="slot-name">'+dd.name+'</span>'+
+        '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
     }else{
       slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
     }
@@ -149,10 +150,10 @@ function renderCollection(){
       (sp.rarity==="lendario"?'<span class="tile-badge legendary-badge">👑 LENDÁRIO</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
-      '<span class="tile-rarity">'+RARITY_LABEL[sp.rarity]+" · "+categoryText(sp)+
-        " · "+targetingOf(sp).icon+" "+targetingOf(sp).label+'</span>'+
+      '<span class="tile-rarity">'+RARITY_LABEL[sp.rarity]+" · "+categoryText(sp)+'</span>'+
       '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
       '<span class="tile-name">'+disp.name+'</span>'+
+      '<span class="tile-target">'+targetingOf(sp).icon+" "+targetingOf(sp).label+'</span>'+
       (st.unlocked
         ?'<span class="tile-level">Coleção Nv. '+st.level+' · 🧩 '+(st.talents||[]).length+'/4</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
@@ -212,10 +213,11 @@ function renderHeroes(){
       (disp.form?'<span class="tile-badge form-badge">🌟 FORMA</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
-      '<span class="tile-rarity">Herói · '+categoryText(h)+" · "+targetingOf(h).icon+" "+targetingOf(h).label+'</span>'+
+      '<span class="tile-rarity">Herói · '+categoryText(h)+'</span>'+
       '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
       '<span class="tile-name">⭐ '+disp.name+'</span>'+
       '<span class="tile-ability">'+disp.ability+'</span>'+
+      '<span class="tile-target">'+targetingOf(h).icon+" "+targetingOf(h).label+'</span>'+
       (st.unlocked
         ?'<span class="tile-level">Coleção Nv. '+st.level+' · 🧩 '+(st.talents||[]).length+'/4</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+

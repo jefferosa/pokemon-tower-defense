@@ -437,13 +437,13 @@ var PVP={
   capDecisionAt:0,
 
   profile:function(){
-    var email=window.Account&&Account.user?Account.user.email||"":"";
+    var displayName=(window.Account&&Account.user)?Account.displayName():"Treinador";
     var levels={};
     META.deck.forEach(function(idx){levels[idx]=META.cards[idx].level;});
     var heroDisp=heroDisplay(heroById(META.heroId));
     return {
       userId:window.Account&&Account.user?Account.user.id:"local",
-      name:email?email.split("@")[0]:"Treinador",
+      name:displayName,
       trophies:pvpTrophies(), arena:currentArena().n,
       deck:META.deck.slice(), levels:levels,
       deckDisp:META.deck.map(function(idx){

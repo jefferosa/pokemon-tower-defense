@@ -199,8 +199,8 @@ $("pauseBtn").addEventListener("click",function(){
   this.textContent=G.paused?"▶":"⏸";
 });
 $("soundBtn").addEventListener("click",function(){
-  soundOn=!soundOn;
-  this.textContent=soundOn?"🔊":"🔇";
+  if(window.Settings)Settings.set("sound",!soundOn);
+  else{soundOn=!soundOn;this.textContent=soundOn?"🔊":"🔇";}
   if(soundOn)sfx("coin");
 });
 $("quitBtn").addEventListener("click",function(){

@@ -7,13 +7,17 @@ function renderHome(){
   if(img){img.src=imgSrc(disp.dex);img.alt=disp.name;}
   var profileImg=$("homeProfileImg");
   if(profileImg){profileImg.src=imgSrc(disp.dex);profileImg.alt="Herói "+disp.name;}
-  var email=window.Account&&Account.user&&Account.user.email?Account.user.email:"";
-  $("homeProfileName").textContent=email?email.split("@")[0]:"Treinador Pokémon";
-  $("homeProfileMeta").textContent="⭐ "+disp.name+" · salvo na conta";
+  $("homeProfileName").textContent=
+    (window.Account&&Account.user)?Account.displayName():"Treinador Pokémon";
+  $("homeProfileMeta").textContent="⭐ "+disp.name+" · salvo ✓";
   $("homeHeroLevel").textContent="Nv. "+META.heroes[hero.id].level;
   $("homeHeroName").textContent="⭐ "+disp.name;
-  $("homeHeroInfo").innerHTML="<b>"+disp.ability+"</b> — "+disp.abilityDesc+
-    " · 🎴 Deck "+(META.activeDeck+1);
+  /* Tela baixa: só habilidade + deck (descrição completa no detalhe
+     do herói) para o nome não clipar no palco do hub. */
+  $("homeHeroInfo").innerHTML=window.innerHeight<=760
+    ?"<b>"+disp.ability+"</b> · 🎴 Deck "+(META.activeDeck+1)
+    :"<b>"+disp.ability+"</b> — "+disp.abilityDesc+
+      " · 🎴 Deck "+(META.activeDeck+1);
   $("homeHeroInfo").title=disp.ability+": "+disp.abilityDesc;
   var deck=$("homeDeck"); deck.innerHTML="";
   for(var i=0;i<5;i++){
@@ -24,8 +28,9 @@ function renderHome(){
       slot.className="deck-slot r-"+SPECIES[idx].rarity;
       slot.setAttribute("aria-label","Detalhes de "+dd.name);
       slot.innerHTML=(dd.form?'<span class="deck-form-star">🌟</span>':"")+
-        '<img src="'+imgSrc(dd.dex)+'" alt=""><span>'+
-        dd.name+" · Nv."+META.cards[idx].level+"</span>";
+        '<img src="'+imgSrc(dd.dex)+'" alt="">'+
+        '<span class="slot-name">'+dd.name+'</span>'+
+        '<span class="slot-level">Nv.'+META.cards[idx].level+"</span>";
       (function(openIdx){slot.addEventListener("click",function(){CardDetail.openSpecies(openIdx);});})(idx);
     }else{
       slot.className="deck-slot empty";
@@ -42,17 +47,17 @@ function renderHome(){
   $("homeArenaInfo").textContent="🏆 "+formatNumber(trophies)+" troféus"+
     (next?" · faltam "+formatNumber(next.trophies-trophies)+" p/ Arena "+next.n+" "+next.name
          :" · arena máxima!")+
-    (pvp.wins+pvp.losses>0?" · PvP "+pvp.wins+"V/"+pvp.losses+"D":" · jogue PvP p/ subir");
+    (pvp.wins+pvp.losses>0?" · PvP "+pvp.wins+"V/"+pvp.losses+"D":"");
   var newCards=next?speciesUnlockedAtArena(next.n):[];
   $("homePvpInfo").textContent=next
-    ?"Vença p/ subir de arena"+(newCards.length?" · Arena "+next.n+" libera "+
-      newCards.map(function(idx){return SPECIES[idx].names[0];}).join(", "):"")
+    ?"Vença p/ subir"+(newCards.length?" · Arena "+next.n+" libera "+
+      newCards.map(function(idx){return SPECIES[idx].names[0];}).join(", "):" de arena")
     :"Você está no topo — defenda seus troféus!";
   var next=PHASES[Math.min(unlockedUpTo,PHASES.length-1)];
-  $("homeCampaignInfo").textContent="Próxima: Fase "+(Math.min(unlockedUpTo,PHASES.length-1)+1)+" · "+next.name;
+  $("homeCampaignInfo").textContent="Fase "+(Math.min(unlockedUpTo,PHASES.length-1)+1)+" · "+next.name;
   var best=META.endlessBest||{wave:0,damage:0,kills:0};
   $("homeEndlessInfo").textContent=best.wave>0
-    ?"🏆 Recorde: onda "+best.wave+" · 💥 "+formatNumber(best.damage)+" de dano"
+    ?"🏆 Onda "+best.wave+" · 💥 "+formatNumber(best.damage)
     :"🏆 Faça sua primeira corrida!";
 }
 function formatNumber(n){

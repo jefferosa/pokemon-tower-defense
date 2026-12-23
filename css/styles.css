@@ -2083,3 +2083,84 @@ canvas#arena{touch-action:none}
   white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;
 }
 .opp-id{flex-basis:132px}
+
+/* ===== Correção loja + talentos (prints de 23/12/2026) =====
+   Causas: (1) a loja herdava grid-template-rows fixas (3 linhas de 1fr)
+   dividindo a altura do painel — o conteúdo de cada card era mais alto
+   que a linha e vazava por cima do card de baixo, escondendo o Comprar;
+   (2) o saldo de moedas tinha ellipsis numa pill estreita demais;
+   (3) o título do painel de talento herdava .modal b (quase branco)
+   sobre fundo claro; (4) o botão Resetar era sticky translúcido e
+   flutuava sobre os cabeçalhos dos caminhos ao rolar; (5) filhos do
+   corpo do detalhe encolhiam (flex) e o conteúdo vazava da árvore.
+   Correção: linhas automáticas com rolagem interna na loja/baús,
+   descrição do efeito dentro de cada nó, painel em fluxo normal com
+   texto escuro, nada sticky sobre a árvore e filhos sem encolher. */
+
+/* Carteira: saldo inteiro sempre legível, sem reticências. */
+.resource-bar{gap:5px;padding:6px 6px 0}
+.resource-pill{flex:1 1 0;min-width:0;gap:3px;padding:2px 3px 2px 5px}
+.resource-pill.resource-coins{flex:1.5 1 0}
+.resource-pill .resource-icon{width:22px;height:22px;font-size:13px}
+.resource-pill>span:nth-child(2){flex:1 1 auto;min-width:0;font-size:14px;
+  white-space:nowrap;overflow:visible;text-overflow:clip}
+.resource-plus{width:24px;height:24px;flex:0 0 24px;font-size:16px}
+.settings-gear{width:38px;height:38px;flex:0 0 38px;font-size:19px}
+
+/* Loja e baús: grade que rola por dentro, card com altura natural,
+   descrição inteira dentro do card e Comprar sempre visível. */
+.menu-scroll .shop-grid,.menu-scroll .chests-grid{
+  grid-template-rows:none;grid-auto-rows:max-content;align-content:start;
+  overflow-y:auto;overflow-x:hidden;min-height:0;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding:2px 2px 16px}
+.menu-scroll .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.shop-grid .card,.chests-grid .card{height:auto;min-height:0;overflow:hidden}
+.shop-grid .card>*,.chests-grid .card>*{flex:0 0 auto;min-width:0;max-width:100%}
+.shop-grid .card .spacer,.chests-grid .card .spacer{flex:1 1 2px;min-height:2px}
+.shop-grid .card .art{height:62px}
+.shop-grid .card .art img{max-height:62px}
+.shop-grid .card h3{font-size:15px}
+.shop-grid .card .ability,.chests-grid .card .ability{
+  display:block;-webkit-line-clamp:unset;overflow:visible;
+  font-size:12.5px;line-height:1.4;overflow-wrap:break-word}
+.shop-grid .card .btn,.chests-grid .card .btn{
+  margin-top:auto;white-space:normal;line-height:1.25}
+#tab-shop .screen-head{flex-wrap:wrap;row-gap:6px}
+#tab-shop .refresh-shop-btn{font-size:13px;padding:7px 10px;white-space:normal}
+
+/* Coleção/heróis: linha acompanha o conteúdo do tile (nada vaza). */
+.menu-scroll .collection-grid,.menu-scroll .heroes-grid{
+  grid-template-rows:none;grid-auto-rows:max-content;align-content:start;
+  overflow-y:auto;overflow-x:hidden;min-height:0;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.collection-grid .card-tile,.heroes-grid .card-tile{
+  height:auto;justify-content:flex-start}
+.collection-grid .card-tile>*{flex:0 0 auto}
+
+/* Detalhe: filhos não encolhem; a rolagem é do corpo inteiro. */
+.card-detail-body>*{flex:0 0 auto}
+.detail-actions{position:sticky;bottom:0;background:#23265a;
+  box-shadow:0 -6px 14px rgba(0,0,0,.35)}
+
+/* Talentos: descrição do efeito dentro de cada nó, painel legível em
+   fluxo normal (não cobre a árvore) e Resetar sem flutuar. */
+.talent-tree,.path-grid,.path-col{flex:0 0 auto}
+.path-col>*{flex:0 0 auto}
+.path-col .talent-node{flex:0 0 auto}
+.talent-node{height:auto;min-height:0}
+.talent-node .talent-desc,.path-col .talent-node.form .talent-desc{
+  display:block;-webkit-line-clamp:unset;overflow:visible;
+  font-size:11.5px;font-weight:700;
+  line-height:1.4;color:#dbeafe;overflow-wrap:break-word}
+.talent-node.locked .talent-desc{color:#b8c4e8}
+.path-head img{width:46px;height:46px}
+.talent-detail{flex:0 0 auto}
+.talent-detail b,.talent-detail-head b{color:#1e293b}
+.talent-detail .btn{white-space:normal;line-height:1.3}
+.talent-reset{position:static;width:100%;white-space:normal;line-height:1.3}
+.chests-grid .card{gap:9px;padding:11px}
+.chests-grid .chest-art{font-size:40px}
+.chests-grid .chest-main{flex:1 1 auto;min-width:0}
+.chests-grid .card h3{font-size:18px}
+.chests-grid .btn{min-width:102px;font-size:14px;padding:10px 8px;white-space:normal}

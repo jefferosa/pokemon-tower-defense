@@ -12,13 +12,16 @@ function renderHome(){
   $("homeProfileMeta").textContent="⭐ "+disp.name+" · salvo ✓";
   $("homeHeroLevel").textContent="Nv. "+META.heroes[hero.id].level;
   $("homeHeroName").textContent="⭐ "+disp.name;
-  /* Tela baixa: só habilidade + deck (descrição completa no detalhe
-     do herói) para o nome não clipar no palco do hub. */
-  $("homeHeroInfo").innerHTML=window.innerHeight<=760
-    ?"<b>"+disp.ability+"</b> · 🎴 Deck "+(META.activeDeck+1)
-    :"<b>"+disp.ability+"</b> — "+disp.abilityDesc+
-      " · 🎴 Deck "+(META.activeDeck+1);
-  $("homeHeroInfo").title=disp.ability+": "+disp.abilityDesc;
+  /* Descrição completa, sem corte: o texto rola por dentro se a tela
+     for baixa e tocar abre o detalhe do herói (abas Carta/Atributos/
+     Talentos/Info). */
+  $("homeHeroInfo").innerHTML="<b>"+disp.ability+"</b> — "+disp.abilityDesc+
+    (supportText(hero)?" "+supportText(hero):"")+
+    " · 🎴 Deck "+(META.activeDeck+1)+" · toque p/ detalhes";
+  $("homeHeroInfo").setAttribute("role","button");
+  $("homeHeroInfo").setAttribute("aria-label",
+    "Habilidade do herói "+disp.name+": "+disp.ability+". "+disp.abilityDesc+
+    " Toque para abrir os detalhes.");
   var deck=$("homeDeck"); deck.innerHTML="";
   for(var i=0;i<5;i++){
     var slot=document.createElement(i<META.deck.length?"button":"div");
@@ -30,7 +33,8 @@ function renderHome(){
       slot.innerHTML=(dd.form?'<span class="deck-form-star">🌟</span>':"")+
         '<img src="'+imgSrc(dd.dex)+'" alt="">'+
         '<span class="slot-name">'+dd.name+'</span>'+
-        '<span class="slot-level">Nv.'+META.cards[idx].level+"</span>";
+        '<span class="slot-level">Nv.'+META.cards[idx].level+" · "+
+        (META.cards[idx].level>=10?"MÁX ⭐":META.cards[idx].copies+"/"+copiesToNext(META.cards[idx].level)+" cópias")+"</span>";
       (function(openIdx){slot.addEventListener("click",function(){CardDetail.openSpecies(openIdx);});})(idx);
     }else{
       slot.className="deck-slot empty";
@@ -68,3 +72,4 @@ $("modePvpBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);Pha
 $("modeCampaignBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("campaign");});
 $("modeEndlessBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openEndless();});
 $("homeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});
+$("homeHeroInfo").addEventListener("click",function(){CardDetail.openHero(META.heroId);});

@@ -1,11 +1,15 @@
-/* Talentos com CAMINHOS DE FORMA (estilo Rush Royale).
-   Cada Pokémon/herói tem um tronco comum (dano + velocidade) e depois
-   escolhe UM caminho exclusivo: cada caminho tem uma especialização e,
-   no último nó, uma FORMA que muda imagem, tipo e habilidade na batalha
+/* Talentos EXCLUSIVOS com CAMINHOS DE FORMA (estilo Rush Royale).
+   Nem todo Pokémon tem talentos: só os LENDÁRIOS e quem tem forma
+   exclusiva (Mega, Gigantamax ou forma especial) têm árvore. Quem tem
+   começa por um tronco comum (dano + velocidade) e depois escolhe UM
+   caminho exclusivo: cada caminho tem uma especialização e, no último
+   nó, uma FORMA que muda imagem, tipo e habilidade na batalha
    (ex.: Charizard → Mega Charizard X, Mega Charizard Y ou Gigantamax).
    Escolher um caminho fecha os outros; dá para resetar os talentos da
    carta devolvendo todos os Fragmentos gastos nela e escolher de novo.
-   Liberar custa Fragmentos de Talento + nível de coleção mínimo. */
+   Liberar custa Fragmentos de Talento + nível de coleção mínimo.
+   Save antigo com talento de Pokémon que saiu da lista (ou de caminho
+   que mudou) recebe os Fragmentos de volta na conversão — sem perda. */
 
 var TALENT_ITEM = {name:"Fragmento de Talento", plural:"Fragmentos de Talento", icon:"🧩"};
 
@@ -111,20 +115,7 @@ var FORM_PATHS = {
      specFx:{dmgMul:1.2},
      fx:{dmgMul:1.5, rateMul:0.9, mastery:true, aura:"#d97706"}}
   ],
-  mamoswine: [
-    {id:"glacial", name:"Mamoswine Glacial", dex:473, types:["ice"], type:"ice",
-     ability:"Zero Absoluto", abilityKind:"ice",
-     desc:"Especialização glacial: congela os inimigos com muita frequência.",
-     specName:"Gelo Eterno", specDesc:"Chance de congelar sobe para 25% (maestria).",
-     specFx:{},
-     fx:{dmgMul:1.25, mastery:true, splash:{radius:80,factor:0.4}, aura:"#7dd3fc"}},
-    {id:"ancestral", name:"Mamoswine Ancestral", dex:473, types:["ice"], type:"ice",
-     ability:"Presas Ancestrais", abilityKind:"ice",
-     desc:"Força pré-histórica: dano enorme e críticos devastadores.",
-     specName:"Presas de Marfim", specDesc:"+10% de crítico já na especialização.",
-     specFx:{critChance:0.10},
-     fx:{dmgMul:1.45, critChance:0.2, mastery:true, aura:"#e2e8f0"}}
-  ],
+
   machamp: [
     {id:"gmax", name:"Gigantamax Machamp", dex:10201, types:["fighting"], type:"fighting",
      ability:"G-Max Chi Strike", abilityKind:"fighting",
@@ -139,34 +130,8 @@ var FORM_PATHS = {
      specFx:{rateMul:1.12},
      fx:{dmgMul:1.25, rateMul:1.15, mastery:true, aura:"#f87171"}}
   ],
-  crobat: [
-    {id:"vampiro", name:"Crobat Vampírico", dex:169, types:["poison"], type:"poison",
-     ability:"Presa Vampírica", abilityKind:"poison",
-     desc:"Veneno que acumula sem parar e rouba mana dos inimigos sem piedade.",
-     specName:"Veneno Mortal", specDesc:"Veneno mais forte e rouba mana com 25% de chance (maestria).",
-     specFx:{},
-     fx:{dmgMul:1.3, mastery:true, manaChance:0.15, aura:"#c084fc"}},
-    {id:"sonico", name:"Crobat Sônico", dex:169, types:["poison"], type:"poison",
-     ability:"Asas Sônicas", abilityKind:"poison",
-     desc:"Velocidade absurda: ataca sem parar e desacelera quem ouve o zumbido.",
-     specName:"Voo Supersônico", specDesc:"+15% de velocidade de ataque já na especialização.",
-     specFx:{rateMul:1.15},
-     fx:{dmgMul:1.15, rateMul:1.25, mastery:true, slowOnHit:{factor:0.75,dur:1.2}, aura:"#a78bfa"}}
-  ],
-  magnezone: [
-    {id:"campo", name:"Magnezone Campo Total", dex:462, types:["steel"], type:"steel",
-     ability:"Campo Total", abilityKind:"steel",
-     desc:"O campo magnético quebra a defesa: o alvo recebe cada vez mais dano.",
-     specName:"Ímãs Potentes", specDesc:"Cada acúmulo faz o alvo receber +12% (maestria).",
-     specFx:{},
-     fx:{dmgMul:1.3, mastery:true, aura:"#94a3b8"}},
-    {id:"canhao", name:"Magnezone Eletromagnético", dex:462, types:["steel","electric"], type:"electric",
-     ability:"Canhão Eletromagnético", abilityKind:"electric",
-     desc:"Vira Aço/Elétrico: descargas que saltam entre os inimigos do bando.",
-     specName:"Bobinas Carregadas", specDesc:"Raio salta para +1 alvo (maestria).",
-     specFx:{},
-     fx:{dmgMul:1.35, mastery:true, aura:"#facc15"}}
-  ],
+
+
   gengar: [
     {id:"mega", name:"Mega Gengar", dex:10038, types:["ghost","poison"], type:"ghost",
      ability:"Sombra Viva", abilityKind:"ghost",
@@ -194,20 +159,6 @@ var FORM_PATHS = {
      specName:"Terceiro Olho", specDesc:"+10% de dano já na especialização.",
      specFx:{dmgMul:1.1},
      fx:{dmgMul:1.33, critChance:0.15, mastery:true, aura:"#fda4af"}}
-  ],
-  dragonite: [
-    {id:"furia", name:"Dragonite Fúria Ancestral", dex:149, types:["dragon"], type:"dragon",
-     ability:"Fúria Ancestral", abilityKind:"dragon",
-     desc:"A fúria dos dragões antigos: explosões em área e críticos constantes.",
-     specName:"Sangue de Dragão", specDesc:"+10% de crítico já na especialização.",
-     specFx:{critChance:0.10},
-     fx:{dmgMul:1.4, critChance:0.15, mastery:true, aura:"#818cf8"}},
-    {id:"guardiao", name:"Dragonite Guardião", dex:149, types:["dragon"], type:"dragon",
-     ability:"Guardião dos Mares", abilityKind:"dragon",
-     desc:"O guardião empurra as hordas de volta e protege o cristal.",
-     specName:"Asas Protetoras", specDesc:"+8% de dano já na especialização.",
-     specFx:{dmgMul:1.08},
-     fx:{dmgMul:1.33, mastery:true, push:26, slowOnHit:{factor:0.7,dur:1.4}, aura:"#38bdf8"}}
   ]
 };
 /* Formas reais de algumas cartas novas de Kanto. */
@@ -268,48 +219,166 @@ FORM_PATHS.mewtwo=[
    fx:{dmgMul:1.48, mastery:true, splash:{radius:92,factor:0.5}, aura:"#f272b8"}}
 ];
 
-/* Caminhos genéricos para espécies sem forma oficial: duas
-   especializações nomeadas a partir da forma final, com aura e
-   efeito novo de verdade (não só número), no padrão atual. */
-function genericFormPaths(sp){
-  var finalName=sp.names[2].replace(/ (Alfa|Supremo)$/,"");
-  var mastery=TALENT_MASTERY[sp.type]||{name:"Maestria",desc:"Habilidade reforçada."};
-  return [
-    {id:"supremo", name:finalName+" Supremo", dex:sp.dex[2], types:[sp.type], type:sp.type,
-     ability:mastery.name, abilityKind:sp.type,
-     desc:"Especialização suprema: "+mastery.desc,
-     specName:mastery.name, specDesc:mastery.desc+" (maestria)",
-     specFx:{},
-     fx:{dmgMul:1.35, mastery:true, aura:TYPES[sp.type].color}},
-    {id:"furioso", name:finalName+" Furioso", dex:sp.dex[2], types:[sp.type], type:sp.type,
-     ability:"Fúria de "+finalName, abilityKind:sp.type,
-     desc:"Força bruta: dano enorme, críticos e explosão em área.",
-     specName:"Fúria Crescente", specDesc:"+20% de dano já na especialização.",
-     specFx:{dmgMul:1.2},
-     fx:{dmgMul:1.45, rateMul:0.94, critChance:0.12, mastery:true,
-         splash:{radius:88,factor:0.45}, aura:TYPES[sp.type].dark}}
-  ];
-}
+/* Formas exclusivas de outras cartas de Kanto (Mega/Gigantamax reais)
+   e talentos exclusivos dos lendários sem Mega/Gigantamax: cada um tem
+   dois caminhos próprios, ligados à habilidade dele — nada genérico. */
+FORM_PATHS.butterfree=[
+  {id:"gmax", name:"Gigantamax Butterfree", dex:10198, types:["bug","flying"], type:"bug",
+   ability:"G-Max Befuddle", abilityKind:"bug",
+   desc:"Asas gigantes espalham pó do sono e veneno pelo bando inteiro, com dano em área.",
+   specName:"Pó do Sono Reforçado", specDesc:"Veneno/sonolência reforçados (maestria): 22% de chance de fazer dormir.",
+   specFx:{},
+   fx:{dmgMul:1.4, mastery:true, splash:{radius:96,factor:0.5}, stunChance:0.14, aura:"#a8c256"}},
+  {id:"sonhadora", name:"Butterfree Sonhadora", dex:12, types:["bug","flying"], type:"bug",
+   ability:"Sonho Profundo", abilityKind:"bug",
+   desc:"Especialização do sono: ataques rapidíssimos que apagam os inimigos no meio do caminho.",
+   specName:"Asas Leves", specDesc:"+15% de velocidade de ataque já na especialização.",
+   specFx:{rateMul:1.15},
+   fx:{dmgMul:1.2, rateMul:1.25, mastery:true, stunChance:0.2, aura:"#c4b5fd"}}
+];
+FORM_PATHS.beedrill=[
+  {id:"mega", name:"Mega Beedrill", dex:10090, types:["bug","poison"], type:"poison",
+   ability:"Ferrão Mega", abilityKind:"poison",
+   desc:"Ferrões gigantes: veneno que acumula sem parar e rouba mana dos inimigos.",
+   specName:"Ferrão Afiado", specDesc:"Veneno mais forte e rouba mana com 25% de chance (maestria).",
+   specFx:{},
+   fx:{dmgMul:1.42, mastery:true, manaChance:0.15, aura:"#b45fd6"}},
+  {id:"assassina", name:"Beedrill Assassina", dex:15, types:["bug","poison"], type:"bug",
+   ability:"Picada Fatal", abilityKind:"bug",
+   desc:"Caçadora silenciosa: críticos precisos em velocidade absurda.",
+   specName:"Voo Silencioso", specDesc:"+10% de crítico já na especialização.",
+   specFx:{critChance:0.10},
+   fx:{dmgMul:1.25, rateMul:1.18, critChance:0.2, mastery:true, aura:"#6d8a2a"}}
+];
+FORM_PATHS.eevee=[
+  {id:"gmax", name:"Gigantamax Eevee", dex:10205, types:["normal"], type:"normal",
+   ability:"G-Max Cuddle", abilityKind:"normal",
+   desc:"Eevee gigante e fofíssimo: críticos constantes e o suporte ao time continua valendo em campo.",
+   specName:"Pelo Gigante", specDesc:"+20% de dano já na especialização.",
+   specFx:{dmgMul:1.2},
+   fx:{dmgMul:1.45, rateMul:0.95, mastery:true, splash:{radius:88,factor:0.45}, aura:"#d9b06c"}},
+  {id:"adaptavel", name:"Eevee Adaptável", dex:133, types:["normal"], type:"normal",
+   ability:"Adaptabilidade Suprema", abilityKind:"normal",
+   desc:"Muda de estratégia a cada segundo: críticos bem mais frequentes e fortes.",
+   specName:"Instinto Supremo", specDesc:"Críticos bem mais frequentes e fortes (maestria).",
+   specFx:{},
+   fx:{dmgMul:1.3, critChance:0.18, mastery:true, aura:"#f4b8d9"}}
+];
+FORM_PATHS.lapras=[
+  {id:"gmax", name:"Gigantamax Lapras", dex:10204, types:["water","ice"], type:"ice",
+   ability:"G-Max Resonance", abilityKind:"ice",
+   desc:"Um palco de gelo vivo: a canção congela o bando inteiro em área enorme.",
+   specName:"Casco de Palco", specDesc:"+20% de dano já na especialização.",
+   specFx:{dmgMul:1.2},
+   fx:{dmgMul:1.45, rateMul:0.94, mastery:true, splash:{radius:110,factor:0.55}, aura:"#38bdf8"}},
+  {id:"guardia", name:"Lapras Guardiã", dex:131, types:["water","ice"], type:"water",
+   ability:"Canção da Guardiã", abilityKind:"water",
+   desc:"A guardiã dos mares segura as hordas: desacelera e empurra quem tenta passar.",
+   specName:"Voz Serena", specDesc:"Desaceleração reforçada (maestria).",
+   specFx:{},
+   fx:{dmgMul:1.3, mastery:true, push:30, slowOnHit:{factor:0.6,dur:1.6}, aura:"#0369a1"}}
+];
+FORM_PATHS.snorlax=[
+  {id:"gmax", name:"Gigantamax Snorlax", dex:10206, types:["normal"], type:"normal",
+   ability:"G-Max Replenish", abilityKind:"ground",
+   desc:"Uma montanha dormindo no meio do campo: cada impacto abala a área toda.",
+   specName:"Barriga Gigante", specDesc:"+20% de dano já na especialização.",
+   specFx:{dmgMul:1.2},
+   fx:{dmgMul:1.5, rateMul:0.9, mastery:true, splash:{radius:120,factor:0.6}, aura:"#5da24e"}},
+  {id:"muralha", name:"Snorlax Muralha", dex:143, types:["normal"], type:"normal",
+   ability:"Muralha Viva", abilityKind:"normal",
+   desc:"Ninguém passa: críticos pesados e empurrão que devolve a horda para trás.",
+   specName:"Sono Pesado", specDesc:"+10% de crítico já na especialização.",
+   specFx:{critChance:0.10},
+   fx:{dmgMul:1.35, critChance:0.18, mastery:true, push:28, aura:"#3c5240"}}
+];
+/* Lendários: talento exclusivo próprio (sem Mega/Gigantamax, a forma
+   é a manifestação lendária dele, com aura e habilidade novas). */
+FORM_PATHS.articuno=[
+  {id:"nevasca", name:"Articuno Nevasca Eterna", dex:144, types:["ice","flying"], type:"ice",
+   ability:"Nevasca Eterna", abilityKind:"ice",
+   desc:"A nevasca lendária cobre o campo: desacelera tudo e congela o bando em área.",
+   specName:"Zero Absoluto", specDesc:"Chance de congelar sobe para 25% (maestria).",
+   specFx:{},
+   fx:{dmgMul:1.42, mastery:true, splash:{radius:104,factor:0.55}, aura:"#8fd8f2"}},
+  {id:"voo", name:"Articuno Voo Glacial", dex:144, types:["ice","flying"], type:"flying",
+   ability:"Voo Glacial", abilityKind:"flying",
+   desc:"Voa sobre a horda empurrando todos para trás com rajadas congelantes.",
+   specName:"Asas de Gelo", specDesc:"+15% de velocidade de ataque já na especialização.",
+   specFx:{rateMul:1.15},
+   fx:{dmgMul:1.28, rateMul:1.2, mastery:true, push:34, slowOnHit:{factor:0.65,dur:1.6}, aura:"#38bdf8"}}
+];
+FORM_PATHS.zapdos=[
+  {id:"tempestade", name:"Zapdos Tempestade Viva", dex:145, types:["electric","flying"], type:"electric",
+   ability:"Tempestade Viva", abilityKind:"electric",
+   desc:"A tempestade em pessoa: o raio salta para mais alvos e pode paralisar o bando.",
+   specName:"Nuvem Carregada", specDesc:"Raio salta para +1 alvo e mantém 70% do dano (maestria).",
+   specFx:{},
+   fx:{dmgMul:1.42, mastery:true, stunChance:0.16, aura:"#f5c518"}},
+  {id:"relampago", name:"Zapdos Relâmpago Supremo", dex:145, types:["electric","flying"], type:"electric",
+   ability:"Relâmpago Supremo", abilityKind:"electric",
+   desc:"Um raio só, dano absurdo: críticos devastadores no alvo mais forte.",
+   specName:"Penas Elétricas", specDesc:"+10% de crítico já na especialização.",
+   specFx:{critChance:0.10},
+   fx:{dmgMul:1.5, critChance:0.2, mastery:true, aura:"#b45309"}}
+];
+FORM_PATHS.moltres=[
+  {id:"chama", name:"Moltres Chama Eterna", dex:146, types:["fire","flying"], type:"fire",
+   ability:"Chama Eterna", abilityKind:"fire",
+   desc:"O fogo que nunca apaga: queimadura brutal que se espalha pelos vizinhos do alvo.",
+   specName:"Plumas Incandescentes", specDesc:"Queimadura +60% de dano e dura +1s (maestria).",
+   specFx:{},
+   fx:{dmgMul:1.42, mastery:true, splash:{radius:96,factor:0.5}, aura:"#ff7b3c"}},
+  {id:"fenix", name:"Moltres Fênix Solar", dex:146, types:["fire","flying"], type:"fire",
+   ability:"Fênix Solar", abilityKind:"fire",
+   desc:"Renasce em chamas a cada ataque: dano massivo e críticos de fogo puro.",
+   specName:"Cinzas Vivas", specDesc:"+20% de dano já na especialização.",
+   specFx:{dmgMul:1.2},
+   fx:{dmgMul:1.52, rateMul:0.94, critChance:0.15, mastery:true, aura:"#e0563c"}}
+];
+FORM_PATHS.mew=[
+  {id:"metronome", name:"Mew Metronome Supremo", dex:151, types:["psychic","fairy"], type:"fairy",
+   ability:"Metronome Supremo", abilityKind:"fairy",
+   desc:"Magia imprevisível no limite: encanta, atordoa e apaga o bando em área.",
+   specName:"Encanto Supremo", specDesc:"Chance de atordoar bem maior (maestria).",
+   specFx:{},
+   fx:{dmgMul:1.42, mastery:true, splash:{radius:100,factor:0.5}, stunChance:0.16, aura:"#f4b8d9"}},
+  {id:"guardiao", name:"Mew Guardião Ancestral", dex:151, types:["psychic","fairy"], type:"psychic",
+   ability:"Guardião Ancestral", abilityKind:"psychic",
+   desc:"O ancestral de todos os Pokémon protege o time: confunde, empurra e o suporte ao time continua valendo.",
+   specName:"Memória Ancestral", specDesc:"+12% de velocidade de ataque já na especialização.",
+   specFx:{rateMul:1.12},
+   fx:{dmgMul:1.32, rateMul:1.12, mastery:true, push:30, aura:"#c2669c"}}
+];
 
-/* Qual conjunto de caminhos cada espécie/herói usa. */
-/* Alinhado por índice com SPECIES (33 cartas; Articuno é a última e
-   usa os caminhos genéricos Supremo/Furioso). */
-var SPECIES_FORM_KEY = ["charizard","blastoise","venusaur","pikachu","golem","mamoswine",
-  "machamp","crobat","magnezone","gengar","alakazam","dragonite",
-  "pidgeot",null,null,null,null,null,null,null,null,null,null,null,null,null,
-  "aerodactyl","gyarados",null,null,"mewtwo",null,null];
+/* Qual conjunto de caminhos cada espécie/herói usa.
+   null = SEM talentos (só lendários e quem tem forma exclusiva têm).
+   Alinhado por índice com SPECIES (33 cartas). */
+var SPECIES_FORM_KEY = ["charizard","blastoise","venusaur","pikachu","golem",null,
+  "machamp",null,null,"gengar","alakazam",null,
+  "pidgeot","butterfree",null,"beedrill",null,null,null,null,null,null,null,
+  "eevee","lapras","snorlax","aerodactyl","gyarados","zapdos","moltres",
+  "mewtwo","mew","articuno"];
 var HERO_FORM_KEY = {pikachu:"pikachu",venusaur:"venusaur",blastoise:"blastoise",
-  charizard:"charizard",gengar:"gengar",dragonite:"dragonite"};
+  charizard:"charizard",gengar:"gengar"};
 
 function formPathsForSpecies(idx){
   var key=SPECIES_FORM_KEY[idx];
-  if(key&&FORM_PATHS[key])return FORM_PATHS[key];
-  return genericFormPaths(SPECIES[idx]);
+  return (key&&FORM_PATHS[key])?FORM_PATHS[key]:[];
 }
 function formPathsForHero(hero){return FORM_PATHS[HERO_FORM_KEY[hero.id]]||[];}
+function speciesHasTalents(idx){return formPathsForSpecies(idx).length>0;}
+function heroHasTalents(hero){return formPathsForHero(hero).length>0;}
+/* Total que dá para liberar numa árvore (tronco 2 + especialização +
+   forma do caminho escolhido) e o texto curto p/ tiles/abas. */
+function talentProgressText(state,defs){
+  if(!defs||!defs.length)return "sem talentos";
+  return "🧩 "+(state.talents||[]).length+"/4";
+}
 
 /* Nós da árvore: tronco (dmg/rate) + especialização e forma de cada caminho. */
 function talentDefsForPaths(paths){
+  if(!paths||!paths.length)return []; /* sem forma exclusiva/lendário: sem árvore */
   var defs=[
     {id:"dmg",  kind:"trunk", icon:"⚔️", name:"Força Crescente",  desc:"+8% de dano.",                    cost:1, reqLevel:1},
     {id:"rate", kind:"trunk", icon:"💨", name:"Reflexos Rápidos", desc:"+6% de velocidade de ataque.",    cost:1, reqLevel:1}
@@ -401,11 +470,20 @@ function unlockTalent(state, def, defs, displayName){
   sfx(def.kind==="form"?"win":"merge");
   return true;
 }
+/* Custo conhecido de um nó mesmo se ele saiu da árvore atual
+   (save antigo): tronco 1, especialização 3, forma 5. */
+function talentCostOf(id,defs){
+  var def=(defs||[]).filter(function(d){return d.id===id;})[0];
+  if(def)return def.cost;
+  if(id==="dmg"||id==="rate")return 1;
+  if(/:spec$/.test(id))return 3;
+  if(/:form$/.test(id))return 5;
+  return OLD_TALENT_COSTS[id]||0;
+}
 /* Resetar os talentos de uma carta: devolve TODOS os Fragmentos gastos. */
 function talentSpent(state,defs){
   return (state.talents||[]).reduce(function(sum,id){
-    var def=(defs||[]).filter(function(d){return d.id===id;})[0];
-    return sum+(def?def.cost:0);
+    return sum+talentCostOf(id,defs);
   },0);
 }
 function resetTalents(state,defs,displayName){
@@ -420,6 +498,11 @@ function resetTalents(state,defs,displayName){
 
 /* Bônus somados (tronco + especialização + forma) de uma carta. */
 function bonusesFromTalents(state,paths){
+  if(!paths||!paths.length){
+    return {dmgMul:1,rateMul:1,abilityMul:1,critChance:0,mastery:false,
+      form:null,pathId:null,hasSpec:false,splash:null,push:0,
+      stunChance:0,manaChance:0,slowOnHit:null};
+  }
   var form=activeForm(state,paths);
   var pid=chosenPathId(state);
   var spec=pid?(paths||[]).filter(function(p){return p.id===pid;})[0]:null;
@@ -453,16 +536,20 @@ function grantTalentShards(qty){
   return qty;
 }
 
-/* Conversão do save antigo (árvore de 6 nós em fileiras) para os caminhos:
-   tronco (dmg/rate) é mantido; os demais nós antigos são devolvidos em
-   Fragmentos, sem perda. Nós de caminho inválidos/duplicados idem. */
+/* Conversão do save antigo para a árvore atual, sem perda:
+   - nó que continua existindo é mantido;
+   - nó antigo (árvore de 6 nós), de Pokémon que ficou sem talentos ou
+     de caminho que mudou (ex.: Supremo/Furioso genéricos) é devolvido
+     em Fragmentos pelo custo conhecido dele;
+   - duplicado não devolve de novo (foi pago uma vez só). */
 var OLD_TALENT_COSTS={range:2,ability:2,crit:3,mastery:3};
 function convertTalents(list,defs){
-  var out=[], refund=0, pathSeen=null;
+  var out=[], refund=0, pathSeen=null, seen={};
   (Array.isArray(list)?list:[]).forEach(function(id){
-    if(OLD_TALENT_COSTS[id]!==undefined){refund+=OLD_TALENT_COSTS[id];return;}
+    if(seen[id])return;
+    seen[id]=true;
     var def=(defs||[]).filter(function(d){return d.id===id;})[0];
-    if(!def||out.indexOf(id)>=0)return;
+    if(!def){refund+=talentCostOf(id,defs);return;}
     if(def.pathId){
       if(pathSeen&&pathSeen!==def.pathId){refund+=def.cost;return;}
       pathSeen=def.pathId;

@@ -168,6 +168,26 @@ function drawBoard(c,geo,view){
       c.fillStyle="#fff";c.fillText(label,lx,ly);
     }
   }
+  /* arrastar para fundir: alvo válido acende em dourado, casa vazia
+     em azul (mover) e alvo inválido em vermelho — soltar fora cancela */
+  if(view.drag&&view.drag.active&&view.drag.hoverCell){
+    var hc=view.drag.hoverCell;
+    var hcol=view.drag.hoverKind==="merge"?"#ffc93c":
+             view.drag.hoverKind==="move"?"#38bdf8":"#fb7185";
+    c.save();
+    c.fillStyle=view.drag.hoverKind==="merge"?"rgba(255,201,60,.30)":
+                view.drag.hoverKind==="move"?"rgba(56,189,248,.25)":"rgba(251,113,133,.22)";
+    roundRectOn(c,geo.BX+hc.c*geo.CW+3,geo.BY+hc.r*geo.CH+3,geo.CW-6,geo.CH-6,15);c.fill();
+    c.strokeStyle=hcol;c.lineWidth=5;
+    roundRectOn(c,geo.BX+hc.c*geo.CW+4,geo.BY+hc.r*geo.CH+4,geo.CW-8,geo.CH-8,15);c.stroke();
+    var hlabel=view.drag.hoverKind==="merge"?"SOLTE P/ FUNDIR ✨":
+               view.drag.hoverKind==="move"?"SOLTE P/ MOVER":"NÃO FUNDE";
+    c.font="900 15px Nunito,sans-serif";c.textAlign="center";
+    c.lineWidth=4;c.strokeStyle="rgba(0,0,0,.65)";
+    var hx=geo.BX+hc.c*geo.CW+geo.CW/2, hy=geo.BY+hc.r*geo.CH+22;
+    c.strokeText(hlabel,hx,hy);c.fillStyle=hcol;c.fillText(hlabel,hx,hy);
+    c.restore();
+  }
   /* herói guardando o cristal */
   var hero=view.hero;
   if(hero){
@@ -204,6 +224,9 @@ function drawBoard(c,geo,view){
   /* Pokémon no tabuleiro */
   (view.units||[]).forEach(function(u){
     var ctr=cellCenterGeo(geo,u.c,u.r);
+    var isDragSource=view.drag&&view.drag.active&&
+      view.drag.fromC===u.c&&view.drag.fromR===u.r;
+    if(isDragSource)c.globalAlpha=0.35;
     c.fillStyle="rgba(0,0,0,.18)";
     c.beginPath();c.ellipse(ctr.x,ctr.y+38,38,10,0,0,6.29);c.fill();
     if(view.selected&&view.selected.c===u.c&&view.selected.r===u.r){
@@ -241,7 +264,24 @@ function drawBoard(c,geo,view){
       c.strokeText(alignTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
       c.fillStyle="#ffd93c";c.fillText(alignTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
     }
+    if(isDragSource)c.globalAlpha=1;
   });
+  /* unidade arrastada seguindo o dedo/mouse, acima de tudo no tabuleiro */
+  if(view.drag&&view.drag.active){
+    var du=view.drag;
+    c.save();
+    c.fillStyle="rgba(0,0,0,.30)";
+    c.beginPath();c.ellipse(du.x,du.y+42,40,11,0,0,6.29);c.fill();
+    if(du.aura){
+      c.strokeStyle=du.aura;c.lineWidth=4;
+      c.beginPath();c.ellipse(du.x,du.y+42,46,13,0,0,6.29);c.stroke();
+    }
+    drawPokemonOn(c,du.x,du.y-6,(du.aura?104:94)+du.stage*14,du.dex,
+      {wob:time*3,tilt:true,fallback:du.fallback||"❓"});
+    c.fillStyle="#ffc93c";c.font="15px Nunito,sans-serif";c.textAlign="center";
+    c.fillText("★".repeat(du.stage+1),du.x,du.y+56);
+    c.restore();
+  }
   /* inimigos */
   (view.enemies||[]).forEach(function(e){
     var pos=(e.x!==undefined&&e.y!==undefined)?{x:e.x,y:e.y}:posAtGeo(geo,e.dist||0);
@@ -344,7 +384,23 @@ function draw(){
       label:targetingText(SPECIES[su.species])+synergy};
   }
   var heroDisp=heroDisplay(G.hero.def);
+  var dragView=null;
+  if(window.BoardDrag&&BoardDrag&&BoardDrag.active){
+    var du2=G.board[key(BoardDrag.fromC,BoardDrag.fromR)];
+    if(du2){
+      var ddisp=speciesDisplay(du2.species);
+      var hover=dragHoverState(BoardDrag);
+      dragView={active:true,fromC:BoardDrag.fromC,fromR:BoardDrag.fromR,
+        x:BoardDrag.x,y:BoardDrag.y,stage:du2.stage,
+        dex:ddisp.form?ddisp.dex:SPECIES[du2.species].dex[du2.stage],
+        aura:ddisp.form?ddisp.form.fx.aura:null,
+        fallback:TYPES[ddisp.type].icon,
+        hoverCell:hover?hover.cell:null,
+        hoverKind:hover?hover.kind:null};
+    }
+  }
   drawBoard(ctx,arenaGeometry(ARENA_H),{
+    drag:dragView,
     phase:PHASES[G.themePhase!=null?G.themePhase:G.phase],
     time:G.time,units:units,enemies:G.enemies,
     hero:{x:G.hero.x,y:G.hero.y,dex:heroDisp.dex,

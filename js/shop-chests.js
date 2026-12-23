@@ -143,7 +143,7 @@ function renderShop(){
       sub="Cópias para subir o nível do herói.";
     }else if(off.kind==="shards"){
       rarity="epico"; title="🧩 "+off.qty+" Fragmentos";
-      artHTML='<div class="chest-art">🧩</div>'; sub="Para liberar talentos das cartas e heróis.";
+      artHTML='<div class="chest-art">🧩</div>'; sub="Para liberar talentos exclusivos de lendários e Pokémon com forma exclusiva (Mega, Gigantamax etc.).";
     }else if(off.kind==="coins"){
       rarity="raro"; title="🪙 "+off.qty+" moedas";
       artHTML='<div class="chest-art">🪙</div>'; sub="Para baús, cartas e melhorias.";

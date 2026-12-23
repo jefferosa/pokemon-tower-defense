@@ -36,7 +36,9 @@ var PhaseModal={
           '" aria-label="Detalhes de '+dd.name+'">'+
           (dd.form?'<span class="deck-form-star">🌟</span>':"")+
           '<img src="'+imgSrc(dd.dex)+'" alt=""><span class="slot-name">'+dd.name+'</span>'+
-          '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
+          '<span class="slot-level">Nv.'+META.cards[idx].level+" · "+
+          (META.cards[idx].level>=10?"MÁX ⭐":META.cards[idx].copies+"/"+copiesToNext(META.cards[idx].level)+" cópias")+
+          '</span></button>';
       }else{
         slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
       }
@@ -45,11 +47,16 @@ var PhaseModal={
       '<button type="button" class="phase-hero-slot" id="phaseHeroSlot" aria-label="Herói '+heroDisp.name+' — toque para detalhes">'+
         (heroDisp.form?'<span class="deck-form-star">🌟</span>':"")+
         '<img src="'+imgSrc(heroDisp.dex)+'" alt=""><span class="slot-name">⭐ '+heroDisp.name+'</span>'+
-        '<span class="slot-level">Nv.'+META.heroes[hero.id].level+'</span></button>'+
+        '<span class="slot-level">Nv.'+META.heroes[hero.id].level+" · "+
+        (META.heroes[hero.id].level>=10?"MÁX ⭐":META.heroes[hero.id].copies+"/"+heroCopiesToNext(META.heroes[hero.id].level)+" cópias")+
+        '</span></button>'+
       '<span class="vs">+</span>'+
       '<div class="phase-deck-slots">'+slots+'</div>'+
     '</div>'+
-    '<p class="phase-hero-note">Herói global: <b>'+heroDisp.ability+'</b> — troque na aba Heróis.</p>'+
+    '<details class="expand-box phase-hero-note"><summary>⭐ Herói global: <b>'+heroDisp.ability+
+    '</b> — toque p/ ler tudo</summary><div class="expand-body"><p>'+heroDisp.abilityDesc+'</p>'+
+    (supportText(hero)?'<p>'+supportText(hero)+'</p>':"")+
+    '<p>Troque o herói na aba Heróis. Toque numa carta do time para ver atributos, talentos e a descrição completa.</p></div></details>'+
     deckSynergyHTML(META.deck);
   },
   render:function(){

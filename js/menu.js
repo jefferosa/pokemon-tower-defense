@@ -82,19 +82,36 @@ function deckSynergyHints(deck){
   if(!hints.length)
     hints.push("🔗 Alinhe 3 da mesma família (vertical/horizontal) p/ bônus de dano");
   var cats=Object.keys(CATEGORIES).filter(function(c){return catCount[c];})
-    .map(function(c){return CATEGORIES[c].icon+catCount[c];}).join(" ");
-  return {cats:cats,hints:hints.slice(0,2)};
+    .map(function(c){return CATEGORIES[c].icon+" "+CATEGORIES[c].label+" ×"+catCount[c];}).join(" · ");
+  return {cats:cats,hints:hints};
 }
+/* Sinergias do deck em caixa expansível: tocar abre a explicação
+   COMPLETA (suporte, categorias e alinhamento), sem corte — vale na
+   Coleção e no modal da fase/Onda Infinita/PvP. */
 function deckSynergyHTML(deck){
   var syn=deckSynergyHints(deck);
-  return '<div class="deck-synergy"><span class="deck-cats">'+syn.cats+"</span>"+
-    syn.hints.map(function(h){return "<span>"+h+"</span>";}).join("")+"</div>";
+  var supports=deck.filter(function(idx){return SPECIES[idx].support;})
+    .map(function(idx){
+      return "<p><b>"+speciesDisplay(idx).name+"</b> — "+supportText(SPECIES[idx])+"</p>";
+    }).join("");
+  return '<details class="deck-synergy"><summary>🧩 Sinergias do deck · '+syn.cats+
+    ' <span class="synergy-open">toque p/ ler tudo</span></summary>'+
+    '<div class="deck-synergy-body">'+
+    syn.hints.map(function(h){return "<p>"+h+"</p>";}).join("")+
+    supports+
+    "<p>🔗 <b>Alinhamento:</b> 3 da mesma família em linha (vertical ou horizontal) ganham "+
+    "<b>+25% de dano e +12% de velocidade</b>; fileira horizontal de 5 ganha "+
+    "<b>+70% de dano e +30% de velocidade</b>. Arraste as peças na batalha para montar a linha.</p>"+
+    "<p>✨ <b>Suporte</b> em campo buffa o time enquanto estiver no tabuleiro; "+
+    "o buff cresce com o estágio da fusão (×1,6 no estágio 2, ×2,4 no estágio 3).</p>"+
+    "</div></details>";
 }
 function levelRowHTML(level,copies,need){
   var pct=level>=10?100:Math.min(100,copies/need*100);
   return '<div class="level-row"><span>Coleção Nv. '+level+'</span><div class="level-track"><div class="level-fill" style="width:'+pct+'%"></div></div><span>'+
     (level>=10?"MÁX":copies+"/"+need+" cópias")+'</span></div>';
 }
+var collectionFilter="all"; /* filtro da grade: all|dano|suporte|controle|tanque|lendario */
 function renderCollection(){
   var bar=$("deckBar");
   var slots="";
@@ -104,7 +121,9 @@ function renderCollection(){
       var dd=speciesDisplay(idx);
       slots+='<button class="deck-slot r-'+SPECIES[idx].rarity+'" data-deck-open="'+idx+'" aria-label="Detalhes de '+dd.name+'">'+
         '<img src="'+imgSrc(dd.dex)+'" alt=""><span class="slot-name">'+dd.name+'</span>'+
-        '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
+        '<span class="slot-level">Nv.'+META.cards[idx].level+" · "+
+        (META.cards[idx].level>=10?"MÁX ⭐":META.cards[idx].copies+"/"+copiesToNext(META.cards[idx].level)+" cópias")+
+        '</span></button>';
     }else{
       slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
     }
@@ -120,7 +139,14 @@ function renderCollection(){
     '<span>Monte os 5 decks · 🧩 '+(META.talentShards||0)+'</span></div>'+
     '<div class="deck-tabs" role="tablist" aria-label="Decks de 1 a 5">'+tabs+'</div>'+
     '<div class="deck-bar-slots">'+slots+'</div>'+
-    deckSynergyHTML(META.deck);
+    deckSynergyHTML(META.deck)+
+    '<div class="collection-filters" role="tablist" aria-label="Filtrar a coleção">'+
+    [["all","🎴 Todas"],["dano","⚔️ Dano"],["suporte","✨ Suporte"],
+     ["controle","🌀 Controle"],["tanque","🛡️ Tanque"],["lendario","👑 Lendários"]]
+      .map(function(f){
+        return '<button type="button" class="collection-filter'+
+          (collectionFilter===f[0]?" on":"")+'" data-collection-filter="'+f[0]+'">'+f[1]+'</button>';
+      }).join("")+'</div>';
   bar.querySelectorAll("[data-deck-tab]").forEach(function(b){
     b.addEventListener("click",function(){
       setActiveDeck(+b.getAttribute("data-deck-tab"));
@@ -128,11 +154,20 @@ function renderCollection(){
       renderMeta(); SaveManager.persistLocal();
     });
   });
+  bar.querySelectorAll("[data-collection-filter]").forEach(function(b){
+    b.addEventListener("click",function(){
+      collectionFilter=b.getAttribute("data-collection-filter");
+      beep(880,.08,"sine",.05);
+      renderCollection();
+    });
+  });
   bar.querySelectorAll("[data-deck-open]").forEach(function(b){
     b.addEventListener("click",function(){CardDetail.openSpecies(+b.getAttribute("data-deck-open"));});
   });
   var grid=$("cardsGrid"); grid.innerHTML="";
   SPECIES.forEach(function(sp,idx){
+    if(collectionFilter==="lendario"&&sp.rarity!=="lendario")return;
+    if(collectionFilter!=="all"&&collectionFilter!=="lendario"&&sp.cat!==collectionFilter)return;
     var st=META.cards[idx], inDeck=META.deck.indexOf(idx)>=0, disp=speciesDisplay(idx);
     var arenaLocked=!st.unlocked&&!cardArenaUnlocked(idx);
     var inDecks=decksContaining(idx);
@@ -155,7 +190,7 @@ function renderCollection(){
       '<span class="tile-name">'+disp.name+'</span>'+
       '<span class="tile-target">'+targetingOf(sp).icon+" "+targetingOf(sp).label+'</span>'+
       (st.unlocked
-        ?'<span class="tile-level">Coleção Nv. '+st.level+' · 🧩 '+(st.talents||[]).length+'/4</span>'+
+        ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+talentProgressText(st,talentDefsFor(sp,idx))+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
          '<span class="tile-copies">'+(st.level>=10?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
         :arenaLocked?'<span class="tile-level">🔒 Arena '+speciesArena(idx)+'</span>'
@@ -219,7 +254,7 @@ function renderHeroes(){
       '<span class="tile-ability">'+disp.ability+'</span>'+
       '<span class="tile-target">'+targetingOf(h).icon+" "+targetingOf(h).label+'</span>'+
       (st.unlocked
-        ?'<span class="tile-level">Coleção Nv. '+st.level+' · 🧩 '+(st.talents||[]).length+'/4</span>'+
+        ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+talentProgressText(st,heroTalentDefs(h))+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
          '<span class="tile-copies">'+(st.level>=10?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
         :'<span class="tile-level">💎 '+h.price+' ou baús</span>');

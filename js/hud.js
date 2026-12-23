@@ -131,52 +131,146 @@ function updateBossBar(){
     $("bossFill").style.width=Math.max(0,boss.hp/boss.maxHp*100)+"%";
   }else bar.classList.remove("show");
 }
+/* ===== FUNDIR ARRASTANDO (e alternativa por toque) =====
+   Arrastar uma unidade para cima de outra do MESMO estágio funde e
+   evolui: o alvo válido acende em dourado ("SOLTE P/ FUNDIR"), casa
+   vazia acende em azul (mover, p/ montar alinhamento) e alvo inválido
+   em vermelho. Soltar fora/inválido cancela e a unidade volta.
+   Alternativa simples continua valendo: tocar numa unidade e depois
+   na outra do mesmo estágio funde; tocar em casa vazia move.
+   O arrasto é só visual/local: o tabuleiro só muda ao soltar, então
+   PvP online/bot/campanha/Onda Infinita e o espelho do oponente
+   recebem apenas o resultado (snapshot), como antes. */
+var BoardDrag=null;
+function canvasPoint(ev){
+  var rect=canvas.getBoundingClientRect();
+  return {
+    x:(ev.clientX-rect.left)/rect.width*720,
+    y:(ev.clientY-rect.top)/rect.height*ARENA_H
+  };
+}
+function cellAtPoint(x,y){
+  var c=Math.floor((x-BX)/CW), r=Math.floor((y-BY)/CH);
+  return (c<0||c>=COLS||r<0||r>=ROWS)?null:{c:c,r:r};
+}
+function mergeUnits(fromC,fromR,toC,toR){
+  var sel=G.board[key(fromC,fromR)], clicked=G.board[key(toC,toR)];
+  if(!sel||!clicked||sel===clicked)return false;
+  if(clicked.stage!==sel.stage||sel.stage>=2)return false;
+  var newSpecies=clicked.species===sel.species?sel.species:pick(META.deck);
+  var newStage=sel.stage+1;
+  delete G.board[key(sel.c,sel.r)];
+  delete G.board[key(clicked.c,clicked.r)];
+  placeUnit(toC,toR,newSpecies,newStage);
+  var ctr=cellCenter(toC,toR);
+  burst(ctr.x,ctr.y,"#ffc93c",26);
+  burst(ctr.x,ctr.y,TYPES[SPECIES[newSpecies].type].color,20);
+  addFloat(ctr.x,ctr.y-62,"EVOLUIU! ✨","#ffc93c",19);
+  G.mana+=5;
+  G.selected={c:toC,r:toR};
+  sfx("merge");updateHUD();
+  if(window.PVP)PVP.notifyLocalChange();
+  return true;
+}
+function moveUnit(fromC,fromR,toC,toR){
+  var sel=G.board[key(fromC,fromR)];
+  if(!sel||G.board[key(toC,toR)])return false;
+  delete G.board[key(sel.c,sel.r)];
+  sel.c=toC;sel.r=toR;sel.pop=0.6;
+  G.board[key(toC,toR)]=sel;
+  G.selected={c:toC,r:toR};
+  if(window.PVP)PVP.notifyLocalChange();
+  return true;
+}
+function dragHoverState(drag){
+  if(!drag||!drag.active)return null;
+  var cell=cellAtPoint(drag.x,drag.y);
+  if(!cell)return {cell:null,kind:"invalid"};
+  if(cell.c===drag.fromC&&cell.r===drag.fromR)return {cell:cell,kind:"origin"};
+  var target=G.board[key(cell.c,cell.r)];
+  if(!target)return {cell:cell,kind:"move"};
+  var source=G.board[key(drag.fromC,drag.fromR)];
+  if(source&&target.stage===source.stage&&source.stage<2)
+    return {cell:cell,kind:"merge"};
+  return {cell:cell,kind:"invalid"};
+}
 canvas.addEventListener("pointerdown",function(ev){
   if(!G||G.over||G.paused)return;
-  var rect=canvas.getBoundingClientRect();
-  var x=(ev.clientX-rect.left)/rect.width*720;
-  var y=(ev.clientY-rect.top)/rect.height*ARENA_H;
-  /* tocar no herói ativa a habilidade */
+  var pt=canvasPoint(ev), x=pt.x, y=pt.y;
   if(Math.hypot(x-G.hero.x,y-G.hero.y)<62){useAbility();return;}
-  var c=Math.floor((x-BX)/CW), r=Math.floor((y-BY)/CH);
-  if(c<0||c>=COLS||r<0||r>=ROWS){G.selected=null;return;}
-  var clicked=G.board[key(c,r)];
-  if(G.selected){
-    var sel=G.board[key(G.selected.c,G.selected.r)];
-    if(sel&&clicked&&clicked!==sel){
-      if(clicked.stage===sel.stage&&sel.stage<2){
-        var newSpecies=clicked.species===sel.species?sel.species:pick(META.deck);
-        var newStage=sel.stage+1;
-        delete G.board[key(sel.c,sel.r)];
-        delete G.board[key(clicked.c,clicked.r)];
-        placeUnit(c,r,newSpecies,newStage);
-        var ctr=cellCenter(c,r);
-        burst(ctr.x,ctr.y,"#ffc93c",26);
-        burst(ctr.x,ctr.y,TYPES[SPECIES[newSpecies].type].color,20);
-        addFloat(ctr.x,ctr.y-62,"EVOLUIU! ✨","#ffc93c",19);
-        G.mana+=5;
-        G.selected={c:c,r:r};
-        sfx("merge");updateHUD();
-        if(window.PVP)PVP.notifyLocalChange();
-        return;
-      }
-      if(sel.stage===2&&clicked.stage===2)toast("Formas finais não fundem mais — elas já são o máximo!");
-      else toast("Só dá para fundir Pokémon do mesmo nível.");
-      G.selected={c:c,r:r};return;
-    }
-    if(sel&&!clicked){
-      delete G.board[key(sel.c,sel.r)];
-      sel.c=c;sel.r=r;sel.pop=0.6;
-      G.board[key(c,r)]=sel;
-      G.selected={c:c,r:r};
-      if(window.PVP)PVP.notifyLocalChange();
+  var cell=cellAtPoint(x,y);
+  if(!cell){G.selected=null;BoardDrag=null;return;}
+  var clicked=G.board[key(cell.c,cell.r)];
+  if(!clicked){
+    /* Casa vazia: toque move a unidade selecionada (como antes). */
+    if(G.selected&&G.board[key(G.selected.c,G.selected.r)])
+      moveUnit(G.selected.c,G.selected.r,cell.c,cell.r);
+    else G.selected=null;
+    BoardDrag=null;
+    return;
+  }
+  /* Começa um possível arrasto; se soltar sem arrastar, vale o toque. */
+  BoardDrag={
+    pointerId:ev.pointerId, fromC:cell.c, fromR:cell.r,
+    startX:x, startY:y, x:x, y:y, active:false,
+    prevSelected:G.selected?{c:G.selected.c,r:G.selected.r}:null
+  };
+  G.selected={c:cell.c,r:cell.r};
+  try{canvas.setPointerCapture(ev.pointerId);}catch(e){}
+  if(ev.preventDefault)ev.preventDefault();
+});
+canvas.addEventListener("pointermove",function(ev){
+  if(!BoardDrag||ev.pointerId!==BoardDrag.pointerId)return;
+  if(!G||G.over||G.paused){BoardDrag=null;return;}
+  var pt=canvasPoint(ev);
+  BoardDrag.x=pt.x; BoardDrag.y=pt.y;
+  if(!BoardDrag.active&&Math.hypot(pt.x-BoardDrag.startX,pt.y-BoardDrag.startY)>18)
+    BoardDrag.active=true;
+  if(BoardDrag.active&&ev.preventDefault)ev.preventDefault();
+});
+function endBoardDrag(ev,cancelled){
+  if(!BoardDrag||ev.pointerId!==BoardDrag.pointerId)return;
+  var drag=BoardDrag;
+  BoardDrag=null;
+  if(!G||G.over)return;
+  var source=G.board[key(drag.fromC,drag.fromR)];
+  if(!source)return;
+  if(cancelled||!drag.active){
+    if(cancelled){G.selected={c:drag.fromC,r:drag.fromR};return;}
+    /* Toque simples (alternativa ao arrasto). */
+    var prev=drag.prevSelected;
+    if(prev&&(prev.c!==drag.fromC||prev.r!==drag.fromR)&&
+       G.board[key(prev.c,prev.r)]){
+      if(mergeUnits(prev.c,prev.r,drag.fromC,drag.fromR))return;
+      var sel=G.board[key(prev.c,prev.r)];
+      if(sel&&sel.stage===2&&source.stage===2)
+        toast("Formas finais não fundem mais — elas já são o máximo!");
+      else toast("Só dá para fundir Pokémon do mesmo estágio. Arraste um para cima do outro!");
+      G.selected={c:drag.fromC,r:drag.fromR};
       return;
     }
-    if(clicked===sel){G.selected=null;return;}
+    if(prev&&prev.c===drag.fromC&&prev.r===drag.fromR)G.selected=null;
+    else G.selected={c:drag.fromC,r:drag.fromR};
+    return;
   }
-  G.selected=clicked?{c:c,r:r}:null;
-  
-});
+  /* Soltou arrastando: funde, move ou cancela e volta. */
+  var pt=canvasPoint(ev);
+  drag.x=pt.x; drag.y=pt.y;
+  var hover=dragHoverState(drag);
+  if(hover&&hover.kind==="merge"){
+    mergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
+  }else if(hover&&hover.kind==="move"){
+    moveUnit(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
+  }else{
+    G.selected={c:drag.fromC,r:drag.fromR};
+    if(hover&&hover.kind==="invalid"){
+      var ctr=cellCenter(drag.fromC,drag.fromR);
+      addFloat(ctr.x,ctr.y-62,"Não fundiu — mesmo estágio!","#fda4af",15);
+    }
+  }
+}
+canvas.addEventListener("pointerup",function(ev){endBoardDrag(ev,false);});
+canvas.addEventListener("pointercancel",function(ev){endBoardDrag(ev,true);});
 
 /* ================= LOOP E BOTÕES ================= */
 var lastTs=0, frameCount=0;
@@ -196,6 +290,7 @@ function loop(ts){
 requestAnimationFrame(loop);
 
 function backToMenu(tab){
+  BoardDrag=null;
   if(G)G.active=false;
   if(window.PVP){PVP.cleanup();PVP.hideOppPanel();}
   document.body.classList.remove("battle-open");

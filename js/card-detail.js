@@ -1,14 +1,21 @@
-/* Detalhe da carta (estilo Rush Royale): tocar numa carta da coleção ou
-   num herói abre esta tela com imagem grande, nível/cópias, atributos
-   com o ganho do próximo nível, botão de subir o nível (Atualizar),
-   aba de atributos e aba de talentos liberados com Fragmentos. */
+/* Detalhe da carta/herói no padrão dos prints de referência:
+   imagem grande com nome e raridade (lendário destacado), nível de
+   coleção e barra de cópias, botão Atualizar com custo e abas
+   Carta · Atributos · Talentos · Info.
+   - Atributos em caixas, com valor atual + ganho do próximo nível.
+   - Info (sobre a unidade): como ataca, prioridade de alvo,
+     habilidade completa, suporte, alinhamento e prévia no tabuleiro.
+   - Talentos: árvore com nós ligados (tronco + caminhos exclusivos);
+     tocar num nó mostra a descrição COMPLETA e o botão de liberar.
+     Só lendários e quem tem forma exclusiva têm árvore; os demais
+     mostram isso de forma limpa.
+   - Nenhuma descrição corta: o corpo da aba rola por dentro e os
+     textos longos ficam em caixas expansíveis (details). */
 
 function fmt1(n){return (Math.round(n*10)/10).toString().replace(".",",");}
 function speciesDisplayStats(idx,level){
   var sp=SPECIES[idx], tb=talentBonuses(idx);
   return {
-    /* Dano exibido já com a regra da mira: alcance livre 0,65x,
-       curto alcance cheio (sem contar suporte/alinhamento). */
     dmg: sp.dmg*levelMul(level)*tb.dmgMul*(sp.shortRange?1:FREE_RANGE_DMG_MUL),
     rate: sp.rate*tb.rateMul,
     targeting: targetingText(sp),
@@ -25,7 +32,6 @@ function heroDisplayStats(hero,level){
     abilityMul: tb.abilityMul, critChance: tb.critChance
   };
 }
-/* Números da habilidade exclusiva de cada tipo (já com talentos). */
 function abilityDetailText(idx){
   var sp=SPECIES[idx], st=speciesDisplayStats(idx,META.cards[idx].level);
   var form=speciesForm(idx);
@@ -52,11 +58,16 @@ function abilityDetailText(idx){
     default: return sp.desc;
   }
 }
+function expandBoxHTML(title,body,open){
+  return '<details class="expand-box"'+(open?" open":"")+'>'+
+    '<summary>'+title+'</summary><div class="expand-body">'+body+'</div></details>';
+}
 
 var CardDetail={
-  kind:"species", idx:0, heroId:"pikachu", tab:"card", resetArmed:false,
-  openSpecies:function(idx){this.kind="species";this.idx=idx;this.tab="card";this.resetArmed=false;this.show();},
-  openHero:function(id){this.kind="hero";this.heroId=id;this.tab="card";this.resetArmed=false;this.show();},
+  kind:"species", idx:0, heroId:"pikachu", tab:"card",
+  resetArmed:false, selectedTalentId:null,
+  openSpecies:function(idx){this.kind="species";this.idx=idx;this.tab="card";this.resetArmed=false;this.selectedTalentId=null;this.show();},
+  openHero:function(id){this.kind="hero";this.heroId=id;this.tab="card";this.resetArmed=false;this.selectedTalentId=null;this.show();},
   show:function(){$("cardDetailOverlay").classList.add("show");this.render();},
   close:function(){$("cardDetailOverlay").classList.remove("show");},
   step:function(dir){
@@ -67,24 +78,29 @@ var CardDetail={
       this.heroId=HEROES[(i+dir+HEROES.length)%HEROES.length].id;
     }
     this.resetArmed=false;
+    this.selectedTalentId=null;
     this.render();
   },
-  /* Dados normalizados da carta aberta (Pokémon ou herói). */
   data:function(){
     if(this.kind==="species"){
       var sp=SPECIES[this.idx], st=META.cards[this.idx];
       var stats=speciesDisplayStats(this.idx,st.level);
       var next=st.level<10?speciesDisplayStats(this.idx,st.level+1):null;
       var disp=speciesDisplay(this.idx);
+      var defs=talentDefsFor(sp,this.idx);
       return {
-        name:disp.name, baseName:sp.names[0], rarity:sp.rarity, rarityLabel:RARITY_LABEL[sp.rarity],
+        raw:sp, name:disp.name, baseName:sp.names[0], rarity:sp.rarity,
+        rarityLabel:RARITY_LABEL[sp.rarity],
         type:disp.type, types:disp.types, img:imgSrc(disp.dex), form:disp.form,
         paths:formPathsForSpecies(this.idx),
         state:st, stats:stats, next:next, ability:disp.ability,
         abilityDesc:disp.abilityDesc, abilityNumbers:abilityDetailText(this.idx),
         evo:sp.names.join(" → ")+(disp.form?" → 🌟 "+disp.form.name:""),
-        category:categoryText(sp), support:supportText(sp),
-        defs:talentDefsFor(sp,this.idx),
+        category:categoryText(sp), categoryDesc:categoryOf(sp).desc,
+        support:supportText(sp),
+        targetingDesc:targetingOf(sp).desc,
+        shortRange:sp.shortRange||0,
+        defs:defs, hasTalents:defs.length>0,
         need:copiesToNext(st.level), cost:cardUpgradeCost(this.idx,st.level),
         inDeck:META.deck.indexOf(this.idx)>=0, inDecks:decksContaining(this.idx)
       };
@@ -93,22 +109,31 @@ var CardDetail={
     var hstats=heroDisplayStats(hero,hst.level);
     var hnext=hst.level<10?heroDisplayStats(hero,hst.level+1):null;
     var hdisp=heroDisplay(hero);
+    var hdefs=heroTalentDefs(hero);
     return {
-      name:hdisp.name, baseName:hero.name, rarity:"heroi", rarityLabel:"Herói",
+      raw:hero, name:hdisp.name, baseName:hero.name, rarity:"heroi", rarityLabel:"Herói",
       type:hdisp.type, types:hdisp.types, img:imgSrc(hdisp.dex), form:hdisp.form,
       paths:formPathsForHero(hero),
       state:hst, stats:hstats, next:hnext,
       ability:hdisp.ability, abilityDesc:hdisp.abilityDesc,
       abilityNumbers:"Recarga de "+fmt1(hstats.cd)+"s na batalha"+(hstats.abilityMul>1?" · dano da habilidade +"+Math.round((hstats.abilityMul-1)*100)+"% (talentos)":"")+".",
       evo:"Herói · guarda o cristal (baixo-direita)"+(hdisp.form?" · 🌟 "+hdisp.form.name:""),
-      category:categoryText(hero), support:supportText(hero),
-      defs:heroTalentDefs(hero),
+      category:categoryText(hero), categoryDesc:categoryOf(hero).desc,
+      support:supportText(hero),
+      targetingDesc:targetingOf(hero).desc,
+      shortRange:hero.shortRange||0,
+      defs:hdefs, hasTalents:hdefs.length>0,
       need:heroCopiesToNext(hst.level), cost:upgradeCoinCost(hst.level)*2,
       inDeck:META.heroId===hero.id, hero:hero
     };
   },
   canUpgrade:function(d){
     return d.state.unlocked&&d.state.level<10&&d.state.copies>=d.need&&META.coins>=d.cost;
+  },
+  rangeText:function(d){
+    return d.shortRange
+      ?"👻 Curto alcance ("+d.shortRange+"): só ataca monstros próximos a ela no tabuleiro — em troca, bate muito mais forte."
+      :"🌐 Alcance livre: ataca monstros em qualquer ponto do caminho, seguindo a prioridade de alvo dela.";
   },
   statTilesHTML:function(d){
     var gain=function(cur,nxt,fmt){
@@ -123,10 +148,10 @@ var CardDetail={
         '<b>'+fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg,fmt1)+'</b></div>'+
       '<div class="detail-stat"><span class="ds-icon">⏱️</span><span class="ds-label">Intervalo</span>'+
         '<b>'+fmt1(interval)+'s'+(nextInterval&&nextInterval<interval?' <span class="stat-gain">−'+fmt1(interval-nextInterval)+'s</span>':"")+'</b></div>'+
+      '<div class="detail-stat"><span class="ds-icon">💨</span><span class="ds-label">Ataques/s</span>'+
+        '<b>'+fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate,fmt1)+'</b></div>'+
       '<div class="detail-stat"><span class="ds-icon">🎯</span><span class="ds-label">Mira</span>'+
         '<b class="ds-ability">'+d.stats.targeting+'</b></div>'+
-      '<div class="detail-stat"><span class="ds-icon">✨</span><span class="ds-label">'+d.ability+'</span>'+
-        '<b class="ds-ability">'+d.abilityNumbers+'</b></div>'+
     '</div>';
   },
   actionsHTML:function(d){
@@ -159,6 +184,13 @@ var CardDetail={
     }
     return '<div class="detail-actions">'+mainBtn+upBtn+'</div>';
   },
+  abilityBoxHTML:function(d){
+    var body='<p><b>'+d.ability+'</b> — '+d.abilityDesc+'</p>'+
+      '<p>'+d.abilityNumbers+'</p>'+
+      '<p>'+this.rangeText(d)+'</p>';
+    if(d.support)body+='<p>'+d.support+'</p>';
+    return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
+  },
   cardTabHTML:function(d){
     var st=d.state;
     var pct=st.level>=10?100:Math.min(100,st.copies/d.need*100);
@@ -178,54 +210,149 @@ var CardDetail={
         '</div>'+
       '</div>'+
       this.statTilesHTML(d)+
+      this.abilityBoxHTML(d)+
       (d.next?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +12% de dano</b> permanente</p>'
              :'<p class="detail-up-note">⭐ Coleção no nível máximo</p>')+
       this.actionsHTML(d);
   },
   attrsTabHTML:function(d){
-    var st=d.state, unlockedTalents=(st.talents||[]).length;
+    var st=d.state;
     var tile=function(icon,label,value,cls){
       return '<div class="attr-tile '+(cls||"")+'"><span class="attr-label">'+icon+" "+label+'</span><b>'+value+'</b></div>';
     };
-    return '<div class="detail-info-head"><h2>Info</h2><p>Atributos</p></div>'+
+    var gain=function(cur,nxt){
+      return nxt?' <span class="stat-gain">+'+fmt1(nxt-cur)+'</span>':"";
+    };
+    var talentTxt=d.hasTalents
+      ?(st.talents||[]).length+"/4 · "+(d.form?"🌟 "+d.form.name:"sem forma ainda")
+      :"sem talentos exclusivos";
+    return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
+        '<h2>📊 Atributos</h2><p>'+d.name+' · Coleção Nv. '+st.level+
+        (d.next?' · ganho do Nv. '+(st.level+1)+' em verde':" · nível máximo")+'</p></div></div>'+
       '<div class="attr-grid">'+
         tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types))+
-        tile("🎯","Mira",d.stats.targeting)+
-        tile("🧩","Categoria",d.category+(d.support?" — "+d.support:""))+
-        tile("⚔️","Dano",fmt1(d.stats.dmg)+(d.next?' <span class="stat-gain">+'+fmt1(d.next.dmg-d.stats.dmg)+'</span>':""),"hot")+
+        tile("🧩","Categoria",d.category)+
+        tile("⚔️","Dano",fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg),"hot")+
         tile("⏱️","Intervalo de ataque",fmt1(1/d.stats.rate)+"s","hot")+
-        tile("📏","Alcance",/Curto/.test(d.stats.targeting)?"Curto (só perto dela)":"Livre (qualquer distância)","hot")+
-        tile("🧩","Talentos",unlockedTalents+"/4 · "+(d.form?"🌟 "+d.form.name:"sem forma ainda"),"hot")+
+        tile("💨","Ataques por segundo",fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate),"hot")+
+        tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre (qualquer distância)","hot")+
+        tile("🎯","Mira / prioridade",d.stats.targeting,"wide")+
         tile("✨","Habilidade exclusiva",d.ability,"wide")+
-        tile("📖","Efeito",d.abilityDesc+" "+d.abilityNumbers,"wide")+
-        tile("🔀","Evolução / papel",d.evo,"wide")+
-        tile("🔗","Alinhamento","3 da mesma família em linha (vertical ou horizontal): +25% dano e +12% velocidade; fileira de 5: +70% dano e +30% velocidade. Vale p/ qualquer carta!","wide")+
-        tile("🎴","Na partida","Carta sobe até o nível 7 pagando mana (+25% dano/nível)","wide")+
+        tile("📖","Efeito completo",d.abilityDesc+" "+d.abilityNumbers,"wide")+
+        (d.support?tile("💚","Suporte ao time",d.support,"wide"):"")+
+        tile("🧩","Talentos",talentTxt,"wide")+
+        tile("🎴","Na partida","Carta sobe até o nível 7 pagando mana (+25% de dano e +8% de velocidade por nível). Fundir: arraste uma unidade para cima de outra do mesmo estágio (ou toque nas duas).","wide")+
       '</div>'+
       this.actionsHTML(d);
   },
+  previewHTML:function(d){
+    var cells="";
+    for(var r=0;r<3;r++)for(var c=0;c<5;c++){
+      var mid=(r===1&&c===2);
+      cells+='<span class="preview-cell'+(mid?" mid":"")+'">'+
+        (mid?'<img src="'+d.img+'" alt="">':"")+'</span>';
+    }
+    return '<div class="unit-preview" aria-label="Prévia da unidade no tabuleiro">'+
+      '<div class="preview-path"><span>🌀 nascem</span><span>o caminho dá a volta no tabuleiro</span><span>💎 cristal</span></div>'+
+      '<div class="preview-grid'+(d.shortRange?" short":" free")+'">'+cells+'</div>'+
+      '<p>'+this.rangeText(d)+'</p></div>';
+  },
+  infoTabHTML:function(d){
+    var talentInfo=d.hasTalents
+      ?"Tem <b>talentos exclusivos</b>: tronco comum e um caminho à escolha — "+
+        d.paths.map(function(p){return "<b>"+p.name+"</b>";}).join(", ")+
+        ". Veja e libere na aba 🧩 Talentos (tocar num nó mostra a descrição completa)."
+      :"Não tem talentos exclusivos — só lendários e Pokémon com forma exclusiva (Mega, Gigantamax etc.) têm árvore. A força dele está na habilidade, na categoria e nas sinergias do deck.";
+    return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
+        '<h2>ℹ️ Sobre a unidade</h2><p>'+d.name+" · "+d.rarityLabel+" · "+d.category+'</p></div></div>'+
+      this.previewHTML(d)+
+      expandBoxHTML("🎯 Como ataca · "+d.stats.targeting,
+        '<p>'+d.targetingDesc+'</p><p>'+this.rangeText(d)+'</p>'+
+        '<p>Categoria <b>'+d.category+'</b>: '+d.categoryDesc+'</p>',true)+
+      expandBoxHTML("✨ Habilidade · "+d.ability,
+        '<p>'+d.abilityDesc+'</p><p>'+d.abilityNumbers+'</p>',true)+
+      (d.support?expandBoxHTML("💚 Suporte ao time",'<p>'+d.support+'</p>',true):"")+
+      expandBoxHTML("🔗 Alinhamento (estilo Monge)",
+        '<p>3 unidades da mesma família em linha (vertical ou horizontal) ganham <b>+25% de dano e +12% de velocidade</b>; fileira horizontal de 5 ganha <b>+70% de dano e +30% de velocidade</b>. Vale para qualquer carta — arraste as peças para montar a linha.</p>',false)+
+      expandBoxHTML("🔀 Evolução / papel e fusão",
+        '<p>'+d.evo+'</p>'+
+        '<p>Na batalha, <b>arraste uma unidade para cima de outra do mesmo estágio</b> para fundir e evoluir (soltar fora cancela). Também dá para tocar nas duas, uma depois da outra. Fundir devolve +5 de mana.</p>'+
+        '<p>A carta do deck sobe até o <b>nível 7 na partida</b> pagando mana (+25% de dano e +8% de velocidade por nível), separado do nível de coleção.</p>',false)+
+      expandBoxHTML("🧩 Talentos",'<p>'+talentInfo+'</p>',false)+
+      this.actionsHTML(d);
+  },
+  talentNodeHTML:function(d,def){
+    var status=talentStatus(d.state,def,d.defs);
+    var selected=this.selectedTalentId===def.id;
+    var stateTxt=status.state==="unlocked"?"✓ Liberado":
+      status.state==="available"?"Liberar · 🧩 "+def.cost:
+      "🔒 "+status.reason;
+    return '<button type="button" class="talent-node '+def.kind+' '+status.state+
+      (selected?" selected":"")+'" data-talent="'+def.id+'" '+
+      'aria-label="Talento '+def.name+'. '+stateTxt+'. Toque para ver a descrição completa.">'+
+      '<span class="talent-node-icon">'+def.icon+'</span>'+
+      '<b>'+def.name+'</b>'+
+      '<span class="talent-req">Coleção Nv. '+def.reqLevel+'+ · 🧩 '+def.cost+'</span>'+
+      '<span class="talent-state">'+stateTxt+'</span>'+
+    '</button>';
+  },
+  talentDetailHTML:function(d,def){
+    if(!def)return "";
+    var status=talentStatus(d.state,def,d.defs);
+    var path=def.pathId?(d.paths||[]).filter(function(x){return x.id===def.pathId;})[0]:null;
+    var desc=def.desc;
+    if(def.kind==="form"&&path)
+      desc=path.desc+" Nova habilidade: <b>"+path.ability+"</b> · tipo "+typesLabel(path.types)+
+        ". A imagem, o nome e o tipo mudam no detalhe, no deck, no hub e na batalha.";
+    if(def.kind==="spec"&&path)
+      desc=def.desc+" É o primeiro passo do caminho <b>"+path.name+"</b> — escolher este caminho fecha os outros até resetar os talentos.";
+    var action=status.state==="available"
+      ?'<button type="button" class="btn green talent-unlock-btn" id="talentUnlockBtn">🧩 Liberar por '+def.cost+' Fragmento'+(def.cost>1?"s":"")+'</button>'
+      :status.state==="unlocked"
+        ?'<p class="talent-detail-status ok">✓ Talento já liberado e valendo na batalha.</p>'
+        :'<p class="talent-detail-status">🔒 '+status.reason+'</p>';
+    return '<div class="talent-detail" aria-live="polite">'+
+      '<div class="talent-detail-head"><span class="talent-node-icon big">'+def.icon+'</span>'+
+        '<div><b>'+def.name+'</b><span>'+
+        (def.kind==="trunk"?"Tronco comum":def.kind==="spec"?"Especialização exclusiva":"🌟 Forma exclusiva")+
+        ' · Coleção Nv. '+def.reqLevel+'+ · custo 🧩 '+def.cost+'</span></div></div>'+
+      '<p>'+desc+'</p>'+action+'</div>';
+  },
   talentsTabHTML:function(d){
-    var st=d.state, chosen=chosenPathId(st);
-    var nodeHTML=function(def){
-      var status=talentStatus(st,def,d.defs);
-      var path=def.pathId?(d.paths||[]).filter(function(x){return x.id===def.pathId;})[0]:null;
-      var desc=def.kind==="form"&&path
-        ?"🌟 "+path.ability+" · "+typesLabel(path.types)
-        :def.desc;
-      var stateTxt=status.state==="unlocked"?"✓ Liberado":
-        status.state==="available"?"Liberar · 🧩 "+def.cost:
-        /fechado/.test(status.reason)?"🔒 fechado":"🔒 "+status.reason;
-      return '<button class="talent-node '+def.kind+' '+status.state+'" data-talent="'+def.id+'" '+
-        (status.state==="available"?"":"disabled")+' title="'+def.name+" — "+def.desc+'">'+
-        '<span class="talent-icon">'+def.icon+'</span>'+
-        '<b>'+def.name+'</b><span class="talent-desc">'+desc+'</span>'+
-        '<span class="talent-state">'+stateTxt+'</span>'+
-      '</button>';
-    };
-    var trunk=d.defs.filter(function(def){return def.kind==="trunk";}).map(nodeHTML).join("");
+    var st=d.state;
+    if(!d.hasTalents){
+      return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
+          '<h2>🧩 Talentos</h2><p>'+d.baseName+'</p></div></div>'+
+        '<div class="talent-empty">'+
+          '<span class="talent-empty-icon">🌿</span>'+
+          '<h3>Sem talentos exclusivos</h3>'+
+          '<p>Nem todo Pokémon tem árvore de talentos: só os <b>lendários</b> '+
+          '(Articuno, Zapdos, Moltres, Mewtwo e Mew) e quem tem <b>forma exclusiva</b> '+
+          '(Mega, Gigantamax, forma de Alola etc.) têm talento próprio.</p>'+
+          '<p>O '+d.baseName+' continua forte do jeito dele: <b>'+d.ability+'</b> — '+
+          d.abilityDesc+'</p>'+
+          (d.support?'<p>'+d.support+'</p>':"")+
+          '<p>Suba o nível de coleção com cópias e monte sinergias no deck para ele render ainda mais.</p>'+
+        '</div>'+
+        this.actionsHTML(d);
+    }
+    var chosen=chosenPathId(st);
+    var self=this;
+    var defs=d.defs;
+    if(!defs.some(function(x){return x.id===self.selectedTalentId;})){
+      var pick=defs.filter(function(x){
+        return talentStatus(st,x,defs).state==="available";
+      })[0]||defs.filter(function(x){
+        return talentStatus(st,x,defs).state==="unlocked";
+      })[0]||defs[0];
+      this.selectedTalentId=pick?pick.id:null;
+    }
+    var selectedDef=defs.filter(function(x){return x.id===self.selectedTalentId;})[0];
+    var trunk=defs.filter(function(def){return def.kind==="trunk";})
+      .map(function(def){return self.talentNodeHTML(d,def);}).join("");
     var cols=(d.paths||[]).map(function(path){
-      var spec=d.defs.filter(function(def){return def.id==="path:"+path.id+":spec";})[0];
-      var form=d.defs.filter(function(def){return def.id==="path:"+path.id+":form";})[0];
+      var spec=defs.filter(function(def){return def.id==="path:"+path.id+":spec";})[0];
+      var form=defs.filter(function(def){return def.id==="path:"+path.id+":form";})[0];
       var closed=chosen&&chosen!==path.id;
       var active=chosen===path.id;
       return '<div class="path-col'+(closed?" closed":"")+(active?" active":"")+'">'+
@@ -235,18 +362,31 @@ var CardDetail={
            active?'<span class="path-chosen">✓ caminho escolhido</span>':
            '<span class="path-open">escolha exclusiva</span>')+
         '</div>'+
-        nodeHTML(spec)+
-        '<div class="path-arrow" aria-hidden="true">⬇</div>'+
-        nodeHTML(form)+
+        '<span class="tree-link" aria-hidden="true"></span>'+
+        self.talentNodeHTML(d,spec)+
+        '<span class="tree-link" aria-hidden="true"></span>'+
+        self.talentNodeHTML(d,form)+
       '</div>';
     }).join("");
     var spent=talentSpent(st,d.defs);
-    return '<div class="detail-info-head"><h2>🧩 Talentos</h2>'+
-        '<p>'+d.baseName+' · saldo: <b>🧩 '+(META.talentShards||0)+' Fragmentos</b></p></div>'+
-      '<div class="talent-trunk"><span class="talent-tier-label">Tronco comum · Coleção Nv. 1+</span>'+
-        '<div class="talent-row">'+trunk+'</div></div>'+
-      '<p class="path-note">Escolha <b>UM caminho</b>: a especialização (Nv. 3+) e a <b>🌟 forma</b> (Nv. 5+) mudam imagem, tipo e habilidade. Os outros caminhos fecham — resete para trocar.</p>'+
-      '<div class="path-grid paths-'+(d.paths||[]).length+'">'+cols+'</div>'+
+    return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
+        '<h2>🧩 Talentos exclusivos</h2><p>'+d.baseName+
+        ' · saldo: <b>🧩 '+(META.talentShards||0)+' Fragmentos</b> · '+
+        (st.talents||[]).length+'/4 liberados</p></div></div>'+
+      '<p class="path-note">Toque num nó para ler a <b>descrição completa</b>. '+
+      'Comece pelo tronco, depois escolha <b>UM caminho</b>: a especialização '+
+      '(Coleção Nv. 3+) e a <b>🌟 forma</b> (Nv. 5+) mudam imagem, tipo e habilidade. '+
+      'Os outros caminhos fecham — resete para trocar, com os Fragmentos de volta.</p>'+
+      '<div class="talent-tree">'+
+        '<div class="talent-root"><img src="'+d.img+'" alt=""><b>'+d.baseName+'</b></div>'+
+        '<span class="tree-link" aria-hidden="true"></span>'+
+        '<span class="talent-tier-label">Tronco comum · Coleção Nv. 1+</span>'+
+        '<div class="talent-row">'+trunk+'</div>'+
+        '<span class="tree-link" aria-hidden="true"></span>'+
+        '<span class="talent-tier-label">Caminhos exclusivos · escolha um</span>'+
+        '<div class="path-grid paths-'+(d.paths||[]).length+'">'+cols+'</div>'+
+      '</div>'+
+      this.talentDetailHTML(d,selectedDef)+
       (spent>0
         ?'<button class="btn secondary talent-reset" id="talentResetBtn">'+
            (this.resetArmed?"⚠️ Confirmar reset? Devolve 🧩 "+spent+" e fecha a forma":
@@ -256,13 +396,18 @@ var CardDetail={
   render:function(){
     var d=this.data();
     var body=this.tab==="attrs"?this.attrsTabHTML(d):
-             this.tab==="talents"?this.talentsTabHTML(d):this.cardTabHTML(d);
-    var talentCount=(d.state.talents||[]).length;
-    $("cardDetailBody").innerHTML=body;
+             this.tab==="talents"?this.talentsTabHTML(d):
+             this.tab==="info"?this.infoTabHTML(d):this.cardTabHTML(d);
+    var el=$("cardDetailBody");
+    var scrollTop=el.scrollTop||0;
+    el.innerHTML=body;
+    el.scrollTop=scrollTop;
     $("cardDetailTabs").innerHTML=
       '<button class="detail-tab'+(this.tab==="card"?" on":"")+'" data-detail-tab="card">🎴<span>Carta</span></button>'+
       '<button class="detail-tab'+(this.tab==="attrs"?" on":"")+'" data-detail-tab="attrs">📊<span>Atributos</span></button>'+
-      '<button class="detail-tab'+(this.tab==="talents"?" on":"")+'" data-detail-tab="talents">🧩<span>Talentos '+talentCount+'/4</span></button>';
+      '<button class="detail-tab'+(this.tab==="talents"?" on":"")+'" data-detail-tab="talents">🧩<span>Talentos'+
+        (d.hasTalents?" "+(d.state.talents||[]).length+"/4":"")+'</span></button>'+
+      '<button class="detail-tab'+(this.tab==="info"?" on":"")+'" data-detail-tab="info">ℹ️<span>Info</span></button>';
     this.bind(d);
   },
   bind:function(d){
@@ -271,7 +416,12 @@ var CardDetail={
     if(prev)prev.addEventListener("click",function(){self.step(-1);});
     if(next)next.addEventListener("click",function(){self.step(1);});
     $("cardDetailTabs").querySelectorAll("[data-detail-tab]").forEach(function(b){
-      b.addEventListener("click",function(){self.tab=b.getAttribute("data-detail-tab");self.resetArmed=false;self.render();});
+      b.addEventListener("click",function(){
+        self.tab=b.getAttribute("data-detail-tab");
+        self.resetArmed=false;
+        $("cardDetailBody").scrollTop=0;
+        self.render();
+      });
     });
     var main=$("detailMainBtn");
     if(main)main.addEventListener("click",function(){
@@ -309,13 +459,21 @@ var CardDetail={
     });
     $("cardDetailBody").querySelectorAll("[data-talent]").forEach(function(b){
       b.addEventListener("click",function(){
-        var def=d.defs.filter(function(x){return x.id===b.getAttribute("data-talent");})[0];
-        if(def&&unlockTalent(d.state,def,d.defs,d.baseName)){
-          self.resetArmed=false;
-          renderMeta(); self.render();
-          SaveManager.persistLocal();
-        }
+        self.selectedTalentId=b.getAttribute("data-talent");
+        self.resetArmed=false;
+        self.render();
+        var panel=$("cardDetailBody").querySelector(".talent-detail");
+        if(panel&&panel.scrollIntoView)panel.scrollIntoView({block:"nearest",behavior:"smooth"});
       });
+    });
+    var unlockBtn=$("talentUnlockBtn");
+    if(unlockBtn)unlockBtn.addEventListener("click",function(){
+      var def=d.defs.filter(function(x){return x.id===self.selectedTalentId;})[0];
+      if(def&&unlockTalent(d.state,def,d.defs,d.baseName)){
+        self.resetArmed=false;
+        renderMeta(); self.render();
+        SaveManager.persistLocal();
+      }
     });
   }
 };

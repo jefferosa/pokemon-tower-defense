@@ -102,7 +102,7 @@ var PhaseModal={
       var rewardCoins=180+this.phase*70+(clearedPhases[this.phase]?0:150);
       var rewardGems=clearedPhases[this.phase]?0:2+Math.floor(this.phase/2);
       var rewardShards=!clearedPhases[this.phase]&&this.phase>=3?1:0;
-      chips=[p.waves+" ondas","Inimigos: "+typeNames,"👑 Chefão final: "+p.boss,
+      chips=[p.waves+" ondas","❤️❤️❤️ 3 corações (chefão tira 2)","Inimigos: "+typeNames,"👑 Chefão final: "+p.boss,
         "Recompensa: 🪙 "+rewardCoins+(rewardGems?" + 💎 "+rewardGems:"")+(rewardShards?" + 🧩 "+rewardShards:"")+(clearedPhases[this.phase]?" (gemas/Fragmentos só na 1ª vitória)":""),
         clearedPhases[this.phase]?"✓ Fase vencida · "+starTxt:"Estrelas: "+starTxt];
     }

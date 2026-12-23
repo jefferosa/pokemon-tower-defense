@@ -35,7 +35,7 @@ function bossCountdownInfo(){
     return {
       mini:next?((next.tier==="boss"?"👑 ":"⭐ ")+next.def.name+" "+
         formatCountdown(next.seconds)):"",
-      boss:activeDef?(activeDef.icon+" "+activeDef.short):"♾️ só nos corações",
+      boss:activeDef?(activeDef.icon+" "+activeDef.short):"", /* sem selo redundante */
       miniImminent:!!next&&next.seconds<=10,
       bossImminent:!!activeDef
     };
@@ -74,16 +74,17 @@ function updateBossCountdown(){
   mini.textContent=info.mini;
   mini.classList.toggle("hidden",!info.mini);
   boss.textContent=info.boss;
+  boss.classList.toggle("hidden",!info.boss);
   mini.classList.toggle("boss-imminent",info.miniImminent);
   boss.classList.toggle("boss-imminent",info.bossImminent);
 }
 function updateHUD(){
   if(!G)return;
   var phase=PHASES[G.phase], endless=G.mode!=="campaign", pvp=G.mode==="pvp";
-  $("hudLivesPill").innerHTML=endless
-    ?"<b>"+("❤️".repeat(Math.max(0,G.lives))+"🖤".repeat(Math.max(0,G.maxLives-G.lives)))+"</b>"
-    :"💎 <b>"+G.lives+"</b>";
-  $("hudLivesPill").title=endless?"Corações restantes":"Vida do cristal";
+  /* Corações sempre visíveis, em todos os modos (campanha incluída). */
+  $("hudLivesPill").innerHTML="<b>"+("❤️".repeat(Math.max(0,G.lives))+
+    "🖤".repeat(Math.max(0,G.maxLives-G.lives)))+"</b>";
+  $("hudLivesPill").title="Corações restantes: "+Math.max(0,G.lives)+" de "+G.maxLives;
   $("hudMana").textContent=Math.floor(G.mana);
   $("hudWave").textContent=pvp
     ?("🌊 "+G.wave+" · ⏱ "+formatCountdown(G.time))
@@ -105,6 +106,7 @@ function updateHUD(){
     :"Invoca um Pokémon aleatório do deck (fusão 1 · círculo) por "+cost+" de mana";
   /* Banner só entre ondas (contagem) — durante a onda, a arena fica limpa. */
   var banner=$("waveBanner");
+  var bannerWasHidden=banner.classList.contains("hidden");
   if(G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
     banner.classList.add("hidden");
   }else{
@@ -114,6 +116,8 @@ function updateHUD(){
     banner.textContent=label+" "+next+" em "+secs+"s";
     banner.classList.remove("hidden");
   }
+  /* Banner é faixa própria: ao aparecer/sumir, a arena muda de altura. */
+  if(bannerWasHidden!==banner.classList.contains("hidden"))layoutBattleArena();
   updateBossCountdown();
   updateBattleCards();
 }

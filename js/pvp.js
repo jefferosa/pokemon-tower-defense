@@ -801,7 +801,7 @@ var PVP={
     var opp=this.opponent, self=this;
     var tick=function(){
       var left=Math.max(0,Math.ceil((startAt-Date.now())/1000));
-      self.showSearch("⚔️ "+opp.name+" · Arena "+opp.arena+" · 🏆 "+opp.trophies+
+      self.showSearch("⚔️ "+opp.name+
         (left>0?" — a batalha começa em "+left+"s…":" — valendo!"));
       if(left<=0){clearInterval(iv);self.startMatch();}
     };
@@ -815,8 +815,7 @@ var PVP={
     this.opponent=botProfileFor(pvpTrophies());
     this.seed=(Math.random()*4294967295)>>>0;
     this.state="countdown";
-    this.showSearch((note?note+" ":"")+"⚔️ "+this.opponent.name+" · Arena "+
-      this.opponent.arena+" · 🏆 "+this.opponent.trophies);
+    this.showSearch((note?note+" ":"")+"⚔️ "+this.opponent.name);
     var self=this;
     setTimeout(function(){if(self.state==="countdown")self.startMatch();},1400);
   },
@@ -1113,8 +1112,10 @@ var PVP={
       $("oppName").textContent=opp.name;
       var oppHero=heroById(opp.heroId||"pikachu");
       $("oppAvatar").className="opp-avatar r-"+oppHero.rarity;
-      $("oppMeta").textContent="Arena "+opp.arena+" · 🏆 "+opp.trophies+
-        " · "+heroRarityText(oppHero)+" "+oppHero.name+
+      /* Durante o combate: só nome, herói, deck e corações.
+         Arena/troféus do oponente aparecem só no resultado. */
+      var oppRarity=heroRarity(oppHero);
+      $("oppMeta").textContent=oppRarity.icon+" "+oppRarity.label+" "+oppHero.name+
         (this.isBot?" · bot":" · online");
     }
     var heartsTxt="❤️".repeat(Math.max(0,st.hearts))+
@@ -1252,10 +1253,29 @@ var PVP={
     var newCards=promoted?speciesUnlockedAtArena(res.arenaAfter.n):[];
     $("resultTitle").textContent=won?"🏆 Vitória no PvP!":"💔 Derrota no PvP";
     $("resultStars").textContent=won?"⚔️":"";
-    $("resultText").innerHTML=reasonTxt+"<br>Você: ❤️ "+Math.max(0,G.lives)+
-      " · 🌊 onda "+G.wave+" · 💥 "+formatNumber(Math.round(G.totalDamage))+" de dano"+
-      "<br>"+opp.name+": ❤️ "+(this.oppState?Math.max(0,this.oppState.hearts):0)+
-      " · 🌊 onda "+(this.oppState?this.oppState.wave||0:0)+
+    /* Fim do combate: agora sim arena/troféus dos dois e o dano de
+       cada um, lado a lado. Dano do oponente: bot simulado ou o
+       snapshot reportado por ele no online. */
+    var esc=function(t){return String(t==null?"":t).replace(/[&<>"']/g,
+      function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
+    var myName=(window.Account&&Account.user)?Account.displayName():"Você";
+    var myHero=G.hero.def;
+    var oppHero=heroById(opp.heroId||"pikachu");
+    var oppArena=arenaForTrophies(opp.trophies||0);
+    var oppDamage=this.isBot&&this.bot?Math.round(this.bot.totalDamage)
+      :(this.oppState&&this.oppState.damage!=null?Math.round(this.oppState.damage):null);
+    var oppHearts=this.oppState?Math.max(0,this.oppState.hearts):0;
+    var card=function(o){
+      return '<div class="versus-card'+(o.winner?" winner":"")+'">'+
+        '<img src="'+imgSrc(o.dex)+'" alt="">'+
+        '<b class="versus-name">'+esc(o.name)+"</b>"+
+        '<span class="versus-hero">'+esc(o.heroTxt)+"</span>"+
+        '<span class="versus-arena">'+esc(o.arenaTxt)+"</span>"+
+        '<span class="versus-trophies">'+esc(o.trophiesTxt)+"</span>"+
+        '<span class="versus-damage">💥 '+esc(o.damageTxt)+"</span>"+
+        '<span class="versus-hearts">'+esc(o.heartsTxt)+"</span></div>";
+    };
+    $("resultText").innerHTML=reasonTxt+" · ⏱ "+formatCountdown(G.time)+
       (promoted?"<br><b>🎉 Você subiu para a Arena "+res.arenaAfter.n+" · "+
         res.arenaAfter.icon+" "+res.arenaAfter.name+"!</b>"+
         (arenaPrize?"<br>🎁 Prêmio da arena: <b>"+arenaPrize.join(" · ")+"</b>":"")+
@@ -1264,16 +1284,27 @@ var PVP={
           "</b> (em baús/loja)":""):"")+
       (demoted?"<br>Você caiu para a Arena "+res.arenaAfter.n+" · "+
         res.arenaAfter.icon+" "+res.arenaAfter.name+".":"");
-    var stats=[
-      [(res.delta>=0?"+":"")+res.delta,"🏆 Troféus"],
-      [formatNumber(res.after),"🏆 Total"],
-      ["Arena "+res.arenaAfter.n,"⚔️ "+res.arenaAfter.icon+" "+res.arenaAfter.name],
-      [pvpState().wins+"V · "+pvpState().losses+"D","📊 PvP"]
-    ];
-    $("resultStats").innerHTML=stats.map(function(s){
-      return '<div class="result-stat"><div class="rvalue">'+s[0]+
-        '</div><div class="rlabel">'+s[1]+"</div></div>";
-    }).join("");
+    $("resultStats").innerHTML='<div class="versus-grid">'+
+      card({winner:won,dex:myHero.dex,name:myName,
+        heroTxt:heroRarityText(myHero)+" "+myHero.name,
+        arenaTxt:"Arena "+res.arenaBefore.n+" "+res.arenaBefore.icon+" "+res.arenaBefore.name+
+          (res.arenaAfter.n!==res.arenaBefore.n
+            ?" → Arena "+res.arenaAfter.n+" "+res.arenaAfter.icon+" "+res.arenaAfter.name:""),
+        trophiesTxt:"🏆 "+formatNumber(res.before)+" → "+formatNumber(res.after)+
+          " ("+(res.delta>=0?"+":"")+res.delta+")",
+        damageTxt:formatNumber(Math.round(G.totalDamage))+" de dano",
+        heartsTxt:"❤️ "+Math.max(0,G.lives)+" · 🌊 onda "+G.wave})+
+      card({winner:!won,dex:opp.heroDex||oppHero.dex,name:opp.name,
+        heroTxt:heroRarityText(oppHero)+" "+oppHero.name+(this.isBot?" · bot":""),
+        arenaTxt:"Arena "+oppArena.n+" "+oppArena.icon+" "+oppArena.name,
+        trophiesTxt:"🏆 "+formatNumber(opp.trophies||0)+" no início",
+        damageTxt:oppDamage==null?"dano não reportado"
+          :formatNumber(oppDamage)+" de dano",
+        heartsTxt:"❤️ "+oppHearts+" · 🌊 onda "+
+          (this.oppState?this.oppState.wave||0:0)})+
+      "</div>"+
+      '<div class="versus-record">📊 Seu PvP: '+pvpState().wins+"V · "+
+      pvpState().losses+"D</div>";
     $("resultStats").classList.remove("hidden");
     $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+coins+"</b>"+
       (gems?" · <b>💎 +"+gems+"</b>":"")+

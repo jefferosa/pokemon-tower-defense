@@ -14,7 +14,7 @@ function startBattle(phaseIdx,mode){
     mode:mode, phase:phaseIdx, themePhase:phaseIdx,
     active:true, over:false, paused:false, speed:1,
     auto:true, /* Campanha e Onda Infinita: toda onda começa sozinha */
-    time:0, mana:80+(equip.startMana||0), lives:mode==="campaign"?20:3, maxLives:mode==="campaign"?20:3,
+    time:0, mana:80+(equip.startMana||0), lives:3, maxLives:3, /* 3 corações em todos os modos */
     wave:0, waveActive:false, nextWaveTimer:3, waveTotal:0, waveStartedAt:0,
     avgWaveDuration:18, completedWaveDurations:0,
     summons:0, board:{}, enemies:[], projectiles:[], particles:[], floats:[],
@@ -186,9 +186,9 @@ function startWave(){
 function makeEnemySpec(type,mon,kind,baseHp){
   var hp=baseHp*rand(.9,1.1), speed=rand(42,49), reward=3, leak=1, size=21;
   if(kind==="fast"){hp*=.6;speed*=1.5;reward=3;size=18;}
-  if(kind==="tank"){hp*=3.1;speed*=.62;reward=7;leak=2;size=28;}
+  if(kind==="tank"){hp*=3.1;speed*=.62;reward=7;size=28;} /* tanque tira 1 coração */
   if(kind==="miniboss"){speed=35;reward=45;leak=1;size=38;}
-  if(kind==="boss"){speed=29;reward=80;leak=6;size=46;}
+  if(kind==="boss"){speed=29;reward=80;leak=2;size=46;} /* chefão tira 2 corações */
   return {type:type,name:mon.name,dex:mon.dex,kind:kind,hp:hp,speed:speed,reward:reward,leak:leak,size:size};
 }
 function spawnEnemy(spec){
@@ -661,13 +661,8 @@ function useAbility(){
     });
     G.heroBuffUntil=G.time+(h.buffDur||6);G.heroBuffDmg=h.buff||0.25;
     addFloat(360,BY+120,"✨ Time +25% de dano por 6s!","#7bf0a8",17);
-    if(G.mode==="endless"||G.mode==="pvp"){
-      if(G.lives<G.maxLives){G.lives++;addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"+1 ❤️","#7bf0a8",18);}
-      if(G.mode==="pvp"&&window.PVP)PVP.onLocalHeartsChanged();
-    }else{
-      G.lives=Math.min(G.maxLives,G.lives+2);
-      addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"+2 💎","#7bf0a8",18);
-    }
+    if(G.lives<G.maxLives){G.lives++;addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"+1 ❤️","#7bf0a8",18);}
+    if(G.mode==="pvp"&&window.PVP)PVP.onLocalHeartsChanged();
   }else if(h.id==="gengar"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#9b7ede",12);
@@ -754,8 +749,8 @@ function update(dt){
     if(e.dist>=pathLen-4){
       G.enemies.splice(i,1);
       G.lives-=e.leak; G.leaked+=e.leak; G.flash=0.45; G.shake=6;
-      addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"-"+e.leak+(G.mode==="campaign"?" 💎":" ❤️"),"#ff8fa3",20);
-      if(G.mode!=="campaign"&&G.lives>0)toast("💔 "+e.name+" passou! Restam "+"❤️".repeat(G.lives));
+      addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"-"+e.leak+" ❤️","#ff8fa3",20);
+      if(G.lives>0)toast("💔 "+e.name+" passou! Restam "+"❤️".repeat(G.lives));
       if(G.mode==="pvp"&&window.PVP)PVP.onLocalLeak(e);
       sfx("leak"); updateHUD();
       if(G.lives<=0){G.lives=0;endBattle(false);return;}
@@ -828,19 +823,19 @@ function endBattle(won){
     gems=firstClear?2+Math.floor(G.phase/2):0;
     shards=firstClear&&G.phase>=3?1:0;
     clearedPhases[G.phase]=true;
-    var stars=G.lives>=16?3:G.lives>=8?2:1;
+    var stars=Math.max(1,Math.min(3,G.lives)); /* 3 corações = 3 estrelas */
     if(!starsByPhase[G.phase]||stars>starsByPhase[G.phase])starsByPhase[G.phase]=stars;
     if(G.phase===unlockedUpTo&&unlockedUpTo<PHASES.length-1)unlockedUpTo++;
     if(G.phase+1<PHASES.length&&selectedPhase===G.phase)selectedPhase=G.phase+1;
     $("resultTitle").textContent="🏆 Vitória!";
     $("resultStars").textContent="★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars);
-    $("resultText").textContent="Você defendeu o cristal na fase "+phase.name+" com "+G.lives+" de vida restante e derrotou "+G.kills+" Pokémon selvagens!"+
+    $("resultText").textContent="Você defendeu o cristal na fase "+phase.name+" com "+"❤️".repeat(Math.max(0,G.lives))+" ("+G.lives+" de 3 corações) e derrotou "+G.kills+" Pokémon selvagens!"+
       (firstClear?" Primeira vez vencendo esta fase — bônus incluído!":"");
     $("nextBtn").style.display=G.phase+1<PHASES.length?"":"none";
     sfx("win");
   }else{
     coins=G.wave*12; gems=0;
-    $("resultTitle").textContent="💔 O cristal caiu...";
+    $("resultTitle").textContent="💔 Sem corações...";
     $("resultStars").textContent="";
     $("resultText").textContent="As hordas venceram na onda "+G.wave+" de "+phase.waves+". Funda Pokémon mais cedo, use a habilidade do herói e tente de novo!";
     $("nextBtn").style.display="none";

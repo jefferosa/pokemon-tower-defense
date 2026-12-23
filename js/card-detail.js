@@ -287,11 +287,14 @@ var CardDetail={
     var stateTxt=status.state==="unlocked"?"✓ Liberado":
       status.state==="available"?"Liberar · 🧩 "+def.cost:
       "🔒 "+status.reason;
+    var path=def.pathId?(d.paths||[]).filter(function(x){return x.id===def.pathId;})[0]:null;
+    var desc=def.desc+(def.kind==="form"&&path?" Nova habilidade: "+path.ability+".":"");
     return '<button type="button" class="talent-node '+def.kind+' '+status.state+
       (selected?" selected":"")+'" data-talent="'+def.id+'" '+
-      'aria-label="Talento '+def.name+'. '+stateTxt+'. Toque para ver a descrição completa.">'+
+      'aria-label="Talento '+def.name+'. '+desc+' '+stateTxt+'">'+
       '<span class="talent-node-icon">'+def.icon+'</span>'+
       '<b>'+def.name+'</b>'+
+      '<span class="talent-desc">'+desc+'</span>'+
       '<span class="talent-req">Coleção Nv. '+def.reqLevel+'+ · 🧩 '+def.cost+'</span>'+
       '<span class="talent-state">'+stateTxt+'</span>'+
     '</button>';
@@ -373,7 +376,7 @@ var CardDetail={
         '<h2>🧩 Talentos exclusivos</h2><p>'+d.baseName+
         ' · saldo: <b>🧩 '+(META.talentShards||0)+' Fragmentos</b> · '+
         (st.talents||[]).length+'/4 liberados</p></div></div>'+
-      '<p class="path-note">Toque num nó para ler a <b>descrição completa</b>. '+
+      '<p class="path-note">Cada nó mostra <b>o que o talento faz</b>; toque para o painel completo e liberar. '+
       'Comece pelo tronco, depois escolha <b>UM caminho</b>: a especialização '+
       '(Coleção Nv. 3+) e a <b>🌟 forma</b> (Nv. 5+) mudam imagem, tipo e habilidade. '+
       'Os outros caminhos fecham — resete para trocar, com os Fragmentos de volta.</p>'+

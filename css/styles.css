@@ -1288,3 +1288,74 @@ body{position:relative}
   .path-col .talent-node.form .talent-desc{display:none}
   .detail-info-head h2{font-size:23px}
 }
+
+/* ----- Campanha: grade de fases + modal da fase (5 decks) ----- */
+#tab-campaign .campaign-panel{height:100%}
+#tab-campaign .route{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;
+  grid-template-rows:repeat(4,minmax(0,1fr));gap:9px}
+#tab-campaign .phase-btn{min-height:0;height:100%;padding:10px 12px;border-radius:18px;
+  background:linear-gradient(180deg,rgba(59,130,246,.28),rgba(30,58,138,.35));
+  border:2px solid rgba(147,197,253,.35);cursor:pointer}
+#tab-campaign .phase-btn.selected{border-color:var(--gold);background:linear-gradient(180deg,rgba(245,158,11,.32),rgba(146,64,14,.35))}
+#tab-campaign .phase-btn.locked{opacity:.62;cursor:pointer}
+#tab-campaign .phase-main{min-width:0;flex:1}
+#tab-campaign .phase-btn .pname{font-size:clamp(15px,4.4vw,19px);white-space:normal;line-height:1.15}
+#tab-campaign .phase-btn .pmeta{font-size:12px;white-space:normal;line-height:1.3}
+#tab-campaign .phase-node{width:40px;height:40px;font-size:17px}
+#tab-campaign .phase-btn .stars{font-size:14px}
+.deck-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:8px}
+.deck-tab{min-height:44px;border-radius:13px;border:2px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.08);color:#dbeafe;font:inherit;font-family:"Baloo 2";
+  font-weight:800;font-size:17px;cursor:pointer}
+.deck-tab.on{background:linear-gradient(180deg,#38bdf8,#2563eb);color:#fff;border-color:#bae6fd;
+  box-shadow:0 4px 0 #1e3a8a}
+.deck-tab.incomplete{border-style:dashed}
+.phase-modal{width:min(96vw,560px);height:min(94dvh,880px);padding:14px;position:relative;
+  display:flex;flex-direction:column;overflow:hidden}
+.phase-modal-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.phase-modal-head{display:flex;gap:12px;align-items:center;flex:0 0 auto;padding-right:44px}
+.phase-modal-title{flex:1;min-width:0}
+.phase-modal-title h2{font-size:clamp(24px,6.8vw,32px);text-align:left;line-height:1.12}
+.phase-modal-stars{color:var(--gold);font-size:19px;letter-spacing:3px}
+.phase-modal-title p{margin:4px 0 0;font-size:13.5px;line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.phase-boss-fig{flex:0 0 auto;text-align:center;margin:0}
+.phase-boss-fig img{width:clamp(92px,26vw,132px);height:clamp(92px,26vw,132px);object-fit:contain;
+  filter:drop-shadow(0 12px 14px rgba(0,0,0,.5))}
+.phase-boss-fig figcaption{font-family:"Baloo 2";font-weight:800;font-size:13.5px;color:var(--gold)}
+.phase-chips{margin:0;flex:0 0 auto}
+.phase-deck-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex:0 0 auto}
+.phase-deck-head b{font-family:"Baloo 2";font-size:18px}
+.phase-deck-head span{color:var(--muted);font-size:12px;font-weight:850;text-align:right}
+.phase-modal .deck-tabs{margin-top:0;flex:0 0 auto}
+.phase-team{display:flex;align-items:stretch;gap:7px;flex:0 0 auto}
+.phase-team .vs{align-self:center;font-family:"Baloo 2";font-weight:800;color:var(--gold)}
+.phase-deck-slots{flex:1;min-width:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.phase-team .deck-slot{position:relative;width:auto;min-width:0;padding:5px 2px 4px;border-radius:13px;
+  background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.28);font:inherit;color:#fff;cursor:pointer}
+.phase-team .deck-slot img{width:100%;height:clamp(44px,8dvh,62px);object-fit:contain;background:transparent}
+.phase-team .deck-slot span{color:#fff;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phase-team .deck-slot.r-comum{border-color:#cbd5e1}.phase-team .deck-slot.r-raro{border-color:#38bdf8}
+.phase-team .deck-slot.r-epico{border-color:#c084fc}
+.phase-hero-slot{position:relative;flex:0 0 21%;min-width:0;padding:5px 2px 4px;border-radius:13px;
+  background:rgba(251,191,36,.16);border:2px solid var(--gold);font:inherit;color:#fff;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center}
+.phase-hero-slot img{width:100%;height:clamp(44px,8dvh,62px);object-fit:contain}
+.phase-hero-slot span{font-size:10px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.phase-hero-note{margin:0;text-align:center;font-size:12.5px;flex:0 0 auto}
+.phase-modal-actions{margin-top:auto;flex:0 0 auto;display:flex;flex-direction:column;gap:9px}
+.phase-start-btn{width:100%;min-height:64px;font-size:clamp(19px,5.4vw,23px)}
+.phase-start-btn:disabled{opacity:.5}
+.phase-locked-note{margin:0;text-align:center;font-size:14px;line-height:1.45;
+  background:rgba(0,0,0,.28);border:1px dashed rgba(255,255,255,.35);border-radius:14px;padding:12px}
+@media (max-height:720px){
+  .phase-boss-fig img{width:84px;height:84px}
+  .phase-modal-title p{-webkit-line-clamp:2}
+  .deck-tab{min-height:40px}
+  .phase-start-btn{min-height:56px}
+}
+@media (max-height:640px){
+  .phase-hero-note{display:none}
+  .phase-boss-fig img{width:70px;height:70px}
+  .phase-modal-body{gap:7px}
+}

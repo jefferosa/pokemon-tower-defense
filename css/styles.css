@@ -1509,3 +1509,344 @@ body{position:relative}
 }
 .deck-synergy .deck-cats{color:#ffd93c;white-space:nowrap}
 .phase-modal .deck-synergy{margin-top:8px}
+
+/* =====================================================================
+   CORREÇÃO DE CORTES NO CELULAR + CONFIGURAÇÕES (23/12/2026)
+   Prints do dono: botão Iniciar da campanha fora da tela, grade da
+   campanha vazando na direita, hub sobreposto e nomes cortados.
+   Causas: filhos flex que não encolhem somando mais que o modal,
+   colunas 1fr (=minmax(auto,1fr)) estourando a largura, palco do
+   hub espremido com conteúdo transbordando para cima e navegação
+   inferior mais alta que o espaço reservado.
+   Regra nova: ação principal sempre visível (rodapé fixo do modal,
+   meio rolando por dentro), grades com minmax(0,1fr) e textos que
+   quebram em vez de cortar.
+   ===================================================================== */
+:root{--nav-height:72px}
+
+/* ----- Navegação inferior cabe inteira na tela ----- */
+.bottom-nav{padding:6px 7px calc(6px + env(safe-area-inset-bottom,0px))}
+.bottom-nav .tab-btn{min-height:0;height:100%}
+.bottom-nav .battle-nav{min-height:0}
+.menu-scroll{padding:10px 10px calc(var(--nav-height) + 12px + env(safe-area-inset-bottom,0px))}
+
+/* ----- Cabeçalhos de tela sem corte ----- */
+.screen-head{flex-wrap:wrap;row-gap:2px}
+.screen-head h1{font-size:24px}
+.screen-head-note{white-space:normal;line-height:1.25;font-size:11.5px;flex:1 1 140px}
+
+/* ----- Hub: sem sobreposição, nada cortado ----- */
+.home-screen{gap:4px}
+.home-profile>img{width:46px;height:46px;border-radius:12px}
+.home-profile-text strong{font-size:19px}
+.home-profile-text span{font-size:11.5px}
+.home-trophies{padding:5px 9px;font-size:14px}
+.profile-help{width:36px;height:36px;min-height:36px}
+.home-arena{gap:12px;padding:8px 4px 2px;justify-content:flex-start}
+.home-arena .arena-shield{width:64px;height:64px;font-size:32px;flex:0 0 auto}
+.home-arena .arena-main{flex:1;min-width:0}
+.home-arena .arena-main h1{font-size:clamp(23px,6.6vw,32px);line-height:1.08}
+.arena-track{height:12px;margin-top:5px}
+.home-arena .arena-main p{font-size:12px;margin-top:4px;line-height:1.3}
+.home-stage{overflow:hidden}
+.home-stage>img{
+  right:-4px;bottom:86px;width:min(205px,45vw);
+  max-height:calc(100% - 86px);
+}
+.home-hero-text{max-width:56%;margin-bottom:8px}
+.hero-level-badge{padding:3px 9px;font-size:13px}
+.home-hero-text h2{font-size:clamp(24px,6.8vw,34px);margin-top:5px;overflow-wrap:break-word}
+.home-hero-text p{font-size:12.5px;-webkit-line-clamp:2}
+.home-deck{padding:8px 7px 7px;gap:6px}
+.home-deck .deck-slot img{height:clamp(36px,6dvh,52px)}
+.mode-pvp-row{padding-top:8px;gap:4px}
+.mode-big-pvp{min-height:54px;font-size:clamp(20px,6vw,26px)}
+.mode-pvp-row+.mode-row{padding-top:6px}
+.mode-row{gap:10px}
+.mode-pvp-row+.mode-row .mode-big{min-height:50px}
+.mode-caption{
+  white-space:normal;overflow:visible;text-overflow:clip;
+  font-size:11.5px;line-height:1.25;min-height:29px;
+  display:flex;align-items:flex-start;justify-content:center;
+}
+.mode-pvp-row .mode-caption{min-height:15px}
+
+/* ----- Nome da carta no deck: quebra em 2 linhas, sem "…" feio ----- */
+.deck-slot .slot-name,.phase-hero-slot .slot-name{
+  display:block;font-size:10px;font-weight:900;line-height:1.15;color:#fff;
+  white-space:normal;overflow:hidden;overflow-wrap:break-word;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  min-height:23px;
+}
+.deck-slot .slot-level,.phase-hero-slot .slot-level{
+  display:block;font-size:9.5px;font-weight:1000;color:#ffd93c;line-height:1.2;
+}
+.home-deck .deck-slot span,.deck-bar .deck-slot span,.phase-team .deck-slot span{
+  white-space:normal;text-overflow:clip;
+}
+.deck-bar .deck-slot img{height:40px}
+
+/* ----- Campanha: grade cabe na largura ----- */
+#tab-campaign .route{
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+#tab-campaign .phase-btn{min-width:0;gap:8px;padding:8px 9px}
+#tab-campaign .phase-node{width:34px;height:34px;font-size:15px;flex:0 0 auto}
+#tab-campaign .phase-main{min-width:0;flex:1}
+#tab-campaign .phase-btn .pname{
+  font-size:15px;line-height:1.15;overflow-wrap:break-word;
+}
+#tab-campaign .phase-btn .pmeta{font-size:11px;line-height:1.3;overflow-wrap:break-word}
+#tab-campaign .phase-btn .stars{font-size:12px;letter-spacing:0;flex:0 0 auto}
+
+/* ----- Modal da fase/Onda Infinita/PvP: Iniciar sempre visível ----- */
+.overlay{padding:8px}
+.phase-modal{
+  width:min(97vw,560px);height:min(95dvh,880px);
+  max-height:calc(100dvh - 16px);padding:12px;
+}
+.phase-modal-body{gap:0}
+.phase-modal-scroll{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:8px;padding:2px 2px 10px;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;
+  -webkit-overflow-scrolling:touch;
+}
+.phase-modal-actions{
+  flex:0 0 auto;margin-top:0;gap:8px;padding-top:9px;
+  border-top:1px solid rgba(255,255,255,.18);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+#phaseEditDeckBtn{min-height:44px;font-size:16px;padding:9px 14px}
+.phase-start-btn{min-height:56px}
+.phase-modal-head{gap:10px}
+.phase-modal-title h2{font-size:clamp(22px,6.4vw,30px)}
+.phase-modal-title p{font-size:13px;-webkit-line-clamp:2}
+.phase-boss-fig img{width:clamp(72px,21vw,112px);height:clamp(72px,21vw,112px)}
+.phase-boss-fig figcaption{font-size:12.5px}
+.phase-chips .chip{font-size:11.5px;padding:4px 9px}
+.phase-deck-head b{font-size:16.5px}
+.phase-deck-head span{font-size:11.5px}
+.phase-modal .deck-tab{min-height:40px;font-size:16px}
+.phase-team .deck-slot img,.phase-hero-slot img{height:clamp(38px,6.5dvh,54px)}
+.phase-hero-note{font-size:12px}
+.phase-modal .deck-synergy{margin-top:0;font-size:11px}
+.phase-locked-note{padding:10px;font-size:13.5px}
+
+/* ----- Coleção/Heróis: raridade/mira legíveis no tile ----- */
+.tile-rarity{white-space:normal;line-height:1.25;font-size:9.5px}
+.tile-target{
+  font-size:9.5px;font-weight:900;color:#bfdbfe;line-height:1.25;
+  white-space:normal;text-align:center;
+}
+.tile-name{white-space:normal;overflow-wrap:break-word;line-height:1.12;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.menu-scroll .collection-grid{grid-auto-rows:166px}
+.menu-scroll .heroes-grid{grid-auto-rows:204px}
+
+/* ----- Baús: nome quebra, botão cabe ----- */
+.chests-grid .card{gap:10px;padding:11px}
+.chests-grid .chest-art{font-size:46px}
+.chests-grid .chest-main{min-width:0}
+.chests-grid .card h3{white-space:normal;font-size:19px;line-height:1.15}
+.chests-grid .ability{font-size:12.5px;line-height:1.35}
+.chests-grid .btn{min-width:96px;font-size:15px;padding:11px 8px}
+
+/* ----- Modais genéricos: conteúdo rola, ação alcançável ----- */
+.modal{max-height:calc(100dvh - 16px)}
+#resultOverlay .modal,#chestOverlay .modal,#accountOverlay .modal,
+#pvpSearchOverlay .modal{overflow-y:auto;overscroll-behavior:contain}
+#resultOverlay .btn-row,#chestOverlay #closeChestBtn{
+  position:sticky;bottom:-18px;padding:12px 0 4px;
+  background:linear-gradient(180deg,rgba(35,38,90,0),#23265a 38%);
+}
+.help-modal{
+  display:flex;flex-direction:column;height:min(94dvh,860px);
+  max-height:calc(100dvh - 16px);overflow:hidden;
+}
+.help-modal h2{flex:0 0 auto}
+.help-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding-right:4px;-webkit-overflow-scrolling:touch}
+.help-modal .btn{flex:0 0 auto;margin-top:10px}
+.card-detail-modal{max-height:calc(100dvh - 16px)}
+
+/* ----- Login/cadastro: cabe com o campo de usuário ----- */
+.auth-card{overflow-y:auto;overscroll-behavior:contain}
+.auth-logo img{width:clamp(58px,11dvh,112px)}
+.auth-logo h1{font-size:clamp(28px,7vw,40px)}
+.auth-form label{margin:7px 0 3px;font-size:13.5px}
+.account-input{padding:10px 12px;margin-bottom:6px}
+.auth-field-hint{margin:1px 0 4px;color:var(--muted);font-size:12px;font-weight:800;line-height:1.35}
+
+/* ----- Engrenagem de configurações ----- */
+.account-top-btn{font-size:20px}
+.settings-modal{text-align:left}
+.settings-modal h2{text-align:center}
+.settings-account{
+  text-align:center;color:#dbeafe;font-weight:850;font-size:13.5px;
+  line-height:1.45;margin:4px 0 12px;overflow-wrap:break-word;
+}
+.settings-account b{color:#fff}
+.setting-row{
+  display:flex;align-items:center;gap:10px;padding:10px 4px;
+  border-top:1px solid rgba(255,255,255,.14);
+}
+.setting-row .setting-text{flex:1;min-width:0}
+.setting-row .setting-text b{display:block;font-size:15.5px}
+.setting-row .setting-text span{color:var(--muted);font-size:12px;font-weight:800;line-height:1.3}
+.switch{
+  flex:0 0 auto;width:56px;height:32px;min-height:32px;border-radius:999px;
+  border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);
+  position:relative;transition:background .15s;padding:0;
+}
+.switch::after{
+  content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;
+  border-radius:50%;background:#cbd5e1;transition:transform .15s,background .15s;
+}
+.switch.on{background:#159947;border-color:#7bf0a8}
+.switch.on::after{transform:translateX(24px);background:#fff}
+.settings-name-row{display:flex;gap:8px;margin-top:6px}
+.settings-name-row .account-input{flex:1;min-width:0;margin:0}
+.settings-name-row .btn{width:auto;flex:0 0 auto;padding:10px 14px;font-size:15px}
+.settings-actions{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.settings-actions .btn{min-height:50px;font-size:16.5px}
+#signOutBtn{background:linear-gradient(180deg,#fb7185,#e11d48);color:#fff;
+  box-shadow:0 5px 0 #881337;border:0}
+
+/* ----- Escolha do nome da conta (primeira entrada) ----- */
+.name-choice-modal{text-align:center}
+.name-choice-modal .name-emoji{font-size:46px;line-height:1.1}
+.name-choice-modal p{margin:6px 0 12px}
+.name-choice-modal label{display:block;text-align:left;font-weight:900;
+  font-size:13.5px;margin:8px 0 3px}
+.name-choice-actions{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.name-choice-actions .btn{min-height:52px}
+
+/* ----- Efeitos reduzidos (configuração) ----- */
+body.reduced-effects *,body.reduced-effects *::before,body.reduced-effects *::after{
+  animation:none!important;transition:none!important;
+}
+
+/* ----- Telas baixas: compacta sem cortar ----- */
+@media (max-height:720px){
+  .home-profile>img{width:42px;height:42px}
+  .home-arena .arena-shield{width:54px;height:54px;font-size:27px}
+  .home-arena{padding-top:4px}
+  .home-stage>img{bottom:78px;width:min(185px,42vw);max-height:calc(100% - 78px)}
+  .home-hero-text p{-webkit-line-clamp:2}
+  .mode-big-pvp{min-height:50px}
+  .mode-pvp-row+.mode-row .mode-big{min-height:46px}
+  .menu-scroll .collection-grid{grid-auto-rows:156px}
+  .menu-scroll .heroes-grid{grid-auto-rows:192px}
+  .phase-boss-fig img{width:72px;height:72px}
+  .phase-start-btn{min-height:54px}
+  #phaseEditDeckBtn{min-height:42px}
+}
+@media (max-height:600px){
+  .home-arena .arena-main p{display:block;font-size:11.5px}
+  .home-arena .arena-shield{width:46px;height:46px;font-size:23px}
+  .home-hero-text p{display:none}
+  .home-hero-text h2{font-size:23px}
+  .home-stage>img{bottom:72px;width:min(160px,40vw);max-height:calc(100% - 72px)}
+  .home-deck .deck-slot img{height:34px}
+  .mode-caption{min-height:0;font-size:11px}
+  .mode-pvp-row .mode-caption{display:none}
+  .mode-big-pvp{min-height:46px;font-size:19px}
+  .mode-pvp-row+.mode-row .mode-big{min-height:44px;font-size:16px}
+  .screen-head h1{font-size:21px}
+  .phase-modal-title p{display:none}
+  .phase-boss-fig img{width:60px;height:60px}
+  .phase-team .deck-slot img,.phase-hero-slot img{height:36px}
+  .deck-slot .slot-name{min-height:0;-webkit-line-clamp:1}
+  .auth-logo img{width:48px}
+  .auth-logo p{display:none}
+}
+@media (max-width:380px){
+  .home-trophies{font-size:13px;padding:4px 8px}
+  .home-profile-text strong{font-size:17.5px}
+  #tab-campaign .phase-btn .pname{font-size:14px}
+  #tab-campaign .phase-node{width:30px;height:30px;font-size:14px}
+  .chests-grid .chest-art{font-size:38px}
+  .chests-grid .btn{min-width:88px;font-size:14px}
+}
+
+/* Hub compacto: palco nunca transborda para cima da arena */
+.home-arena .arena-shield{width:56px;height:56px;font-size:28px}
+.home-arena .arena-main h1{font-size:clamp(21px,6vw,28px)}
+.home-hero-text .hero-level-badge{display:inline-block;vertical-align:middle}
+.home-hero-text h2{display:inline-block;vertical-align:middle;margin:0 0 0 8px}
+.home-hero-text p{margin-top:4px}
+.home-deck .deck-slot img{height:clamp(32px,5.2dvh,46px)}
+.deck-slot .slot-name{height:23px}
+@media (max-height:600px){
+  .deck-slot .slot-name{height:12px}
+  .home-arena .arena-shield{width:46px;height:46px;font-size:23px}
+}
+
+/* Hub: nome do herói nunca clipa no topo do palco */
+.home-arena{padding-top:4px}
+.home-arena .arena-shield{width:50px;height:50px;font-size:25px}
+.home-arena .arena-main h1{font-size:clamp(20px,5.8vw,27px)}
+.home-hero-text{max-width:60%}
+.home-hero-text p{font-size:12px;-webkit-line-clamp:3}
+.home-deck .deck-slot img{height:clamp(30px,4.8dvh,44px)}
+.mode-caption{min-height:26px}
+@media (max-height:600px){
+  .home-hero-text p{display:none}
+  .home-arena .arena-shield{width:44px;height:44px;font-size:22px}
+}
+.mode-caption{font-size:11px;min-height:15px}
+.home-hero-text p{-webkit-line-clamp:2}
+
+/* Campanha: nome da fase em largura cheia, estrelas no canto */
+#tab-campaign .phase-btn{
+  flex-direction:column;align-items:flex-start;justify-content:center;
+  gap:3px;position:relative;
+}
+#tab-campaign .phase-node{width:30px;height:30px;font-size:14px}
+#tab-campaign .phase-btn .stars{position:absolute;top:9px;right:10px}
+#tab-campaign .phase-main{width:100%}
+#tab-campaign .phase-btn .pname{font-size:15.5px;overflow-wrap:normal}
+#tab-campaign .phase-btn .pmeta{font-size:11.5px}
+
+/* Modal da fase: cabeçalho compacto, título sem quebra feia */
+.phase-modal-title h2{font-size:clamp(20px,5.8vw,27px)}
+.phase-modal-title p{font-size:12.5px;-webkit-line-clamp:3}
+.phase-boss-fig img{width:clamp(62px,18vw,96px);height:clamp(62px,18vw,96px)}
+.phase-chips .chip{font-size:11px;padding:3px 8px}
+.phase-deck-head b{white-space:nowrap;font-size:15.5px}
+.phase-deck-head span{font-size:11px}
+@media (max-height:600px){
+  .phase-modal-title p{display:none}
+  .phase-boss-fig img{width:56px;height:56px}
+}
+
+/* Modal da fase: figura do chefão com largura fixa (título respira) */
+.phase-boss-fig{width:78px}
+.phase-boss-fig img{width:100%;height:66px;max-width:100%}
+.phase-boss-fig figcaption{overflow-wrap:break-word;line-height:1.2}
+@media (max-height:600px){
+  .phase-boss-fig{width:64px}
+  .phase-boss-fig img{height:54px}
+}
+
+/* Configurações: ações sempre alcançáveis (rodapé fixo ao rolar) */
+.settings-modal{overflow-y:auto;overscroll-behavior:contain}
+.settings-actions{
+  position:sticky;bottom:-18px;padding:12px 0 4px;
+  background:linear-gradient(180deg,rgba(35,38,90,0),#23265a 38%);
+}
+
+/* Login/cadastro: centraliza sem clipar o topo quando rola */
+.auth-card{justify-content:safe center}
+/* Detalhe da carta: rótulo de atributo quebra em vez de cortar */
+.ds-label{white-space:normal;text-align:center;line-height:1.2;overflow-wrap:break-word}
+
+/* Ajustes finais: nome no time do modal, rodapé das configurações, cadastro */
+.phase-team .slot-name{font-size:9px;letter-spacing:-.2px}
+.settings-actions{background:linear-gradient(180deg,rgba(35,38,90,0),#23265a 22%)}
+.auth-card{padding:14px 20px}
+.auth-logo{margin-bottom:8px}
+.auth-logo p{font-size:13.5px;margin-top:5px}
+.auth-form h2{font-size:23px;margin-bottom:8px}
+.auth-note{font-size:12px}

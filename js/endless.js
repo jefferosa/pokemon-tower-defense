@@ -77,8 +77,6 @@ function startEndlessWave(){
     }
     /* O chefe vem no meio da onda, com a horda ao redor. */
     G.spawnQueue.splice(Math.floor(G.spawnQueue.length/2),0,spec2);
-  }else{
-    toast("♾️ Onda "+G.wave+"! "+"❤️".repeat(Math.max(0,G.lives)));
   }
   G.waveTotal=G.spawnQueue.length;
   G.waveStartedAt=G.time;

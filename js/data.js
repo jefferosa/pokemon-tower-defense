@@ -66,12 +66,26 @@ var PHASES = [
   {name:"Pântano Sombrio",emoji:"🌑", waves:11, hpMul:6.0,  types:["plant","poison","ghost"],boss:"Muk Tóxico",         bossDex:89,  bossType:"poison",   bg:["#5f7a5a","#3c5240"], path:"#cbb98a", desc:"O pântano mistura veneno e fantasmas. Um Alakazam ou Gengar no deck ajuda muito."},
   {name:"Coração da Montanha",emoji:"👑",waves:12,hpMul:7.8, types:["fire","water","electric","psychic","dragon","ghost"],boss:"Mewtwo",bossDex:150,bossType:"psychic",bg:["#7a5fa8","#4a3670"],path:"#e6d7ff",desc:"A batalha final: os Pokémon mais fortes juntos, liderados pelo Mewtwo. Boa sorte, treinador!"}
 ];
-var COLS=5, ROWS=3, BX=115, BY=168, CW=98, CH=116;
-var PATH = [[-60,95],[655,95],[655,625],[65,625],[65,360],[-60,360]];
-var pathSegs=[], pathLen=0;
-for(var i=0;i<PATH.length-1;i++){
-  var dx=PATH[i+1][0]-PATH[i][0], dy=PATH[i+1][1]-PATH[i][1];
-  var len=Math.hypot(dx,dy);
-  pathSegs.push({x1:PATH[i][0],y1:PATH[i][1],x2:PATH[i+1][0],y2:PATH[i+1][1],len:len,start:pathLen});
-  pathLen+=len;
+/* Geometria da arena: largura lógica fixa (720) e altura variável para
+   a arena encher a tela do celular sem distorcer. O tabuleiro e o caminho
+   ficam centrados; o espaço extra vira cenário acima/abaixo. */
+var COLS=5, ROWS=3, BX=118, BY=108, CW=106, CH=168;
+var ARENA_W=720, ARENA_H=720;
+var PATH=[], pathSegs=[], pathLen=0;
+var PORTAL_Y=95, CRYSTAL_Y=392, HERO_Y=248;
+function layoutArena(height){
+  ARENA_H=Math.max(720,Math.min(1450,Math.round(height)||720));
+  BY=108+(ARENA_H-720)/2;
+  PORTAL_Y=BY-72;
+  CRYSTAL_Y=BY+300;
+  HERO_Y=BY+130;
+  PATH=[[-60,PORTAL_Y],[682,PORTAL_Y],[682,BY+576],[65,BY+576],[65,BY+270],[-60,BY+270]];
+  pathSegs=[]; pathLen=0;
+  for(var i=0;i<PATH.length-1;i++){
+    var dx=PATH[i+1][0]-PATH[i][0], dy=PATH[i+1][1]-PATH[i][1];
+    var len=Math.hypot(dx,dy);
+    pathSegs.push({x1:PATH[i][0],y1:PATH[i][1],x2:PATH[i+1][0],y2:PATH[i+1][1],len:len,start:pathLen});
+    pathLen+=len;
+  }
 }
+layoutArena(720);

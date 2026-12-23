@@ -20,7 +20,7 @@ function renderHome(){
       var idx=META.deck[i];
       slot.className="deck-slot r-"+SPECIES[idx].rarity;
       slot.innerHTML='<img src="'+imgSrc(SPECIES[idx].dex[0])+'" alt="'+SPECIES[idx].names[0]+'"><span>'+
-        SPECIES[idx].names[0]+" · Nv."+META.cards[idx].level+"</span>";
+        SPECIES[idx].names[0]+" · Col. Nv."+META.cards[idx].level+"</span>";
     }else{
       slot.className="deck-slot empty";
       slot.innerHTML='<img src="'+imgSrc(25)+'" alt=""><span>vazio</span>';

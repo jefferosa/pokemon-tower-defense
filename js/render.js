@@ -1,6 +1,22 @@
 /* Desenho da arena no canvas. */
 /* ================= DESENHO ================= */
 var canvas=$("arena"), ctx=canvas.getContext("2d");
+/* Ajusta a altura lógica da arena ao espaço real da tela (celular em pé
+   ganha cenário acima/abaixo do tabuleiro), sem distorcer o desenho. */
+function layoutBattleArena(){
+  var wrap=$("arenaWrap");
+  if(!wrap||!wrap.clientWidth||!wrap.clientHeight)return;
+  var h=Math.round(ARENA_W*wrap.clientHeight/wrap.clientWidth);
+  h=Math.max(720,Math.min(1450,h));
+  if(h===ARENA_H&&canvas.height===h)return;
+  var oldLen=pathLen;
+  canvas.height=h;
+  layoutArena(h);
+  if(G){
+    G.hero.y=HERO_Y;
+    if(oldLen>0)G.enemies.forEach(function(e){e.dist*=pathLen/oldLen;});
+  }
+}
 var DECOR=[];
 (function(){
   var spots=[[170,45],[300,40],[450,48],[580,42],[700,220],[705,420],[700,560],[180,678],[330,682],[480,676],[610,680],[28,180],[26,520],[700,110],[30,660]];
@@ -39,15 +55,15 @@ function draw(){
   var phase=PHASES[G.themePhase!=null?G.themePhase:G.phase];
   ctx.save();
   if(G.shake>0)ctx.translate(rand(-G.shake,G.shake),rand(-G.shake,G.shake));
-  var bg=ctx.createLinearGradient(0,0,0,720);
+  var bg=ctx.createLinearGradient(0,0,0,ARENA_H);
   bg.addColorStop(0,phase.bg[0]);bg.addColorStop(1,phase.bg[1]);
-  ctx.fillStyle=bg;ctx.fillRect(-14,-14,748,748);
+  ctx.fillStyle=bg;ctx.fillRect(-14,-14,748,ARENA_H+28);
   ctx.fillStyle="rgba(255,255,255,.09)";
-  for(var gx=0;gx<12;gx++)for(var gy=0;gy<12;gy++){
+  for(var gx=0;gx<12;gx++)for(var gy=0;gy*60<ARENA_H;gy++){
     if((gx+gy)%2===0)ctx.fillRect(gx*60,gy*60,60,60);
   }
   DECOR.forEach(function(d){
-    ctx.save();ctx.translate(d.x,d.y);ctx.scale(d.s,d.s);
+    ctx.save();ctx.translate(d.x,d.y*ARENA_H/720);ctx.scale(d.s,d.s);
     if(d.kind===0){
       ctx.fillStyle="rgba(0,0,0,.18)";ctx.beginPath();ctx.ellipse(0,14,17,5,0,0,6.29);ctx.fill();
       ctx.fillStyle="#6f4e2e";ctx.fillRect(-3,-2,6,16);
@@ -77,13 +93,13 @@ function draw(){
   ctx.beginPath();PATH.forEach(function(pt,i){i?ctx.lineTo(pt[0],pt[1]):ctx.moveTo(pt[0],pt[1]);});ctx.stroke();
   ctx.setLineDash([]);
   var pulse=1+Math.sin(G.time*4)*0.08;
-  ctx.save();ctx.translate(38,95);ctx.scale(pulse,pulse);
+  ctx.save();ctx.translate(38,PORTAL_Y);ctx.scale(pulse,pulse);
   ctx.fillStyle="#3b2f7a";ctx.beginPath();ctx.ellipse(0,0,24,32,0,0,6.29);ctx.fill();
   ctx.fillStyle="#7b61c9";ctx.beginPath();ctx.ellipse(0,0,15,23,0,0,6.29);ctx.fill();
   ctx.fillStyle="#c9b8ff";ctx.beginPath();ctx.ellipse(0,0,7,14,0,0,6.29);ctx.fill();
   ctx.restore();
   /* cristal */
-  ctx.save();ctx.translate(40,392);
+  ctx.save();ctx.translate(40,CRYSTAL_Y);
   ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();ctx.ellipse(0,34,24,7,0,0,6.29);ctx.fill();
   var cg=ctx.createLinearGradient(0,-42,0,36);
   cg.addColorStop(0,"#aef3ff");cg.addColorStop(1,"#1d9ed1");
@@ -136,27 +152,21 @@ function draw(){
     ctx.strokeStyle="rgba(255,201,60,"+(0.6+Math.sin(G.time*6)*0.35)+")";ctx.lineWidth=4;
     ctx.beginPath();ctx.arc(hero.x,hero.y-4,54+Math.sin(G.time*6)*3,0,6.29);ctx.stroke();
   }
-  var heroW=96*(1+hero.pop*0.25);
+  var heroW=104*(1+hero.pop*0.25);
   drawPokemon(hero.x,hero.y-6,heroW,hero.def.dex,{wob:G.time*3,tilt:true,fallback:"⭐"});
-  ctx.font="800 14px 'Baloo 2',sans-serif";ctx.textAlign="center";
-  ctx.lineWidth=4;ctx.strokeStyle="rgba(0,0,0,.55)";
-  var heroLabel="⭐ "+hero.def.name+" Nv."+hero.level;
-  ctx.strokeText(heroLabel,hero.x,hero.y+62);ctx.fillStyle="#ffe082";ctx.fillText(heroLabel,hero.x,hero.y+62);
   /* Pokémon do jogador */
   Object.keys(G.board).forEach(function(k){
     var u=G.board[k], ctr=cellCenter(u.c,u.r), sp=SPECIES[u.species];
     ctx.fillStyle="rgba(0,0,0,.18)";
-    ctx.beginPath();ctx.ellipse(ctr.x,ctr.y+36,36,10,0,0,6.29);ctx.fill();
-    ctx.fillStyle=TYPES[sp.type].dark;
-    roundRect(ctr.x-34,ctr.y+28,68,12,6);ctx.fill();
+    ctx.beginPath();ctx.ellipse(ctr.x,ctr.y+44,40,11,0,0,6.29);ctx.fill();
     if(G.selected&&G.selected.c===u.c&&G.selected.r===u.r){
       ctx.strokeStyle="#ffffff";ctx.lineWidth=4;
       roundRect(BX+u.c*CW+4,BY+u.r*CH+4,CW-8,CH-8,16);ctx.stroke();
     }
-    var w=(70+u.stage*14)*(1+u.pop*0.4);
+    var w=(84+u.stage*16)*(1+u.pop*0.4);
     drawPokemon(ctr.x,ctr.y-4,w,sp.dex[u.stage],{wob:G.time*3+u.c+u.r*2,tilt:true,fallback:TYPES[sp.type].icon});
     ctx.fillStyle="#ffc93c";ctx.font="15px Nunito,sans-serif";ctx.textAlign="center";
-    ctx.fillText("★".repeat(u.stage+1),ctr.x,ctr.y+54);
+    ctx.fillText("★".repeat(u.stage+1),ctr.x,ctr.y+66);
   });
   /* inimigos */
   G.enemies.forEach(function(e){
@@ -205,19 +215,14 @@ function draw(){
     ctx.strokeText(fl.text,fl.x,fl.y);ctx.fillStyle=fl.color;ctx.fillText(fl.text,fl.x,fl.y);
   });
   ctx.globalAlpha=1;
-  if(G.wave===0&&!G.waveActive&&!G.over){
-    ctx.fillStyle="rgba(10,10,35,.68)";roundRect(132,548,456,46,16);ctx.fill();
-    ctx.fillStyle="#fff";ctx.font="800 20px 'Baloo 2',sans-serif";ctx.textAlign="center";
-    ctx.fillText("⏳ Onda 1 automática em "+Math.max(1,Math.ceil(G.nextWaveTimer))+"s — invoque seu deck!",360,578);
-  }
   if(G.paused&&!G.over){
-    ctx.fillStyle="rgba(10,10,35,.55)";ctx.fillRect(0,0,720,720);
+    ctx.fillStyle="rgba(10,10,35,.55)";ctx.fillRect(0,0,720,ARENA_H);
     ctx.fillStyle="#fff";ctx.font="800 54px 'Baloo 2',sans-serif";ctx.textAlign="center";
-    ctx.fillText("⏸ Pausado",360,370);
+    ctx.fillText("⏸ Pausado",360,ARENA_H/2);
   }
   ctx.restore();
   if(G.flash>0){
     ctx.fillStyle="rgba(255,45,80,"+(G.flash*0.5)+")";
-    ctx.fillRect(0,0,720,720);
+    ctx.fillRect(0,0,720,ARENA_H);
   }
 }

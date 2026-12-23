@@ -68,14 +68,14 @@ function renderMenu(){
     '<img class="hero-img" src="'+imgSrc(hero.dex)+'" alt="'+hero.name+'" title="Herói: '+hero.name+'">'+
     '<span class="vs">+</span>'+deckImgs+'</div>'+
     '<div class="team-names">⭐ Herói: <b>'+hero.name+'</b> Nv. '+META.heroes[hero.id].level+' · '+hero.ability+
-    '<br>🎴 Deck: '+META.deck.map(function(idx){return SPECIES[idx].names[0]+" Nv."+META.cards[idx].level;}).join(", ")+
+    '<br>🎴 Deck: '+META.deck.map(function(idx){return SPECIES[idx].names[0]+" (coleção Nv."+META.cards[idx].level+")";}).join(", ")+
     (META.deck.length<5?'<br>⚠️ Deck incompleto ('+META.deck.length+'/5) — complete na aba Coleção!':'')+'</div>';
 }
 
 /* ================= COLEÇÃO / DECK ================= */
 function levelRowHTML(level,copies,need){
   var pct=level>=10?100:Math.min(100,copies/need*100);
-  return '<div class="level-row"><span>Nv. '+level+'</span><div class="level-track"><div class="level-fill" style="width:'+pct+'%"></div></div><span>'+
+  return '<div class="level-row"><span>Coleção Nv. '+level+'</span><div class="level-track"><div class="level-fill" style="width:'+pct+'%"></div></div><span>'+
     (level>=10?"MÁX":copies+"/"+need+" cópias")+'</span></div>';
 }
 function renderCollection(){
@@ -117,7 +117,7 @@ function renderCollection(){
       var upBtn=document.createElement("button");
       upBtn.className="btn small";
       upBtn.disabled=!canUp;
-      upBtn.textContent=st.level>=10?"Nível máximo ⭐":("⬆ Subir p/ Nv. "+(st.level+1)+" · 🪙 "+cost);
+      upBtn.textContent=st.level>=10?"Coleção no nível máximo ⭐":("⬆ Coleção p/ Nv. "+(st.level+1)+" · 🪙 "+cost);
       upBtn.addEventListener("click",function(){upgradeCard(idx);});
       card.appendChild(upBtn);
     }else{
@@ -143,7 +143,7 @@ function upgradeCard(idx){
   var st=META.cards[idx], need=copiesToNext(st.level), cost=upgradeCoinCost(st.level);
   if(st.level>=10||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
-  toast("⬆ "+SPECIES[idx].names[0]+" agora é nível "+st.level+"! Dano +12%.");
+  toast("⬆ "+SPECIES[idx].names[0]+" agora é coleção nível "+st.level+"! Dano +12%.");
   sfx("merge"); renderMeta();
 }
 
@@ -177,7 +177,7 @@ function renderHeroes(){
       card.appendChild(selBtn);
       var upBtn=document.createElement("button");
       upBtn.className="btn small"; upBtn.disabled=!canUp;
-      upBtn.textContent=st.level>=10?"Nível máximo ⭐":("⬆ Subir p/ Nv. "+(st.level+1)+" · 🪙 "+cost);
+      upBtn.textContent=st.level>=10?"Coleção no nível máximo ⭐":("⬆ Coleção p/ Nv. "+(st.level+1)+" · 🪙 "+cost);
       upBtn.addEventListener("click",function(){
         if(st.copies<need||META.coins<cost)return;
         st.copies-=need;META.coins-=cost;st.level++;

@@ -16,37 +16,27 @@ function startBattle(phaseIdx,mode){
     avgWaveDuration:18, completedWaveDurations:0,
     summons:0, board:{}, enemies:[], projectiles:[], particles:[], floats:[],
     spawnQueue:[], spawnTimer:0, selected:null, flash:0, shake:0,
-    upgrades:{}, kills:0, leaked:0,
+    cardLevels:{}, kills:0, leaked:0, /* nível de cada carta NESTA partida (1 a 7) */
     totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
-    hero:{def:hero, level:META.heroes[hero.id].level, x:58, y:248, cool:0.4, abilityCd:8, pop:0}
+    hero:{def:hero, level:META.heroes[hero.id].level, x:58, y:HERO_Y, cool:0.4, abilityCd:8, pop:0}
   };
-  Object.keys(TYPES).forEach(function(t){G.upgrades[t]=0;});
+  META.deck.forEach(function(idx){G.cardLevels[idx]=1;});
   placeUnit(1,1,pick(META.deck),0);
   placeUnit(3,1,pick(META.deck),0);
   $("menuScreen").classList.add("hidden");
   $("battleScreen").classList.remove("hidden");
   $("resultOverlay").classList.remove("show");
-  $("battleTitle").textContent=mode==="endless"?"♾️ Onda Infinita":"Fase "+(phaseIdx+1)+" · "+p.name;
-  $("quitBtn").textContent=mode==="endless"?"🏳️ Encerrar corrida":"← Início";
-  $("speedBtn").textContent="⏩ 1x";
+  document.body.classList.add("battle-open");
+  layoutBattleArena(); /* arena enche a tela, sem distorcer */
+  G.hero.y=HERO_Y;
+  $("quitBtn").textContent=mode==="endless"?"🏳️":"←";
+  $("quitBtn").title=mode==="endless"?"Encerrar corrida":"Voltar ao início";
+  $("quitBtn").setAttribute("aria-label",mode==="endless"?"Encerrar corrida":"Voltar ao início");
+  $("speedBtn").textContent="1x";
   $("pauseBtn").textContent="⏸";
-  $("heroImg").src=imgSrc(hero.dex); $("heroImg").alt=hero.name;
   $("heroOrbImg").src=imgSrc(hero.dex); $("heroOrbImg").alt=hero.name;
-  $("heroName").textContent="⭐ "+hero.name+" · Nv. "+G.hero.level;
-  $("heroAbilityName").textContent=hero.ability;
-  $("heroAbilityDesc").textContent=hero.desc;
-  var dm=$("deckMini"); dm.innerHTML="";
-  META.deck.forEach(function(idx){
-    var d=document.createElement("div"); d.className="dm r-"+SPECIES[idx].rarity;
-    d.innerHTML='<img src="'+imgSrc(SPECIES[idx].dex[0])+'" alt="'+SPECIES[idx].names[0]+'"><span>'+
-      SPECIES[idx].names[0]+'</span><span class="dm-cost">'+TYPES[SPECIES[idx].type].icon+" Nv."+META.cards[idx].level+'</span>';
-    dm.appendChild(d);
-  });
-  buildUpgradeGrid();
-  updateHUD(); updateSelectedInfo(); updateAbilityBtn();
-  toast(mode==="endless"
-    ?"♾️ Sobreviva! Você tem ❤️❤️❤️ — a onda 1 começa automaticamente!"
-    :"Prepare seu deck: a onda 1 começa automaticamente!");
+  buildBattleCards();
+  updateHUD(); updateAbilityBtn();
   window.scrollTo(0,0);
 }
 function key(c,r){return c+","+r;}
@@ -71,40 +61,70 @@ function summon(){
   burst(ctr.x,ctr.y,TYPES[SPECIES[sp].type].color,14);
   sfx("summon"); updateHUD();
 }
-function buildUpgradeGrid(){
-  var grid=$("upgradeGrid"); grid.innerHTML="";
-  META.deck.map(function(idx){return SPECIES[idx].type;})
-    .filter(function(t,i,a){return a.indexOf(t)===i;})
-    .concat(["fire","water","plant","electric"].filter(function(t){
-      return META.deck.every(function(idx){return SPECIES[idx].type!==t;});
-    })).slice(0,6)
-    .forEach(function(t){
-      var b=document.createElement("button");
-      b.className="up-btn"; b.id="up-"+t;
-      b.addEventListener("click",function(){buyUpgrade(t);});
-      grid.appendChild(b);
-    });
-  refreshUpgrades();
+/* ===== NÍVEL DA CARTA NA PARTIDA (estilo Rush Royale, máx. 7) =====
+   Começa no nível 1 a cada batalha e sobe pagando mana, tocando na carta
+   embaixo da arena. Aumenta dano, velocidade de ataque e alcance daquela
+   espécie — vale para as unidades já em campo e as próximas invocações.
+   É separado do nível de coleção (cópias, permanente, até 10). */
+var BATTLE_CARD_MAX=7;
+function battleCardLevel(speciesIdx){return (G&&G.cardLevels[speciesIdx])||1;}
+function battleCardCost(level){return [0,40,60,85,115,150,190][level]||0;}
+function battleCardDmgMul(level){return Math.pow(1.25,level-1);}
+function battleCardRateMul(level){return Math.pow(1.08,level-1);}
+function buildBattleCards(){
+  var dm=$("deckMini"); dm.innerHTML="";
+  META.deck.forEach(function(idx){
+    var sp=SPECIES[idx];
+    var b=document.createElement("button");
+    b.type="button";
+    b.className="dm r-"+sp.rarity;
+    b.id="battleCard-"+idx;
+    b.innerHTML='<span class="dm-level">L.1</span>'+
+      '<img src="'+imgSrc(sp.dex[0])+'" alt="">'+
+      '<span class="dm-up" aria-hidden="true">⬆</span>'+
+      '<span class="dm-cost">🧪 '+battleCardCost(1)+'</span>';
+    b.addEventListener("click",function(){upgradeBattleCard(idx);});
+    dm.appendChild(b);
+  });
+  updateBattleCards();
 }
-function upgradeCost(t){return 25 + G.upgrades[t]*25;}
-function refreshUpgrades(){
+function updateBattleCards(){
   if(!G)return;
-  Object.keys(TYPES).forEach(function(t){
-    var b=$("up-"+t); if(!b)return;
-    var lvl=G.upgrades[t];
-    b.innerHTML='<span class="dot" style="background:'+TYPES[t].color+'"></span>'+
-      TYPES[t].icon+" "+TYPES[t].label+"<br>Nv. "+lvl+
-      (lvl>=5?'<br><span class="cost">MÁX</span>':'<br><span class="cost">✨ '+upgradeCost(t)+'</span>');
-    b.disabled = lvl>=5 || G.mana<upgradeCost(t);
+  META.deck.forEach(function(idx){
+    var b=$("battleCard-"+idx); if(!b)return;
+    var sp=SPECIES[idx], level=battleCardLevel(idx), maxed=level>=BATTLE_CARD_MAX;
+    var cost=maxed?0:battleCardCost(level);
+    b.querySelector(".dm-level").textContent="L."+level;
+    b.querySelector(".dm-cost").textContent=maxed?"⭐ MÁX":"🧪 "+cost;
+    b.classList.toggle("maxed",maxed);
+    b.classList.toggle("can-up",!maxed&&!G.over&&G.mana>=cost);
+    b.setAttribute("aria-label",sp.names[0]+" — carta nível "+level+" de "+BATTLE_CARD_MAX+
+      (maxed?". Nível máximo na partida.":
+       ". Toque para subir ao nível "+(level+1)+" por "+cost+" de mana: +25% de dano e +8% de velocidade de ataque."));
+    b.title=sp.names[0]+" · L."+level+(maxed?" (máx.)":" · ⬆ 🧪"+cost+" → +25% dano, +8% velocidade");
   });
 }
-function buyUpgrade(t){
-  if(!G||G.over)return;
-  var cost=upgradeCost(t);
-  if(G.upgrades[t]>=5||G.mana<cost)return;
-  G.mana-=cost; G.upgrades[t]++;
-  toast(TYPES[t].icon+" "+TYPES[t].label+" agora causa +"+(G.upgrades[t]*25)+"% de dano!");
-  sfx("coin"); updateHUD();
+function upgradeBattleCard(idx){
+  if(!G||G.over||G.paused)return;
+  var level=battleCardLevel(idx);
+  if(level>=BATTLE_CARD_MAX){toast("⭐ "+SPECIES[idx].names[0]+" já está no nível 7, o máximo na partida!");return;}
+  var cost=battleCardCost(level);
+  if(G.mana<cost){toast("🧪 Mana insuficiente — subir "+SPECIES[idx].names[0]+" custa "+cost+".");return;}
+  G.mana-=cost;
+  G.cardLevels[idx]=level+1;
+  var b=$("battleCard-"+idx);
+  if(b){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");}
+  Object.keys(G.board).forEach(function(k){
+    var u=G.board[k];
+    if(u.species===idx){
+      u.pop=Math.max(u.pop,0.7);
+      var ctr=cellCenter(u.c,u.r);
+      burst(ctr.x,ctr.y,TYPES[SPECIES[idx].type].color,10);
+      addFloat(ctr.x,ctr.y-56,"⬆ L."+(level+1),"#ffc93c",16);
+    }
+  });
+  sfx("merge");
+  updateHUD();
 }
 
 /* ================= ONDAS ================= */
@@ -128,8 +148,6 @@ function startWave(){
   if(isBossWave){
     G.spawnQueue.push(makeEnemySpec(p.bossType,{name:p.boss,dex:p.bossDex},"boss",baseHp*22));
     toast("⚠️ O chefão "+p.boss+" está vindo!");
-  } else {
-    toast("🌊 Onda "+G.wave+" de "+p.waves+"!");
   }
   G.waveTotal=G.spawnQueue.length;
   G.waveStartedAt=G.time;
@@ -155,9 +173,10 @@ function spawnEnemy(spec){
 function unitStats(u){
   var sp=SPECIES[u.species];
   return {
-    dmg: sp.dmg*STAGE_MUL[u.stage]*(1+0.25*G.upgrades[sp.type])*levelMul(META.cards[u.species].level),
-    rate: sp.rate*(1+u.stage*0.12),
-    range: sp.range+u.stage*14
+    dmg: sp.dmg*STAGE_MUL[u.stage]*levelMul(META.cards[u.species].level)*
+      battleCardDmgMul(battleCardLevel(u.species)),
+    rate: sp.rate*(1+u.stage*0.12)*battleCardRateMul(battleCardLevel(u.species)),
+    range: (sp.range+u.stage*14)*1.08+(battleCardLevel(u.species)-1)*4
   };
 }
 function damageEnemy(e,amount,atkType){
@@ -177,8 +196,10 @@ function killEnemy(e){
   if(e.kind==="boss")G.bossesKilled++;
   burst(e.x,e.y,TYPES[e.type].color,(e.kind==="boss"||e.kind==="miniboss")?60:16);
   addFloat(e.x,e.y-10,"+✨"+e.reward,"#ffe082",15);
-  if(e.kind==="boss"){toast("🎉 Chefão "+e.name+" derrotado! +✨"+e.reward);G.shake=8;}
-  else if(e.kind==="miniboss"){toast("⭐ Mini-chefe "+e.name+" derrotado! +✨"+e.reward);G.shake=5;}
+  if(e.kind==="boss"||e.kind==="miniboss"){
+    addFloat(e.x,e.y-34,(e.kind==="boss"?"👑 ":"⭐ ")+e.name+" derrotado!","#ffc93c",17);
+    G.shake=e.kind==="boss"?8:5;
+  }
   updateHUD();
 }
 function applyHit(e,proj){
@@ -304,10 +325,10 @@ function useAbility(){
       if(!e.dead)addDot(e,"plant",40*s,4,false);
     });
     if(G.mode==="endless"){
-      if(G.lives<G.maxLives){G.lives++;addFloat(58,330,"+1 ❤️","#7bf0a8",18);}
+      if(G.lives<G.maxLives){G.lives++;addFloat(58,CRYSTAL_Y-40,"+1 ❤️","#7bf0a8",18);}
     }else{
       G.lives=Math.min(G.maxLives,G.lives+2);
-      addFloat(58,330,"+2 💎","#7bf0a8",18);
+      addFloat(58,CRYSTAL_Y-40,"+2 💎","#7bf0a8",18);
     }
   }else if(h.id==="gengar"){
     alive.forEach(function(e){
@@ -324,22 +345,21 @@ function useAbility(){
       damageEnemy(e,190*s,"dragon");
     });
   }
-  toast("⭐ "+h.name+" usou "+h.ability+"!");
   updateHUD(); updateAbilityBtn();
 }
 function updateAbilityBtn(){
   if(!G)return;
   var btn=$("abilityBtn"), cd=G.hero.abilityCd, total=G.hero.def.cd;
+  var pct=cd<=0?100:Math.max(0,Math.min(100,(1-cd/total)*100));
+  btn.style.setProperty("--cdp",pct+"%");
   if(cd<=0){
-    $("abilityOrbText").textContent="⭐ PRONTA";
+    $("abilityOrbText").textContent="⭐";
     btn.title=G.hero.def.ability+" — pronta para usar";
     btn.classList.add("ready"); btn.disabled=false;
-    $("abilityFill").style.width="100%";
   }else{
-    $("abilityOrbText").textContent="⏳ "+Math.ceil(cd)+"s";
+    $("abilityOrbText").textContent=Math.ceil(cd)+"s";
     btn.title=G.hero.def.ability+" — recarregando";
     btn.classList.remove("ready"); btn.disabled=true;
-    $("abilityFill").style.width=((1-cd/total)*100)+"%";
   }
 }
 
@@ -372,7 +392,7 @@ function update(dt){
     if(e.dist>=pathLen-4){
       G.enemies.splice(i,1);
       G.lives-=e.leak; G.leaked+=e.leak; G.flash=0.45; G.shake=6;
-      addFloat(70,330,"-"+e.leak+(G.mode==="endless"?" ❤️":" 💎"),"#ff8fa3",20);
+      addFloat(70,CRYSTAL_Y-40,"-"+e.leak+(G.mode==="endless"?" ❤️":" 💎"),"#ff8fa3",20);
       if(G.mode==="endless"&&G.lives>0)toast("💔 "+e.name+" passou! Restam "+"❤️".repeat(G.lives));
       sfx("leak"); updateHUD();
       if(G.lives<=0){G.lives=0;endBattle(false);return;}
@@ -383,7 +403,7 @@ function update(dt){
   hero.cool-=dt;
   var hTarget=null,hBest=-1;
   G.enemies.forEach(function(e){
-    if(!e.dead&&Math.hypot(e.x-hero.x,e.y-hero.y)<=hero.def.range&&e.dist>hBest){hBest=e.dist;hTarget=e;}
+    if(!e.dead&&Math.hypot(e.x-hero.x,e.y-hero.y)<=hero.def.range*1.1&&e.dist>hBest){hBest=e.dist;hTarget=e;}
   });
   if(hTarget&&hero.cool<=0){
     hero.cool=1/hero.def.rate;
@@ -434,8 +454,7 @@ function update(dt){
     var bonus=14+G.wave*2;
     G.mana+=bonus;
     G.nextWaveTimer=2.2;
-    toast("✅ Onda "+G.wave+" vencida! Bônus de ✨"+bonus+
-      (G.mode==="endless"?" · 💥 "+formatNumber(G.totalDamage)+" de dano":""));
+    addFloat(360,BY+150,"✅ Onda "+G.wave+" vencida! +✨"+bonus,"#7bf0a8",17);
     sfx("coin");
     updateHUD();
   }

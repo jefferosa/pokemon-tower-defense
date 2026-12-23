@@ -415,7 +415,13 @@ http://localhost:8000.
   **Charmander continua comum** e o herói Charizard épico continua
   separado. Obtenção difícil: **prêmio ao subir para a Arena 10**,
   chance baixíssima no **Baú Mestre** e **Passe nível 30**; nunca na
-  loja nem em recompensa comum/PvP/Onda Infinita. Linhas antigas já
+  loja nem em recompensa comum/PvP/Onda Infinita. **Toda carta
+  lendária já vem no nível de coleção 7 ao ser adquirida** (baús,
+  loja, passe, prêmio de arena e qualquer recompensa), pela
+  raridade de obtenção; quem já tinha uma abaixo do 7 sobe para o 7
+  ao carregar o save, mantendo cópias/talentos, e cópias repetidas
+  contam para subir do 7 em diante (talentos seguem em 9/11/13/15).
+  Herói lendário não muda. Linhas antigas já
   desbloqueadas continuam utilizáveis mesmo acima da arena atual.
 
 ## Conta ADM (testes do dono)

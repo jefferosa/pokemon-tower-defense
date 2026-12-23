@@ -531,3 +531,135 @@ canvas#arena{width:100%;height:100%}
 @media (min-width:700px){
   .wrap{border-left:1px solid rgba(255,255,255,.16);border-right:1px solid rgba(255,255,255,.16)}
 }
+
+/* =====================================================================
+   BATALHA LIMPA EM TELA CHEIA (pedido de 23/12/2026, prints de referência)
+   Arena enchendo a tela, HUD mínimo sobreposto, botão de invocar dentro
+   da tela do jogo e cartas do deck embaixo (nível na partida até 7).
+   Sem barras/painéis/textos abaixo da arena.
+   ===================================================================== */
+#battleScreen{background:#071638}
+.battle-grid{display:contents}
+.arena-wrap{
+  position:relative;flex:1;min-height:0;width:100%;align-self:stretch;justify-self:stretch;
+  aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;overflow:hidden;
+}
+canvas#arena{position:absolute;inset:0;width:100%;height:100%;display:block}
+.battle-hud-top{
+  position:absolute;top:calc(6px + env(safe-area-inset-top,0px));left:8px;right:8px;z-index:6;
+  display:flex;align-items:center;gap:7px;pointer-events:none;
+}
+.battle-hud-top>*{pointer-events:auto}
+.battle-hud-sub{
+  position:absolute;top:calc(54px + env(safe-area-inset-top,0px));left:8px;right:8px;z-index:6;
+  display:flex;align-items:center;justify-content:space-between;gap:7px;pointer-events:none;
+}
+.battle-hud-sub>*{pointer-events:auto}
+.hud-chip{
+  display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;
+  background:rgba(3,14,43,.66);border:1px solid rgba(255,255,255,.35);color:#fff;
+  font-family:"Baloo 2";font-weight:900;font-size:14px;line-height:1;white-space:nowrap;
+  text-shadow:0 1px 2px rgba(0,0,0,.6);backdrop-filter:blur(2px);
+}
+.hud-chip b{color:var(--gold)}
+#hudWave{margin-right:auto}
+.boss-chips{display:flex;gap:6px}
+.boss-chip{font-size:12.5px;padding:5px 9px;color:#fde68a}
+.boss-chip:last-child{color:#fecdd3}
+.boss-chip.boss-imminent{background:rgba(190,18,60,.78);border-color:#fda4af;color:#fff;animation:bossPulse .7s infinite alternate}
+.hud-icon-btn{
+  width:42px;height:42px;min-height:42px;flex:0 0 auto;display:grid;place-items:center;
+  border-radius:13px;border:1px solid rgba(255,255,255,.4);color:#fff;
+  background:rgba(3,14,43,.66);font-family:"Baloo 2";font-weight:900;font-size:18px;
+  text-shadow:0 1px 2px rgba(0,0,0,.6);backdrop-filter:blur(2px);
+}
+.hud-icon-btn.small{width:38px;height:34px;min-height:34px;font-size:13.5px;border-radius:11px}
+.battle-tools{display:flex;gap:6px}
+.boss-bar{top:calc(96px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:5}
+.wave-banner{
+  top:34%;bottom:auto;z-index:5;font-size:17px;padding:9px 18px;
+  background:rgba(3,14,43,.72);
+}
+.summon-cluster{
+  position:absolute;left:50%;transform:translateX(-50%);
+  bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:6;
+  display:flex;align-items:center;gap:9px;
+}
+.mana-box{
+  height:52px;min-width:78px;padding:0 12px;border-radius:15px;
+  background:rgba(3,14,43,.78);border:2px solid rgba(125,211,252,.75);
+  font-size:21px;box-shadow:0 8px 20px rgba(0,0,0,.4);
+}
+.mana-flask{font-size:25px}
+.summon-btn{
+  width:min(250px,52vw);min-height:58px;border-radius:18px;
+  font-size:clamp(18px,5vw,22px);box-shadow:0 6px 0 #b96a00,0 12px 26px rgba(0,0,0,.45);
+}
+.summon-btn:disabled{opacity:.55;filter:grayscale(.35)}
+.battle-dock{
+  flex:0 0 auto;max-height:none;overflow:visible;
+  display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:9px;align-items:center;
+  padding:9px 9px calc(10px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg,#7c4a2d,#4a2a18);border-top:3px solid #a66a3f;
+  box-shadow:0 -14px 30px rgba(0,0,0,.35);
+}
+.deck-mini{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.deck-mini .dm{
+  position:relative;min-width:0;min-height:92px;padding:14px 2px 20px;border-radius:14px;
+  border:3px solid rgba(255,255,255,.35);color:#fff;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:"Baloo 2";transition:transform .12s,box-shadow .12s,filter .12s;
+}
+.deck-mini .dm:active{transform:translateY(2px) scale(.98)}
+.deck-mini .dm img{width:52px;height:52px;max-width:100%;object-fit:contain;pointer-events:none;
+  filter:drop-shadow(0 5px 6px rgba(0,0,0,.45))}
+.deck-mini .dm-level{
+  position:absolute;top:3px;left:5px;font-size:12.5px;font-weight:900;color:#fff;
+  text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;
+}
+.deck-mini .dm-cost{
+  position:absolute;left:50%;bottom:3px;transform:translateX(-50%);
+  font-size:13px;font-weight:900;color:#bae6fd;white-space:nowrap;pointer-events:none;
+  text-shadow:0 1px 3px rgba(0,0,0,.85);
+}
+.deck-mini .dm-up{
+  position:absolute;top:2px;right:5px;font-size:15px;color:#7bf0a8;opacity:0;
+  text-shadow:0 1px 3px rgba(0,0,0,.85);pointer-events:none;transition:opacity .15s;
+}
+.deck-mini .dm.can-up{box-shadow:0 0 0 2px rgba(123,240,168,.85),0 0 16px rgba(67,209,124,.75)}
+.deck-mini .dm.can-up .dm-up{opacity:1;animation:cardUpBounce .8s infinite alternate}
+.deck-mini .dm:not(.can-up):not(.maxed) img{filter:grayscale(.45) brightness(.82) drop-shadow(0 5px 6px rgba(0,0,0,.45))}
+.deck-mini .dm.maxed{border-color:var(--gold);box-shadow:0 0 14px rgba(255,201,60,.65)}
+.deck-mini .dm.maxed .dm-cost{color:var(--gold)}
+.deck-mini .dm.pop{animation:cardPop .38s ease-out}
+@keyframes cardUpBounce{from{transform:translateY(1px)}to{transform:translateY(-3px)}}
+@keyframes cardPop{0%{transform:scale(1)}40%{transform:scale(1.13)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){
+  .deck-mini .dm.can-up .dm-up,.deck-mini .dm.pop,.boss-chip.boss-imminent{animation:none}
+}
+.hero-ability-orb{
+  width:78px;height:78px;min-height:78px;border:0;padding:0;
+  background:conic-gradient(from -90deg,#ffd93c var(--cdp,0%),rgba(69,26,3,.85) var(--cdp,0%));
+  box-shadow:0 6px 0 #78350f,0 10px 22px rgba(0,0,0,.4);
+}
+.hero-ability-orb img{
+  inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);border-radius:50%;
+  background:radial-gradient(circle at 50% 35%,#fff7ae,#f59e0b 72%,#92400e);
+}
+.hero-ability-orb span{bottom:5px;font-size:12.5px}
+body.battle-open .toast{bottom:calc(196px + env(safe-area-inset-bottom,0px))}
+@media (max-height:700px){
+  .deck-mini .dm{min-height:80px;padding-top:12px}
+  .deck-mini .dm img{width:42px;height:42px}
+  .hero-ability-orb{width:66px;height:66px;min-height:66px}
+  .battle-dock{grid-template-columns:minmax(0,1fr) 66px}
+  .summon-btn{min-height:52px}
+  .mana-box{height:46px}
+  body.battle-open .toast{bottom:calc(172px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:380px){
+  .hud-chip{font-size:13px;padding:5px 9px}
+  .boss-chip{font-size:11.5px;padding:4px 7px}
+  .mana-box{min-width:68px;font-size:19px;padding:0 9px}
+  .deck-mini .dm-cost{font-size:12px}
+}

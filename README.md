@@ -95,11 +95,48 @@ http://localhost:8000.
 - **Nível da carta na partida (máx. 7):** tocar numa carta embaixo da arena
   sobe o nível dela na partida pagando mana (40/60/85/115/150/190), do
   nível 1 ao **7**. Cada nível dá +25% de dano, +8% de velocidade de ataque
-  e +4 de alcance para aquela espécie, valendo para as unidades já em campo
+  (e raio maior nas cartas de curto alcance), valendo para as unidades em campo
   e as próximas invocações; ao fim da partida volta ao nível 1. É separado
   do **nível de coleção** (cópias, bônus permanente de +12% de dano por
   nível, até 10), que continua salvo como antes. As antigas melhorias de
   tipo foram substituídas por esse sistema.
+- **Caminho e chefe:** os monstros **nascem embaixo à esquerda**, sobem
+  pela esquerda, atravessam o topo, descem pela direita e terminam
+  **embaixo à direita**, no cristal/limite que tira coração (o herói
+  guarda o cristal). Mesmo sentido em todos os modos e nos dois
+  tabuleiros do PvP. A barra de HP do mini-chefe/chefão vai **sobre o
+  próprio chefe** (larga, com números), sem barra na frente do mapa.
+- **Mira e alcance (estilo Rush Royale):** o alcance **não limita** o
+  ataque — a carta acerta em qualquer ponto do caminho, seguindo a
+  **prioridade de alvo** dela: 🎯 primeiro da fila (6 cartas), 🧲 mais
+  perto dela (4), 💪 mais forte (4), 👑 caçador de chefes (5), 💥 grupo
+  maior (7), 🩸 finalizador (3). Só as cartas de **curto alcance 👻**
+  (Gastly/Gengar, Machop/Machamp, Scyther, Snorlax — estilo Banshee)
+  só acertam monstros próximos (círculo ao selecionar; raio cresce com
+  fusão e nível da carta), em troca de dano cheio e reforçado; cartas
+  de alcance livre batem a 0,65× do valor da carta e o herói a 0,8×,
+  para a partida continuar justa. Heróis também têm mira própria.
+  Bônus antigos de "+alcance" dos talentos viraram dano.
+- **Categorias, suporte e alinhamento (sinergias de deck):** cada carta
+  e herói tem categoria — ⚔️ Dano (11), ✨ Suporte (9), 🌀 Controle (9),
+  🛡️ Tanque (4) — visível na coleção, no detalhe e nas dicas de
+  sinergia ao montar os 5 decks. **Suporte em campo buffa as outras
+  unidades** (vale o maior estágio de cada espécie; suportes diferentes
+  acumulam com teto de +60% dano/+40% velocidade; quem recebe ganha um
+  ✨ discreto): Ponyta +12% dano de Fogo, Oddish +12% de Planta,
+  Tentacool +12% de Água, Magnemite +12% de Aço/Elétrico, Pichu +12%
+  de velocidade de Elétrico, Caterpie +8% de velocidade de todos,
+  Eevee +7% de dano de todos, Mew +10% dano e +5% velocidade de todos,
+  Zubat gera +1 de mana a cada 5s (herói Venusaur: +10% dano de
+  Planta). O buff cresce com a fusão (×1,6/×2,4). **Alinhamento
+  (estilo Monge):** 3+ unidades da **mesma família** (mesma carta,
+  qualquer estágio — Charmander/Charmeleon/Charizard contam juntos)
+  consecutivas na horizontal, ou a coluna vertical inteira (3), ganham
+  **+25% de dano e +12% de velocidade**; fileira horizontal de 5 ganha
+  **+70% de dano e +30% de velocidade**, com brilho dourado na linha e
+  selo 🔗×3/×5. Quebrou a linha, o bônus some. Vale em PvP, bot,
+  campanha e Onda Infinita; o bot monta deck com suporte sinérgico e
+  invoca tentando completar linhas.
 - **Ondas automáticas:** na Campanha e na Onda Infinita, a primeira onda e
   todas as seguintes começam sozinhas após uma contagem curta. Os selos no
   topo da arena mostram o tempo estimado até o próximo mini-chefe e chefão.
@@ -129,6 +166,13 @@ http://localhost:8000.
 
 ## PvP ranqueado e arenas
 
+- **Tela dividida:** oponente **em cima** (avatar/nome, corações, deck
+  dele com níveis L.1–L.7 e o tabuleiro dele ao vivo), faixa central
+  com onda/tempo/corações dos dois e o jogador **embaixo** (tabuleiro
+  maior, cartas do deck, Invocar e herói). O tabuleiro do oponente é
+  espelho vivo: invocações, fusões, níveis de carta, monstros,
+  suporte/alinhamento e vazamentos aparecem dos dois lados, no mesmo
+  sentido do caminho. Vale online e contra bot.
 - **Formato:** batalha online em tempo real contra outro treinador, cada
   um no seu tabuleiro, defendendo das **mesmas ondas** (geradas por uma
   seed compartilhada; mini-chefe a cada 5 ondas, chefão a cada 10, nova
@@ -141,7 +185,11 @@ http://localhost:8000.
   velocidade ficam desabilitadas no PvP; sair é desistir (derrota).
   Desconexão do oponente dá a vitória a quem ficou.
 - **Transporte:** Supabase Realtime (presence + broadcast) na mesma base
-  gratuita do jogo — lobby de matchmaking e canal por partida.
+  gratuita do jogo — lobby de matchmaking e canal por partida, com
+  **snapshot do tabuleiro** a cada 800ms e a cada
+  invocação/fusão/upgrade/habilidade (unidades, monstros, níveis de
+  carta, herói, corações/onda/dano) para o espelho do oponente.
+  Projéteis do oponente não são espelhados (unidades/monstros/HP sim).
   **Nenhuma tabela nova e nenhum SQL novo**: troféus/arena vão no save
   existente (`game_saves`). Limite honesto: é client-authoritative (sem
   validação no servidor), adequado para uso próprio entre conhecidos;
@@ -152,8 +200,10 @@ http://localhost:8000.
   (deck só com cartas liberadas até a arena, níveis e ritmo de
   invocação/fusão/upgrade compatíveis, sem mana infinita), valendo
   troféus normalmente. O bot joga numa simulação do tabuleiro dele
-  (invoca, funde, sobe cartas, usa a habilidade) e os vazamentos dele
-  viram pressão no seu tabuleiro, e vice-versa.
+  (invoca tentando alinhar a família, funde, sobe cartas, usa a
+  habilidade, com a mesma mira/suporte/alinhamento do jogador) e o
+  tabuleiro/deck dele aparecem em cima, igual ao online; os vazamentos
+  dele viram pressão no seu tabuleiro, e vice-versa.
 - **Arenas e troféus:** todo mundo começa na **Arena 1 com 0 troféus**.
   Vencer ganha troféus e perder tira, conforme a diferença de troféus
   entre os jogadores (base 28, entre 15 e 45; troféus nunca ficam
@@ -175,7 +225,17 @@ http://localhost:8000.
   Nidoran♂, Poliwag · Arena 4: Magnemite, Bellsprout, Tentacool ·
   Arena 5: Abra, Ponyta, Rhyhorn · Arena 6: Gastly, Scyther, Eevee ·
   Arena 7: Dratini, Lapras, Snorlax · Arena 8: Aerodactyl, Magikarp ·
-  Arena 9: Zapdos, Moltres · Arena 10: Mewtwo, Mew. Linhas antigas já
+  Arena 9: Zapdos, Moltres, Articuno · Arena 10: Mewtwo, Mew.
+- **Lendários 👑:** Articuno (jogável, além de chefão da Fase 6),
+  Zapdos, Moltres, Mewtwo e Mew são **raridade lendária**, acima de
+  épico: moldura dourada brilhante na coleção/deck/detalhe/baú,
+  atributos reforçados, subir de nível custa 3× moedas e são **raros
+  de verdade** — chance pequena por carta em baús (0,4%/1,5%/4%),
+  loja (2%, 1.500 moedas ×2 cópias), Onda Infinita e recompensa de PvP,
+  sempre poucas cópias e só nas arenas 9–10 (antes disso o sorteio
+  cai para a raridade liberada). O elenco tem **33 cartas**; o
+  Articuno entrou no fim da lista para não deslocar índices do save.
+  Linhas antigas já
   desbloqueadas continuam utilizáveis mesmo acima da arena atual, para
   não quebrar decks salvos. Cartas novas têm tipos/habilidades próprios
   (Normal, Voador, Terra, Inseto, Fada incluídos) e árvore de talentos

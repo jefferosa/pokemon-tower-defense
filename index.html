@@ -185,6 +185,21 @@
 
   <!-- ===== BATALHA (limpa, tela cheia estilo Rush Royale) ===== -->
   <section id="battleScreen" class="hidden" aria-label="Batalha em tela cheia">
+    <!-- PvP dividido: oponente em cima (deck + tabuleiro ao vivo) -->
+    <div id="oppPanel" class="opp-panel hidden" aria-label="Tabuleiro e deck do oponente">
+      <div class="opp-head">
+        <img id="oppAvatar" alt="">
+        <div class="opp-id"><b id="oppName">Oponente</b><span id="oppMeta"></span></div>
+        <div class="opp-deck" id="oppDeck" aria-label="Deck do oponente com níveis"></div>
+        <span class="opp-hearts" id="oppHearts" aria-label="Corações do oponente"></span>
+      </div>
+      <div class="opp-arena-wrap"><canvas id="oppArena" width="720" height="470"></canvas></div>
+    </div>
+    <div id="pvpMidBar" class="pvp-mid hidden" aria-label="Placar da partida">
+      <span id="pvpMidOpp" class="pvp-mid-side"></span>
+      <span id="pvpMidInfo" class="pvp-mid-info"></span>
+      <span id="pvpMidMe" class="pvp-mid-side right"></span>
+    </div>
     <div class="arena-wrap" id="arenaWrap">
       <canvas id="arena" width="720" height="720"></canvas>
 
@@ -193,7 +208,6 @@
         <button class="hud-icon-btn" id="quitBtn" type="button" aria-label="Sair da batalha">←</button>
         <span class="hud-chip" id="hudWave">🌊 0/8</span>
         <span class="hud-chip hud-lives" id="hudLivesPill">💎 <b>20</b></span>
-        <span class="hud-chip pvp-opp-chip hidden" id="pvpOppChip"></span>
       </div>
       <div class="battle-hud-sub">
         <div class="boss-chips" role="status" aria-live="polite">
@@ -266,12 +280,17 @@
     <h2>Como jogar</h2>
     <ul class="help-list">
       <li><b>Objetivo:</b> impeça os selvagens de atingir o cristal 💎. Na <b>Onda Infinita</b> e no <b>PvP</b> você tem ❤️❤️❤️ (chefão tira 2).</li>
-      <li><b>PvP Ranqueado 🏆:</b> batalha online contra outro treinador (ou bot da sua arena se ninguém aparecer). Todo mundo começa na <b>Arena 1 com 0 troféus</b>; vencer ganha troféus e sobe de arena (Arena 2 aos 500). Monstro que passa vira pressão no tabuleiro do oponente. <b>Cartas novas são liberadas por arena</b> (só os 151 de Kanto por enquanto).</li>
+      <li><b>PvP Ranqueado 🏆:</b> batalha online contra outro treinador (ou bot da sua arena se ninguém aparecer), com <b>os dois tabuleiros e os dois decks na tela</b> — oponente em cima, você embaixo, no mesmo sentido. Todo mundo começa na <b>Arena 1 com 0 troféus</b>; vencer ganha troféus e sobe de arena (Arena 2 aos 500). Monstro que passa vira pressão no tabuleiro do oponente. <b>Cartas novas são liberadas por arena</b> (só os 151 de Kanto por enquanto).</li>
+      <li><b>Caminho:</b> os monstros nascem <b>embaixo à esquerda</b>, sobem, atravessam o topo, descem e terminam <b>embaixo à direita</b>, no cristal que tira coração — igual nos dois tabuleiros.</li>
+      <li><b>Mira e alcance 🎯:</b> como no Rush Royale, a maioria das cartas acerta em <b>qualquer distância</b>, seguindo a prioridade dela (primeiro da fila, mais perto, mais forte, caçador de chefes, grupo maior, finalizador). Só cartas de <b>curto alcance 👻</b> (Gengar, Machamp, Scyther, Snorlax) só acertam monstros próximos — em troca, batem muito mais forte. Veja a mira no detalhe da carta.</li>
+      <li><b>Categorias e suporte ✨:</b> cada carta é ⚔️ Dano, ✨ Suporte, 🌀 Controle ou 🛡️ Tanque. Suporte em campo buffa o time (ex.: Ponyta +12% de dano de Fogo, Oddish de Planta, Tentacool de Água, Caterpie/Eevee/Mew para todos, Zubat gera mana). Quem recebe o buff ganha um ✨ discreto.</li>
+      <li><b>Alinhamento 🔗 (estilo Monge):</b> 3 da <b>mesma família</b> em linha vertical ou horizontal (Charmander/Charmeleon/Charizard contam juntos) ganham <b>+25% de dano e +12% de velocidade</b>; fileira horizontal de 5 ganha <b>+70% de dano e +30% de velocidade</b>. Mova as peças tocando nelas para montar a linha!</li>
+      <li><b>Lendários 👑:</b> Articuno, Zapdos e Moltres (Arena 9) e Mewtwo e Mew (Arena 10) são cartas <b>lendárias</b> — acima de épico, raras em baús/loja e fortes em campo.</li>
       <li><b>Campanha e Onda Infinita</b> são só para <b>recompensas</b> (moedas, gemas, Fragmentos e cópias) — não dão troféus.</li>
       <li><b>Invocar:</b> botão sobre a arena traz um Pokémon do deck (custo de mana sobe a cada invocação).</li>
       <li><b>Cartas na partida:</b> toque nas 5 cartas embaixo para subir até o <b>nível 7</b> pagando mana (+25% dano/nível).</li>
       <li><b>Fundir:</b> toque num Pokémon e em outro do mesmo nível para evoluir.</li>
-      <li><b>Herói:</b> ataca sozinho ao lado do cristal; ative a habilidade no botão circular.</li>
+      <li><b>Herói:</b> ataca sozinho guardando o cristal (embaixo à direita), em qualquer distância; ative a habilidade no botão circular.</li>
       <li><b>Campanha:</b> toque numa fase para abrir os detalhes (chefão final, recompensas), escolher o time e tocar em <b>Iniciar batalha</b>.</li>
       <li><b>5 decks:</b> monte os decks 1–5 na Coleção e escolha qual usar no modal da fase ou da Onda Infinita. O herói é global (aba Heróis).</li>
       <li><b>Coleção:</b> toque numa carta para ver detalhes, <b>Atualizar</b> o nível com cópias + moedas e montar os decks.</li>

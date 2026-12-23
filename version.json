@@ -1,1 +1,9 @@
-{"apkUrl": "", "apkVersionName": "1.0", "changelog": "Cartas lendárias já vêm no nível de coleção 7 ao serem adquiridas, pela raridade de obtenção. Quem já tinha uma lendária abaixo do nível 7 sobe para o 7, mantendo cópias e talentos. Talentos continuam liberando nos níveis 9, 11, 13 e 15.", "contentVersion": 7, "contentVersionName": "1.6", "mandatory": true, "minShellVersion": 1}
+{
+  "apkUrl": "",
+  "apkVersionName": "1.0",
+  "changelog": "Nova escada de arenas: Arena 2 aos 200 troféus, 3 aos 400, 4 aos 700, 5 aos 1.000, 6 aos 1.300, 7 aos 1.600, 8 aos 2.000, 9 aos 2.300 e Arena 10 · Liga Pokémon aos 2.600. Depois a Liga continua a cada +300 troféus (Arena 11 aos 2.900, 12 aos 3.200…). Seus troféus não mudam: sua arena é recalculada e prêmios de arenas alcançadas são entregues uma vez.",
+  "contentVersion": 8,
+  "contentVersionName": "1.7",
+  "mandatory": true,
+  "minShellVersion": 1
+}

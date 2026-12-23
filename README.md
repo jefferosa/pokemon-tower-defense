@@ -384,10 +384,19 @@ http://localhost:8000.
 - **Arenas e troféus:** todo mundo começa na **Arena 1 com 0 troféus**.
   Vencer ganha troféus e perder tira, conforme a diferença de troféus
   entre os jogadores (base 28, entre 15 e 45; troféus nunca ficam
-  negativos). Escada: Arena 1 Pallet 0 · Arena 2 Viridian 500 · Arena 3
-  Pewter 1000 · Arena 4 Cerulean 1600 · Arena 5 Vermilion 2300 · Arena 6
-  Celadon 3100 · Arena 7 Fuchsia 4000 · Arena 8 Saffron 5000 · Arena 9
-  Cinnabar 6200 · Arena 10 Liga Pokémon 7600. O hub mostra arena atual,
+  negativos). Escada: Arena 1 Pallet 0 · Arena 2 Viridian 200 · Arena 3
+  Pewter 400 · Arena 4 Cerulean 700 · Arena 5 Vermilion 1000 · Arena 6
+  Celadon 1300 · Arena 7 Fuchsia 1600 · Arena 8 Saffron 2000 · Arena 9
+  Cinnabar 2300 · Arena 10 Liga Pokémon 2600. Depois da Arena 10 a
+  escada continua sem fim nas **arenas de prestígio** da Liga Pokémon
+  (Arena 11 · Liga Pokémon II aos 2900, 12 · III aos 3200, 13 · IV aos
+  3500, sempre +300 troféus), com prêmio enxuto uma vez por arena
+  (💎 20 + 🧩 1 + equipamento épico) e sem carta nova travada além da
+  Arena 10; força de monstros/bot/recompensa de partida tem teto no
+  nível da Arena 10. Na troca de escada, os troféus do jogador não
+  mudam, a arena é recalculada e o prêmio de toda arena alcançada e
+  ainda não premiada é entregue uma única vez (registrado em
+  `arenaRewardsClaimed`; descer/subir não farma). O hub mostra arena atual,
   troféus, progresso e o que a próxima arena libera. **Campanha e Onda
   Infinita são só recompensas** (moedas, gemas, Fragmentos, cópias) —
   não dão troféus. Migração: quem já jogava mantém campanha, recorde,

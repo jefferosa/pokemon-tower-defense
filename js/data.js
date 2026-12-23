@@ -278,9 +278,12 @@ var PATH=[], pathSegs=[], pathLen=0;
 var PORTAL_X=48, PORTAL_Y=535, CRYSTAL_X=664, CRYSTAL_Y=535;
 var HERO_X=592, HERO_Y=535;
 function arenaGeometry(height){
-  var H=Math.max(470,Math.min(1450,Math.round(height)||720));
-  var by=Math.round((H-418)/2)+48;
-  var top=by-48, bottom=by+336;
+  /* Altura mínima menor e caminho mais justo ao tabuleiro: no PvP
+     dividido o tabuleiro do oponente cabe sem achatar as casas e o
+     do jogador não precisa de cenário exagerado para compensar. */
+  var H=Math.max(410,Math.min(1450,Math.round(height)||720));
+  var by=Math.round((H-409)/2)+57;
+  var top=by-34, bottom=by+318;
   var path=[[-60,bottom],[48,bottom],[48,top],[664,top],[664,bottom],[790,bottom]];
   var segs=[], len=0;
   for(var i=0;i<path.length-1;i++){

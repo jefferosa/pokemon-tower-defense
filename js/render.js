@@ -4,7 +4,42 @@
    embaixo-direita, onde fica o cristal que tira coração. */
 var canvas=$("arena"), ctx=canvas.getContext("2d");
 var oppCanvas=$("oppArena"), oppCtx=oppCanvas?oppCanvas.getContext("2d"):null;
-var OPP_GEO=arenaGeometry(470);
+var OPP_GEO=arenaGeometry(440);
+
+/* Canvas na resolução real do aparelho (devicePixelRatio, teto 3):
+   o desenho lógico continua 720×H, mas a escala é UNIFORME nos dois
+   eixos — se o espaço da tela não tiver exatamente a proporção
+   lógica, a cena é centrada com respiro nas bordas em vez de
+   achatar casas, Pokémon e formas de fusão. Vale para o tabuleiro
+   do jogador e para o espelho do oponente. */
+var canvasViews={};
+function fitCanvas(cnv,c,logicalH,bg){
+  if(!cnv||!c)return null;
+  var rect=cnv.getBoundingClientRect();
+  if(!rect.width||!rect.height)return null;
+  var dpr=Math.max(1,Math.min(3,window.devicePixelRatio||1));
+  var bw=Math.max(1,Math.round(rect.width*dpr));
+  var bh=Math.max(1,Math.round(rect.height*dpr));
+  if(cnv.width!==bw)cnv.width=bw;
+  if(cnv.height!==bh)cnv.height=bh;
+  var scale=Math.min(bw/ARENA_W,bh/logicalH);
+  var view={
+    scale:scale,
+    offsetX:(bw-ARENA_W*scale)/2,
+    offsetY:(bh-logicalH*scale)/2,
+    cssScale:scale/dpr,
+    cssOffsetX:(rect.width-ARENA_W*scale/dpr)/2,
+    cssOffsetY:(rect.height-logicalH*scale/dpr)/2,
+    logicalH:logicalH
+  };
+  canvasViews[cnv.id]=view;
+  c.setTransform(1,0,0,1,0,0);
+  c.fillStyle=bg||"#79b657";
+  c.fillRect(0,0,bw,bh);
+  c.setTransform(scale,0,0,scale,view.offsetX,view.offsetY);
+  c.imageSmoothingEnabled=true;
+  return view;
+}
 
 /* Ajusta a altura lógica da arena do jogador ao espaço real da tela
    (celular em pé ganha cenário acima/abaixo do tabuleiro), sem
@@ -13,9 +48,8 @@ function layoutBattleArena(){
   var wrap=$("arenaWrap");
   if(!wrap||!wrap.clientWidth||!wrap.clientHeight)return;
   var h=Math.round(ARENA_W*wrap.clientHeight/wrap.clientWidth);
-  h=Math.max(470,Math.min(1450,h));
-  if(h===ARENA_H&&canvas.height===h)return;
-  canvas.height=h;
+  h=Math.max(410,Math.min(1450,h));
+  if(h===ARENA_H)return;
   layoutArena(h);
   if(G){G.hero.x=HERO_X;G.hero.y=HERO_Y;}
 }
@@ -461,9 +495,11 @@ function draw(){
         hoverKind:hover?hover.kind:null,hoverLabel:hover?hover.label:null};
     }
   }
+  var phase=PHASES[G.themePhase!=null?G.themePhase:G.phase];
+  fitCanvas(canvas,ctx,ARENA_H,phase.bg[1]);
   drawBoard(ctx,arenaGeometry(ARENA_H),{
     drag:dragView,
-    phase:PHASES[G.themePhase!=null?G.themePhase:G.phase],
+    phase:phase,
     time:G.time,units:units,enemies:G.enemies,
     hero:{x:G.hero.x,y:G.hero.y,dex:heroDisp.dex,
       aura:heroDisp.form?heroDisp.form.fx.aura:null,
@@ -479,5 +515,6 @@ function drawOpponentBoard(){
   if(!oppCtx||!window.PVP)return;
   var view=PVP.oppView();
   if(!view)return;
+  fitCanvas(oppCanvas,oppCtx,OPP_GEO.H,view.phase?view.phase.bg[1]:null);
   drawBoard(oppCtx,OPP_GEO,view);
 }

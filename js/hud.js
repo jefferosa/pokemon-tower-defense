@@ -157,6 +157,13 @@ function updateBossBar(){
 var BoardDrag=null;
 function canvasPoint(ev){
   var rect=canvas.getBoundingClientRect();
+  var view=window.canvasViews&&canvasViews.arena;
+  if(view&&view.cssScale){
+    return {
+      x:(ev.clientX-rect.left-view.cssOffsetX)/view.cssScale,
+      y:(ev.clientY-rect.top-view.cssOffsetY)/view.cssScale
+    };
+  }
   return {
     x:(ev.clientX-rect.left)/rect.width*720,
     y:(ev.clientY-rect.top)/rect.height*ARENA_H

@@ -1393,3 +1393,119 @@ body{position:relative}
   .mode-big-pvp{min-height:50px}
   .mode-pvp-row+.mode-row .mode-big{min-height:44px}
 }
+
+/* =====================================================================
+   PVP DIVIDIDO + LENDÁRIOS + SINERGIAS (23/12/2026)
+   Oponente em cima (deck com níveis + tabuleiro ao vivo), faixa
+   central com onda/tempo/corações, jogador embaixo. Mesmo sentido
+   do caminho nos dois lados. Barra do chefe fora do mapa: o HP do
+   chefe vai sobre o próprio chefe, no canvas.
+   ===================================================================== */
+.boss-bar{display:none!important}
+.opp-panel.hidden,.pvp-mid.hidden{display:none!important}
+#battleScreen.pvp-split .opp-panel{
+  display:flex;flex-direction:column;flex:0 0 auto;
+  background:linear-gradient(180deg,#3b0764,#1e1b4b);
+  border-bottom:2px solid rgba(255,255,255,.25);
+}
+.opp-head{
+  display:flex;align-items:center;gap:8px;min-height:56px;
+  padding:calc(6px + env(safe-area-inset-top,0px)) 8px 4px;
+}
+#oppAvatar{
+  width:44px;height:44px;flex:0 0 auto;object-fit:contain;border-radius:12px;
+  background:radial-gradient(circle at 50% 35%,#fff7ae,#f59e0b 72%,#92400e);
+  border:2px solid #fbbf24;
+}
+.opp-id{min-width:0;flex:0 1 118px;display:flex;flex-direction:column}
+.opp-id b{font-family:"Baloo 2";font-size:15px;line-height:1.1;color:#fff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opp-id span{font-size:11px;font-weight:900;color:#c4b5fd;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opp-deck{display:flex;gap:4px;margin-left:auto}
+.opp-card{
+  position:relative;width:42px;height:50px;flex:0 0 auto;border-radius:9px;
+  border:2px solid rgba(255,255,255,.4);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;color:#fff;
+  background:linear-gradient(180deg,#64748b,#1e293b);
+}
+.opp-card img{width:34px;height:34px;object-fit:contain;pointer-events:none;
+  filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.opp-card b{font-size:10.5px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.opp-card.r-comum{border-color:#cbd5e1}
+.opp-card.r-raro{border-color:#38bdf8;background:linear-gradient(180deg,#0284c7,#082f49)}
+.opp-card.r-epico{border-color:#c084fc;background:linear-gradient(180deg,#9333ea,#3b0764)}
+.opp-hearts{font-size:14px;white-space:nowrap}
+.opp-arena-wrap{position:relative;height:clamp(148px,28dvh,258px);overflow:hidden}
+#oppArena{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pvp-mid{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:5px 10px;color:#fff;font-family:"Baloo 2";font-weight:900;font-size:14px;
+  background:linear-gradient(90deg,#0f766e,#14b8a6,#0f766e);
+  border-top:2px solid rgba(255,255,255,.35);border-bottom:2px solid rgba(0,0,0,.3);
+  text-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+.pvp-mid-side{min-width:74px}
+.pvp-mid-side.right{text-align:right}
+.pvp-mid-info{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Jogador embaixo, compacto para caber os dois tabuleiros */
+#battleScreen.pvp-split .battle-dock{
+  grid-template-columns:minmax(0,1fr) 64px;gap:7px;
+  padding:6px 8px calc(7px + env(safe-area-inset-bottom,0px));
+}
+#battleScreen.pvp-split .deck-mini .dm{min-height:72px;padding:12px 2px 17px}
+#battleScreen.pvp-split .deck-mini .dm img{width:40px;height:40px}
+#battleScreen.pvp-split .hero-ability-orb{width:64px;height:64px;min-height:64px}
+#battleScreen.pvp-split .summon-btn{min-height:48px;width:min(210px,48vw);font-size:18px}
+#battleScreen.pvp-split .mana-box{height:44px;min-width:66px;font-size:19px}
+@media (max-height:700px){
+  .opp-arena-wrap{height:clamp(128px,25dvh,210px)}
+  .opp-head{min-height:48px}
+  #oppAvatar{width:38px;height:38px}
+  .opp-card{width:36px;height:44px}
+  .opp-card img{width:29px;height:29px}
+  #battleScreen.pvp-split .deck-mini .dm{min-height:64px}
+  #battleScreen.pvp-split .deck-mini .dm img{width:34px;height:34px}
+}
+
+/* ===== LENDÁRIO: moldura dourada brilhante, acima de épico ===== */
+@keyframes legendaryGlow{
+  from{box-shadow:0 0 10px rgba(255,217,60,.55),inset 0 0 12px rgba(255,217,60,.25)}
+  to{box-shadow:0 0 22px rgba(255,217,60,.95),inset 0 0 18px rgba(255,217,60,.45)}
+}
+.card.r-lendario,.menu-scroll .card.r-lendario,.card-tile.r-lendario,
+.deck-mini .dm.r-lendario,.opp-card.r-lendario{
+  border-color:#ffd93c;
+  background:linear-gradient(180deg,#b45309,#451a03 55%,#78350f);
+  animation:legendaryGlow 1.6s infinite alternate;
+}
+.home-deck .deck-slot.r-lendario,.deck-bar .deck-slot.r-lendario,
+.phase-team .deck-slot.r-lendario{
+  border-color:#ffd93c;box-shadow:0 0 14px rgba(255,217,60,.75);
+}
+.detail-hero.r-lendario{
+  background:radial-gradient(circle at 50% 38%,#fde68a,#b45309 62%,#451a03 88%);
+  border-color:#ffd93c;animation:legendaryGlow 1.6s infinite alternate;
+}
+.reveal-card.r-lendario{
+  border-color:#ffd93c;background:linear-gradient(180deg,#92400e,#451a03);
+  animation:revealPop .45s both,legendaryGlow 1.2s .45s infinite alternate;
+}
+.r-lendario .rarity,.r-lendario .tile-rarity{color:#ffe082}
+.tile-badge.legendary-badge{
+  left:auto;right:5px;top:26px;color:#451a03;
+  background:linear-gradient(180deg,#ffe082,#ffb703);
+}
+@media (prefers-reduced-motion:reduce){
+  .card.r-lendario,.card-tile.r-lendario,.deck-mini .dm.r-lendario,
+  .detail-hero.r-lendario,.reveal-card.r-lendario{animation:none}
+}
+
+/* ===== Sinergia do deck (coleção e modal da fase) ===== */
+.deck-synergy{
+  display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:7px;
+  padding:6px 9px;border-radius:11px;font-size:11.5px;font-weight:900;color:#dbeafe;
+  background:rgba(3,14,43,.45);border:1px solid rgba(255,255,255,.18);
+}
+.deck-synergy .deck-cats{color:#ffd93c;white-space:nowrap}
+.phase-modal .deck-synergy{margin-top:8px}

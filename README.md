@@ -466,3 +466,27 @@ http://localhost:8000.
 2. **Confirmação de e-mail desligada:** Authentication → Providers →
    Email → "Confirm email" desligado (o login por usuário usa um
    e-mail interno que não recebe mensagens).
+
+## Aplicativo Android e atualização ao abrir
+
+Existe um aplicativo Android (casca leve em tela cheia) que abre este
+jogo e, toda vez que é aberto, verifica se há atualização lendo
+`version.json` na raiz do site. No navegador, `js/update-check.js`
+faz a mesma checagem e mostra a tela de atualização quando há versão
+nova do conteúdo.
+
+Para publicar uma atualização que os jogadores recebam ao abrir:
+
+1. Publique os arquivos do jogo normalmente.
+2. Edite `version.json`: suba `contentVersion` (inteiro sempre
+   maior), ajuste `contentVersionName` e escreva o `changelog` em
+   linguagem de jogador. Use `mandatory: true` só quando a versão
+   antiga não puder continuar jogando.
+3. Publique o `version.json` junto com o resto.
+
+`minShellVersion`, `apkUrl` e `apkVersionName` servem para aposentar
+uma versão antiga do aplicativo: quando `minShellVersion` passa da
+versão instalada, o aplicativo avisa e oferece o download do APK
+novo em `apkUrl`. O código do aplicativo e o passo a passo de build
+ficam fora deste repositório, em
+`~/workspace/pokemon-tower-defense-android/`.

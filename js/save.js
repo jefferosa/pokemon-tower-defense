@@ -13,10 +13,20 @@ function importSave(code){
   META.coins=Math.max(0,state.coins|0); META.gems=Math.max(0,state.gems|0);
   /* Save antigo (sem o campo): presente de 3 Fragmentos para começar os talentos. */
   META.talentShards=state.talentShards===undefined?3:Math.max(0,state.talentShards|0);
-  META.cards=state.cards.map(function(c){return {unlocked:!!c.unlocked,level:Math.min(10,Math.max(1,c.level|0||1)),copies:Math.max(0,c.copies|0),talents:sanitizeTalents(c.talents)};});
+  /* Talentos: árvore antiga vira caminhos de forma; nós antigos fora do
+     tronco são devolvidos em Fragmentos (conversão justa, sem perda). */
+  META.cards=state.cards.map(function(c,idx){
+    var conv=convertTalents(c.talents,talentDefsFor(SPECIES[idx],idx));
+    META.talentShards+=conv.refund;
+    return {unlocked:!!c.unlocked,level:Math.min(10,Math.max(1,c.level|0||1)),copies:Math.max(0,c.copies|0),talents:conv.talents};
+  });
   HEROES.forEach(function(h){
     var s=state.heroes&&state.heroes[h.id];
-    if(s)META.heroes[h.id]={unlocked:!!s.unlocked,level:Math.min(10,Math.max(1,s.level|0||1)),copies:Math.max(0,s.copies|0),talents:sanitizeTalents(s.talents)};
+    if(s){
+      var conv=convertTalents(s.talents,heroTalentDefs(h));
+      META.talentShards+=conv.refund;
+      META.heroes[h.id]={unlocked:!!s.unlocked,level:Math.min(10,Math.max(1,s.level|0||1)),copies:Math.max(0,s.copies|0),talents:conv.talents};
+    }
   });
   META.deck=(Array.isArray(state.deck)?state.deck:[]).filter(function(idx){
     return idx>=0&&idx<SPECIES.length&&META.cards[idx].unlocked;

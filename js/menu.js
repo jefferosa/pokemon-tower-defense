@@ -61,15 +61,16 @@ function renderMenu(){
   [p.waves+" ondas","Inimigos: "+typeNames,"Chefão: "+p.boss,"Recompensa: 🪙 "+rewardCoins+" + 💎 "+rewardGems].forEach(function(txt){
     var s=document.createElement("span"); s.className="chip"; s.textContent=txt; chips.appendChild(s);
   });
-  var hero=heroById(META.heroId);
+  var hero=heroById(META.heroId), heroDisp=heroDisplay(hero);
   var deckImgs=META.deck.map(function(idx){
-    return '<img src="'+imgSrc(SPECIES[idx].dex[0])+'" alt="'+SPECIES[idx].names[0]+'" title="'+SPECIES[idx].names[0]+'">';
+    var d=speciesDisplay(idx);
+    return '<img src="'+imgSrc(d.dex)+'" alt="'+d.name+'" title="'+d.name+'">';
   }).join("");
   $("teamSummary").innerHTML='<h3>Seu time</h3><div class="team-row">'+
-    '<img class="hero-img" src="'+imgSrc(hero.dex)+'" alt="'+hero.name+'" title="Herói: '+hero.name+'">'+
+    '<img class="hero-img" src="'+imgSrc(heroDisp.dex)+'" alt="'+heroDisp.name+'" title="Herói: '+heroDisp.name+'">'+
     '<span class="vs">+</span>'+deckImgs+'</div>'+
-    '<div class="team-names">⭐ Herói: <b>'+hero.name+'</b> Nv. '+META.heroes[hero.id].level+' · '+hero.ability+
-    '<br>🎴 Deck: '+META.deck.map(function(idx){return SPECIES[idx].names[0]+" (coleção Nv."+META.cards[idx].level+")";}).join(", ")+
+    '<div class="team-names">⭐ Herói: <b>'+heroDisp.name+'</b> Nv. '+META.heroes[hero.id].level+' · '+heroDisp.ability+
+    '<br>🎴 Deck: '+META.deck.map(function(idx){return speciesDisplay(idx).name+" (coleção Nv."+META.cards[idx].level+")";}).join(", ")+
     (META.deck.length<5?'<br>⚠️ Deck incompleto ('+META.deck.length+'/5) — complete na aba Coleção!':'')+'</div>';
 }
 
@@ -85,8 +86,9 @@ function renderCollection(){
   for(var i=0;i<5;i++){
     if(i<META.deck.length){
       var idx=META.deck[i];
-      slots+='<button class="deck-slot r-'+SPECIES[idx].rarity+'" data-deck-open="'+idx+'" aria-label="Detalhes de '+SPECIES[idx].names[0]+'">'+
-        '<img src="'+imgSrc(SPECIES[idx].dex[0])+'" alt=""><span>'+SPECIES[idx].names[0]+'</span></button>';
+      var dd=speciesDisplay(idx);
+      slots+='<button class="deck-slot r-'+SPECIES[idx].rarity+'" data-deck-open="'+idx+'" aria-label="Detalhes de '+dd.name+'">'+
+        '<img src="'+imgSrc(dd.dex)+'" alt=""><span>'+dd.name+'</span></button>';
     }else{
       slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
     }
@@ -99,23 +101,24 @@ function renderCollection(){
   });
   var grid=$("cardsGrid"); grid.innerHTML="";
   SPECIES.forEach(function(sp,idx){
-    var st=META.cards[idx], inDeck=META.deck.indexOf(idx)>=0;
+    var st=META.cards[idx], inDeck=META.deck.indexOf(idx)>=0, disp=speciesDisplay(idx);
     var need=copiesToNext(st.level), cost=upgradeCoinCost(st.level);
     var canUp=st.unlocked&&st.level<10&&st.copies>=need&&META.coins>=cost;
     var pct=st.level>=10?100:Math.min(100,st.copies/need*100);
     var card=document.createElement("button");
     card.type="button";
     card.className="card-tile r-"+sp.rarity+(st.unlocked?"":" locked")+(inDeck?" in-deck":"");
-    card.setAttribute("aria-label",sp.names[0]+(st.unlocked?", coleção nível "+st.level:" — bloqueado")+". Toque para detalhes.");
+    card.setAttribute("aria-label",disp.name+(st.unlocked?", coleção nível "+st.level:" — bloqueado")+". Toque para detalhes.");
     card.innerHTML=
       (inDeck?'<span class="tile-badge deck-badge">✓ DECK</span>':"")+
+      (disp.form?'<span class="tile-badge form-badge">🌟 FORMA</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
-      '<span class="tile-rarity">'+RARITY_LABEL[sp.rarity]+" · "+TYPES[sp.type].icon+'</span>'+
-      '<span class="tile-art"><img src="'+imgSrc(sp.dex[st.unlocked?(st.level>=7?2:st.level>=4?1:0):0])+'" alt=""></span>'+
-      '<span class="tile-name">'+sp.names[0]+'</span>'+
+      '<span class="tile-rarity">'+RARITY_LABEL[sp.rarity]+" · "+typesLabel(disp.types)+'</span>'+
+      '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
+      '<span class="tile-name">'+disp.name+'</span>'+
       (st.unlocked
-        ?'<span class="tile-level">Coleção Nv. '+st.level+' · 🧩 '+(st.talents||[]).length+'/6</span>'+
+        ?'<span class="tile-level">Coleção Nv. '+st.level+' · 🧩 '+(st.talents||[]).length+'/4</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
          '<span class="tile-copies">'+(st.level>=10?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
         :'<span class="tile-level">Baús/loja</span>');
@@ -125,10 +128,10 @@ function renderCollection(){
 }
 function toggleDeck(idx){
   var pos=META.deck.indexOf(idx);
-  if(pos>=0){META.deck.splice(pos,1);toast(SPECIES[idx].names[0]+" saiu do deck.");}
+  if(pos>=0){META.deck.splice(pos,1);toast(speciesDisplay(idx).name+" saiu do deck.");}
   else{
     if(META.deck.length>=5){toast("Deck cheio! Remova um Pokémon antes de adicionar outro.");return;}
-    META.deck.push(idx);toast(SPECIES[idx].names[0]+" entrou no deck! 🎴");sfx("coin");
+    META.deck.push(idx);toast(speciesDisplay(idx).name+" entrou no deck! 🎴");sfx("coin");
   }
   renderMeta();
 }
@@ -136,7 +139,7 @@ function upgradeCard(idx){
   var st=META.cards[idx], need=copiesToNext(st.level), cost=upgradeCoinCost(st.level);
   if(st.level>=10||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
-  toast("⬆ "+SPECIES[idx].names[0]+" agora é coleção nível "+st.level+"! Dano +12%.");
+  toast("⬆ "+speciesDisplay(idx).name+" agora é coleção nível "+st.level+"! Dano +12%.");
   sfx("merge"); renderMeta();
 }
 function upgradeHero(heroId){
@@ -144,7 +147,7 @@ function upgradeHero(heroId){
   var need=heroCopiesToNext(st.level), cost=upgradeCoinCost(st.level)*2;
   if(st.level>=10||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
-  toast("⬆ Herói "+hero.name+" agora é nível "+st.level+"!");
+  toast("⬆ Herói "+heroDisplay(hero).name+" agora é nível "+st.level+"!");
   sfx("merge"); renderMeta();
 }
 
@@ -152,24 +155,25 @@ function upgradeHero(heroId){
 function renderHeroes(){
   var grid=$("heroesGrid"); grid.innerHTML="";
   HEROES.forEach(function(h){
-    var st=META.heroes[h.id], active=META.heroId===h.id;
+    var st=META.heroes[h.id], active=META.heroId===h.id, disp=heroDisplay(h);
     var need=heroCopiesToNext(st.level), cost=upgradeCoinCost(st.level)*2;
     var canUp=st.unlocked&&st.level<10&&st.copies>=need&&META.coins>=cost;
     var pct=st.level>=10?100:Math.min(100,st.copies/need*100);
     var card=document.createElement("button");
     card.type="button";
     card.className="card-tile hero-tile r-heroi"+(st.unlocked?"":" locked")+(active?" in-deck":"");
-    card.setAttribute("aria-label","Herói "+h.name+(st.unlocked?", nível "+st.level:" — bloqueado")+". Toque para detalhes.");
+    card.setAttribute("aria-label","Herói "+disp.name+(st.unlocked?", nível "+st.level:" — bloqueado")+". Toque para detalhes.");
     card.innerHTML=
       (active?'<span class="tile-badge deck-badge">⭐ ATIVO</span>':"")+
+      (disp.form?'<span class="tile-badge form-badge">🌟 FORMA</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
-      '<span class="tile-rarity">Herói · '+TYPES[h.type].icon+" "+TYPES[h.type].label+'</span>'+
-      '<span class="tile-art"><img src="'+imgSrc(h.dex)+'" alt=""></span>'+
-      '<span class="tile-name">⭐ '+h.name+'</span>'+
-      '<span class="tile-ability">'+h.ability+'</span>'+
+      '<span class="tile-rarity">Herói · '+typesLabel(disp.types)+'</span>'+
+      '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
+      '<span class="tile-name">⭐ '+disp.name+'</span>'+
+      '<span class="tile-ability">'+disp.ability+'</span>'+
       (st.unlocked
-        ?'<span class="tile-level">Coleção Nv. '+st.level+' · 🧩 '+(st.talents||[]).length+'/6</span>'+
+        ?'<span class="tile-level">Coleção Nv. '+st.level+' · 🧩 '+(st.talents||[]).length+'/4</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
          '<span class="tile-copies">'+(st.level>=10?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
         :'<span class="tile-level">💎 '+h.price+' ou baús</span>');

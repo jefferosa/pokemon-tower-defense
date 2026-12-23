@@ -34,7 +34,8 @@ function startBattle(phaseIdx,mode){
   $("quitBtn").setAttribute("aria-label",mode==="endless"?"Encerrar corrida":"Voltar ao início");
   $("speedBtn").textContent="1x";
   $("pauseBtn").textContent="⏸";
-  $("heroOrbImg").src=imgSrc(hero.dex); $("heroOrbImg").alt=hero.name;
+  var heroDisp=heroDisplay(hero);
+  $("heroOrbImg").src=imgSrc(heroDisp.dex); $("heroOrbImg").alt=heroDisp.name;
   buildBattleCards();
   updateHUD(); updateAbilityBtn();
   window.scrollTo(0,0);
@@ -74,13 +75,14 @@ function battleCardRateMul(level){return Math.pow(1.08,level-1);}
 function buildBattleCards(){
   var dm=$("deckMini"); dm.innerHTML="";
   META.deck.forEach(function(idx){
-    var sp=SPECIES[idx];
+    var sp=SPECIES[idx], disp=speciesDisplay(idx);
     var b=document.createElement("button");
     b.type="button";
     b.className="dm r-"+sp.rarity;
     b.id="battleCard-"+idx;
     b.innerHTML='<span class="dm-level">L.1</span>'+
-      '<img src="'+imgSrc(sp.dex[0])+'" alt="">'+
+      '<img src="'+imgSrc(disp.dex)+'" alt="">'+
+      (disp.form?'<span class="dm-form">🌟</span>':"")+
       '<span class="dm-up" aria-hidden="true">⬆</span>'+
       '<span class="dm-cost">🧪 '+battleCardCost(1)+'</span>';
     b.addEventListener("click",function(){upgradeBattleCard(idx);});
@@ -98,18 +100,18 @@ function updateBattleCards(){
     b.querySelector(".dm-cost").textContent=maxed?"⭐ MÁX":"🧪 "+cost;
     b.classList.toggle("maxed",maxed);
     b.classList.toggle("can-up",!maxed&&!G.over&&G.mana>=cost);
-    b.setAttribute("aria-label",sp.names[0]+" — carta nível "+level+" de "+BATTLE_CARD_MAX+
+    b.setAttribute("aria-label",speciesDisplay(idx).name+" — carta nível "+level+" de "+BATTLE_CARD_MAX+
       (maxed?". Nível máximo na partida.":
        ". Toque para subir ao nível "+(level+1)+" por "+cost+" de mana: +25% de dano e +8% de velocidade de ataque."));
-    b.title=sp.names[0]+" · L."+level+(maxed?" (máx.)":" · ⬆ 🧪"+cost+" → +25% dano, +8% velocidade");
+    b.title=speciesDisplay(idx).name+" · L."+level+(maxed?" (máx.)":" · ⬆ 🧪"+cost+" → +25% dano, +8% velocidade");
   });
 }
 function upgradeBattleCard(idx){
   if(!G||G.over||G.paused)return;
   var level=battleCardLevel(idx);
-  if(level>=BATTLE_CARD_MAX){toast("⭐ "+SPECIES[idx].names[0]+" já está no nível 7, o máximo na partida!");return;}
+  if(level>=BATTLE_CARD_MAX){toast("⭐ "+speciesDisplay(idx).name+" já está no nível 7, o máximo na partida!");return;}
   var cost=battleCardCost(level);
-  if(G.mana<cost){toast("🧪 Mana insuficiente — subir "+SPECIES[idx].names[0]+" custa "+cost+".");return;}
+  if(G.mana<cost){toast("🧪 Mana insuficiente — subir "+speciesDisplay(idx).name+" custa "+cost+".");return;}
   G.mana-=cost;
   G.cardLevels[idx]=level+1;
   var b=$("battleCard-"+idx);
@@ -119,7 +121,7 @@ function upgradeBattleCard(idx){
     if(u.species===idx){
       u.pop=Math.max(u.pop,0.7);
       var ctr=cellCenter(u.c,u.r);
-      burst(ctr.x,ctr.y,TYPES[SPECIES[idx].type].color,10);
+      burst(ctr.x,ctr.y,TYPES[speciesDisplay(idx).type].color,10);
       addFloat(ctr.x,ctr.y-56,"⬆ L."+(level+1),"#ffc93c",16);
     }
   });
@@ -171,8 +173,9 @@ function spawnEnemy(spec){
 
 /* ================= COMBATE ================= */
 function unitStats(u){
-  var sp=SPECIES[u.species], tb=talentBonuses(u.species);
+  var sp=SPECIES[u.species], tb=talentBonuses(u.species), disp=speciesDisplay(u.species);
   return {
+    type:disp.type, abilityKind:tb.form?tb.form.abilityKind:sp.type, form:tb.form,
     dmg: sp.dmg*STAGE_MUL[u.stage]*levelMul(META.cards[u.species].level)*
       battleCardDmgMul(battleCardLevel(u.species))*tb.dmgMul,
     rate: sp.rate*(1+u.stage*0.12)*battleCardRateMul(battleCardLevel(u.species))*tb.rateMul,
@@ -206,7 +209,8 @@ function applyHit(e,proj){
   var type=proj.type, dmg=proj.dmg;
   /* Talentos da espécie que atirou (bônus reais na batalha). */
   var tb=proj.species!==undefined?talentBonuses(proj.species)
-    :{abilityMul:1,critChance:proj.critChance||0,mastery:false};
+    :(proj.heroId?heroTalentBonuses(proj.heroId)
+      :{abilityMul:1,critChance:proj.critChance||0,mastery:false});
   var m=tb.abilityMul, mastery=tb.mastery;
   /* críticos: talento Golpe Certeiro (genérico) + críticos próprios */
   var genericCrit=proj.critChance||tb.critChance||0;
@@ -272,6 +276,29 @@ function applyHit(e,proj){
     addDot(e,"poison",dmg*0.16*m*(mastery?1.5:1),3.5,true,mastery?8:5);
     if(Math.random()<(mastery?0.25:0.1)){G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();}
   }
+  /* Extras da forma/especialização (caminhos de talento). */
+  if(tb.splash&&ab!=="rock"&&ab!=="dragon"){
+    burst(e.x,e.y,TYPES[type].color,12);
+    G.enemies.slice().forEach(function(o){
+      if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<tb.splash.radius){
+        damageEnemy(o,dmg*tb.splash.factor,type);
+        if(ab==="fire"&&!o.dead)addDot(o,"fire",dmg*0.18*m,2.5,false);
+        if(ab==="plant"&&!o.dead)addDot(o,"plant",dmg*0.14*m,3,false);
+        if(ab==="ghost"&&!o.dead)addDot(o,"ghost",dmg*0.2*m,3,false);
+      }
+    });
+  }
+  if(!e.dead){
+    if(tb.push)e.dist=Math.max(0,e.dist-tb.push);
+    if(tb.slowOnHit)applySlow(e,tb.slowOnHit.factor,tb.slowOnHit.dur);
+    if(tb.stunChance&&Math.random()<tb.stunChance){
+      e.stunUntil=Math.max(e.stunUntil,G.time+0.9);
+      addFloat(e.x,e.y-e.size-16,"⚡ Paralisado!","#ffe94d",13);
+    }
+    if(tb.manaChance&&Math.random()<tb.manaChance){
+      G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();
+    }
+  }
 }
 function addDot(e,kind,dps,dur,stacks,capMul){
   for(var i=0;i<e.dots.length;i++)if(e.dots[i].kind===kind){
@@ -308,32 +335,36 @@ function heroScale(){
 function useAbility(){
   if(!G||G.over||G.paused||G.hero.abilityCd>0)return;
   var h=G.hero.def, s=heroScale(), alive=G.enemies.filter(function(e){return !e.dead;});
+  var hForm=heroForm(h.id), hType=hForm?hForm.type:h.type;
   if(!alive.length){toast("Nenhum inimigo em campo — guarde a habilidade!");return;}
   G.hero.abilityCd=h.cd*heroTalentBonuses(h.id).cdMul; G.hero.pop=1; G.shake=Math.max(G.shake,5);
   sfx("ability");
-  addFloat(G.hero.x+30,G.hero.y-70,h.ability+"!","#ffc93c",20);
+  addFloat(G.hero.x+30,G.hero.y-70,(hForm?hForm.ability:h.ability)+"!","#ffc93c",20);
   if(h.id==="pikachu"){
     alive.forEach(function(e){
       lightning(G.hero.x,G.hero.y-20,e.x,e.y);
-      damageEnemy(e,110*s,"electric");
+      damageEnemy(e,110*s,hType);
       if(!e.dead)e.stunUntil=Math.max(e.stunUntil,G.time+2);
     });
   }else if(h.id==="charizard"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#ff7b3c",12);
-      damageEnemy(e,130*s,"fire");
-      if(!e.dead)addDot(e,"fire",34*s,3,false);
+      damageEnemy(e,130*s,hType);
+      if(!e.dead)addDot(e,"fire",(hForm?52:34)*s,3.5,false);
     });
+    if(hForm&&(hForm.id==="gmax"||hForm.id==="megay")){
+      alive.forEach(function(e){if(!e.dead)addDot(e,"fire",30*s,4,false);});
+    }
   }else if(h.id==="blastoise"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#38b6e3",12);
-      damageEnemy(e,90*s,"water");
+      damageEnemy(e,90*s,hType);
       if(!e.dead){e.dist=Math.max(0,e.dist-95);applySlow(e,0.55,2.2);}
     });
   }else if(h.id==="venusaur"){
     alive.slice().sort(function(a,b){return b.hp-a.hp;}).slice(0,8).forEach(function(e){
       burst(e.x,e.y,"#4cc96f",16);
-      damageEnemy(e,260*s,"plant");
+      damageEnemy(e,260*s,hType);
       if(!e.dead)addDot(e,"plant",40*s,4,false);
     });
     if(G.mode==="endless"){
@@ -345,7 +376,7 @@ function useAbility(){
   }else if(h.id==="gengar"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#9b7ede",10);
-      damageEnemy(e,70*s,"ghost");
+      damageEnemy(e,70*s,hType);
       if(!e.dead){
         e.stunUntil=Math.max(e.stunUntil,G.time+3);
         addDot(e,"ghost",Math.max(26*s,Math.min(e.maxHp*0.012,60*s)),4,false);
@@ -354,7 +385,7 @@ function useAbility(){
   }else if(h.id==="dragonite"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#ffb03c",18);
-      damageEnemy(e,190*s,"dragon");
+      damageEnemy(e,190*s,hType);
     });
   }
   updateHUD(); updateAbilityBtn();
@@ -366,11 +397,11 @@ function updateAbilityBtn(){
   btn.style.setProperty("--cdp",pct+"%");
   if(cd<=0){
     $("abilityOrbText").textContent="⭐";
-    btn.title=G.hero.def.ability+" — pronta para usar";
+    btn.title=heroDisplay(G.hero.def).ability+" — pronta para usar";
     btn.classList.add("ready"); btn.disabled=false;
   }else{
     $("abilityOrbText").textContent=Math.ceil(cd)+"s";
-    btn.title=G.hero.def.ability+" — recarregando";
+    btn.title=heroDisplay(G.hero.def).ability+" — recarregando";
     btn.classList.remove("ready"); btn.disabled=true;
   }
 }
@@ -420,8 +451,10 @@ function update(dt){
   });
   if(hTarget&&hero.cool<=0){
     hero.cool=1/(hero.def.rate*htb.rateMul);
-    G.projectiles.push({x:hero.x+18,y:hero.y-26,target:hTarget,type:hero.def.type,ability:hero.def.type,
-      stage:2,dmg:hero.def.dmg*levelMul(hero.level)*htb.dmgMul,speed:520,hero:true,critChance:htb.critChance});
+    var hDisp=heroDisplay(hero.def);
+    G.projectiles.push({x:hero.x+18,y:hero.y-26,target:hTarget,type:hDisp.type,
+      ability:htb.form?htb.form.abilityKind:hero.def.type,
+      stage:2,dmg:hero.def.dmg*levelMul(hero.level)*htb.dmgMul,speed:520,hero:true,heroId:hero.def.id,critChance:htb.critChance});
   }
   /* Pokémon do tabuleiro */
   Object.keys(G.board).forEach(function(k){
@@ -435,8 +468,8 @@ function update(dt){
     });
     if(target&&u.cool<=0){
       u.cool=1/st.rate;
-      G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:SPECIES[u.species].type,
-        ability:SPECIES[u.species].type,stage:u.stage,dmg:st.dmg,speed:460,species:u.species});
+      G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
+        ability:st.abilityKind,stage:u.stage,dmg:st.dmg,speed:460,species:u.species});
     }
   });
   for(var p=G.projectiles.length-1;p>=0;p--){

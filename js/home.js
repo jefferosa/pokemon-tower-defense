@@ -2,28 +2,29 @@
    seleção de modo (Campanha e Onda Infinita) e atalhos para
    Coleção, Heróis, Baús e Loja. */
 function renderHome(){
-  var hero=heroById(META.heroId);
+  var hero=heroById(META.heroId), disp=heroDisplay(hero);
   var img=$("homeHeroImg");
-  if(img){img.src=imgSrc(hero.dex);img.alt=hero.name;}
+  if(img){img.src=imgSrc(disp.dex);img.alt=disp.name;}
   var profileImg=$("homeProfileImg");
-  if(profileImg){profileImg.src=imgSrc(hero.dex);profileImg.alt="Herói "+hero.name;}
+  if(profileImg){profileImg.src=imgSrc(disp.dex);profileImg.alt="Herói "+disp.name;}
   var email=window.Account&&Account.user&&Account.user.email?Account.user.email:"";
   $("homeProfileName").textContent=email?email.split("@")[0]:"Treinador Pokémon";
-  $("homeProfileMeta").textContent="⭐ "+hero.name+" · salvo na conta";
+  $("homeProfileMeta").textContent="⭐ "+disp.name+" · salvo na conta";
   $("homeHeroLevel").textContent="Nv. "+META.heroes[hero.id].level;
-  $("homeHeroName").textContent="⭐ "+hero.name;
-  $("homeHeroInfo").innerHTML="Habilidade: <b>"+hero.ability+"</b> — "+hero.desc;
-  $("homeHeroInfo").title=hero.ability+": "+hero.desc;
+  $("homeHeroName").textContent="⭐ "+disp.name;
+  $("homeHeroInfo").innerHTML="<b>"+disp.ability+"</b> — "+disp.abilityDesc;
+  $("homeHeroInfo").title=disp.ability+": "+disp.abilityDesc;
   var deck=$("homeDeck"); deck.innerHTML="";
   for(var i=0;i<5;i++){
     var slot=document.createElement(i<META.deck.length?"button":"div");
     if(i<META.deck.length){
-      var idx=META.deck[i];
+      var idx=META.deck[i], dd=speciesDisplay(idx);
       slot.type="button";
       slot.className="deck-slot r-"+SPECIES[idx].rarity;
-      slot.setAttribute("aria-label","Detalhes de "+SPECIES[idx].names[0]);
-      slot.innerHTML='<img src="'+imgSrc(SPECIES[idx].dex[0])+'" alt=""><span>'+
-        SPECIES[idx].names[0]+" · Nv."+META.cards[idx].level+"</span>";
+      slot.setAttribute("aria-label","Detalhes de "+dd.name);
+      slot.innerHTML=(dd.form?'<span class="deck-form-star">🌟</span>':"")+
+        '<img src="'+imgSrc(dd.dex)+'" alt=""><span>'+
+        dd.name+" · Nv."+META.cards[idx].level+"</span>";
       (function(openIdx){slot.addEventListener("click",function(){CardDetail.openSpecies(openIdx);});})(idx);
     }else{
       slot.className="deck-slot empty";

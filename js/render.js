@@ -152,8 +152,13 @@ function draw(){
     ctx.strokeStyle="rgba(255,201,60,"+(0.6+Math.sin(G.time*6)*0.35)+")";ctx.lineWidth=4;
     ctx.beginPath();ctx.arc(hero.x,hero.y-4,54+Math.sin(G.time*6)*3,0,6.29);ctx.stroke();
   }
-  var heroW=104*(1+hero.pop*0.25);
-  drawPokemon(hero.x,hero.y-6,heroW,hero.def.dex,{wob:G.time*3,tilt:true,fallback:"⭐"});
+  var heroDisp=heroDisplay(hero.def);
+  if(heroDisp.form){
+    ctx.strokeStyle=heroDisp.form.fx.aura;ctx.lineWidth=4;
+    ctx.beginPath();ctx.ellipse(hero.x,hero.y+36,48,14,0,0,6.29);ctx.stroke();
+  }
+  var heroW=(heroDisp.form?118:104)*(1+hero.pop*0.25);
+  drawPokemon(hero.x,hero.y-6,heroW,heroDisp.dex,{wob:G.time*3,tilt:true,fallback:"⭐"});
   /* Pokémon do jogador */
   Object.keys(G.board).forEach(function(k){
     var u=G.board[k], ctr=cellCenter(u.c,u.r), sp=SPECIES[u.species];
@@ -163,8 +168,14 @@ function draw(){
       ctx.strokeStyle="#ffffff";ctx.lineWidth=4;
       roundRect(BX+u.c*CW+4,BY+u.r*CH+4,CW-8,CH-8,16);ctx.stroke();
     }
-    var w=(84+u.stage*16)*(1+u.pop*0.4);
-    drawPokemon(ctr.x,ctr.y-4,w,sp.dex[u.stage],{wob:G.time*3+u.c+u.r*2,tilt:true,fallback:TYPES[sp.type].icon});
+    var disp=speciesDisplay(u.species);
+    if(disp.form){
+      ctx.strokeStyle=disp.form.fx.aura;ctx.lineWidth=4;
+      ctx.beginPath();ctx.ellipse(ctr.x,ctr.y+46,44,12,0,0,6.29);ctx.stroke();
+    }
+    var w=((disp.form?96:84)+u.stage*16)*(1+u.pop*0.4);
+    drawPokemon(ctr.x,ctr.y-4,w,disp.form?disp.dex:sp.dex[u.stage],
+      {wob:G.time*3+u.c+u.r*2,tilt:true,fallback:TYPES[disp.type].icon});
     ctx.fillStyle="#ffc93c";ctx.font="15px Nunito,sans-serif";ctx.textAlign="center";
     ctx.fillText("★".repeat(u.stage+1),ctr.x,ctr.y+66);
   });

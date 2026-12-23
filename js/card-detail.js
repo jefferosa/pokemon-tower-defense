@@ -26,6 +26,8 @@ function heroDisplayStats(hero,level){
 /* Números da habilidade exclusiva de cada tipo (já com talentos). */
 function abilityDetailText(idx){
   var sp=SPECIES[idx], st=speciesDisplayStats(idx,META.cards[idx].level);
+  var form=speciesForm(idx);
+  if(form)return form.desc+" (habilidade da forma "+form.name+")";
   var m=st.abilityMul, base=st.dmg;
   switch(sp.type){
     case "fire": return "Queimadura de "+fmt1(base*0.22*m*(st.mastery?1.6:1))+" de dano/s por "+(st.mastery?"3,5":"2,5")+"s.";
@@ -45,9 +47,9 @@ function abilityDetailText(idx){
 }
 
 var CardDetail={
-  kind:"species", idx:0, heroId:"pikachu", tab:"card",
-  openSpecies:function(idx){this.kind="species";this.idx=idx;this.tab="card";this.show();},
-  openHero:function(id){this.kind="hero";this.heroId=id;this.tab="card";this.show();},
+  kind:"species", idx:0, heroId:"pikachu", tab:"card", resetArmed:false,
+  openSpecies:function(idx){this.kind="species";this.idx=idx;this.tab="card";this.resetArmed=false;this.show();},
+  openHero:function(id){this.kind="hero";this.heroId=id;this.tab="card";this.resetArmed=false;this.show();},
   show:function(){$("cardDetailOverlay").classList.add("show");this.render();},
   close:function(){$("cardDetailOverlay").classList.remove("show");},
   step:function(dir){
@@ -57,6 +59,7 @@ var CardDetail={
       var i=HEROES.findIndex(function(h){return h.id===CardDetail.heroId;});
       this.heroId=HEROES[(i+dir+HEROES.length)%HEROES.length].id;
     }
+    this.resetArmed=false;
     this.render();
   },
   /* Dados normalizados da carta aberta (Pokémon ou herói). */
@@ -65,12 +68,15 @@ var CardDetail={
       var sp=SPECIES[this.idx], st=META.cards[this.idx];
       var stats=speciesDisplayStats(this.idx,st.level);
       var next=st.level<10?speciesDisplayStats(this.idx,st.level+1):null;
+      var disp=speciesDisplay(this.idx);
       return {
-        name:sp.names[0], rarity:sp.rarity, rarityLabel:RARITY_LABEL[sp.rarity],
-        type:sp.type, img:imgSrc(sp.dex[st.unlocked?(st.level>=7?2:st.level>=4?1:0):0]),
-        state:st, stats:stats, next:next, ability:sp.ability,
-        abilityDesc:sp.desc, abilityNumbers:abilityDetailText(this.idx),
-        evo:sp.names.join(" → "), defs:talentDefsFor(sp),
+        name:disp.name, baseName:sp.names[0], rarity:sp.rarity, rarityLabel:RARITY_LABEL[sp.rarity],
+        type:disp.type, types:disp.types, img:imgSrc(disp.dex), form:disp.form,
+        paths:formPathsForSpecies(this.idx),
+        state:st, stats:stats, next:next, ability:disp.ability,
+        abilityDesc:disp.abilityDesc, abilityNumbers:abilityDetailText(this.idx),
+        evo:sp.names.join(" → ")+(disp.form?" → 🌟 "+disp.form.name:""),
+        defs:talentDefsFor(sp,this.idx),
         need:copiesToNext(st.level), cost:upgradeCoinCost(st.level),
         inDeck:META.deck.indexOf(this.idx)>=0
       };
@@ -78,12 +84,16 @@ var CardDetail={
     var hero=heroById(this.heroId), hst=META.heroes[hero.id];
     var hstats=heroDisplayStats(hero,hst.level);
     var hnext=hst.level<10?heroDisplayStats(hero,hst.level+1):null;
+    var hdisp=heroDisplay(hero);
     return {
-      name:hero.name, rarity:"heroi", rarityLabel:"Herói", type:hero.type,
-      img:imgSrc(hero.dex), state:hst, stats:hstats, next:hnext,
-      ability:hero.ability, abilityDesc:hero.desc,
+      name:hdisp.name, baseName:hero.name, rarity:"heroi", rarityLabel:"Herói",
+      type:hdisp.type, types:hdisp.types, img:imgSrc(hdisp.dex), form:hdisp.form,
+      paths:formPathsForHero(hero),
+      state:hst, stats:hstats, next:hnext,
+      ability:hdisp.ability, abilityDesc:hdisp.abilityDesc,
       abilityNumbers:"Recarga de "+fmt1(hstats.cd)+"s na batalha"+(hstats.abilityMul>1?" · dano da habilidade +"+Math.round((hstats.abilityMul-1)*100)+"% (talentos)":"")+".",
-      evo:"Herói · fica ao lado do cristal", defs:heroTalentDefs(hero),
+      evo:"Herói · fica ao lado do cristal"+(hdisp.form?" · 🌟 "+hdisp.form.name:""),
+      defs:heroTalentDefs(hero),
       need:heroCopiesToNext(hst.level), cost:upgradeCoinCost(hst.level)*2,
       inDeck:META.heroId===hero.id, hero:hero
     };
@@ -142,7 +152,8 @@ var CardDetail={
         '<button class="detail-arrow left" id="detailPrev" aria-label="Carta anterior">‹</button>'+
         '<button class="detail-arrow right" id="detailNext" aria-label="Próxima carta">›</button>'+
         '<h2>'+d.name+'</h2>'+
-        '<p class="detail-rarity">Carta '+d.rarityLabel.toLowerCase()+' · '+TYPES[d.type].icon+" "+TYPES[d.type].label+'</p>'+
+        '<p class="detail-rarity">Carta '+d.rarityLabel.toLowerCase()+' · '+typesLabel(d.types)+
+          (d.form?' · 🌟 forma de talento':'')+'</p>'+
         '<img class="detail-img" src="'+d.img+'" alt="'+d.name+'">'+
         '<div class="detail-level-row">'+
           '<span class="detail-level-badge">Coleção<br><b>Nv. '+st.level+'</b></span>'+
@@ -162,12 +173,12 @@ var CardDetail={
     };
     return '<div class="detail-info-head"><h2>Info</h2><p>Atributos</p></div>'+
       '<div class="attr-grid">'+
-        tile(TYPES[d.type].icon,"Tipo",TYPES[d.type].label)+
+        tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types))+
         tile("🎯","Alvo","Primeiro")+
         tile("⚔️","Dano",fmt1(d.stats.dmg)+(d.next?' <span class="stat-gain">+'+fmt1(d.next.dmg-d.stats.dmg)+'</span>':""),"hot")+
         tile("⏱️","Intervalo de ataque",fmt1(1/d.stats.rate)+"s","hot")+
         tile("📏","Alcance",d.stats.range,"hot")+
-        tile("🧩","Talentos",unlockedTalents+"/6 liberados","hot")+
+        tile("🧩","Talentos",unlockedTalents+"/4 · "+(d.form?"🌟 "+d.form.name:"sem forma ainda"),"hot")+
         tile("✨","Habilidade exclusiva",d.ability,"wide")+
         tile("📖","Efeito",d.abilityDesc+" "+d.abilityNumbers,"wide")+
         tile("🔀","Evolução / papel",d.evo,"wide")+
@@ -176,25 +187,53 @@ var CardDetail={
       this.actionsHTML(d);
   },
   talentsTabHTML:function(d){
-    var self=this, st=d.state;
-    var rows=[1,2,3].map(function(tier){
-      var nodes=d.defs.filter(function(def){return def.tier===tier;}).map(function(def){
-        var status=talentStatus(st,def,d.defs);
-        return '<button class="talent-node '+status.state+'" data-talent="'+def.id+'" '+
-          (status.state==="available"?"":"disabled")+'>'+
-          '<span class="talent-icon">'+def.icon+'</span>'+
-          '<b>'+def.name+'</b><span class="talent-desc">'+def.desc+'</span>'+
-          '<span class="talent-state">'+(status.state==="unlocked"?"✓ Liberado":
-            status.state==="available"?"Liberar · 🧩 "+def.cost:"🔒 "+status.reason)+'</span>'+
-        '</button>';
-      }).join("");
-      return '<div class="talent-tier"><span class="talent-tier-label">Fileira '+tier+
-        ' · Coleção Nv. '+(tier===1?1:tier===2?3:5)+'+</span><div class="talent-row">'+nodes+'</div></div>';
+    var st=d.state, chosen=chosenPathId(st);
+    var nodeHTML=function(def){
+      var status=talentStatus(st,def,d.defs);
+      var path=def.pathId?(d.paths||[]).filter(function(x){return x.id===def.pathId;})[0]:null;
+      var desc=def.kind==="form"&&path
+        ?"🌟 "+path.ability+" · "+typesLabel(path.types)
+        :def.desc;
+      var stateTxt=status.state==="unlocked"?"✓ Liberado":
+        status.state==="available"?"Liberar · 🧩 "+def.cost:
+        /fechado/.test(status.reason)?"🔒 fechado":"🔒 "+status.reason;
+      return '<button class="talent-node '+def.kind+' '+status.state+'" data-talent="'+def.id+'" '+
+        (status.state==="available"?"":"disabled")+' title="'+def.name+" — "+def.desc+'">'+
+        '<span class="talent-icon">'+def.icon+'</span>'+
+        '<b>'+def.name+'</b><span class="talent-desc">'+desc+'</span>'+
+        '<span class="talent-state">'+stateTxt+'</span>'+
+      '</button>';
+    };
+    var trunk=d.defs.filter(function(def){return def.kind==="trunk";}).map(nodeHTML).join("");
+    var cols=(d.paths||[]).map(function(path){
+      var spec=d.defs.filter(function(def){return def.id==="path:"+path.id+":spec";})[0];
+      var form=d.defs.filter(function(def){return def.id==="path:"+path.id+":form";})[0];
+      var closed=chosen&&chosen!==path.id;
+      var active=chosen===path.id;
+      return '<div class="path-col'+(closed?" closed":"")+(active?" active":"")+'">'+
+        '<div class="path-head"><img src="'+imgSrc(path.dex)+'" alt="">'+
+          '<b>'+path.name+'</b><span>'+typesLabel(path.types)+'</span>'+
+          (closed?'<span class="path-closed">🔒 caminho fechado</span>':
+           active?'<span class="path-chosen">✓ caminho escolhido</span>':
+           '<span class="path-open">escolha exclusiva</span>')+
+        '</div>'+
+        nodeHTML(spec)+
+        '<div class="path-arrow" aria-hidden="true">⬇</div>'+
+        nodeHTML(form)+
+      '</div>';
     }).join("");
+    var spent=talentSpent(st,d.defs);
     return '<div class="detail-info-head"><h2>🧩 Talentos</h2>'+
-        '<p>'+d.name+' · saldo: <b>🧩 '+(META.talentShards||0)+' Fragmentos</b></p></div>'+
-      '<div class="talent-tree">'+rows+'</div>'+
-      '<p class="detail-up-note">Ganhe Fragmentos em <b>baús</b>, vencendo a <b>campanha</b>, na <b>Onda Infinita</b> e na <b>loja</b>. Libere 1 talento de uma fileira para abrir a próxima.</p>';
+        '<p>'+d.baseName+' · saldo: <b>🧩 '+(META.talentShards||0)+' Fragmentos</b></p></div>'+
+      '<div class="talent-trunk"><span class="talent-tier-label">Tronco comum · Coleção Nv. 1+</span>'+
+        '<div class="talent-row">'+trunk+'</div></div>'+
+      '<p class="path-note">Escolha <b>UM caminho</b>: a especialização (Nv. 3+) e a <b>🌟 forma</b> (Nv. 5+) mudam imagem, tipo e habilidade. Os outros caminhos fecham — resete para trocar.</p>'+
+      '<div class="path-grid paths-'+(d.paths||[]).length+'">'+cols+'</div>'+
+      (spent>0
+        ?'<button class="btn secondary talent-reset" id="talentResetBtn">'+
+           (this.resetArmed?"⚠️ Confirmar reset? Devolve 🧩 "+spent+" e fecha a forma":
+             "↩ Resetar talentos (devolve 🧩 "+spent+")")+'</button>'
+        :'<p class="detail-up-note">Ganhe Fragmentos em <b>baús</b>, na <b>campanha</b>, na <b>Onda Infinita</b> e na <b>loja</b>.</p>');
   },
   render:function(){
     var d=this.data();
@@ -205,7 +244,7 @@ var CardDetail={
     $("cardDetailTabs").innerHTML=
       '<button class="detail-tab'+(this.tab==="card"?" on":"")+'" data-detail-tab="card">🎴<span>Carta</span></button>'+
       '<button class="detail-tab'+(this.tab==="attrs"?" on":"")+'" data-detail-tab="attrs">📊<span>Atributos</span></button>'+
-      '<button class="detail-tab'+(this.tab==="talents"?" on":"")+'" data-detail-tab="talents">🧩<span>Talentos '+talentCount+'/6</span></button>';
+      '<button class="detail-tab'+(this.tab==="talents"?" on":"")+'" data-detail-tab="talents">🧩<span>Talentos '+talentCount+'/4</span></button>';
     this.bind(d);
   },
   bind:function(d){
@@ -214,7 +253,7 @@ var CardDetail={
     if(prev)prev.addEventListener("click",function(){self.step(-1);});
     if(next)next.addEventListener("click",function(){self.step(1);});
     $("cardDetailTabs").querySelectorAll("[data-detail-tab]").forEach(function(b){
-      b.addEventListener("click",function(){self.tab=b.getAttribute("data-detail-tab");self.render();});
+      b.addEventListener("click",function(){self.tab=b.getAttribute("data-detail-tab");self.resetArmed=false;self.render();});
     });
     var main=$("detailMainBtn");
     if(main)main.addEventListener("click",function(){
@@ -241,10 +280,20 @@ var CardDetail={
       else upgradeHero(d.hero.id);
       self.render();
     });
+    var resetBtn=$("talentResetBtn");
+    if(resetBtn)resetBtn.addEventListener("click",function(){
+      if(!self.resetArmed){self.resetArmed=true;self.render();return;}
+      self.resetArmed=false;
+      if(resetTalents(d.state,d.defs,d.baseName)){
+        renderMeta(); self.render();
+        SaveManager.persistLocal();
+      }
+    });
     $("cardDetailBody").querySelectorAll("[data-talent]").forEach(function(b){
       b.addEventListener("click",function(){
         var def=d.defs.filter(function(x){return x.id===b.getAttribute("data-talent");})[0];
-        if(def&&unlockTalent(d.state,def,d.defs,d.name)){
+        if(def&&unlockTalent(d.state,def,d.defs,d.baseName)){
+          self.resetArmed=false;
           renderMeta(); self.render();
           SaveManager.persistLocal();
         }

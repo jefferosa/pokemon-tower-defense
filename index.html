@@ -163,7 +163,7 @@
     <div id="tab-collection" class="hidden">
       <div class="panel">
         <h1>Sua coleção</h1>
-        <p class="sub">Monte um <b>deck de 5 Pokémon</b> — são eles que você invoca na batalha. Capture os outros em <b>baús</b> e na <b>loja</b>, junte cópias e suba o nível de cada um para aumentar o dano.</p>
+        <p class="sub">Monte um <b>deck de 5 Pokémon</b> — são eles que você invoca na batalha. Capture os outros em <b>baús</b> e na <b>loja</b>, junte cópias e suba o <b>nível de coleção</b> de cada um (bônus permanente de dano; na batalha, as cartas ainda sobem até o nível 7 na partida).</p>
         <div class="deck-bar" id="deckBar"></div>
         <div class="cards-grid" id="cardsGrid"></div>
       </div>
@@ -208,84 +208,53 @@
     </nav>
   </section>
 
-  <!-- ===== BATALHA ===== -->
+  <!-- ===== BATALHA (limpa, tela cheia estilo Rush Royale) ===== -->
   <section id="battleScreen" class="hidden" aria-label="Batalha em tela cheia">
-    <div class="battle-top">
-      <button class="icon-btn battle-quit" id="quitBtn">← Início</button>
-      <div class="battle-heading">
-        <h2 id="battleTitle">Fase 1</h2>
-        <span id="hudWave">Onda 0/8</span>
+    <div class="arena-wrap" id="arenaWrap">
+      <canvas id="arena" width="720" height="720"></canvas>
+
+      <!-- HUD mínimo sobre a arena -->
+      <div class="battle-hud-top">
+        <button class="hud-icon-btn" id="quitBtn" type="button" aria-label="Sair da batalha">←</button>
+        <span class="hud-chip" id="hudWave">🌊 0/8</span>
+        <span class="hud-chip hud-lives" id="hudLivesPill">💎 <b>20</b></span>
       </div>
-      <span class="pill lives-pill" id="hudLivesPill">💎 Cristal <b id="hudLives">20</b></span>
-      <div class="battle-tools">
-        <button class="icon-btn" id="speedBtn" aria-label="Velocidade do jogo">⏩ 1x</button>
-        <button class="icon-btn" id="pauseBtn" aria-label="Pausar">⏸</button>
-        <button class="icon-btn" id="soundBtn" aria-label="Som ligado ou desligado">🔊</button>
+      <div class="battle-hud-sub">
+        <div class="boss-chips" role="status" aria-live="polite">
+          <span class="hud-chip boss-chip" id="miniBossCountdown"></span>
+          <span class="hud-chip boss-chip" id="bossCountdownText"></span>
+        </div>
+        <div class="battle-tools">
+          <button class="hud-icon-btn small" id="speedBtn" type="button" aria-label="Velocidade do jogo">1x</button>
+          <button class="hud-icon-btn small" id="pauseBtn" type="button" aria-label="Pausar">⏸</button>
+          <button class="hud-icon-btn small" id="soundBtn" type="button" aria-label="Som ligado ou desligado">🔊</button>
+        </div>
+      </div>
+
+      <div class="boss-bar" id="bossBar">
+        <div class="bname"><span id="bossName">Chefão</span><span id="bossHpText"></span></div>
+        <div class="boss-track"><div class="boss-fill" id="bossFill"></div></div>
+      </div>
+      <div class="wave-banner hidden" id="waveBanner" aria-live="polite"></div>
+
+      <!-- Invocar dentro da tela do jogo, sobre a arena -->
+      <div class="summon-cluster">
+        <div class="mana-box" aria-label="Mana atual">
+          <span class="mana-flask" aria-hidden="true">🧪</span>
+          <b id="hudMana">0</b>
+        </div>
+        <button class="btn summon-btn" id="summonBtn" type="button">🎴 Invocar</button>
       </div>
     </div>
 
-    <div class="boss-countdown" id="bossCountdown" role="status" aria-live="polite">
-      <span id="miniBossCountdown">⭐ Mini-chefe em breve</span>
-      <span id="bossCountdownText">👑 Chefão em breve</span>
-    </div>
-
-    <div class="battle-grid">
-      <div class="arena-wrap">
-        <canvas id="arena" width="720" height="720"></canvas>
-        <div class="boss-bar" id="bossBar">
-          <div class="bname"><span id="bossName">Chefão</span><span id="bossHpText"></span></div>
-          <div class="boss-track"><div class="boss-fill" id="bossFill"></div></div>
-        </div>
-        <div class="wave-banner" id="waveBanner" aria-live="polite">Prepare-se…</div>
-      </div>
-
-      <aside class="side battle-dock">
-        <div class="battle-main-controls">
-          <div class="mana-box" aria-label="Mana atual">
-            <span class="mana-flask" aria-hidden="true">🧪</span>
-            <b id="hudMana">0</b>
-          </div>
-          <button class="btn summon-btn" id="summonBtn">🎴 Invocar</button>
-          <button class="hero-ability-orb" id="abilityBtn" type="button" aria-label="Usar habilidade do herói">
-            <img id="heroOrbImg" alt="">
-            <span id="abilityOrbText">⭐</span>
-          </button>
-        </div>
-
-        <div class="deck-mini" id="deckMini" aria-label="Cartas do deck"></div>
-        <p class="hint summon-hint" id="summonHint"></p>
-
-        <div class="wave-status" role="status" aria-live="polite">
-          <div class="wave-status-main" id="waveStatus">🌊 Preparando a primeira onda…</div>
-          <div class="wave-track"><div class="wave-fill" id="waveFill"></div></div>
-          <div class="wave-auto-note">🔁 Ondas automáticas — sem precisar tocar para iniciar.</div>
-        </div>
-
-        <details class="battle-details hero-details">
-          <summary>⭐ Herói e habilidade</summary>
-          <div class="hero-panel">
-            <img id="heroImg" alt="">
-            <div class="hero-meta">
-              <h3 id="heroName">Herói</h3>
-              <div class="ability-name" id="heroAbilityName"></div>
-              <div class="ability-desc" id="heroAbilityDesc"></div>
-            </div>
-          </div>
-          <div class="wave-track"><div class="wave-fill" id="abilityFill"></div></div>
-        </details>
-
-        <details class="battle-details">
-          <summary>🎴 Pokémon selecionado</summary>
-          <div class="selected-info" id="selectedInfo"><span class="muted">Toque num Pokémon do tabuleiro para ver os detalhes. Toque em outro do mesmo nível para fundir e evoluir!</span></div>
-        </details>
-
-        <details class="battle-details">
-          <summary>⬆️ Melhorar tipos (+25% de dano)</summary>
-          <div class="up-grid" id="upgradeGrid"></div>
-          <p class="hint">Vantagens: 🔥 vence 🌿🧊⚙️ · 💧 vence 🔥🪨 · 🌿 vence 💧🪨 · ⚡ vence 💧 · 🧊 vence 🌿🐉 · 🪨 vence 🔥🧊 · 👻 vence 🔮 · 🔮 vence 🥊☠️ · 🥊 vence 🪨🧊⚙️ · ⚙️ vence 🧊🪨 · ☠️ vence 🌿. Dano com vantagem: +50%.</p>
-        </details>
-      </aside>
-    </div>
+    <!-- Cartas do deck embaixo: toque para subir o nível na partida (máx. 7) -->
+    <aside class="battle-dock">
+      <div class="deck-mini" id="deckMini" aria-label="Cartas do deck — toque numa carta para subir o nível dela na partida"></div>
+      <button class="hero-ability-orb" id="abilityBtn" type="button" aria-label="Usar habilidade do herói">
+        <img id="heroOrbImg" alt="">
+        <span id="abilityOrbText">⭐</span>
+      </button>
+    </aside>
   </section>
 </div>
 
@@ -323,12 +292,13 @@
       <li><b>Conta:</b> é preciso entrar para jogar — seu progresso fica salvo na sua conta e continua em qualquer aparelho.</li>
       <li><b>Objetivo:</b> impeça os Pokémon selvagens de atravessar o caminho e atingir o cristal 💎. Se o cristal zerar, você perde.</li>
       <li><b>Onda Infinita ♾️:</b> modo rankeada sem fim — as ondas ficam cada vez mais fortes, com <b>mini-chefe a cada 5 ondas</b> e <b>chefão a cada 10</b>. Você tem <b>❤️❤️❤️ 3 corações</b>: cada monstro que passar tira 1 coração (chefão tira 2). Ao perder, você ganha moedas, gemas e cópias conforme o desempenho.</li>
-      <li><b>Deck:</b> na aba <b>Coleção</b>, escolha 5 Pokémon para o deck. Na batalha, invocar traz um deles aleatoriamente, gastando mana (o custo sobe a cada invocação, como no Rush Royale).</li>
+      <li><b>Deck:</b> na aba <b>Coleção</b>, escolha 5 Pokémon para o deck. Na batalha, o botão <b>Invocar</b> sobre a arena traz um deles aleatoriamente, gastando mana (o custo sobe a cada invocação, como no Rush Royale).</li>
+      <li><b>Nível da carta na partida:</b> as 5 cartas ficam embaixo da arena. Toque numa carta para subir o nível dela <b>na partida</b> pagando mana, até o <b>nível 7</b> — cada nível aumenta o dano (+25%), a velocidade de ataque (+8%) e um pouco o alcance, valendo para os Pokémon daquela espécie já em campo e para as próximas invocações. Ao fim da partida, as cartas voltam ao nível 1.</li>
       <li><b>Fundir e evoluir:</b> toque num Pokémon e depois em outro do <b>mesmo nível</b>. Dois iguais evoluem para a forma seguinte (Charmander → Charmeleon → Charizard). Dois diferentes geram uma evolução aleatória do seu deck.</li>
       <li><b>Herói:</b> fica ao lado do cristal atacando sozinho. A <b>habilidade</b> dele carrega com o tempo — ative no momento certo! Troque e evolua heróis na aba <b>Heróis</b>.</li>
-      <li><b>Capturar:</b> abra <b>baús</b> e compre na <b>loja</b> para desbloquear Pokémon e heróis novos. Cópias repetidas servem para <b>subir de nível</b> (+12% de dano por nível, até o nível 10).</li>
+      <li><b>Capturar:</b> abra <b>baús</b> e compre na <b>loja</b> para desbloquear Pokémon e heróis novos. Cópias repetidas servem para <b>subir o nível de coleção</b> (+12% de dano por nível, até o nível 10) — é um bônus permanente, separado do nível da carta na partida (máx. 7).</li>
       <li><b>Habilidades:</b> cada Pokémon tem a sua — queimar, congelar, envenenar, raio em cadeia, crítico, dano em área e mais. Aproveite as vantagens de tipo (+50% de dano).</li>
-      <li><b>Ondas automáticas:</b> a primeira onda e todas as seguintes começam sozinhas após uma contagem curta. O HUD mostra o tempo estimado até o próximo <b>mini-chefe</b> e <b>chefão</b>. Na campanha, a última onda traz o chefão da fase.</li>
+      <li><b>Ondas automáticas:</b> a primeira onda e todas as seguintes começam sozinhas após uma contagem curta. Os selos no topo da arena mostram o tempo estimado até o próximo <b>mini-chefe</b> (⭐) e <b>chefão</b> (👑). Na campanha, a última onda traz o chefão da fase.</li>
       <li><b>Salvamento:</b> é automático na sua conta, com reserva neste aparelho. Não é preciso salvar manualmente.</li>
     </ul>
     <button class="btn" id="closeHelpBtn">Entendi, bora jogar!</button>

@@ -38,12 +38,28 @@ http://localhost:8000.
 - **Tela cheia vertical:** barra de recursos (gemas, moedas e troféus) no
   topo, perfil/arena e deck em destaque na tela inicial, botões grandes de
   modo e navegação inferior fixa (Baús, Cartas, Batalha, Heróis e Loja).
-  A batalha ocupa a tela toda, com HUD de corações/cristal, mana, cartas do
-  deck com moldura por raridade e herói com recarga. O layout foi inspirado
-  nos prints de referência enviados pelo dono, sem copiar arte ou assets.
+  O layout foi inspirado nos prints de referência enviados pelo dono, sem
+  copiar arte ou assets.
+- **Batalha limpa em tela cheia:** a arena enche a tela do celular (a altura
+  lógica do canvas se ajusta à tela, sem distorcer; o espaço extra vira
+  cenário acima/abaixo do tabuleiro). HUD mínimo sobreposto à arena: sair,
+  onda, corações/cristal, selos discretos de mini-chefe/chefão e
+  velocidade/pausa/som pequenos num canto. O botão **Invocar** (com custo e
+  mana ao lado) fica sobre a própria arena, e as **5 cartas do deck** ficam
+  embaixo, ao lado do botão circular do herói com anel de recarga. Sem
+  painéis ou textos abaixo da arena; o banner de contagem só aparece entre
+  ondas.
+- **Nível da carta na partida (máx. 7):** tocar numa carta embaixo da arena
+  sobe o nível dela na partida pagando mana (40/60/85/115/150/190), do
+  nível 1 ao **7**. Cada nível dá +25% de dano, +8% de velocidade de ataque
+  e +4 de alcance para aquela espécie, valendo para as unidades já em campo
+  e as próximas invocações; ao fim da partida volta ao nível 1. É separado
+  do **nível de coleção** (cópias, bônus permanente de +12% de dano por
+  nível, até 10), que continua salvo como antes. As antigas melhorias de
+  tipo foram substituídas por esse sistema.
 - **Ondas automáticas:** na Campanha e na Onda Infinita, a primeira onda e
-  todas as seguintes começam sozinhas após uma contagem curta. O HUD mostra
-  o tempo estimado até o próximo mini-chefe e chefão.
+  todas as seguintes começam sozinhas após uma contagem curta. Os selos no
+  topo da arena mostram o tempo estimado até o próximo mini-chefe e chefão.
 - **Campanha:** 8 fases com chefão na última onda; o cristal tem 20 de vida.
 - **Onda Infinita (rankeada):** ondas sem fim, cada vez mais fortes
   (vida ~+18% por onda, tipos novos conforme avança), **mini-chefe a cada

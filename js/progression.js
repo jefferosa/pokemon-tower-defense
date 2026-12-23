@@ -1,4 +1,4 @@
-/* Progressão estilo Rush Royale: equipamentos do herói, missões,
+/* Progressão: equipamentos do herói, missões,
    Passe de Batalha mensal e recompensas raras (gemas/Fragmentos).
    Tudo fica no save existente (game_saves) — nenhum SQL novo.
    Gemas são os "cristais" do jogo: moeda única, prêmio de subir de
@@ -155,7 +155,7 @@ function rewardText(rw){
     case "gems":return "💎 "+rw.qty+" gemas";
     case "shards":return "🧩 "+rw.qty+" Fragmento"+(rw.qty>1?"s":"")+" de Talento";
     case "card":return "🎴 "+rw.qty+" cópias ("+RARITY_LABEL[rw.rarity||"comum"]+")";
-    case "heroCopies":return "⭐ "+rw.qty+" cópias de herói";
+    case "heroCopies":return (rw.rarity?heroRarity({rarity:rw.rarity}).icon+" ":"⭐ ")+rw.qty+" cópias de herói"+(rw.rarity?" "+RARITY_LABEL[rw.rarity].toLowerCase():"");
     case "equipment":return "🎒 Equipamento "+EQUIP_RARITIES[rw.rarity||"comum"].label+
       (rw.slot?" · "+EQUIP_SLOTS[rw.slot].label:"");
     case "chest":return "🧰 "+(rw.name||"Baú");
@@ -174,10 +174,14 @@ function grantReward(rw){
       (rewards[0].isNew?" (NOVO!)":"");
   }
   if(rw.kind==="heroCopies"){
-    var h=rw.heroId?heroById(rw.heroId):pick(HEROES);
+    var pool=rw.heroId?[heroById(rw.heroId)]
+      :HEROES.filter(function(x){return !rw.rarity||x.rarity===rw.rarity;});
+    if(!pool.length)pool=HEROES.slice();
+    var lockedPool=pool.filter(function(x){return !META.heroes[x.id].unlocked;});
+    var h=lockedPool.length?pick(lockedPool):pick(pool);
     var st=META.heroes[h.id];
-    if(!st.unlocked){st.unlocked=true;return "⭐ Herói "+h.name+" desbloqueado!";}
-    st.copies+=rw.qty;return "⭐ "+h.name+" ×"+rw.qty+" cópias";
+    if(!st.unlocked){st.unlocked=true;return heroRarity(h).icon+" "+heroRarityText(h)+" "+h.name+" desbloqueado!";}
+    st.copies+=rw.qty;return heroRarity(h).icon+" "+h.name+" ×"+rw.qty+" cópias";
   }
   if(rw.kind==="equipment"){
     var it=grantEquipment(makeEquipment(rw.slot,rw.rarity,rw.seedHint));
@@ -355,8 +359,11 @@ function passRewardsForMonth(monthKey){
   var out=[];
   for(var level=1;level<=PASS_MAX_LEVEL;level++){
     var rw;
-    if(level===30)rw=[{kind:"equipment",rarity:"lendario",slot:slots[Math.floor(rng()*3)],seedHint:level},
+    if(level===30)rw=[{kind:"heroCopies",rarity:"lendario",qty:1},
+      {kind:"equipment",rarity:"lendario",slot:slots[Math.floor(rng()*3)],seedHint:level},
       {kind:"gems",qty:30},{kind:"shards",qty:3}];
+    else if(level===14)rw=[{kind:"heroCopies",rarity:"epico",qty:1},{kind:"coins",qty:600}];
+    else if(level===7)rw=[{kind:"heroCopies",rarity:"raro",qty:2},{kind:"coins",qty:350}];
     else if(level===25)rw=[{kind:"equipment",rarity:"epico",slot:slots[Math.floor(rng()*3)],seedHint:level},
       {kind:"shards",qty:2}];
     else if(level===20)rw=[{kind:"shards",qty:2},{kind:"gems",qty:15}];
@@ -368,7 +375,7 @@ function passRewardsForMonth(monthKey){
     else if(level%4===0)rw=[{kind:"gems",qty:4+Math.floor(rng()*5)}];
     else if(level%3===0)rw=[{kind:"card",rarity:level>=18?"epico":"raro",
       qty:level>=18?3+Math.floor(rng()*3):6+Math.floor(rng()*5)}];
-    else if(level%7===0)rw=[{kind:"heroCopies",qty:2+Math.floor(rng()*3)}];
+    else if(level%7===0)rw=[{kind:"heroCopies",rarity:"raro",qty:2}];
     else rw=[{kind:"coins",qty:180+level*18+Math.floor(rng()*120)}];
     out.push({level:level,rewards:rw});
   }
@@ -425,12 +432,17 @@ function claimablePassLevels(){
    Fragmentos e equipamento, maiores nas arenas altas. */
 function arenaReward(arenaN){
   if(arenaN<2)return null;
-  return [
+  var rw=[
     {kind:"gems",qty:10+arenaN*5},
     {kind:"shards",qty:Math.max(1,Math.floor(arenaN/2))},
     {kind:"equipment",rarity:arenaN>=9?"epico":arenaN>=6?"raro":"comum",
      seedHint:arenaN}
   ];
+  /* Herói por arena: raro na 3, épico na 6 e lendário só na 10. */
+  if(arenaN===3)rw.push({kind:"heroCopies",rarity:"raro",qty:1});
+  if(arenaN===6)rw.push({kind:"heroCopies",rarity:"epico",qty:1});
+  if(arenaN===10)rw.push({kind:"heroCopies",rarity:"lendario",qty:1});
+  return rw;
 }
 function ensureArenaRewards(){
   if(!Array.isArray(META.arenaRewardsClaimed)){
@@ -474,7 +486,7 @@ function renderMissions(){
   var el=$("missionsBody"); if(!el)return;
   ensureProgression();
   el.innerHTML=
-    '<p class="prog-note">Missões dão <b>XP do Passe de Batalha</b> e prêmios — é daqui (e de subir de arena) que vêm <b>💎 gemas</b> e <b>🧩 Fragmentos</b>, que ficaram raros. Diárias viram à meia-noite; semanais, na segunda.</p>'+
+    '<p class="prog-note">Missões dão <b>XP do Passe de Batalha</b> e prêmios — é daqui (e de subir de arena) que vêm <b>💎 gemas</b> e <b>🧩 Fragmentos</b>, que são raros. Diárias viram à meia-noite; semanais, na segunda.</p>'+
     '<h2 class="prog-head">📅 Missões diárias</h2>'+
     missionDefs("daily").map(function(m){return missionRowHTML("daily",m);}).join("")+
     '<h2 class="prog-head">🗓️ Missões semanais</h2>'+

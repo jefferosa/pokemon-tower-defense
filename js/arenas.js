@@ -1,4 +1,4 @@
-/* Arenas e troféus do PvP ranqueado (estilo Rush Royale).
+/* Arenas e troféus do PvP ranqueado.
    - Todo jogador começa na Arena 1 com 0 troféus.
    - Só o PvP (online ou contra bot) dá/tira troféus e sobe de arena.
      Campanha e Onda Infinita são só recompensas (moedas, gemas,
@@ -9,8 +9,7 @@
      Carta já desbloqueada antes desta versão continua sua para
      sempre (nada do deck salvo quebra). */
 
-/* Escada de arenas: Arena 2 aos 500 troféus, subindo no espírito
-   do Rush Royale (intervalos cada vez maiores). */
+/* Escada de arenas: Arena 2 aos 500 troféus, subindo  (intervalos cada vez maiores). */
 var ARENAS=[
   {n:1,  name:"Pallet",        trophies:0,    icon:"🌱"},
   {n:2,  name:"Viridian",      trophies:500,  icon:"🌲"},
@@ -52,7 +51,7 @@ function arenaProgress(){
 
 /* Troféus ganhos/perdidos conforme a diferença para o oponente:
    vencer alguém mais forte rende mais; perder para alguém mais
-   forte tira menos (e vice-versa), como no Rush Royale. */
+   forte tira menos (e vice-versa), . */
 function trophyDelta(myTrophies,oppTrophies,won){
   var diff=(oppTrophies||0)-(myTrophies||0);
   var clamp=function(v){return Math.max(15,Math.min(45,Math.round(v)));};

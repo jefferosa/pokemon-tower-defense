@@ -1,4 +1,4 @@
-/* Talentos EXCLUSIVOS com CAMINHOS DE FORMA (estilo Rush Royale).
+/* Talentos EXCLUSIVOS com CAMINHOS DE FORMA.
    Nem todo Pokémon tem talentos: só os LENDÁRIOS e quem tem forma
    exclusiva (Mega, Gigantamax ou forma especial) têm árvore. Quem tem
    começa por um tronco comum (dano + velocidade) e depois escolhe UM

@@ -4,7 +4,7 @@ var META = {
   coins: 1000, gems: 60, talentShards: 3,
   cards: SPECIES.map(function(sp,idx){return {unlocked:idx<5, level:1, copies:0, talents:[]};}),
   heroes: {},
-  /* 5 decks montáveis (slots 1–5, estilo Rush Royale). META.deck é
+  /* 5 decks montáveis (slots 1–5). META.deck é
      sempre o deck ativo (mesma referência de decks[activeDeck]);
      o herói é global, escolhido na aba Heróis. */
   decks: [[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3,4]],
@@ -23,7 +23,7 @@ var META = {
   battlePass: null,
   arenaRewardsClaimed: [1]
 };
-HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.price===0, level:1, copies:0, talents:[]};});
+HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.rarity==="comum", level:1, copies:0, talents:[]};});
 META.deck=META.decks[META.activeDeck];
 /* Troca o deck ativo (1–5) mantendo META.deck apontando para ele. */
 function setActiveDeck(i){
@@ -48,7 +48,19 @@ function cardUpgradeCost(idx,level){
   var mul=rarity==="lendario"?3:rarity==="epico"?1.5:1;
   return Math.round(upgradeCoinCost(level)*mul);
 }
-function heroCopiesToNext(level){return [0,1,2,3,5,8,12,18,26,36][level]||999;}
+/* Cópias por nível conforme a raridade: cópia de épico/lendário é
+   rara, então pede menos cópias — mas cada uma custa a encontrar.
+   Atualizar também custa mais moedas quanto maior a raridade. */
+function heroCopiesToNext(level,hero){
+  var rarity=hero?(typeof hero==="string"?heroById(hero).rarity:hero.rarity):"comum";
+  var table=rarity==="lendario"?[0,1,1,1,2,2,3,4,6,8]
+    :rarity==="epico"?[0,1,1,2,3,4,6,8,12,16]
+    :[0,1,2,3,5,8,12,18,26,36];
+  return table[level]||999;
+}
+function heroUpgradeCost(hero,level){
+  return Math.round(upgradeCoinCost(level)*heroRarity(hero).upgradeMul);
+}
 function levelMul(level){return 1+0.12*(level-1);}
 
 function beep(freq, dur, type, vol, delay){

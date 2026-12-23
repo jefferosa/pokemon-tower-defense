@@ -36,25 +36,23 @@ var PhaseModal={
           '" aria-label="Detalhes de '+dd.name+'">'+
           (dd.form?'<span class="deck-form-star">🌟</span>':"")+
           '<img src="'+imgSrc(dd.dex)+'" alt=""><span class="slot-name">'+dd.name+'</span>'+
-          '<span class="slot-level">Nv.'+META.cards[idx].level+" · "+
-          (META.cards[idx].level>=10?"MÁX ⭐":META.cards[idx].copies+"/"+copiesToNext(META.cards[idx].level)+" cópias")+
-          '</span></button>';
+          '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
       }else{
         slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
       }
     }
     return '<div class="phase-team">'+
-      '<button type="button" class="phase-hero-slot" id="phaseHeroSlot" aria-label="Herói '+heroDisp.name+' — toque para detalhes">'+
+      '<button type="button" class="phase-hero-slot r-'+hero.rarity+'" id="phaseHeroSlot" aria-label="'+heroRarityText(hero)+" "+heroDisp.name+' — toque para detalhes">'+
         (heroDisp.form?'<span class="deck-form-star">🌟</span>':"")+
-        '<img src="'+imgSrc(heroDisp.dex)+'" alt=""><span class="slot-name">⭐ '+heroDisp.name+'</span>'+
-        '<span class="slot-level">Nv.'+META.heroes[hero.id].level+" · "+
-        (META.heroes[hero.id].level>=10?"MÁX ⭐":META.heroes[hero.id].copies+"/"+heroCopiesToNext(META.heroes[hero.id].level)+" cópias")+
+        '<img src="'+imgSrc(heroDisp.dex)+'" alt=""><span class="slot-name">'+heroRarity(hero).icon+" "+heroDisp.name+'</span>'+
+        '<span class="slot-level">'+heroRarity(hero).label+" · Nv."+META.heroes[hero.id].level+
         '</span></button>'+
       '<span class="vs">+</span>'+
       '<div class="phase-deck-slots">'+slots+'</div>'+
     '</div>'+
-    '<details class="expand-box phase-hero-note"><summary>⭐ Herói global: <b>'+heroDisp.ability+
+    '<details class="expand-box phase-hero-note"><summary>'+heroRarityText(hero)+' global: <b>'+heroDisp.ability+
     '</b> — toque p/ ler tudo</summary><div class="expand-body"><p>'+heroDisp.abilityDesc+'</p>'+
+    '<p>Raridade: <b>'+heroRarityText(hero)+'</b> — quanto maior, mais forte a habilidade e mais difícil de conseguir cópias.</p>'+
     '<p>🎒 Equipamentos: '+(heroEquipmentBonuses(hero.id).items.length
       ?heroEquipmentBonuses(hero.id).items.map(function(it){return equipmentLabel(it);}).join(" · ")
       :"nenhum equipado (baús/missões/passe)")+'</p>'+
@@ -83,7 +81,7 @@ var PhaseModal={
         "♾️ Sem limite de tempo — acaba só nos corações",
         "👑 Chefe a cada 1 min, com habilidade única (Mr. Mime embaralha, Mewtwo baixa nível…)",
         "🐾 Menos monstros vivos = chefe com menos HP para você",
-        "🎁 Subir de arena paga 💎 gemas + 🧩 Fragmentos + 🎒 equipamento (1 vez por arena)",
+        "🎁 Subir de arena paga 💎 gemas + 🧩 Fragmentos + 🎒 equipamento (1 vez por arena) · herói raro na Arena 3, épico na 6 e 👑 lendário na 10",
         "📊 "+pvpSt.wins+" vitórias · "+pvpSt.losses+" derrotas"+
           (pvpSt.best?" · recorde 🏆 "+formatNumber(pvpSt.best):""),
         newCards.length?"🎴 Arena "+next.n+" libera: "+

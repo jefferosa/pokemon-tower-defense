@@ -1,13 +1,12 @@
-/* Chefes do PvP (estilo Rush Royale): um chefe a cada 1 minuto nos
+/* Chefes do PvP: um chefe a cada 1 minuto nos
    DOIS tabuleiros, alternando mini-chefe (ímpar, tira 1 coração se
    passar) e chefão (par, tira 2). Sem limite de tempo na partida:
    ela acaba só quando alguém perder os 3 corações — as ondas e os
    chefes escalam sem teto até isso acontecer.
 
-   HP conforme os monstros vivos de cada lado (pedido de 23/12/2026):
+   HP conforme os monstros vivos de cada lado:
    quem tem MAIS monstros vivos no tabuleiro recebe o chefe com MAIS
    HP; quem tem menos, recebe um chefe mais fraco. Nas palavras do
-   Jefferson: "se no meu lado tiver menos monstros que no lado do
    oponente, o chefe dele terá mais HP que o meu".
    Fórmula: multiplicador = 1 + 0,06 × (meus vivos − vivos do
    oponente), limitado entre 0,60× e 1,75×. Contam só os monstros

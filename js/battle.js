@@ -80,7 +80,7 @@ function summon(){
   sfx("summon"); updateHUD(); trackMission("summon",1);
   if(window.PVP)PVP.notifyLocalChange();
 }
-/* ===== NÍVEL DA CARTA NA PARTIDA (estilo Rush Royale, máx. 7) =====
+/* ===== NÍVEL DA CARTA NA PARTIDA (máx. 7) =====
    Começa no nível 1 a cada batalha e sobe pagando mana, tocando na carta
    embaixo da arena. Aumenta dano e velocidade de ataque daquela espécie
    (e o raio das cartas de curto alcance) — vale para as unidades já em
@@ -222,7 +222,7 @@ var FREE_RANGE_DMG_MUL=0.65;
    OUTRAS unidades (dano do tipo, velocidade de todos, mana). Vale o
    maior estágio de cada espécie de suporte; suportes diferentes
    acumulam, com teto. Herói de suporte (Venusaur) buffa igual.
-   Alinhamento (estilo Monge): 3+ unidades da MESMA família (mesma
+   Alinhamento: 3+ unidades da MESMA família (mesma
    carta, qualquer estágio — Charmander/Charmeleon/Charizard contam
    juntos) consecutivas na horizontal, ou a coluna vertical inteira
    (3), ganham bônus; fileira horizontal de 5 ganha bônus maior.
@@ -349,7 +349,7 @@ function unitStats(u){
   };
 }
 /* Escolha de alvo pela característica da carta. enemies precisam de
-   dist/hp/kind e x/y. shortRange>0 filtra quem está perto (Banshee);
+   dist/hp/kind e x/y. shortRange>0 filtra quem está perto (curto alcance);
    sem shortRange, qualquer ponto do caminho vale. */
 function pickTarget(enemies,mode,x,y,shortRange){
   var pool=[];
@@ -589,10 +589,13 @@ function heroAbilityCdTotal(){
 }
 function heroScale(){
   var equip=G.hero.equip||heroEquipmentBonuses(G.hero.def.id);
+  /* A raridade do herói multiplica a habilidade: lendário bate e
+     controla bem mais que épico, raro e comum. */
   return levelMul(G.hero.level)*(G.mode==="campaign"?(1+0.06*G.phase):(1+0.05*G.wave))*
+    heroPowerMul(G.hero.def)*
     heroTalentBonuses(G.hero.def.id).abilityMul*(1+(equip.abilityDmg||0));
 }
-/* Habilidade única de cada herói (estilo Rush Royale): o herói NÃO
+/* Habilidade única de cada herói: o herói NÃO
    ataca constantemente — só age aqui, ao ativar, com recarga.
    Equipamentos aumentam dano/crítico e reduzem a recarga. */
 function useAbility(){
@@ -615,14 +618,14 @@ function useAbility(){
   if(h.id==="pikachu"){
     alive.forEach(function(e){
       lightning(G.hero.x,G.hero.y-20,e.x,e.y);
-      damageEnemy(e,175*s,hType);
-      if(!e.dead)e.stunUntil=Math.max(e.stunUntil,G.time+1.6);
+      damageEnemy(e,h.abilityBase*s,hType);
+      if(!e.dead)e.stunUntil=Math.max(e.stunUntil,G.time+(h.control||1.3));
     });
   }else if(h.id==="charizard"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#ff7b3c",14);
-      damageEnemy(e,195*s,hType);
-      if(!e.dead)addDot(e,"fire",(hForm?62:46)*s,4,false);
+      damageEnemy(e,h.abilityBase*s,hType);
+      if(!e.dead)addDot(e,"fire",(hForm?62:(h.dotBase||52))*s,4.5,false);
     });
     if(hForm&&(hForm.id==="gmax"||hForm.id==="megay")){
       alive.forEach(function(e){if(!e.dead)addDot(e,"fire",34*s,4,false);});
@@ -631,23 +634,23 @@ function useAbility(){
     /* Escorregão: empurra de volta, lentidão forte e dano. */
     alive.forEach(function(e){
       burst(e.x,e.y,"#38b6e3",14);
-      damageEnemy(e,135*s,hType);
+      damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
-        pushBack(e,115);applySlow(e,0.35,3.5);
+        pushBack(e,h.push||125);applySlow(e,h.slowFactor||0.35,h.slowDur||3.8);
         addFloat(e.x,e.y-e.size-16,"💦 Escorregou!","#7dd8f7",13);
       }
     });
   }else if(h.id==="venusaur"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#4cc96f",14);
-      damageEnemy(e,150*s,hType);
+      damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
-        e.stunUntil=Math.max(e.stunUntil,G.time+2.2);
-        addDot(e,"plant",42*s,4,false);
+        e.stunUntil=Math.max(e.stunUntil,G.time+(h.control||2.3));
+        addDot(e,"plant",(h.dotBase||38)*s,4,false);
         addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
       }
     });
-    G.heroBuffUntil=G.time+6;G.heroBuffDmg=0.25;
+    G.heroBuffUntil=G.time+(h.buffDur||6);G.heroBuffDmg=h.buff||0.25;
     addFloat(360,BY+120,"✨ Time +25% de dano por 6s!","#7bf0a8",17);
     if(G.mode==="endless"||G.mode==="pvp"){
       if(G.lives<G.maxLives){G.lives++;addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"+1 ❤️","#7bf0a8",18);}
@@ -659,18 +662,18 @@ function useAbility(){
   }else if(h.id==="gengar"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#9b7ede",12);
-      damageEnemy(e,120*s,hType);
+      damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
-        e.stunUntil=Math.max(e.stunUntil,G.time+3.5);
-        pushBack(e,48);
-        addDot(e,"ghost",Math.max(34*s,Math.min(e.maxHp*0.014,72*s)),4,false);
+        e.stunUntil=Math.max(e.stunUntil,G.time+(h.control||3.8));
+        pushBack(e,h.push||55);
+        addDot(e,"ghost",Math.max((h.dotBase||36)*s,Math.min(e.maxHp*0.014,72*s)),4,false);
       }
     });
   }else if(h.id==="dragonite"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#ffb03c",18);
-      damageEnemy(e,265*s,hType);
-      if(!e.dead){pushBack(e,72);applySlow(e,0.6,2);}
+      damageEnemy(e,h.abilityBase*s,hType);
+      if(!e.dead){pushBack(e,h.push||85);applySlow(e,h.slowFactor||0.55,h.slowDur||2.5);}
     });
   }
   updateHUD(); updateAbilityBtn();
@@ -749,7 +752,7 @@ function update(dt){
       if(G.lives<=0){G.lives=0;endBattle(false);return;}
     }
   }
-  /* Herói NÃO ataca constantemente (estilo Rush Royale): guarda o
+  /* Herói NÃO ataca constantemente: guarda o
      cristal e só age ao ativar a habilidade única, com recarga. */
   /* Pokémon do tabuleiro */
   Object.keys(G.board).forEach(function(k){

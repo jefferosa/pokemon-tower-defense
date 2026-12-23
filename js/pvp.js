@@ -1,4 +1,4 @@
-/* Modo PvP online ranqueado (estilo Rush Royale) + bot de reserva.
+/* Modo PvP online ranqueado + bot de reserva.
    - Formato: cada jogador defende o próprio tabuleiro das MESMAS
      ondas (geradas por seed compartilhada), com 3 corações. Monstro
      que passa tira coração e vira um monstro de pressão extra no
@@ -9,7 +9,7 @@
      e HP conforme os monstros vivos de cada lado — ver
      js/pvp-bosses.js. Ondas e chefes escalam sem teto, então a
      partida sempre termina nos corações.
-   - Tela dividida (estilo Rush Royale): oponente em cima (deck com
+   - Tela dividida: oponente em cima (deck com
      níveis, avatar/nome, corações e o tabuleiro dele ao vivo),
      faixa central com onda/tempo/corações e o jogador embaixo.
      Mesmo sentido do caminho nos dois tabuleiros.
@@ -152,8 +152,19 @@ function botProfileFor(playerTrophies){
   deck.forEach(function(idx){
     levels[idx]=Math.max(1,Math.min(10,arena.n+Math.round(rand(-1,1))));
   });
-  var heroes=HEROES.filter(function(h){return h.price<=40+arena.n*20;});
-  var hero=pick(heroes.length?heroes:HEROES);
+  /* Herói do bot conforme a arena: comum/raro no começo, épico no
+     meio, lendário só nas arenas altas (e ainda assim incomum). */
+  var heroWeights=arena.n<=1?{comum:100}
+    :arena.n<=3?{comum:45,raro:55}
+    :arena.n<=6?{comum:15,raro:45,epico:40}
+    :arena.n<=9?{raro:25,epico:60,lendario:15}
+    :{epico:55,lendario:45};
+  var heroPool=[];
+  HEROES.forEach(function(h){
+    var w=heroWeights[h.rarity]||0;
+    for(var wi=0;wi<w;wi++)heroPool.push(h);
+  });
+  var hero=pick(heroPool.length?heroPool:HEROES);
   return {
     userId:"bot-"+Math.random().toString(36).slice(2,9),
     name:pick(BOT_NAMES)+" (Bot)", isBot:true,
@@ -163,7 +174,7 @@ function botProfileFor(playerTrophies){
       return {idx:idx,dex:SPECIES[idx].dex[0],rarity:SPECIES[idx].rarity,
         name:SPECIES[idx].names[0],cat:SPECIES[idx].cat,target:SPECIES[idx].target};
     }),
-    heroId:hero.id, heroDex:hero.dex,
+    heroId:hero.id, heroDex:hero.dex, heroRarity:hero.rarity,
     heroLevel:Math.max(1,Math.min(10,arena.n)),
     /* Equipamentos do bot conforme a arena (sem inventário real):
        bônus modestos, como um jogador daquela arena teria. */
@@ -295,7 +306,7 @@ BotSim.prototype.think=function(){
   if(this.hero.abilityCd<=0&&(this.enemies.length>=6||boss)){
     var equip=this.hero.equip||{};
     this.hero.abilityCd=this.hero.def.cd*(1-(equip.cd||0)); this.hero.pop=1;
-    var s=levelMul(this.hero.level)*(1+0.05*this.wave)*(1+(equip.abilityDmg||0));
+    var s=levelMul(this.hero.level)*(1+0.05*this.wave)*heroPowerMul(this.hero.def)*(1+(equip.abilityDmg||0));
     if((equip.crit||0)>0&&Math.random()<equip.crit)s*=1.8;
     var self=this, hid=this.hero.def.id, type=this.hero.def.type;
     var push=function(e,amount){
@@ -311,27 +322,27 @@ BotSim.prototype.think=function(){
     };
     this.enemies.slice().forEach(function(e){
       if(hid==="pikachu"){
-        self.damage(e,175*s,type);
-        if(!e.dead)e.stunUntil=Math.max(e.stunUntil,self.time+1.6);
+        self.damage(e,self.hero.def.abilityBase*s,type);
+        if(!e.dead)e.stunUntil=Math.max(e.stunUntil,self.time+(self.hero.def.control||1.3));
       }else if(hid==="charizard"){
-        self.damage(e,195*s,type);
-        if(!e.dead)dot(e,"fire",46*s,4);
+        self.damage(e,self.hero.def.abilityBase*s,type);
+        if(!e.dead)dot(e,"fire",(self.hero.def.dotBase||52)*s,4.5);
       }else if(hid==="blastoise"){
-        self.damage(e,135*s,type);
-        if(!e.dead){push(e,115);e.slowFactor=Math.min(e.slowFactor,0.35);e.slowUntil=self.time+3.5;}
+        self.damage(e,self.hero.def.abilityBase*s,type);
+        if(!e.dead){push(e,self.hero.def.push||125);e.slowFactor=Math.min(e.slowFactor,self.hero.def.slowFactor||0.35);e.slowUntil=self.time+(self.hero.def.slowDur||3.8);}
       }else if(hid==="venusaur"){
-        self.damage(e,150*s,type);
-        if(!e.dead){e.stunUntil=Math.max(e.stunUntil,self.time+2.2);dot(e,"poison",42*s,4);}
+        self.damage(e,self.hero.def.abilityBase*s,type);
+        if(!e.dead){e.stunUntil=Math.max(e.stunUntil,self.time+(self.hero.def.control||2.3));dot(e,"poison",(self.hero.def.dotBase||38)*s,4);}
       }else if(hid==="gengar"){
-        self.damage(e,120*s,type);
-        if(!e.dead){e.stunUntil=Math.max(e.stunUntil,self.time+3.5);push(e,48);dot(e,"ghost",34*s,4);}
+        self.damage(e,self.hero.def.abilityBase*s,type);
+        if(!e.dead){e.stunUntil=Math.max(e.stunUntil,self.time+(self.hero.def.control||3.8));push(e,self.hero.def.push||55);dot(e,"ghost",(self.hero.def.dotBase||36)*s,4);}
       }else{ /* dragonite */
-        self.damage(e,265*s,type);
-        if(!e.dead){push(e,72);e.slowFactor=Math.min(e.slowFactor,0.6);e.slowUntil=self.time+2;}
+        self.damage(e,self.hero.def.abilityBase*s,type);
+        if(!e.dead){push(e,self.hero.def.push||85);e.slowFactor=Math.min(e.slowFactor,self.hero.def.slowFactor||0.55);e.slowUntil=self.time+(self.hero.def.slowDur||2.5);}
       }
     });
     if(hid==="venusaur"){
-      this.heroBuffUntil=this.time+6;this.heroBuffDmg=0.25;
+      this.heroBuffUntil=this.time+(this.hero.def.buffDur||6);this.heroBuffDmg=this.hero.def.buff||0.25;
       if(this.hearts<3)this.hearts++;
     }
     this.enemies=this.enemies.filter(function(en){return !en.dead;});
@@ -541,7 +552,7 @@ var PVP={
         return {idx:idx,dex:disp.dex,rarity:SPECIES[idx].rarity,
           name:disp.name,cat:SPECIES[idx].cat,target:SPECIES[idx].target};
       }),
-      heroId:META.heroId, heroDex:heroDisp.dex,
+      heroId:META.heroId, heroDex:heroDisp.dex, heroRarity:heroById(META.heroId).rarity,
       heroLevel:META.heroes[META.heroId].level
     };
   },
@@ -1050,7 +1061,10 @@ var PVP={
         (heroById(opp.heroId||"pikachu").dex));
       $("oppAvatar").alt="Herói de "+opp.name;
       $("oppName").textContent=opp.name;
+      var oppHero=heroById(opp.heroId||"pikachu");
+      $("oppAvatar").className="opp-avatar r-"+oppHero.rarity;
       $("oppMeta").textContent="Arena "+opp.arena+" · 🏆 "+opp.trophies+
+        " · "+heroRarityText(oppHero)+" "+oppHero.name+
         (this.isBot?" · bot":" · online");
     }
     var heartsTxt="❤️".repeat(Math.max(0,st.hearts))+

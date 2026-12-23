@@ -17,7 +17,7 @@
    conta; se o da conta estiver mais avançado, ele é carregado no jogo.
    Nada é apagado silenciosamente: o save perdedor continua guardado
    (localmente ou na conta) até o próximo salvamento do vencedor.
-   Obs.: o botão "Continuar com Google" foi removido a pedido do dono;
+   Obs.: o botão "Continuar com Google" está desativado;
    signInWithGoogle fica guardado para reativar depois. */
 var Account = {
   client: null,
@@ -459,7 +459,7 @@ var Account = {
       }, function(){ attempt(id); });
   },
 
-  /* Guardado para reativar depois (botão removido a pedido do dono). */
+  /* Guardado para reativar depois. */
   signInWithGoogle: function(){
     var self = this;
     this.setStatus("Abrindo o login do Google…");
@@ -491,8 +491,8 @@ var Account = {
     if(/user already registered/i.test(msg)) return "Esse nome de usuário já está em uso — escolha outro ou toque em Entrar.";
     if(/password should be at least/i.test(msg)) return "A senha precisa ter pelo menos 6 caracteres.";
     if(/provider is not enabled|unsupported provider/i.test(msg))
-      return "O login com Google ainda não foi ativado no servidor. Use e-mail e senha por enquanto.";
-    if(/email not confirmed/i.test(msg)) return "Sua conta ainda não foi confirmada no servidor. Fale com o dono do jogo.";
+      return "Use seu usuário ou e-mail e senha para entrar.";
+    if(/email not confirmed/i.test(msg)) return "Sua conta ainda não foi confirmada. Tente entrar de novo em alguns minutos.";
     if(/invalid email/i.test(msg)) return "Esse e-mail não parece válido — confira e tente de novo.";
     return msg;
   },

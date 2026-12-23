@@ -26,10 +26,10 @@ var BEATS = { fire:["plant","ice","steel"], water:["fire","rock"], plant:["water
               normal:[], flying:["plant","fighting","bug"], ground:["fire","electric","poison","rock","steel"],
               bug:["plant","psychic"], fairy:["fighting","dragon"] };
 
-/* ===== MIRA / ALCANCE (estilo Rush Royale) =====
+/* ===== MIRA / ALCANCE =====
    Regra geral: o alcance NÃO limita o ataque — a carta acerta monstros
    em qualquer ponto do caminho, conforme a prioridade de alvo dela.
-   Só as cartas de "curto alcance" (shortRange, estilo Banshee) têm
+   Só as cartas de "curto alcance" (shortRange) têm
    limite: só atacam monstros próximos a ela, em troca de dano bem
    maior. A prioridade de alvo é característica visível da carta. */
 var TARGETING = {
@@ -98,7 +98,7 @@ var SPECIES = [
   {arena:3, type:"fighting", rarity:"raro",  cat:"dano", target:"short", shortRange:165, dex:[66,67,68], names:["Machop","Machoke","Machamp"], dmg:21, rate:0.9, ability:"Soco Crítico", desc:"25% de chance de crítico com 2,5× de dano. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
   {arena:2, type:"poison",   rarity:"raro",  cat:"suporte", support:[{kind:"mana",value:1}], target:"near",   dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:8,  rate:1.7,  ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos."},
   {arena:4, type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:12, rate:1.2,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano."},
-  {arena:6, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:175, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:21, rate:1.05, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo. Curto alcance (estilo Banshee): só acerta monstros próximos, mas bate muito forte."},
+  {arena:6, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:175, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:21, rate:1.05, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
   {arena:5, type:"psychic",  rarity:"epico", cat:"controle", target:"boss",   dex:[63,64,65],    names:["Abra","Kadabra","Alakazam"],           dmg:17, rate:0.8,  ability:"Confusão",         desc:"Pode atordoar e empurrar o inimigo para trás."},
   {arena:7, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:18, rate:0.85, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
   /* ===== Cartas de Kanto liberadas por arena (PvP) =====
@@ -130,18 +130,48 @@ var SPECIES = [
   {arena:9, type:"ice",      rarity:"lendario", cat:"controle", target:"boss",   dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:21, rate:1.0, ability:"Nevasca Lendária", desc:"Desacelera muito e pode congelar de vez."}
 ];
 var RARITY_LABEL = {comum:"Comum", raro:"Raro", epico:"Épico", lendario:"Lendário", heroi:"Herói"};
+/* Raridade dos heróis: define força da habilidade, dificuldade de
+   obtenção, cópias por nível e custo de atualização. Comum é o
+   herói inicial; lendário é o topo e quase nunca aparece. */
+var HERO_RARITIES={
+  comum:   {label:"Comum",    icon:"⭐", powerMul:1,    upgradeMul:1,
+            obtainShort:"Herói inicial",
+            obtain:"Herói inicial: todo treinador começa com ele. Cópias aparecem em baús e em ofertas da loja."},
+  raro:    {label:"Raro",     icon:"💠", powerMul:1.18, upgradeMul:1.5,
+            obtainShort:"Baús · loja · Passe Nv. 7 · Arena 3",
+            obtain:"Baús (chance maior no Grande e no Mestre), loja por gemas, Passe de Batalha nível 7 e prêmio ao subir para a Arena 3."},
+  epico:   {label:"Épico",    icon:"🔮", powerMul:1.38, upgradeMul:2.5,
+            obtainShort:"Baú Mestre · oferta rara · Passe Nv. 14 · Arena 6",
+            obtain:"Difícil de conseguir: chance pequena no Grande Baú e maior no Baú Mestre, oferta rara e cara na loja, Passe de Batalha nível 14 e prêmio ao subir para a Arena 6."},
+  lendario:{label:"Lendário", icon:"👑", powerMul:1.65, upgradeMul:4,
+            obtainShort:"Baú Mestre (raríssimo) · Passe Nv. 30 · Arena 10",
+            obtain:"Muito difícil de conseguir: chance baixíssima no Baú Mestre, Passe de Batalha nível 30 ou prêmio ao subir para a Arena 10. Não é vendido diretamente na loja."}
+};
+function heroRarity(hero){return HERO_RARITIES[hero&&hero.rarity]||HERO_RARITIES.comum;}
+function heroPowerMul(hero){return heroRarity(hero).powerMul;}
+function heroRarityText(hero){
+  var r=heroRarity(hero); return r.icon+" Herói "+r.label.toLowerCase();
+}
+function heroObtainText(hero){return heroRarity(hero).obtain;}
+function heroObtainShort(hero){return heroRarity(hero).obtainShort;}
+/* Índice de poder da habilidade (dano efetivo por recarga + utilidade
+   de controle/suporte). Sobe com a raridade: comum < raro < épico <
+   lendário, sem apagar a identidade de cada herói. */
+function heroPowerScore(hero){
+  return Math.round((hero.abilityBase*heroPowerMul(hero))/hero.cd*10+(hero.utility||0));
+}
 var HEROES = [
-  /* Herói estilo Rush Royale: NÃO ataca constantemente. Fica ao lado
-     do cristal e só age ao ativar a habilidade única (recarga no
-     botão circular). Equipamentos (arma/capa/amuleto) fortalecem a
-     habilidade — ver js/progression.js. dmg/rate antigos viraram
-     referência da habilidade (abilityDmg) e não geram ataque. */
-  {id:"pikachu",   name:"Pikachu",   dex:25,  type:"electric", cat:"dano",     weapon:"Cajado do Trovão", price:0,   dmg:24, rate:0, cd:22, ability:"Descarga em Cadeia", desc:"Não ataca sozinho. Ao ativar: descarga em cadeia em TODOS os inimigos, dano elétrico forte e atordoamento de 1,6s. Recarga 22s."},
-  {id:"venusaur",  name:"Venusaur",  dex:3,   type:"plant",    cat:"suporte",  weapon:"Cajado da Floresta", price:100, dmg:26, rate:0, cd:28, ability:"Raízes Ancestrais", desc:"Não ataca sozinho. Ao ativar: raízes prendem TODOS os inimigos por 2,2s, envenenam, seu time ganha +25% de dano por 6s e o cristal recupera vida. Recarga 28s."},
-  {id:"blastoise", name:"Blastoise", dex:9,   type:"water",    cat:"controle", weapon:"Canhão de Água", price:100, dmg:28, rate:0, cd:24, ability:"Hidro Escorregão", desc:"Não ataca sozinho. Ao ativar: jato faz TODOS os monstros escorregarem para trás no caminho, com dano e lentidão forte por 3,5s — atrasa a horda inteira. Recarga 24s."},
-  {id:"charizard", name:"Charizard", dex:6,   type:"fire",     cat:"dano",     weapon:"Espada de Fogo", price:120, dmg:32, rate:0, cd:26, ability:"Explosão Ígnea", desc:"Não ataca sozinho. Ao ativar: explosão de fogo em área em TODOS os inimigos, com dano alto e queimadura forte por 4s. Recarga 26s."},
-  {id:"gengar",    name:"Gengar",    dex:94,  type:"ghost",    cat:"controle", weapon:"Cajado Sombrio", price:150, dmg:30, rate:0, cd:30, ability:"Pesadelo", desc:"Não ataca sozinho. Ao ativar: TODOS dormem por 3,5s, são empurrados para trás e sofrem maldição sombria. Recarga 30s."},
-  {id:"dragonite", name:"Dragonite", dex:149, type:"dragon",   cat:"dano",     weapon:"Lança do Vendaval", price:180, dmg:36, rate:0, cd:32, ability:"Vendaval de Meteoros", desc:"Não ataca sozinho. Ao ativar: vendaval com meteoros em TODOS os inimigos — dano pesado, empurrão para trás e lentidão. Recarga 32s."}
+  /* O herói NÃO ataca constantemente. Fica ao lado do cristal e só
+     age ao ativar a habilidade única (recarga no botão circular).
+     Equipamentos (arma/capa/amuleto) e talentos fortalecem a
+     habilidade. abilityBase é o dano base; o dano efetivo multiplica
+     pela raridade (heroPowerMul). */
+  {id:"pikachu",   name:"Pikachu",   dex:25,  type:"electric", rarity:"comum",    cat:"dano",     weapon:"Cajado do Trovão", price:0,   dmg:24, rate:0, cd:21, abilityBase:155, utility:18, control:1.3, ability:"Descarga em Cadeia", desc:"Não ataca sozinho. Ao ativar: descarga em cadeia em TODOS os inimigos, com dano elétrico e atordoamento de 1,3s. Recarga 21s."},
+  {id:"venusaur",  name:"Venusaur",  dex:3,   type:"plant",    rarity:"raro",     cat:"suporte",  weapon:"Cajado da Floresta", price:140, dmg:26, rate:0, cd:27, abilityBase:145, utility:34, control:2.3, dotBase:38, buff:0.25, buffDur:6, ability:"Raízes Ancestrais", desc:"Não ataca sozinho. Ao ativar: raízes prendem TODOS os inimigos por 2,3s, envenenam, seu time ganha +25% de dano por 6s e o cristal recupera vida. Recarga 27s."},
+  {id:"blastoise", name:"Blastoise", dex:9,   type:"water",    rarity:"raro",     cat:"controle", weapon:"Canhão de Água", price:140, dmg:28, rate:0, cd:23, abilityBase:135, utility:32, push:125, slowFactor:0.35, slowDur:3.8, ability:"Hidro Escorregão", desc:"Não ataca sozinho. Ao ativar: jato faz TODOS os monstros escorregarem para trás no caminho, com dano e lentidão forte por 3,8s — atrasa a horda inteira. Recarga 23s."},
+  {id:"charizard", name:"Charizard", dex:6,   type:"fire",     rarity:"epico",    cat:"dano",     weapon:"Espada de Fogo", price:450, dmg:32, rate:0, cd:25, abilityBase:150, utility:22, dotBase:52, ability:"Explosão Ígnea", desc:"Não ataca sozinho. Ao ativar: explosão de fogo em área em TODOS os inimigos, com dano alto e queimadura forte por 4,5s. Recarga 25s."},
+  {id:"gengar",    name:"Gengar",    dex:94,  type:"ghost",    rarity:"epico",    cat:"controle", weapon:"Cajado Sombrio", price:450, dmg:30, rate:0, cd:29, abilityBase:130, utility:42, control:3.8, push:55, dotBase:36, ability:"Pesadelo", desc:"Não ataca sozinho. Ao ativar: TODOS dormem por 3,8s, são empurrados para trás e sofrem maldição sombria. Recarga 29s."},
+  {id:"dragonite", name:"Dragonite", dex:149, type:"dragon",   rarity:"lendario", cat:"dano",     weapon:"Lança do Vendaval", price:999, dmg:36, rate:0, cd:31, abilityBase:165, utility:30, push:85, slowFactor:0.55, slowDur:2.5, ability:"Vendaval de Meteoros", desc:"Não ataca sozinho. Ao ativar: vendaval com meteoros em TODOS os inimigos — dano pesado, empurrão para trás e lentidão. Recarga 31s."}
 ];
 var ENEMIES = {
   plant:   [{name:"Caterpie",dex:10},{name:"Oddish",dex:43},{name:"Bellsprout",dex:69},{name:"Tangela",dex:114}],
@@ -177,7 +207,7 @@ var PHASES = [
 /* Geometria da arena: largura lógica fixa (720) e altura variável para
    a arena encher a tela do celular sem distorcer. O tabuleiro (5×3) e
    o caminho ficam centrados; o espaço extra vira cenário.
-   SENTIDO DO CAMINHO (pedido de 23/12/2026, igual nos dois tabuleiros
+   SENTIDO DO CAMINHO (igual nos dois tabuleiros
    do PvP): os monstros NASCEM na parte de baixo-esquerda (portal),
    sobem pela esquerda, atravessam o topo, descem pela direita e
    terminam na parte de baixo-direita, onde fica o cristal/limite que

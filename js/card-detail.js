@@ -1,4 +1,4 @@
-/* Detalhe da carta/herói no padrão dos prints de referência:
+/* Detalhe da carta/herói:
    imagem grande com nome e raridade (lendário destacado), nível de
    coleção e barra de cópias, botão Atualizar com custo e abas
    Carta · Atributos · Talentos · Info.
@@ -22,15 +22,15 @@ function speciesDisplayStats(idx,level){
     abilityMul: tb.abilityMul, mastery: tb.mastery, critChance: tb.critChance
   };
 }
-var HERO_ABILITY_BASE={pikachu:175,venusaur:150,blastoise:135,
-  charizard:195,gengar:120,dragonite:265};
 function heroDisplayStats(hero,level){
   var tb=heroTalentBonuses(hero.id);
   var equip=heroEquipmentBonuses(hero.id);
   return {
-    /* Herói não tem ataque constante: o "dano" é o da habilidade. */
-    dmg: (HERO_ABILITY_BASE[hero.id]||150)*levelMul(level)*tb.abilityMul*
+    /* Herói não tem ataque constante: o "dano" é o da habilidade,
+       já multiplicado pela raridade do herói. */
+    dmg: hero.abilityBase*heroPowerMul(hero)*levelMul(level)*tb.abilityMul*
       (1+(equip.abilityDmg||0)),
+    power: heroPowerScore(hero),
     rate: 0,
     targeting: "⭐ Só habilidade",
     cd: hero.cd*tb.cdMul*(1-(equip.cd||0)),
@@ -118,19 +118,19 @@ var CardDetail={
     var hdisp=heroDisplay(hero);
     var hdefs=heroTalentDefs(hero);
     return {
-      raw:hero, name:hdisp.name, baseName:hero.name, rarity:"heroi", rarityLabel:"Herói",
+      raw:hero, name:hdisp.name, baseName:hero.name, rarity:hero.rarity, rarityLabel:"Herói "+heroRarity(hero).label.toLowerCase(),
       type:hdisp.type, types:hdisp.types, img:imgSrc(hdisp.dex), form:hdisp.form,
       paths:formPathsForHero(hero),
       state:hst, stats:hstats, next:hnext,
       ability:hdisp.ability, abilityDesc:hdisp.abilityDesc,
-      abilityNumbers:"Dano base da habilidade ≈ "+fmt1(hstats.dmg)+" (escala com nível, fase/onda, talentos e equipamentos) · recarga de "+fmt1(hstats.cd)+"s"+(hstats.critChance>0?" · crítico da habilidade "+Math.round(hstats.critChance*100)+"% (dano ×1,8)":"")+". O herói não ataca entre ativações.",
-      evo:"Herói · guarda o cristal (baixo-direita), sem ataque constante"+(hdisp.form?" · 🌟 "+hdisp.form.name:""),
+      abilityNumbers:"Dano base da habilidade ≈ "+fmt1(hstats.dmg)+" (raridade "+heroRarity(hero).label.toLowerCase()+" ×"+fmt1(heroPowerMul(hero)).replace(".",",")+", escala com nível, fase/onda, talentos e equipamentos) · poder "+hstats.power+" · recarga de "+fmt1(hstats.cd)+"s"+(hstats.critChance>0?" · crítico da habilidade "+Math.round(hstats.critChance*100)+"% (dano ×1,8)":"")+". O herói não ataca entre ativações.",
+      evo:heroRarityText(hero)+" · guarda o cristal (baixo-direita), sem ataque constante"+(hdisp.form?" · 🌟 "+hdisp.form.name:""),
       category:categoryText(hero), categoryDesc:categoryOf(hero).desc,
       support:supportText(hero),
       targetingDesc:targetingOf(hero).desc,
       shortRange:hero.shortRange||0,
       defs:hdefs, hasTalents:hdefs.length>0,
-      need:heroCopiesToNext(hst.level), cost:upgradeCoinCost(hst.level)*2,
+      need:heroCopiesToNext(hst.level,hero), cost:heroUpgradeCost(hero,hst.level),
       inDeck:META.heroId===hero.id, hero:hero
     };
   },
@@ -139,7 +139,7 @@ var CardDetail={
   },
   rangeText:function(d){
     if(this.kind==="hero")
-      return "⭐ Herói estilo Rush Royale: não ataca constantemente. Só age ao ativar a habilidade única no botão circular da batalha, com recarga — guarde para a horda ou o chefão.";
+      return heroRarityText(d.hero)+": não ataca constantemente. Só age ao ativar a habilidade única no botão circular da batalha, com recarga — guarde para a horda ou o chefão. Quanto maior a raridade, mais forte a habilidade.";
     return d.shortRange
       ?"👻 Curto alcance ("+d.shortRange+"): só ataca monstros próximos a ela no tabuleiro — em troca, bate muito mais forte."
       :"🌐 Alcance livre: ataca monstros em qualquer ponto do caminho, seguindo a prioridade de alvo dela.";
@@ -182,7 +182,9 @@ var CardDetail={
     var mainBtn, upBtn;
     if(!d.state.unlocked){
       mainBtn=this.kind==="hero"
-        ?'<button class="btn green detail-action" id="detailMainBtn" '+(META.gems<d.hero.price?"disabled":"")+'>Desbloquear · 💎 '+d.hero.price+'</button>'
+        ?(d.hero.rarity==="raro"
+          ?'<button class="btn green detail-action" id="detailMainBtn" '+(META.gems<d.hero.price?"disabled":"")+'>Desbloquear · 💎 '+d.hero.price+'</button>'
+          :'<button class="btn green detail-action" id="detailMainBtn">🧰 Ver onde conseguir</button>')
         :!cardArenaUnlocked(this.idx)
           ?'<button class="btn green detail-action" id="detailMainBtn" disabled>🔒 Libera na Arena '+
              speciesArena(this.idx)+' — vença no PvP</button>'
@@ -222,7 +224,8 @@ var CardDetail={
         '<button class="detail-arrow left" id="detailPrev" aria-label="Carta anterior">‹</button>'+
         '<button class="detail-arrow right" id="detailNext" aria-label="Próxima carta">›</button>'+
         '<h2>'+d.name+'</h2>'+
-        '<p class="detail-rarity">'+(d.rarity==="lendario"?"👑 ":"")+"Carta "+d.rarityLabel.toLowerCase()+
+        '<p class="detail-rarity">'+(d.rarity==="lendario"?"👑 ":"")+
+          (this.kind==="hero"?d.rarityLabel:"Carta "+d.rarityLabel.toLowerCase())+
           " · "+d.category+" · "+typesLabel(d.types)+
           (this.kind==="species"?' · ⚔️ Arena '+speciesArena(this.idx):'')+
           (d.form?' · 🌟 forma de talento':'')+'</p>'+
@@ -235,6 +238,9 @@ var CardDetail={
       '</div>'+
       this.statTilesHTML(d)+
       this.abilityBoxHTML(d)+
+      (this.kind==="hero"
+        ?expandBoxHTML("🔒 Onde conseguir",
+          '<p>'+heroObtainText(d.hero)+'</p>',false):"")+
       (d.next?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +12% de dano</b> permanente</p>'
              :'<p class="detail-up-note">⭐ Coleção no nível máximo</p>')+
       this.actionsHTML(d);
@@ -258,6 +264,7 @@ var CardDetail={
         '<div class="attr-grid">'+
           tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types))+
           tile("🧩","Categoria",d.category)+
+          tile(heroRarity(d.hero).icon,"Raridade",heroRarityText(d.hero)+" · poder "+d.stats.power,"hot")+
           tile("⭐","Dano da habilidade","≈ "+fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg),"hot")+
           tile("⏱️","Recarga da habilidade",fmt1(d.stats.cd)+"s","hot")+
           tile("🎯","Crítico da habilidade",Math.round((d.stats.critChance||0)*100)+"% (dano ×1,8)","hot")+
@@ -269,6 +276,7 @@ var CardDetail={
             ?eq.items.map(function(it){return equipmentLabel(it)+" — "+equipmentBonusText(it);}).join("<br>")
             :"Nenhum equipado. Ganhe em baús, missões e passe; equipe na aba 🎒 Equip.","wide")+
           tile("🧩","Talentos",talentTxt,"wide")+
+          tile("🔒","Onde conseguir",heroObtainText(d.hero),"wide")+
         '</div>'+this.actionsHTML(d);
     }
     return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
@@ -317,10 +325,14 @@ var CardDetail={
       expandBoxHTML("✨ Habilidade · "+d.ability,
         '<p>'+d.abilityDesc+'</p><p>'+d.abilityNumbers+'</p>',true)+
       (d.support?expandBoxHTML("💚 Suporte ao time",'<p>'+d.support+'</p>',true):"")+
-      expandBoxHTML("🔗 Alinhamento (estilo Monge)",
+      expandBoxHTML("🔗 Alinhamento",
         '<p>3 unidades da mesma família em linha (vertical ou horizontal) ganham <b>+25% de dano e +12% de velocidade</b>; fileira horizontal de 5 ganha <b>+70% de dano e +30% de velocidade</b>. Vale para qualquer carta — arraste as peças para montar a linha.</p>',false)+
       (this.kind==="hero"
-        ?expandBoxHTML("🎒 Equipamentos do herói",
+        ?expandBoxHTML(heroRarity(d.hero).icon+" Raridade e onde conseguir",
+          '<p><b>'+heroRarityText(d.hero)+'</b> · poder da habilidade <b>'+d.stats.power+'</b>. '+
+          'A força sobe com a raridade: comum &lt; raro &lt; épico &lt; lendário.</p>'+
+          '<p>'+heroObtainText(d.hero)+'</p>',true)+
+         expandBoxHTML("🎒 Equipamentos do herói",
           '<p>Arma, armadura/capa e acessório/amuleto fortalecem a habilidade (dano, crítico, recarga) e o time. Veja, compare e equipe na aba <b>🎒 Equip.</b> — itens vêm de baús, missões e passe.</p>',true)
         :expandBoxHTML("🔀 Evolução / papel e fusão",
           '<p>'+d.evo+'</p>'+
@@ -532,9 +544,10 @@ var CardDetail={
         toggleDeck(self.idx);
       }else{
         if(!d.state.unlocked){
+          if(d.hero.rarity!=="raro"){self.close();showTab("chests");return;}
           if(META.gems<d.hero.price)return;
           META.gems-=d.hero.price; d.state.unlocked=true; META.heroId=d.hero.id;
-          toast("🎉 Herói "+d.hero.name+" desbloqueado e ativado!"); sfx("chest");
+          toast("🎉 "+heroRarityText(d.hero)+" "+d.hero.name+" desbloqueado e ativado!"); sfx("chest");
           renderMeta();
         }else if(META.heroId!==d.hero.id){
           META.heroId=d.hero.id;

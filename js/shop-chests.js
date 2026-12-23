@@ -7,11 +7,25 @@
    (3%), Grande 12% (1) e Mestre 35% (2). O caminho principal é
    missão difícil, passe (níveis altos) e subir de arena. Baús são
    fonte de cartas e equipamentos do herói. */
+/* Herói em baú segue a raridade: comum/raro aparecem, épico é
+   incomum e lendário só no Baú Mestre, com chance baixíssima.
+   heroRarityW = pesos da raridade quando o herói sai. */
 var CHESTS=[
-  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  lendarioW:0.004, epicoW:0.10, raroW:0.32, heroChance:0.04, qtyMul:1,   shardChance:0.03, shardQty:1, equipChance:0.18, equipBoost:0,   desc:"3 cartas · chance de 🎒 equipamento · 🧩 Fragmento é raro (3%) · chance rara de 👑 lendário (Arena 9+)"},
-  {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  lendarioW:0.015, epicoW:0.24, raroW:0.40, heroChance:0.16, qtyMul:1.6, shardChance:0.12, shardQty:1, equipChance:0.45, equipBoost:0.5, desc:"6 cartas · épico garantido · 🎒 equipamento provável · 🧩 raro (12%) · chance de 👑 lendário"},
-  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, lendarioW:0.04,  epicoW:0.40, raroW:0.42, heroChance:0.45, qtyMul:2.4, shardChance:0.35, shardQty:2, equipChance:0.85, equipBoost:1,   desc:"10 cartas · 2 épicos · 🎒 equipamento quase certo · 🧩 às vezes (35%) · melhor chance de 👑 lendário"}
+  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  lendarioW:0.004, epicoW:0.10, raroW:0.32, heroChance:0.03, heroRarityW:{comum:75,raro:25}, qtyMul:1,   shardChance:0.03, shardQty:1, equipChance:0.18, equipBoost:0,   desc:"3 cartas · 🎒 equipamento às vezes · herói comum/raro é raro (3%) · 🧩 Fragmento é raro (3%) · 👑 carta lendária só na Arena 9+"},
+  {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  lendarioW:0.015, epicoW:0.24, raroW:0.40, heroChance:0.12, heroRarityW:{comum:25,raro:65,epico:10}, qtyMul:1.6, shardChance:0.12, shardQty:1, equipChance:0.45, equipBoost:0.5, desc:"6 cartas · épico garantido · 🎒 equipamento provável · herói raro/épico às vezes (12%) · 🧩 raro (12%)"},
+  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, lendarioW:0.04,  epicoW:0.40, raroW:0.42, heroChance:0.35, heroRarityW:{comum:10,raro:50,epico:37,lendario:3}, qtyMul:2.4, shardChance:0.35, shardQty:2, equipChance:0.85, equipBoost:1,   desc:"10 cartas · 2 épicos · 🎒 equipamento quase certo · melhor chance de herói épico e a única de herói 👑 lendário (baixíssima) · 🧩 às vezes (35%)"}
 ];
+function rollHeroRarity(weights){
+  var total=0, r;
+  Object.keys(weights||{}).forEach(function(k){total+=weights[k];});
+  r=Math.random()*total;
+  var keys=Object.keys(weights||{});
+  for(var i=0;i<keys.length;i++){r-=weights[keys[i]];if(r<=0)return keys[i];}
+  return keys[keys.length-1]||"comum";
+}
+function heroCopiesQty(rarity){
+  return rarity==="lendario"?1:rarity==="epico"?2:rarity==="raro"?3:5;
+}
 function renderChests(){
   var grid=$("chestsGrid"); grid.innerHTML="";
   CHESTS.forEach(function(ch){
@@ -40,12 +54,16 @@ function grantCard(idx,qty,rewards){
   st.unlocked=true; st.copies+=qty;
   rewards.push({kind:"card",idx:idx,qty:qty,isNew:isNew,rarity:SPECIES[idx].rarity});
 }
-function grantHero(rewards){
-  var locked=HEROES.filter(function(h){return !META.heroes[h.id].unlocked;});
-  var h=locked.length&&Math.random()<0.85?pick(locked):pick(HEROES);
+function grantHero(rewards,chest){
+  var rarity=rollHeroRarity(chest&&chest.heroRarityW);
+  var pool=HEROES.filter(function(h){return h.rarity===rarity;});
+  if(!pool.length)pool=HEROES.filter(function(h){return h.rarity==="comum";});
+  var locked=pool.filter(function(h){return !META.heroes[h.id].unlocked;});
+  var h=locked.length&&Math.random()<0.85?pick(locked):pick(pool);
   var st=META.heroes[h.id], isNew=!st.unlocked;
-  st.unlocked=true; if(!isNew)st.copies+=3;
-  rewards.push({kind:"hero",hero:h,qty:isNew?1:3,isNew:isNew,rarity:"heroi"});
+  var qty=isNew?1:heroCopiesQty(h.rarity);
+  st.unlocked=true; if(!isNew)st.copies+=qty;
+  rewards.push({kind:"hero",hero:h,qty:qty,isNew:isNew,rarity:h.rarity});
 }
 function openChest(ch){
   if(ch.currency==="coins"){if(META.coins<ch.price)return;META.coins-=ch.price;}
@@ -58,7 +76,7 @@ function openChest(ch){
     var baseQty=rarity==="lendario"?1:rarity==="comum"?10:rarity==="raro"?6:3;
     grantCard(pick(pool),Math.round(baseQty*ch.qtyMul),rewards);
   }
-  if(Math.random()<ch.heroChance)grantHero(rewards);
+  if(Math.random()<ch.heroChance)grantHero(rewards,ch);
   if(Math.random()<(ch.equipChance||0)){
     var item=grantEquipment(makeEquipment(null,rollEquipmentRarity(ch.equipBoost||0)));
     rewards.push({kind:"equipment",item:item,rarity:item.rarity});
@@ -89,9 +107,9 @@ function openChest(ch){
     }else if(rw.kind==="hero"){
       d.innerHTML=(rw.isNew?'<span class="new-tag">NOVO HERÓI!</span>':"")+
         '<img src="'+imgSrc(rw.hero.dex)+'" alt="'+rw.hero.name+'">'+
-        '<div class="rname">⭐ '+rw.hero.name+'</div>'+
+        '<div class="rname">'+heroRarity(rw.hero).icon+" "+rw.hero.name+'</div>'+
         '<div class="rqty">'+(rw.isNew?"Desbloqueado!":"×"+rw.qty+" cópias")+'</div>'+
-        '<div class="stats">'+rw.hero.ability+'</div>';
+        '<div class="stats">'+heroRarityText(rw.hero)+" · "+rw.hero.ability+'</div>';
     }else if(rw.kind==="equipment"){
       d.innerHTML='<div class="reveal-emoji">'+rw.item.icon+'</div>'+
         '<div class="rname">'+rw.item.name+'</div>'+
@@ -122,12 +140,27 @@ function genShop(){
     var price=rarity==="lendario"?1500:rarity==="comum"?120:rarity==="raro"?260:520;
     offers.push({kind:"card",idx:idx,qty:qty,currency:"coins",price:price,sold:false});
   }
-  var lockedHeroes=HEROES.filter(function(h){return !META.heroes[h.id].unlocked;});
-  if(lockedHeroes.length){
-    var h=pick(lockedHeroes);
-    offers.push({kind:"hero",hero:h,qty:1,currency:"gems",price:Math.round(h.price*0.8),sold:false});
+  /* Herói na loja segue a raridade: raro aparece por gemas, épico é
+     oferta rara e cara, e lendário NÃO é vendido diretamente. */
+  var lockedRare=HEROES.filter(function(h){return h.rarity==="raro"&&!META.heroes[h.id].unlocked;});
+  var lockedEpic=HEROES.filter(function(h){return h.rarity==="epico"&&!META.heroes[h.id].unlocked;});
+  var heroRoll=Math.random();
+  if(lockedEpic.length&&heroRoll<0.18){
+    var he=pick(lockedEpic);
+    offers.push({kind:"hero",hero:he,qty:1,currency:"gems",price:450,sold:false});
+  }else if(lockedRare.length){
+    var hr=pick(lockedRare);
+    offers.push({kind:"hero",hero:hr,qty:1,currency:"gems",price:120,sold:false});
   }else{
-    offers.push({kind:"herocopies",hero:pick(HEROES),qty:3,currency:"gems",price:40,sold:false});
+    var copyPool=[];
+    HEROES.forEach(function(h){
+      var w=h.rarity==="comum"?50:h.rarity==="raro"?35:h.rarity==="epico"?12:3;
+      for(var i=0;i<w;i++)copyPool.push(h);
+    });
+    var hc=pick(copyPool);
+    var copyPrice=hc.rarity==="lendario"?250:hc.rarity==="epico"?90:hc.rarity==="raro"?40:20;
+    offers.push({kind:"herocopies",hero:hc,qty:heroCopiesQty(hc.rarity),
+      currency:"gems",price:copyPrice,sold:false});
   }
   offers.push({kind:"coins",qty:600,currency:"gems",price:20,sold:false});
   /* Sem gemas por moedas: 💎 é prêmio de arena/missão/passe.
@@ -152,13 +185,13 @@ function renderShop(){
           ?" · você tem "+META.cards[off.idx].copies+" cópias"
           :" · 🔓 DESBLOQUEIA este Pokémon!");
     }else if(off.kind==="hero"){
-      rarity="heroi"; title="⭐ Herói "+off.hero.name;
+      rarity=off.hero.rarity; title=heroRarity(off.hero).icon+" Herói "+off.hero.name;
       artHTML='<div class="art"><img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'"></div>';
-      sub="Oferta com desconto! "+off.hero.ability+": "+off.hero.desc;
+      sub=heroRarityText(off.hero)+" · "+off.hero.ability+": "+off.hero.desc+" Onde conseguir: "+heroObtainText(off.hero);
     }else if(off.kind==="herocopies"){
-      rarity="heroi"; title="⭐ "+off.hero.name+" ×"+off.qty+" cópias";
+      rarity=off.hero.rarity; title=heroRarity(off.hero).icon+" "+off.hero.name+" ×"+off.qty+" cópias";
       artHTML='<div class="art"><img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'"></div>';
-      sub="Cópias para subir o nível do herói.";
+      sub=heroRarityText(off.hero)+" · cópias para subir o nível do herói.";
     }else if(off.kind==="shards"){
       rarity="epico"; title="🧩 "+off.qty+" Fragmentos";
       artHTML='<div class="chest-art">🧩</div>'; sub="Raro e caro: o caminho principal é missão difícil, passe e subir de arena.";
@@ -195,7 +228,7 @@ function buyOffer(off){
     toast(isNew?("🎉 "+SPECIES[off.idx].names[0]+" desbloqueado! Veja na Coleção."):("+"+off.qty+" cópias de "+SPECIES[off.idx].names[0]+"!"));
   }else if(off.kind==="hero"){
     META.heroes[off.hero.id].unlocked=true; META.heroId=off.hero.id;
-    toast("🎉 Herói "+off.hero.name+" desbloqueado e ativado!");
+    toast("🎉 "+heroRarityText(off.hero)+" "+off.hero.name+" desbloqueado e ativado!");
   }else if(off.kind==="herocopies"){
     META.heroes[off.hero.id].copies+=off.qty;
     toast("+"+off.qty+" cópias do herói "+off.hero.name+"!");

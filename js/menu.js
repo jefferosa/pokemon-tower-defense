@@ -121,9 +121,7 @@ function renderCollection(){
       var dd=speciesDisplay(idx);
       slots+='<button class="deck-slot r-'+SPECIES[idx].rarity+'" data-deck-open="'+idx+'" aria-label="Detalhes de '+dd.name+'">'+
         '<img src="'+imgSrc(dd.dex)+'" alt=""><span class="slot-name">'+dd.name+'</span>'+
-        '<span class="slot-level">Nv.'+META.cards[idx].level+" · "+
-        (META.cards[idx].level>=10?"MÁX ⭐":META.cards[idx].copies+"/"+copiesToNext(META.cards[idx].level)+" cópias")+
-        '</span></button>';
+        '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
     }else{
       slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
     }
@@ -224,7 +222,7 @@ function upgradeCard(idx){
 }
 function upgradeHero(heroId){
   var hero=heroById(heroId), st=META.heroes[heroId];
-  var need=heroCopiesToNext(st.level), cost=upgradeCoinCost(st.level)*2;
+  var need=heroCopiesToNext(st.level,hero), cost=heroUpgradeCost(hero,st.level);
   if(st.level>=10||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
   toast("⬆ Herói "+heroDisplay(hero).name+" agora é nível "+st.level+"!");
@@ -236,28 +234,29 @@ function renderHeroes(){
   var grid=$("heroesGrid"); grid.innerHTML="";
   HEROES.forEach(function(h){
     var st=META.heroes[h.id], active=META.heroId===h.id, disp=heroDisplay(h);
-    var need=heroCopiesToNext(st.level), cost=upgradeCoinCost(st.level)*2;
+    var need=heroCopiesToNext(st.level,h), cost=heroUpgradeCost(h,st.level);
     var canUp=st.unlocked&&st.level<10&&st.copies>=need&&META.coins>=cost;
     var pct=st.level>=10?100:Math.min(100,st.copies/need*100);
     var card=document.createElement("button");
     card.type="button";
-    card.className="card-tile hero-tile r-heroi"+(st.unlocked?"":" locked")+(active?" in-deck":"");
-    card.setAttribute("aria-label","Herói "+disp.name+(st.unlocked?", nível "+st.level:" — bloqueado")+". Toque para detalhes.");
+    card.className="card-tile hero-tile r-"+h.rarity+(st.unlocked?"":" locked")+(active?" in-deck":"");
+    card.setAttribute("aria-label",heroRarityText(h)+" "+disp.name+(st.unlocked?", nível "+st.level:" — bloqueado. Onde conseguir: "+heroObtainText(h))+". Toque para detalhes.");
     card.innerHTML=
       (active?'<span class="tile-badge deck-badge">⭐ ATIVO</span>':"")+
+      (h.rarity==="lendario"?'<span class="tile-badge legendary-badge">👑 LENDÁRIO</span>':"")+
       (disp.form?'<span class="tile-badge form-badge">🌟 FORMA</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
-      '<span class="tile-rarity">Herói · '+categoryText(h)+'</span>'+
+      '<span class="tile-rarity">'+heroRarityText(h)+" · "+categoryText(h)+'</span>'+
       '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
-      '<span class="tile-name">⭐ '+disp.name+'</span>'+
+      '<span class="tile-name">'+heroRarity(h).icon+" "+disp.name+'</span>'+
       '<span class="tile-ability">'+disp.ability+'</span>'+
       '<span class="tile-target">⭐ só habilidade · recarga '+h.cd+'s</span>'+
       (st.unlocked
         ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+talentProgressText(st,heroTalentDefs(h))+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
          '<span class="tile-copies">'+(st.level>=10?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
-        :'<span class="tile-level">💎 '+h.price+' ou baús</span>');
+        :'<span class="tile-level">🔒 '+heroObtainShort(h)+'</span>');
     card.addEventListener("click",function(){CardDetail.openHero(h.id);});
     grid.appendChild(card);
   });

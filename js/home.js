@@ -1,4 +1,4 @@
-/* Tela inicial (hub estilo Rush Royale): herói/deck em destaque,
+/* Tela inicial (hub limpo): herói/deck em destaque,
    seleção de modo (Campanha e Onda Infinita) e atalhos para
    Coleção, Heróis, Baús e Loja. */
 function renderHome(){
@@ -9,18 +9,14 @@ function renderHome(){
   if(profileImg){profileImg.src=imgSrc(disp.dex);profileImg.alt="Herói "+disp.name;}
   $("homeProfileName").textContent=
     (window.Account&&Account.user)?Account.displayName():"Treinador Pokémon";
-  $("homeProfileMeta").textContent="⭐ "+disp.name+" · salvo ✓";
-  $("homeHeroLevel").textContent="Nv. "+META.heroes[hero.id].level;
-  $("homeHeroName").textContent="⭐ "+disp.name;
-  /* Descrição completa, sem corte: o texto rola por dentro se a tela
-     for baixa e tocar abre o detalhe do herói (abas Carta/Atributos/
-     Talentos/Info). */
-  var equip=heroEquipmentBonuses(hero.id);
-  var equipTxt=equip.items.length
-    ?" 🎒 "+equip.items.map(function(it){return it.icon;}).join("")+" equipado."
-    :" 🎒 Sem equipamentos — ganhe em baús/missões/passe.";
-  $("homeHeroInfo").innerHTML="<b>"+disp.ability+"</b> — "+disp.abilityDesc+equipTxt+
-    " · 🎴 Deck "+(META.activeDeck+1)+" · toque p/ detalhes";
+  $("homeProfileMeta").textContent=heroRarityText(hero)+" "+disp.name+" · salvo ✓";
+  $("homeHeroLevel").textContent=heroRarity(hero).icon+" "+heroRarity(hero).label+" · Nv. "+META.heroes[hero.id].level;
+  $("homeHeroLevel").className="hero-level-badge r-"+hero.rarity;
+  $("homeHeroName").textContent=heroRarity(hero).icon+" "+disp.name;
+  if(img)img.className="hero-rarity-img r-"+hero.rarity;
+  /* Hub limpo: só uma linha curta do herói (habilidade + recarga).
+     A descrição completa fica no detalhe, ao tocar no herói. */
+  $("homeHeroInfo").innerHTML="<b>"+disp.ability+"</b> · recarga "+hero.cd+"s";
   $("homeHeroInfo").setAttribute("role","button");
   $("homeHeroInfo").setAttribute("aria-label",
     "Habilidade do herói "+disp.name+": "+disp.ability+". "+disp.abilityDesc+
@@ -36,8 +32,7 @@ function renderHome(){
       slot.innerHTML=(dd.form?'<span class="deck-form-star">🌟</span>':"")+
         '<img src="'+imgSrc(dd.dex)+'" alt="">'+
         '<span class="slot-name">'+dd.name+'</span>'+
-        '<span class="slot-level">Nv.'+META.cards[idx].level+" · "+
-        (META.cards[idx].level>=10?"MÁX ⭐":META.cards[idx].copies+"/"+copiesToNext(META.cards[idx].level)+" cópias")+"</span>";
+        '<span class="slot-level">Nv.'+META.cards[idx].level+"</span>";
       (function(openIdx){slot.addEventListener("click",function(){CardDetail.openSpecies(openIdx);});})(idx);
     }else{
       slot.className="deck-slot empty";
@@ -48,24 +43,19 @@ function renderHome(){
   /* Arena/troféus são do PvP ranqueado (começa Arena 1, 0 troféus);
      campanha e Onda Infinita são só recompensas. */
   var arena=currentArena(), next=nextArena(), trophies=pvpTrophies();
-  var pvp=pvpState();
   $("homeArenaLabel").textContent="Arena "+arena.n+" · "+arena.icon+" "+arena.name;
   $("homeArenaFill").style.width=Math.round(arenaProgress()*100)+"%";
-  $("homeArenaInfo").textContent="🏆 "+formatNumber(trophies)+" troféus"+
-    (next?" · faltam "+formatNumber(next.trophies-trophies)+" p/ Arena "+next.n+" "+next.name
-         :" · arena máxima!")+
-    (pvp.wins+pvp.losses>0?" · PvP "+pvp.wins+"V/"+pvp.losses+"D":"");
-  var newCards=next?speciesUnlockedAtArena(next.n):[];
+  $("homeArenaInfo").textContent="🏆 "+formatNumber(trophies)+
+    (next?" · faltam "+formatNumber(next.trophies-trophies)+" p/ Arena "+next.n
+         :" · arena máxima!");
   $("homePvpInfo").textContent=next
-    ?"Vença p/ subir"+(newCards.length?" · Arena "+next.n+" libera "+
-      newCards.map(function(idx){return SPECIES[idx].names[0];}).join(", "):" de arena")
-    :"Você está no topo — defenda seus troféus!";
-  var next=PHASES[Math.min(unlockedUpTo,PHASES.length-1)];
-  $("homeCampaignInfo").textContent="Fase "+(Math.min(unlockedUpTo,PHASES.length-1)+1)+" · "+next.name;
+    ?"Vença p/ subir de arena":"Você está no topo!";
+  var nextPhase=PHASES[Math.min(unlockedUpTo,PHASES.length-1)];
+  $("homeCampaignInfo").textContent="Fase "+(Math.min(unlockedUpTo,PHASES.length-1)+1)+" · "+nextPhase.name;
   var best=META.endlessBest||{wave:0,damage:0,kills:0};
   $("homeEndlessInfo").textContent=best.wave>0
-    ?"🏆 Onda "+best.wave+" · 💥 "+formatNumber(best.damage)
-    :"🏆 Faça sua primeira corrida!";
+    ?"Recorde: onda "+best.wave
+    :"Faça sua primeira corrida!";
 }
 function formatNumber(n){
   return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
@@ -89,3 +79,4 @@ $("modePassBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);sh
   };
 })();
 $("homeHeroInfo").addEventListener("click",function(){CardDetail.openHero(META.heroId);});
+$("homeHeroImg").addEventListener("click",function(){CardDetail.openHero(META.heroId);});

@@ -18,6 +18,7 @@ js/
   arenas.js           Arenas/troféus do PvP e desbloqueio de cartas por arena
   menu.js             Abas, campanha, coleção/deck, heróis
   talents.js          Talentos exclusivos (lendários/formas): tronco + caminhos que mudam forma/habilidade
+  progression.js      Equipamentos do herói, missões, Passe de Batalha mensal e prêmios raros
   card-detail.js      Detalhe da carta: abas Carta/Atributos/Talentos/Info, Atualizar
   phase-modal.js      Modal da fase/Onda Infinita/PvP: chefão, deck, Iniciar sempre visível
   admin.js            Conta ADM separada (testes): infinita/desbloqueada, sem botão e sem gravar no save
@@ -98,9 +99,13 @@ http://localhost:8000.
   **muda de imagem, nome, tipo e habilidade** no detalhe, no deck, no
   hub, na coleção/heróis e na batalha (com aura da cor do caminho).
   **Resetar talentos** devolve todos os Fragmentos gastos naquela
-  carta/herói e reabre a escolha. Fragmentos vêm de baús (1/3/6),
-  fases da campanha, Onda Infinita (1 a cada 5 ondas) e loja (pacote
-  de 5 por 💎 15); save antigo ganha 3 de presente e, na conversão,
+  carta/herói e reabre a escolha. **Fragmentos ficaram raros** (pedido
+  de 23/12/2026): baú comum quase nunca traz (3% de 1), Grande 12%
+  (1), Mestre 35% (2); campanha só na 1ª vitória das fases 4–8 (1),
+  Onda Infinita só em marcos altos (onda 25+/40+) e loja vende só 1,
+  caro (💎 50). As fontes principais são **subir de arena, missões
+  difíceis e o Passe de Batalha (níveis altos)**. Save antigo mantém
+  os Fragmentos já ganhos e, na conversão,
   mantém o que continua existindo e **recebe de volta** os Fragmentos
   de nós antigos, de Pokémon que ficou sem talentos e de caminhos que
   mudaram (ex.: Supremo/Furioso genéricos) — progresso nunca some sem
@@ -145,8 +150,8 @@ http://localhost:8000.
   (Gastly/Gengar, Machop/Machamp, Scyther, Snorlax — estilo Banshee)
   só acertam monstros próximos (círculo ao selecionar; raio cresce com
   fusão e nível da carta), em troca de dano cheio e reforçado; cartas
-  de alcance livre batem a 0,65× do valor da carta e o herói a 0,8×,
-  para a partida continuar justa. Heróis também têm mira própria.
+  de alcance livre batem a 0,65× do valor da carta, para a partida
+  continuar justa. **Herói não ataca constantemente** (ver abaixo).
   Bônus antigos de "+alcance" dos talentos viraram dano.
 - **Categorias, suporte e alinhamento (sinergias de deck):** cada carta
   e herói tem categoria — ⚔️ Dano (11), ✨ Suporte (9), 🌀 Controle (9),
@@ -158,8 +163,7 @@ http://localhost:8000.
   Tentacool +12% de Água, Magnemite +12% de Aço/Elétrico, Pichu +12%
   de velocidade de Elétrico, Caterpie +8% de velocidade de todos,
   Eevee +7% de dano de todos, Mew +10% dano e +5% velocidade de todos,
-  Zubat gera +1 de mana a cada 5s (herói Venusaur: +10% dano de
-  Planta). O buff cresce com a fusão (×1,6/×2,4). **Alinhamento
+  Zubat gera +1 de mana a cada 5s. O buff cresce com a fusão (×1,6/×2,4). **Alinhamento
   (estilo Monge):** 3+ unidades da **mesma família** (mesma carta,
   qualquer estágio — Charmander/Charmeleon/Charizard contam juntos)
   consecutivas na horizontal, ou a coluna vertical inteira (3), ganham
@@ -194,6 +198,58 @@ http://localhost:8000.
   mostra ondas sobrevividas, dano total causado, monstros derrotados e as
   recompensas (Gold/moedas, gemas, Fragmentos de Talento e cópias a partir da onda 10), além do
   recorde pessoal, que fica salvo na conta. Não dá troféus nem sobe arena.
+
+## Heróis, equipamentos, missões e Passe de Batalha
+
+- **Herói só por habilidade (estilo Rush Royale):** o herói guarda o
+  cristal (embaixo à direita) e **não ataca constantemente** — só age
+  ao ativar a **habilidade única** no botão circular, com recarga
+  visível (começa parcialmente carregada). Habilidades fortes para
+  compensar: **Pikachu** Descarga em Cadeia (22s, dano em todos +
+  atordoa 1,6s) · **Venusaur** Raízes Ancestrais (28s, prende todos
+  2,2s + veneno + time +25% de dano por 6s + cura o cristal) ·
+  **Blastoise** Hidro Escorregão (24s, monstros **escorregam** para
+  trás no caminho + dano + lentidão forte 3,5s) · **Charizard**
+  Explosão Ígnea (26s, área em todos + queimadura) · **Gengar**
+  Pesadelo (30s, todos dormem 3,5s + empurrão + maldição) ·
+  **Dragonite** Vendaval de Meteoros (32s, dano pesado + empurrão +
+  lentidão). Chefes são empurrados menos. Vale em campanha, Onda
+  Infinita, PvP online e contra bot (o bot usa a habilidade do herói
+  dele com recarga e o mesmo efeito; o espelho mostra ativação/
+  recarga).
+- **Equipamentos do herói 🎒:** 3 slots — **arma** (espada/arco/
+  cajado conforme o herói), **armadura/capa** e **acessório/amuleto**
+  — em raridades comum/raro/épico/lendário, com bônus reais: dano da
+  habilidade, crítico da habilidade (×1,8), recarga menor, dano/
+  velocidade do time e mana inicial. Tela na aba **🎒 Equip.** do
+  detalhe do herói: slots equipados, bônus total, inventário,
+  equipar/trocar com comparação e tirar. Um item só fica num herói
+  por vez. Itens vêm de **baús, missões e passe** (loja tem 1 oferta
+  cara de comum/raro); o bot tem bônus de equipamento conforme a
+  arena. Save antigo entra com inventário vazio.
+- **Gemas 💎 são os cristais** (moeda única) e viraram **prêmio**:
+  subir de arena (uma vez por arena alcançada — descer e subir de
+  novo não farma: 💎 20–60 + 🧩 1–5 + 🎒 equipamento conforme a
+  arena), missões e passe. Campanha repetida, vitória comum de PvP e
+  baú não pagam gema; loja não vende gema por moedas. Gemas já
+  ganhas são mantidas.
+- **Missões 📋:** 5 diárias (rotacionam por dia) e 6 semanais —
+  jogar/vencer batalhas e PvP, campanha, invocar, fundir arrastando,
+  ativar o herói, sobreviver ondas, abrir baú, atualizar cartas e
+  derrotar chefes. Progresso real das partidas, botão **Resgatar**
+  (moedas, cópias, gemas, Fragmento raro na semanal difícil,
+  equipamento) e **XP do passe**. Diárias viram à meia-noite e
+  semanais na segunda (data local); selo no hub quando há resgate.
+- **Passe de Batalha mensal 🎟️:** trilha única e **grátis** de **30
+  níveis**, XP das missões (principal) + um pouco por partida.
+  Recompensas por nível resgatáveis (moedas, cópias, baús, gemas,
+  Fragmentos e equipamentos nos níveis 10/15/20/25/30, lendário no
+  30) e **mudam todo mês**: geradas de forma determinística por
+  ano-mês (tema, cartas, slots/quantidades rotacionam). Na virada do
+  mês, o que estiver liberado e não resgatado é **coletado
+  automaticamente** (aviso na tela do passe), o progresso zera e a
+  trilha nova começa. Sem passe pago com dinheiro real. Tudo no save
+  existente (`game_saves`) — nenhum SQL novo.
 
 ## PvP ranqueado e arenas
 

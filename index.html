@@ -121,6 +121,10 @@
         <button class="mode-big mode-big-pvp" id="modePvpBtn">🏆 PvP Ranqueado</button>
         <span class="mode-caption" id="homePvpInfo"></span>
       </div>
+      <div class="prog-row" aria-label="Missões e Passe de Batalha">
+        <button class="prog-btn" id="modeMissionsBtn" type="button">📋 Missões <span class="prog-badge hidden" id="missionsBadge"></span></button>
+        <button class="prog-btn prog-btn-pass" id="modePassBtn" type="button">🎟️ Passe <span class="prog-badge hidden" id="passBadge"></span></button>
+      </div>
       <div class="mode-row" aria-label="Modos de recompensa">
         <div class="mode-choice">
           <button class="mode-big mode-big-campaign" id="modeCampaignBtn">🗺️ Campanha</button>
@@ -154,15 +158,31 @@
     <!-- Heróis -->
     <div id="tab-heroes" class="hidden">
       <div class="panel">
-        <div class="screen-head"><h1>⭐ Heróis</h1><span class="screen-head-note">detalhes e talentos</span></div>
+        <div class="screen-head"><h1>⭐ Heróis</h1><span class="screen-head-note">habilidade, equipamentos e talentos</span></div>
         <div class="cards-grid heroes-grid" id="heroesGrid"></div>
+      </div>
+    </div>
+
+    <!-- Missões diárias/semanais -->
+    <div id="tab-missions" class="hidden">
+      <div class="panel prog-panel">
+        <div class="screen-head"><h1>📋 Missões</h1><span class="screen-head-note">XP do passe + prêmios</span></div>
+        <div class="prog-scroll" id="missionsBody"></div>
+      </div>
+    </div>
+
+    <!-- Passe de Batalha mensal -->
+    <div id="tab-pass" class="hidden">
+      <div class="panel prog-panel">
+        <div class="screen-head"><h1>🎟️ Passe de Batalha</h1><span class="screen-head-note">muda todo mês</span></div>
+        <div class="prog-scroll" id="passBody"></div>
       </div>
     </div>
 
     <!-- Baús -->
     <div id="tab-chests" class="hidden">
       <div class="panel">
-        <div class="screen-head"><h1>🧰 Baús</h1><span class="screen-head-note">cartas e 🧩 Fragmentos</span></div>
+        <div class="screen-head"><h1>🧰 Baús</h1><span class="screen-head-note">cartas e 🎒 equipamentos</span></div>
         <div class="cards-grid chests-grid" id="chestsGrid"></div>
       </div>
     </div>
@@ -290,11 +310,15 @@
       <li><b>Categorias e suporte ✨:</b> cada carta é ⚔️ Dano, ✨ Suporte, 🌀 Controle ou 🛡️ Tanque. Suporte em campo buffa o time (ex.: Ponyta +12% de dano de Fogo, Oddish de Planta, Tentacool de Água, Caterpie/Eevee/Mew para todos, Zubat gera mana). Quem recebe o buff ganha um ✨ discreto.</li>
       <li><b>Alinhamento 🔗 (estilo Monge):</b> 3 da <b>mesma família</b> em linha vertical ou horizontal (Charmander/Charmeleon/Charizard contam juntos) ganham <b>+25% de dano e +12% de velocidade</b>; fileira horizontal de 5 ganha <b>+70% de dano e +30% de velocidade</b>. Arraste as peças para montar a linha!</li>
       <li><b>Lendários 👑:</b> Articuno, Zapdos e Moltres (Arena 9) e Mewtwo e Mew (Arena 10) são cartas <b>lendárias</b> — acima de épico, raras em baús/loja e fortes em campo.</li>
-      <li><b>Campanha e Onda Infinita</b> são só para <b>recompensas</b> (moedas, gemas, Fragmentos e cópias) — não dão troféus.</li>
+      <li><b>Campanha e Onda Infinita</b> são só para <b>recompensas</b> (moedas e cópias; gemas/Fragmentos só em marcos raros) — não dão troféus.</li>
       <li><b>Invocar:</b> botão sobre a arena traz um Pokémon do deck (custo de mana sobe a cada invocação).</li>
       <li><b>Cartas na partida:</b> toque nas 5 cartas embaixo para subir até o <b>nível 7</b> pagando mana (+25% dano/nível).</li>
       <li><b>Fundir arrastando:</b> <b>arraste um Pokémon para cima de outro do mesmo estágio</b> e solte para evoluir — o alvo válido acende em dourado; soltar fora cancela e ele volta. Arrastar para uma casa vazia move a peça (ótimo para montar alinhamento). Se preferir, tocar num Pokémon e depois no outro do mesmo estágio também funde.</li>
-      <li><b>Herói:</b> ataca sozinho guardando o cristal (embaixo à direita), em qualquer distância; ative a habilidade no botão circular.</li>
+      <li><b>Herói ⭐ (estilo Rush Royale):</b> <b>não ataca constantemente</b> — guarda o cristal (embaixo à direita) e só age ao <b>ativar a habilidade única</b> no botão circular, com recarga (22–32s). Ex.: Blastoise faz os monstros <b>escorregarem</b> para trás com lentidão; Venusaur prende com raízes e buffa o time; Pikachu atordoa em cadeia.</li>
+      <li><b>Equipamentos do herói 🎒:</b> arma (espada/arco/cajado), armadura/capa e acessório/amuleto, do comum ao lendário. Bônus reais: dano e crítico da habilidade, recarga menor, dano/velocidade do time e mana inicial. Vêm de <b>baús, missões e passe</b>; equipe no detalhe do herói, aba <b>Equip.</b></li>
+      <li><b>Gemas 💎 e Fragmentos 🧩 raros:</b> não caem mais com facilidade. São <b>prêmio de subir de arena</b> (uma vez por arena), de <b>missões</b> e do <b>Passe de Batalha</b>. Baú comum quase nunca traz Fragmento e a loja vende só 1, caro.</li>
+      <li><b>Missões 📋:</b> diárias e semanais (vencer PvP, fundir, ativar o herói, sobreviver ondas…) dão prêmios e <b>XP do passe</b>. Resgate na tela de Missões.</li>
+      <li><b>Passe de Batalha 🎟️:</b> trilha de <b>30 níveis</b> que <b>muda de recompensas todo mês</b> (tema novo, cartas, equipamentos, gemas e Fragmentos nos níveis altos). XP vem das missões e um pouco de cada partida. Na virada do mês, o liberado não resgatado é <b>coletado automaticamente</b> e a trilha recomeça. Tudo grátis, jogando.</li>
       <li><b>Campanha:</b> toque numa fase para abrir os detalhes (chefão final, recompensas), escolher o time e tocar em <b>Iniciar batalha</b>.</li>
       <li><b>5 decks:</b> monte os decks 1–5 na Coleção e escolha qual usar no modal da fase ou da Onda Infinita. O herói é global (aba Heróis).</li>
       <li><b>Coleção:</b> deck no topo (5 cartas com nível e cópias), abas de deck 1–5, filtros por categoria/lendários e grade rolando por dentro. Toque numa carta para abrir o detalhe com abas <b>Carta · Atributos · Talentos · Info</b>, <b>Atualizar</b> o nível com cópias + moedas e montar os decks.</li>
@@ -406,6 +430,7 @@
 <script src="js/settings.js"></script>
 <script src="js/arenas.js"></script>
 <script src="js/talents.js"></script>
+<script src="js/progression.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/home.js"></script>
 <script src="js/shop-chests.js"></script>

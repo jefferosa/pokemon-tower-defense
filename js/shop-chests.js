@@ -1,9 +1,9 @@
 /* Baús e loja. */
 /* ================= BAÚS ================= */
 var CHESTS=[
-  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  epicoW:0.10, raroW:0.32, heroChance:0.04, qtyMul:1,   desc:"3 cartas. Chance pequena de épico e de herói."},
-  {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  epicoW:0.24, raroW:0.40, heroChance:0.16, qtyMul:1.6, desc:"6 cartas, 1 épico garantido e boa chance de herói."},
-  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, epicoW:0.40, raroW:0.42, heroChance:0.45, qtyMul:2.4, desc:"10 cartas, 2 épicos garantidos, herói quase certo + bônus."}
+  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  epicoW:0.10, raroW:0.32, heroChance:0.04, qtyMul:1,   desc:"3 cartas + 🧩 1 Fragmento"},
+  {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  epicoW:0.24, raroW:0.40, heroChance:0.16, qtyMul:1.6, desc:"6 cartas · épico garantido + 🧩 3"},
+  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, epicoW:0.40, raroW:0.42, heroChance:0.45, qtyMul:2.4, desc:"10 cartas · 2 épicos + 🧩 6"}
 ];
 function renderChests(){
   var grid=$("chestsGrid"); grid.innerHTML="";
@@ -11,8 +11,8 @@ function renderChests(){
     var afford=ch.currency==="coins"?META.coins>=ch.price:META.gems>=ch.price;
     var card=document.createElement("div");
     card.className="card r-"+(ch.id==="mestre"?"heroi":ch.id==="grande"?"epico":"raro");
-    card.innerHTML='<div class="chest-art">'+ch.art+'</div><h3>'+ch.name+'</h3>'+
-      '<div class="ability"><span>'+ch.desc+'</span></div><div class="spacer"></div>';
+    card.innerHTML='<div class="chest-art">'+ch.art+'</div><div class="chest-main"><h3>'+ch.name+'</h3>'+
+      '<div class="ability"><span>'+ch.desc+'</span></div></div>';
     var btn=document.createElement("button");
     btn.className="btn"; btn.disabled=!afford;
     btn.textContent="Abrir · "+(ch.currency==="coins"?"🪙 ":"💎 ")+ch.price;
@@ -51,6 +51,9 @@ function openChest(ch){
     grantCard(pick(pool),Math.round(baseQty*ch.qtyMul),rewards);
   }
   if(Math.random()<ch.heroChance)grantHero(rewards);
+  var shardQty=ch.id==="mestre"?6:ch.id==="grande"?3:1;
+  grantTalentShards(shardQty);
+  rewards.push({kind:"shards",qty:shardQty,rarity:"epico"});
   if(ch.id==="mestre"){
     var bonusCoins=250, bonusGems=15;
     META.coins+=bonusCoins; META.gems+=bonusGems;
@@ -77,8 +80,8 @@ function openChest(ch){
         '<div class="rqty">'+(rw.isNew?"Desbloqueado!":"×"+rw.qty+" cópias")+'</div>'+
         '<div class="stats">'+rw.hero.ability+'</div>';
     }else{
-      d.innerHTML='<div style="font-size:56px;line-height:1.4">'+(rw.kind==="coins"?"🪙":"💎")+'</div>'+
-        '<div class="rname">'+(rw.kind==="coins"?"Moedas":"Gemas")+'</div>'+
+      d.innerHTML='<div class="reveal-emoji">'+(rw.kind==="coins"?"🪙":rw.kind==="shards"?"🧩":"💎")+'</div>'+
+        '<div class="rname">'+(rw.kind==="coins"?"Moedas":rw.kind==="shards"?"Fragmentos de Talento":"Gemas")+'</div>'+
         '<div class="rqty">+'+rw.qty+'</div>';
     }
     grid.appendChild(d);
@@ -110,6 +113,7 @@ function genShop(){
   }
   offers.push({kind:"coins",qty:600,currency:"gems",price:20,sold:false});
   offers.push({kind:"gems",qty:12,currency:"coins",price:450,sold:false});
+  offers.push({kind:"shards",qty:5,currency:"gems",price:15,sold:false});
   META.shop=offers;
 }
 function renderShop(){
@@ -130,6 +134,9 @@ function renderShop(){
       rarity="heroi"; title="⭐ "+off.hero.name+" ×"+off.qty+" cópias";
       artHTML='<div class="art"><img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'"></div>';
       sub="Cópias para subir o nível do herói.";
+    }else if(off.kind==="shards"){
+      rarity="epico"; title="🧩 "+off.qty+" Fragmentos";
+      artHTML='<div class="chest-art">🧩</div>'; sub="Para liberar talentos das cartas e heróis.";
     }else if(off.kind==="coins"){
       rarity="raro"; title="🪙 "+off.qty+" moedas";
       artHTML='<div class="chest-art">🪙</div>'; sub="Para baús, cartas e melhorias.";
@@ -163,7 +170,8 @@ function buyOffer(off){
   }else if(off.kind==="herocopies"){
     META.heroes[off.hero.id].copies+=off.qty;
     toast("+"+off.qty+" cópias do herói "+off.hero.name+"!");
-  }else if(off.kind==="coins"){META.coins+=off.qty;toast("+"+off.qty+" moedas 🪙");}
+  }else if(off.kind==="shards"){grantTalentShards(off.qty);toast("+"+off.qty+" Fragmentos de Talento 🧩");}
+  else if(off.kind==="coins"){META.coins+=off.qty;toast("+"+off.qty+" moedas 🪙");}
   else{META.gems+=off.qty;toast("+"+off.qty+" gemas 💎");}
   sfx("coin"); renderMeta();
 }

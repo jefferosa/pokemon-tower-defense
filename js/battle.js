@@ -165,24 +165,24 @@ function spawnEnemy(spec){
   G.enemies.push({
     type:spec.type,name:spec.name,dex:spec.dex,kind:spec.kind,hp:spec.hp,maxHp:spec.hp,speed:spec.speed,
     reward:spec.reward,leak:spec.leak,size:spec.size,dist:0,x:0,y:0,
-    slowUntil:0,slowFactor:1,stunUntil:0,vulnUntil:0,vulnStacks:0,dots:[],wob:rand(0,6.28),flash:0,dead:false
+    slowUntil:0,slowFactor:1,stunUntil:0,vulnUntil:0,vulnStacks:0,vulnRate:0.08,dots:[],wob:rand(0,6.28),flash:0,dead:false
   });
 }
 
 /* ================= COMBATE ================= */
 function unitStats(u){
-  var sp=SPECIES[u.species];
+  var sp=SPECIES[u.species], tb=talentBonuses(u.species);
   return {
     dmg: sp.dmg*STAGE_MUL[u.stage]*levelMul(META.cards[u.species].level)*
-      battleCardDmgMul(battleCardLevel(u.species)),
-    rate: sp.rate*(1+u.stage*0.12)*battleCardRateMul(battleCardLevel(u.species)),
-    range: (sp.range+u.stage*14)*1.08+(battleCardLevel(u.species)-1)*4
+      battleCardDmgMul(battleCardLevel(u.species))*tb.dmgMul,
+    rate: sp.rate*(1+u.stage*0.12)*battleCardRateMul(battleCardLevel(u.species))*tb.rateMul,
+    range: (sp.range+u.stage*14)*1.08+(battleCardLevel(u.species)-1)*4+tb.rangeAdd
   };
 }
 function damageEnemy(e,amount,atkType){
   if(e.hp<=0||e.dead)return;
   var eff=effectiveness(atkType,e.type);
-  var vuln=G.time<e.vulnUntil?1+0.08*e.vulnStacks:1;
+  var vuln=G.time<e.vulnUntil?1+(e.vulnRate||0.08)*e.vulnStacks:1;
   var dealt=amount*eff*vuln;
   G.totalDamage+=Math.min(e.hp,dealt); /* dano real, sem contar excesso */
   e.hp-=dealt; e.flash=0.12;
@@ -204,23 +204,32 @@ function killEnemy(e){
 }
 function applyHit(e,proj){
   var type=proj.type, dmg=proj.dmg;
-  /* críticos */
-  if(proj.ability==="fighting"&&Math.random()<0.25){dmg*=2.5;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ff8fa3",16);}
-  if(proj.ability==="dragon"&&Math.random()<0.15){dmg*=2;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#c9b8ff",16);}
+  /* Talentos da espécie que atirou (bônus reais na batalha). */
+  var tb=proj.species!==undefined?talentBonuses(proj.species)
+    :{abilityMul:1,critChance:proj.critChance||0,mastery:false};
+  var m=tb.abilityMul, mastery=tb.mastery;
+  /* críticos: talento Golpe Certeiro (genérico) + críticos próprios */
+  var genericCrit=proj.critChance||tb.critChance||0;
+  if(genericCrit&&proj.ability!=="fighting"&&proj.ability!=="dragon"&&Math.random()<genericCrit){
+    dmg*=2;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ffd93c",16);
+  }
+  if(proj.ability==="fighting"&&Math.random()<Math.min(0.5,(mastery?0.40:0.25)*m)){dmg*=2.5;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ff8fa3",16);}
+  if(proj.ability==="dragon"&&Math.random()<Math.min(0.5,(mastery?0.30:0.15)*m)){dmg*=2;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#c9b8ff",16);}
   damageEnemy(e,dmg,type);
   var ab=proj.ability;
-  if(ab==="fire") addDot(e,"fire",dmg*0.22,2.5,false);
+  if(ab==="fire") addDot(e,"fire",dmg*0.22*m*(mastery?1.6:1),mastery?3.5:2.5,false);
   else if(ab==="plant"){
-    addDot(e,"plant",dmg*0.18,3.5,false);
-    if(Math.random()<0.12&&!e.dead){e.stunUntil=Math.max(e.stunUntil,G.time+0.6);addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);}
+    addDot(e,"plant",dmg*0.18*m,3.5,false);
+    if(Math.random()<(mastery?0.25:0.12*m)&&!e.dead){e.stunUntil=Math.max(e.stunUntil,G.time+0.6);addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);}
   }
-  else if(ab==="water") applySlow(e,0.65,1.6);
+  else if(ab==="water") applySlow(e,mastery?0.5:0.65,(mastery?2.4:1.6)*(m>1?1.2:1));
   else if(ab==="ice"){
-    applySlow(e,0.45,1.8);
-    if(Math.random()<0.14&&!e.dead){e.stunUntil=Math.max(e.stunUntil,G.time+0.8);addFloat(e.x,e.y-e.size-16,"❄ Congelado!","#bdeaff",13);}
+    applySlow(e,0.45,1.8*(m>1?1.2:1));
+    if(Math.random()<(mastery?0.25:0.14*m)&&!e.dead){e.stunUntil=Math.max(e.stunUntil,G.time+0.8);addFloat(e.x,e.y-e.size-16,"❄ Congelado!","#bdeaff",13);}
   }
   else if(ab==="electric"){
-    var hit=[e], from=e, chains=1+proj.stage;
+    var hit=[e], from=e, chains=1+proj.stage+(mastery?1:0);
+    var chainFactor=Math.min(0.85,(mastery?0.70:0.55)*m);
     for(var c=0;c<chains;c++){
       var best=null,bd=140;
       G.enemies.forEach(function(o){
@@ -228,43 +237,45 @@ function applyHit(e,proj){
       });
       if(!best)break;
       lightning(from.x,from.y,best.x,best.y);
-      damageEnemy(best,dmg*0.55,type);
+      damageEnemy(best,dmg*chainFactor,type);
       hit.push(best); from=best;
     }
   }
   else if(ab==="rock"||ab==="dragon"){
     burst(e.x,e.y,ab==="rock"?"#c9a37e":"#9b8cff",10);
-    var radius=ab==="rock"?78:70;
+    var radius=(ab==="rock"?78:70)+(mastery?30:0);
+    var splash=Math.min(0.9,(mastery?0.8:0.6)*m);
     G.enemies.slice().forEach(function(o){
-      if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<radius) damageEnemy(o,dmg*0.6,type);
+      if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<radius) damageEnemy(o,dmg*splash,type);
     });
   }
   else if(ab==="ghost"){
-    var dps=Math.max(dmg*0.25, Math.min(e.maxHp*0.01, dmg*0.9));
+    var dps=Math.max(dmg*0.25*m, Math.min(e.maxHp*(mastery?0.016:0.01), dmg*0.9*m));
     addDot(e,"ghost",dps,3,false);
     applySlow(e,0.8,1.2);
   }
   else if(ab==="psychic"){
-    if(Math.random()<0.18&&!e.dead){
+    if(Math.random()<(mastery?0.30:0.18*m)&&!e.dead){
       e.stunUntil=Math.max(e.stunUntil,G.time+1);
-      e.dist=Math.max(0,e.dist-38);
+      e.dist=Math.max(0,e.dist-(mastery?60:38));
       addFloat(e.x,e.y-e.size-16,"💫 Confuso!","#ffb3d9",13);
     }
   }
   else if(ab==="steel"){
     if(!e.dead){
-      e.vulnStacks=G.time<e.vulnUntil?Math.min(5,e.vulnStacks+1):1;
+      e.vulnRate=mastery?0.12:0.08;
+      e.vulnStacks=G.time<e.vulnUntil?Math.min(mastery?8:5,e.vulnStacks+1):1;
       e.vulnUntil=G.time+3;
     }
   }
   else if(ab==="poison"){
-    addDot(e,"poison",dmg*0.16,3.5,true);
-    if(Math.random()<0.1){G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();}
+    addDot(e,"poison",dmg*0.16*m*(mastery?1.5:1),3.5,true,mastery?8:5);
+    if(Math.random()<(mastery?0.25:0.1)){G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();}
   }
 }
-function addDot(e,kind,dps,dur,stacks){
+function addDot(e,kind,dps,dur,stacks,capMul){
   for(var i=0;i<e.dots.length;i++)if(e.dots[i].kind===kind){
-    e.dots[i].dps=stacks?Math.min(e.dots[i].dps+dps,dps*5):Math.max(e.dots[i].dps,dps);
+    e.dots[i].dps=stacks?Math.min(e.dots[i].dps+dps,dps*(capMul||5)):Math.max(e.dots[i].dps,dps);
     e.dots[i].until=G.time+dur;return;
   }
   e.dots.push({kind:kind,dps:dps,until:G.time+dur});
@@ -291,13 +302,14 @@ function addFloat(x,y,text,color,size){
 
 /* ================= HABILIDADE DO HERÓI ================= */
 function heroScale(){
-  return levelMul(G.hero.level)*(G.mode==="endless"?(1+0.05*G.wave):(1+0.06*G.phase));
+  return levelMul(G.hero.level)*(G.mode==="endless"?(1+0.05*G.wave):(1+0.06*G.phase))*
+    heroTalentBonuses(G.hero.def.id).abilityMul;
 }
 function useAbility(){
   if(!G||G.over||G.paused||G.hero.abilityCd>0)return;
   var h=G.hero.def, s=heroScale(), alive=G.enemies.filter(function(e){return !e.dead;});
   if(!alive.length){toast("Nenhum inimigo em campo — guarde a habilidade!");return;}
-  G.hero.abilityCd=h.cd; G.hero.pop=1; G.shake=Math.max(G.shake,5);
+  G.hero.abilityCd=h.cd*heroTalentBonuses(h.id).cdMul; G.hero.pop=1; G.shake=Math.max(G.shake,5);
   sfx("ability");
   addFloat(G.hero.x+30,G.hero.y-70,h.ability+"!","#ffc93c",20);
   if(h.id==="pikachu"){
@@ -349,7 +361,7 @@ function useAbility(){
 }
 function updateAbilityBtn(){
   if(!G)return;
-  var btn=$("abilityBtn"), cd=G.hero.abilityCd, total=G.hero.def.cd;
+  var btn=$("abilityBtn"), cd=G.hero.abilityCd, total=G.hero.def.cd*heroTalentBonuses(G.hero.def.id).cdMul;
   var pct=cd<=0?100:Math.max(0,Math.min(100,(1-cd/total)*100));
   btn.style.setProperty("--cdp",pct+"%");
   if(cd<=0){
@@ -402,13 +414,14 @@ function update(dt){
   var hero=G.hero;
   hero.cool-=dt;
   var hTarget=null,hBest=-1;
+  var htb=heroTalentBonuses(hero.def.id);
   G.enemies.forEach(function(e){
-    if(!e.dead&&Math.hypot(e.x-hero.x,e.y-hero.y)<=hero.def.range*1.1&&e.dist>hBest){hBest=e.dist;hTarget=e;}
+    if(!e.dead&&Math.hypot(e.x-hero.x,e.y-hero.y)<=hero.def.range*1.1+htb.rangeAdd&&e.dist>hBest){hBest=e.dist;hTarget=e;}
   });
   if(hTarget&&hero.cool<=0){
-    hero.cool=1/hero.def.rate;
+    hero.cool=1/(hero.def.rate*htb.rateMul);
     G.projectiles.push({x:hero.x+18,y:hero.y-26,target:hTarget,type:hero.def.type,ability:hero.def.type,
-      stage:2,dmg:hero.def.dmg*levelMul(hero.level),speed:520,hero:true});
+      stage:2,dmg:hero.def.dmg*levelMul(hero.level)*htb.dmgMul,speed:520,hero:true,critChance:htb.critChance});
   }
   /* Pokémon do tabuleiro */
   Object.keys(G.board).forEach(function(k){
@@ -423,7 +436,7 @@ function update(dt){
     if(target&&u.cool<=0){
       u.cool=1/st.rate;
       G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:SPECIES[u.species].type,
-        ability:SPECIES[u.species].type,stage:u.stage,dmg:st.dmg,speed:460});
+        ability:SPECIES[u.species].type,stage:u.stage,dmg:st.dmg,speed:460,species:u.species});
     }
   });
   for(var p=G.projectiles.length-1;p>=0;p--){
@@ -469,11 +482,12 @@ function endBattle(won){
   if(G.over)return;
   if(G.mode==="endless"){endEndless();return;}
   G.over=true; G.active=false;
-  var phase=PHASES[G.phase], coins, gems;
+  var phase=PHASES[G.phase], coins, gems, shards=0;
   if(won){
     var firstClear=!clearedPhases[G.phase];
     coins=180+G.phase*70+(firstClear?150:0);
     gems=firstClear?8+G.phase*2:3;
+    shards=1+Math.floor(G.phase/2)+(firstClear?2:0);
     clearedPhases[G.phase]=true;
     var stars=G.lives>=16?3:G.lives>=8?2:1;
     if(!starsByPhase[G.phase]||stars>starsByPhase[G.phase])starsByPhase[G.phase]=stars;
@@ -493,11 +507,12 @@ function endBattle(won){
     $("nextBtn").style.display="none";
     sfx("lose");
   }
-  META.coins+=coins; META.gems+=gems;
+  META.coins+=coins; META.gems+=gems; grantTalentShards(shards);
   $("resultStats").classList.add("hidden");
   $("retryBtn").textContent="↻ Jogar de novo";
   $("menuBtn").textContent="Voltar ao início";
-  $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+coins+"</b>"+(gems?" · <b>💎 +"+gems+"</b>":"");
+  $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+coins+"</b>"+(gems?" · <b>💎 +"+gems+"</b>":"")+
+    (shards?" · <b>🧩 +"+shards+" Fragmentos</b>":"");
   setTimeout(function(){$("resultOverlay").classList.add("show");},650);
-  updateHUD(); renderWallet();
+  updateHUD(); renderWallet(); SaveManager.persistLocal();
 }

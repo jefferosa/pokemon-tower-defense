@@ -90,11 +90,12 @@ function endlessRewards(){
   var survived=G.wavesSurvived;
   var coins=30+survived*14+Math.min(250,Math.floor(G.totalDamage/250));
   var gems=G.bossesKilled*2+Math.floor(survived/10);
+  var shards=Math.floor(survived/5);
   var copies=[];
   if(survived>=10)copies.push(grantEndlessCopies(5));
   if(survived>=20)copies.push(grantEndlessCopies(8));
   if(survived>=30)copies.push(grantEndlessCopies(12));
-  return {coins:coins,gems:gems,copies:copies};
+  return {coins:coins,gems:gems,shards:shards,copies:copies};
 }
 function grantEndlessCopies(qty){
   var rarity=rollRarity({epicoW:0.18,raroW:0.38});
@@ -118,11 +119,11 @@ function endEndless(){
     damage:Math.max(best.damage,damage),
     kills:Math.max(best.kills,G.kills)
   };
-  var rw={coins:0,gems:0,copies:[]};
+  var rw={coins:0,gems:0,shards:0,copies:[]};
   if(!G.rewarded){
     G.rewarded=true;
     rw=endlessRewards();
-    META.coins+=rw.coins; META.gems+=rw.gems;
+    META.coins+=rw.coins; META.gems+=rw.gems; grantTalentShards(rw.shards||0);
   }
   $("resultTitle").textContent="💔 Fim da corrida!";
   $("resultStars").textContent="♾️";
@@ -145,6 +146,7 @@ function endEndless(){
   }).join(" · ");
   $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+rw.coins+" Gold</b>"+
     (rw.gems?" · <b>💎 +"+rw.gems+"</b>":"")+
+    (rw.shards?" · <b>🧩 +"+rw.shards+" Fragmentos</b>":"")+
     (copiesTxt?"<br>"+copiesTxt:"");
   $("nextBtn").style.display="none";
   $("retryBtn").textContent="♾️ Jogar Onda Infinita de novo";

@@ -2,7 +2,7 @@
    Não há salvar/carregar manual na interface; exportSave/importSave são
    usados pela sincronização com a conta e pela reserva neste aparelho. */
 function exportSave(){
-  var state={v:1,coins:META.coins,gems:META.gems,cards:META.cards,heroes:META.heroes,
+  var state={v:1,coins:META.coins,gems:META.gems,talentShards:META.talentShards||0,cards:META.cards,heroes:META.heroes,
     deck:META.deck,heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
     endlessBest:META.endlessBest};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
@@ -11,10 +11,12 @@ function importSave(code){
   var state=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
   if(!state||state.v!==1||!Array.isArray(state.cards)||state.cards.length!==SPECIES.length)throw new Error("invalid");
   META.coins=Math.max(0,state.coins|0); META.gems=Math.max(0,state.gems|0);
-  META.cards=state.cards.map(function(c){return {unlocked:!!c.unlocked,level:Math.min(10,Math.max(1,c.level|0||1)),copies:Math.max(0,c.copies|0)};});
+  /* Save antigo (sem o campo): presente de 3 Fragmentos para começar os talentos. */
+  META.talentShards=state.talentShards===undefined?3:Math.max(0,state.talentShards|0);
+  META.cards=state.cards.map(function(c){return {unlocked:!!c.unlocked,level:Math.min(10,Math.max(1,c.level|0||1)),copies:Math.max(0,c.copies|0),talents:sanitizeTalents(c.talents)};});
   HEROES.forEach(function(h){
     var s=state.heroes&&state.heroes[h.id];
-    if(s)META.heroes[h.id]={unlocked:!!s.unlocked,level:Math.min(10,Math.max(1,s.level|0||1)),copies:Math.max(0,s.copies|0)};
+    if(s)META.heroes[h.id]={unlocked:!!s.unlocked,level:Math.min(10,Math.max(1,s.level|0||1)),copies:Math.max(0,s.copies|0),talents:sanitizeTalents(s.talents)};
   });
   META.deck=(Array.isArray(state.deck)?state.deck:[]).filter(function(idx){
     return idx>=0&&idx<SPECIES.length&&META.cards[idx].unlocked;
@@ -50,14 +52,14 @@ function progressScore(state){
   var stars=state.stars||{};
   Object.keys(stars).forEach(function(k){score+=(stars[k]||0)*10000;});
   (state.cards||[]).forEach(function(c){
-    if(c.unlocked)score+=1000+(c.level||1)*50+Math.min(c.copies||0,50);
+    if(c.unlocked)score+=1000+(c.level||1)*50+Math.min(c.copies||0,50)+(Array.isArray(c.talents)?c.talents.length:0)*300;
   });
   var heroes=state.heroes||{};
   Object.keys(heroes).forEach(function(k){
     var h=heroes[k];
-    if(h&&h.unlocked)score+=2000+(h.level||1)*80+Math.min(h.copies||0,50);
+    if(h&&h.unlocked)score+=2000+(h.level||1)*80+Math.min(h.copies||0,50)+(Array.isArray(h.talents)?h.talents.length:0)*300;
   });
-  score+=Math.min(state.coins||0,5000)/10+Math.min(state.gems||0,500);
+  score+=Math.min(state.coins||0,5000)/10+Math.min(state.gems||0,500)+Math.min(state.talentShards||0,100)*20;
   var eb=state.endlessBest||{};
   score+=(eb.wave||0)*20+Math.min(eb.damage||0,100000)/1000;
   return score;

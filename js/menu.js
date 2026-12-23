@@ -22,6 +22,7 @@ function renderWallet(){
   $("walletGems").textContent=formatNumber(META.gems);
   var trophies=trophyTotal();
   if($("walletTrophies"))$("walletTrophies").textContent=formatNumber(trophies);
+  if($("walletShards"))$("walletShards").textContent=formatNumber(META.talentShards||0);
   if($("homeTrophies"))$("homeTrophies").textContent=formatNumber(trophies);
 }
 document.querySelectorAll("[data-resource-goto]").forEach(function(btn){
@@ -84,49 +85,41 @@ function renderCollection(){
   for(var i=0;i<5;i++){
     if(i<META.deck.length){
       var idx=META.deck[i];
-      slots+='<div class="deck-slot"><img src="'+imgSrc(SPECIES[idx].dex[0])+'" alt="'+SPECIES[idx].names[0]+'"><span>'+SPECIES[idx].names[0]+'</span></div>';
+      slots+='<button class="deck-slot r-'+SPECIES[idx].rarity+'" data-deck-open="'+idx+'" aria-label="Detalhes de '+SPECIES[idx].names[0]+'">'+
+        '<img src="'+imgSrc(SPECIES[idx].dex[0])+'" alt=""><span>'+SPECIES[idx].names[0]+'</span></button>';
     }else{
       slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
     }
   }
-  bar.innerHTML="<b>🎴 Seu deck ("+META.deck.length+"/5)</b>"+slots+
-    '<span class="hint" style="margin:0">Toque em “Usar no deck” nos Pokémon liberados.</span>';
+  bar.innerHTML='<div class="deck-bar-head"><b>🎴 Seu deck ('+META.deck.length+'/5)</b>'+
+    '<span>Toque numa carta para detalhes, nível e talentos 🧩 '+(META.talentShards||0)+'</span></div>'+
+    '<div class="deck-bar-slots">'+slots+'</div>';
+  bar.querySelectorAll("[data-deck-open]").forEach(function(b){
+    b.addEventListener("click",function(){CardDetail.openSpecies(+b.getAttribute("data-deck-open"));});
+  });
   var grid=$("cardsGrid"); grid.innerHTML="";
   SPECIES.forEach(function(sp,idx){
     var st=META.cards[idx], inDeck=META.deck.indexOf(idx)>=0;
-    var card=document.createElement("div");
-    card.className="card r-"+sp.rarity+(st.unlocked?"":" locked")+(inDeck?" in-deck":"");
     var need=copiesToNext(st.level), cost=upgradeCoinCost(st.level);
     var canUp=st.unlocked&&st.level<10&&st.copies>=need&&META.coins>=cost;
+    var pct=st.level>=10?100:Math.min(100,st.copies/need*100);
+    var card=document.createElement("button");
+    card.type="button";
+    card.className="card-tile r-"+sp.rarity+(st.unlocked?"":" locked")+(inDeck?" in-deck":"");
+    card.setAttribute("aria-label",sp.names[0]+(st.unlocked?", coleção nível "+st.level:" — bloqueado")+". Toque para detalhes.");
     card.innerHTML=
-      (st.unlocked?"":'<span class="lock-badge">🔒</span>')+
-      '<div class="rarity">'+RARITY_LABEL[sp.rarity]+" · "+TYPES[sp.type].icon+" "+TYPES[sp.type].label+'</div>'+
-      '<div class="art"><img src="'+imgSrc(sp.dex[st.unlocked?Math.min(2,st.level>=7?2:st.level>=4?1:0):0])+'" alt="'+sp.names[0]+'"></div>'+
-      '<h3>'+sp.names[0]+'</h3>'+
-      '<div class="evo">'+sp.names.join(" → ")+'</div>'+
-      '<div class="ability"><b>'+sp.ability+':</b> <span>'+sp.desc+'</span></div>'+
-      '<div class="stats">Dano '+sp.dmg+' · '+sp.rate.toFixed(2).replace(".",",")+' ataques/s</div>'+
-      (st.unlocked?levelRowHTML(st.level,st.copies,need):'<div class="stats">Capture em baús ou na loja!</div>')+
-      '<div class="spacer"></div>';
-    if(st.unlocked){
-      var deckBtn=document.createElement("button");
-      deckBtn.className="btn small"+(inDeck?" secondary":" green");
-      deckBtn.textContent=inDeck?"✓ No deck — remover":"Usar no deck";
-      deckBtn.addEventListener("click",function(){toggleDeck(idx);});
-      card.appendChild(deckBtn);
-      var upBtn=document.createElement("button");
-      upBtn.className="btn small";
-      upBtn.disabled=!canUp;
-      upBtn.textContent=st.level>=10?"Coleção no nível máximo ⭐":("⬆ Coleção p/ Nv. "+(st.level+1)+" · 🪙 "+cost);
-      upBtn.addEventListener("click",function(){upgradeCard(idx);});
-      card.appendChild(upBtn);
-    }else{
-      var buyBtn=document.createElement("button");
-      buyBtn.className="btn small secondary";
-      buyBtn.textContent="🧰 Ver baús e loja";
-      buyBtn.addEventListener("click",function(){showTab("chests");});
-      card.appendChild(buyBtn);
-    }
+      (inDeck?'<span class="tile-badge deck-badge">✓ DECK</span>':"")+
+      (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
+      (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
+      '<span class="tile-rarity">'+RARITY_LABEL[sp.rarity]+" · "+TYPES[sp.type].icon+'</span>'+
+      '<span class="tile-art"><img src="'+imgSrc(sp.dex[st.unlocked?(st.level>=7?2:st.level>=4?1:0):0])+'" alt=""></span>'+
+      '<span class="tile-name">'+sp.names[0]+'</span>'+
+      (st.unlocked
+        ?'<span class="tile-level">Coleção Nv. '+st.level+' · 🧩 '+(st.talents||[]).length+'/6</span>'+
+         '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
+         '<span class="tile-copies">'+(st.level>=10?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
+        :'<span class="tile-level">Baús/loja</span>');
+    card.addEventListener("click",function(){CardDetail.openSpecies(idx);});
     grid.appendChild(card);
   });
 }
@@ -146,55 +139,41 @@ function upgradeCard(idx){
   toast("⬆ "+SPECIES[idx].names[0]+" agora é coleção nível "+st.level+"! Dano +12%.");
   sfx("merge"); renderMeta();
 }
+function upgradeHero(heroId){
+  var hero=heroById(heroId), st=META.heroes[heroId];
+  var need=heroCopiesToNext(st.level), cost=upgradeCoinCost(st.level)*2;
+  if(st.level>=10||st.copies<need||META.coins<cost)return;
+  st.copies-=need; META.coins-=cost; st.level++;
+  toast("⬆ Herói "+hero.name+" agora é nível "+st.level+"!");
+  sfx("merge"); renderMeta();
+}
 
 /* ================= HERÓIS ================= */
 function renderHeroes(){
   var grid=$("heroesGrid"); grid.innerHTML="";
   HEROES.forEach(function(h){
     var st=META.heroes[h.id], active=META.heroId===h.id;
-    var card=document.createElement("div");
-    card.className="card r-heroi"+(st.unlocked?"":" locked")+(active?" in-deck":"");
     var need=heroCopiesToNext(st.level), cost=upgradeCoinCost(st.level)*2;
     var canUp=st.unlocked&&st.level<10&&st.copies>=need&&META.coins>=cost;
+    var pct=st.level>=10?100:Math.min(100,st.copies/need*100);
+    var card=document.createElement("button");
+    card.type="button";
+    card.className="card-tile hero-tile r-heroi"+(st.unlocked?"":" locked")+(active?" in-deck":"");
+    card.setAttribute("aria-label","Herói "+h.name+(st.unlocked?", nível "+st.level:" — bloqueado")+". Toque para detalhes.");
     card.innerHTML=
-      (st.unlocked?"":'<span class="lock-badge">🔒</span>')+
-      (active?'<span class="new-tag">⭐ ATIVO</span>':"")+
-      '<div class="rarity">Herói · '+TYPES[h.type].icon+" "+TYPES[h.type].label+'</div>'+
-      '<div class="art"><img src="'+imgSrc(h.dex)+'" alt="'+h.name+'"></div>'+
-      '<h3>'+h.name+'</h3>'+
-      '<div class="ability"><b>'+h.ability+':</b> <span>'+h.desc+'</span></div>'+
-      '<div class="stats">Dano '+h.dmg+' · recarga da habilidade: '+h.cd+'s</div>'+
-      (st.unlocked?levelRowHTML(st.level,st.copies,need):'<div class="stats">Desbloqueie por 💎 '+h.price+' ou em baús!</div>')+
-      '<div class="spacer"></div>';
-    if(st.unlocked){
-      var selBtn=document.createElement("button");
-      selBtn.className="btn small"+(active?" secondary":" green");
-      selBtn.textContent=active?"✓ Herói ativo":"Usar este herói";
-      selBtn.disabled=active;
-      selBtn.addEventListener("click",function(){
-        META.heroId=h.id;toast("⭐ "+h.name+" é seu herói agora!");sfx("coin");renderMeta();
-      });
-      card.appendChild(selBtn);
-      var upBtn=document.createElement("button");
-      upBtn.className="btn small"; upBtn.disabled=!canUp;
-      upBtn.textContent=st.level>=10?"Coleção no nível máximo ⭐":("⬆ Coleção p/ Nv. "+(st.level+1)+" · 🪙 "+cost);
-      upBtn.addEventListener("click",function(){
-        if(st.copies<need||META.coins<cost)return;
-        st.copies-=need;META.coins-=cost;st.level++;
-        toast("⬆ Herói "+h.name+" agora é nível "+st.level+"!");sfx("merge");renderMeta();
-      });
-      card.appendChild(upBtn);
-    }else{
-      var buyBtn=document.createElement("button");
-      buyBtn.className="btn small"; buyBtn.disabled=META.gems<h.price;
-      buyBtn.textContent="Desbloquear · 💎 "+h.price;
-      buyBtn.addEventListener("click",function(){
-        if(META.gems<h.price)return;
-        META.gems-=h.price; st.unlocked=true; META.heroId=h.id;
-        toast("🎉 Herói "+h.name+" desbloqueado e ativado!");sfx("chest");renderMeta();
-      });
-      card.appendChild(buyBtn);
-    }
+      (active?'<span class="tile-badge deck-badge">⭐ ATIVO</span>':"")+
+      (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
+      (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
+      '<span class="tile-rarity">Herói · '+TYPES[h.type].icon+" "+TYPES[h.type].label+'</span>'+
+      '<span class="tile-art"><img src="'+imgSrc(h.dex)+'" alt=""></span>'+
+      '<span class="tile-name">⭐ '+h.name+'</span>'+
+      '<span class="tile-ability">'+h.ability+'</span>'+
+      (st.unlocked
+        ?'<span class="tile-level">Coleção Nv. '+st.level+' · 🧩 '+(st.talents||[]).length+'/6</span>'+
+         '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
+         '<span class="tile-copies">'+(st.level>=10?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
+        :'<span class="tile-level">💎 '+h.price+' ou baús</span>');
+    card.addEventListener("click",function(){CardDetail.openHero(h.id);});
     grid.appendChild(card);
   });
 }

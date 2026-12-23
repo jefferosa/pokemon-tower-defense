@@ -56,7 +56,7 @@ var Account = {
     }
     /* Sem login: fecha qualquer tela do jogo e para a batalha. */
     if(window.G) G.active = false;
-    ["resultOverlay","chestOverlay","helpOverlay","accountOverlay"]
+    ["resultOverlay","chestOverlay","helpOverlay","accountOverlay","cardDetailOverlay"]
       .forEach(function(id){ var el = $(id); if(el) el.classList.remove("show"); });
     game.classList.add("hidden");
     auth.classList.remove("hidden");

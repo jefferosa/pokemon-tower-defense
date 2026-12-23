@@ -58,7 +58,7 @@ function targetingText(card){
    Cada carta/herói tem uma categoria para montar o deck pensando em
    combinações. Cartas de SUPORTE têm aura real na batalha: enquanto
    estão em campo, buffam as outras unidades (dano do tipo, velocidade
-   de todos, mana...). O buff cresce com o estágio da fusão. */
+   de todos, mana...). O buff cresce com o nível de fusão (1 a 7). */
 var CATEGORIES = {
   dano:    {icon:"⚔️", label:"Dano",     desc:"Dano direto para derreter as hordas."},
   suporte: {icon:"✨", label:"Suporte",  desc:"Buffa o time enquanto está em campo."},
@@ -73,7 +73,7 @@ function categoryText(card){
 function supportText(card){
   if(!card||!card.support)return "";
   return card.support.map(function(b){
-    var stageNote=" (cresce com a fusão: ×1,6 / ×2,4)";
+    var stageNote=" (cresce com o nível de fusão, até ×3,1 no nível 7)";
     if(b.kind==="mana")
       return "✨ Economia: gera +"+b.value+" de mana a cada 5s em campo"+stageNote+".";
     var what=b.kind==="rate"?"velocidade de ataque":"dano";
@@ -99,7 +99,7 @@ var SPECIES = [
   {arena:2, type:"poison",   rarity:"raro",  cat:"suporte", support:[{kind:"mana",value:1}], target:"near",   dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:8,  rate:1.7,  ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos."},
   {arena:4, type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:12, rate:1.2,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano."},
   {arena:6, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:175, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:21, rate:1.05, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
-  {arena:5, type:"psychic",  rarity:"epico", cat:"controle", target:"boss",   dex:[63,64,65],    names:["Abra","Kadabra","Alakazam"],           dmg:17, rate:0.8,  ability:"Confusão",         desc:"Pode atordoar e empurrar o inimigo para trás."},
+  {arena:5, type:"psychic",  rarity:"epico", cat:"controle", target:"boss", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:17, rate:0.8, ability:"Confusão + Teletransporte", desc:"Pode atordoar e empurrar o inimigo para trás. No tabuleiro, é a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de posição, por 10 de mana e recarga de 8s. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente."},
   {arena:7, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:18, rate:0.85, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
   /* ===== Cartas de Kanto liberadas por arena (PvP) =====
      Só os 151 de Kanto nesta fase. Linhas de 1–2 estágios repetem a
@@ -129,6 +129,13 @@ var SPECIES = [
      para não deslocar os índices do save. */
   {arena:9, type:"ice",      rarity:"lendario", cat:"controle", target:"boss",   dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:21, rate:1.0, ability:"Nevasca Lendária", desc:"Desacelera muito e pode congelar de vez."}
 ];
+/* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
+   Exige o MESMO nível de fusão/forma ao redor da unidade. */
+var SWAP_MANA_COST=10, SWAP_COOLDOWN=8;
+function isSwapSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].swap);}
+function swapAbilityText(){
+  return "🔮 Teletransporte: arraste esta carta para cima de outra com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de lugar por "+SWAP_MANA_COST+" de mana, com recarga de "+SWAP_COOLDOWN+"s nesta unidade. Arrastar para cima de outro Abra/Kadabra/Alakazam igual funde normalmente. É a única forma de reposicionar uma carta já em campo.";
+}
 var RARITY_LABEL = {comum:"Comum", raro:"Raro", epico:"Épico", lendario:"Lendário", heroi:"Herói"};
 /* Raridade dos heróis: define força da habilidade, dificuldade de
    obtenção, cópias por nível e custo de atualização. Comum é o
@@ -192,8 +199,61 @@ var ENEMIES = {
   fighting:[{name:"Mankey",dex:56},{name:"Machop",dex:66},{name:"Hitmonlee",dex:106},{name:"Hitmonchan",dex:107}],
   steel:   [{name:"Magnemite",dex:81},{name:"Magneton",dex:82}]
 };
-var STAGE_MUL = [1, 2.7, 7.2];
-var STAGE_LABEL = ["Nv. 1","Nv. 2","Nv. 3 · Forma final"];
+/* ===== 7 NÍVEIS DE FUSÃO (forma ao redor da unidade) =====
+   A unidade invocada nasce no nível de fusão 1, com um CÍRCULO ao
+   redor. Fundir duas unidades do mesmo nível gera uma do nível
+   seguinte e muda a forma da moldura, até o nível 7 (coroa
+   dourada), que não funde mais. Internamente o nível é guardado em
+   u.stage (0 = fusão 1 ... 6 = fusão 7).
+   Evolução de espécie nos marcos: fusão 1–2 forma base, 3–5 forma
+   intermediária, 6–7 forma final (linhas de 1–2 estágios repetem a
+   arte com nome Alfa/Supremo, como já era).
+   Força por nível: dano ×[1 / 2,2 / 4,6 / 9,2 / 17,5 / 32 / 56],
+   velocidade de ataque +7% por nível (até +42%) e habilidade/
+   efeito +18% por nível (até ×2,08: duração, chance, empurrão,
+   área, cadeia e suporte crescem juntos). Chegar ao 7 consome 64
+   invocações fundidas — raro e forte, sem trivializar a partida. */
+var FUSION_MAX=7;
+var FUSION_SHAPES=[
+  {level:1,name:"Círculo",  sides:0, color:"#7dd8f7", dark:"#0369a1"},
+  {level:2,name:"Triângulo",sides:3, color:"#4cc96f", dark:"#15803d"},
+  {level:3,name:"Quadrado", sides:4, color:"#38b6e3", dark:"#075985"},
+  {level:4,name:"Pentágono",sides:5, color:"#9b7ede", dark:"#5b3a9e"},
+  {level:5,name:"Hexágono", sides:6, color:"#f272b8", dark:"#a4136e"},
+  {level:6,name:"Estrela",  sides:5, star:true, color:"#ff8a3c", dark:"#c2410c"},
+  {level:7,name:"Coroa",    sides:0, crown:true,color:"#ffc93c", dark:"#b45309"}
+];
+var FUSION_DMG_MUL=[1,2.2,4.6,9.2,17.5,32,56];
+var FUSION_RATE_MUL=[1,1.07,1.14,1.21,1.28,1.35,1.42];
+var FUSION_ABILITY_MUL=[1,1.18,1.36,1.54,1.72,1.90,2.08];
+var FUSION_SUPPORT_MUL=[1,1.35,1.7,2.05,2.4,2.75,3.1];
+function fusionLevel(stage){return Math.max(1,Math.min(FUSION_MAX,(stage||0)+1));}
+function fusionShape(stage){return FUSION_SHAPES[fusionLevel(stage)-1];}
+function fusionLabel(stage){
+  var f=fusionShape(stage);
+  return "Fusão "+f.level+" · "+f.name;
+}
+/* Marco de evolução da espécie pelo nível de fusão. */
+function evoStageOf(stage){
+  var lv=fusionLevel(stage);
+  return lv>=6?2:lv>=3?1:0;
+}
+function fusionDex(idx,stage){
+  var sp=SPECIES[idx];
+  return sp.dex[Math.min(evoStageOf(stage),sp.dex.length-1)];
+}
+function fusionName(idx,stage){
+  var sp=SPECIES[idx];
+  return sp.names[Math.min(evoStageOf(stage),sp.names.length-1)];
+}
+function fusionText(){
+  return "Unidades têm 7 níveis de fusão: nascem no nível 1 com um círculo ao redor e cada fusão muda a forma — círculo → triângulo → quadrado → pentágono → hexágono → estrela → coroa dourada (nível 7, máximo). "+
+    "Cada nível aumenta dano (×1 / ×2,2 / ×4,6 / ×9,2 / ×17,5 / ×32 / ×56), velocidade de ataque (+7% por nível, até +42%) e a força da habilidade (+18% por nível: queimadura, lentidão, controle, área e suporte crescem). "+
+    "A espécie evolui nos marcos: fusão 1–2 forma base, 3–5 forma intermediária, 6–7 forma final.";
+}
+/* Compatibilidade de leitura: nomes antigos apontam para a fusão. */
+var STAGE_MUL=FUSION_DMG_MUL;
+var STAGE_LABEL=FUSION_SHAPES.map(function(f){return "Fusão "+f.level+" · "+f.name;});
 var PHASES = [
   {name:"Clareira Verde", emoji:"🌿", waves:8,  hpMul:1,    types:["plant"],                 boss:"Pidgeot Selvagem",   bossDex:18,  bossType:"plant",    bg:["#8fd07a","#5da24e"], path:"#e8d8a8", desc:"Os Pokémon da mata acordaram famintos. Aprenda a invocar, fundir e evoluir seu deck!"},
   {name:"Margem do Lago", emoji:"💧", waves:9,  hpMul:1.45, types:["water","plant"],         boss:"Gyarados Furioso",   bossDex:130, bossType:"water",    bg:["#7ec8e3","#4a9e7f"], path:"#f2e3b3", desc:"Pokémon aquáticos saem do lago em bando. Elétricos e plantas levam vantagem aqui."},

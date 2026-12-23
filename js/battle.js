@@ -19,7 +19,7 @@ function startBattle(phaseIdx,mode){
     avgWaveDuration:18, completedWaveDurations:0,
     summons:0, board:{}, enemies:[], projectiles:[], particles:[], floats:[],
     spawnQueue:[], spawnTimer:0, selected:null, flash:0, shake:0,
-    cardLevels:{}, kills:0, leaked:0, supportManaTimer:0, summonLockUntil:0, /* nível de cada carta NESTA partida (1 a 7) */
+    cardLevels:{}, kills:0, leaked:0, supportManaTimer:0, summonLockUntil:0, /* nível de mana de cada carta NESTA partida (1 a 5) */
     totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
     hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0,
       /* Herói não ataca constantemente: só a habilidade, com recarga.
@@ -80,17 +80,19 @@ function summon(){
   sfx("summon"); updateHUD(); trackMission("summon",1);
   if(window.PVP)PVP.notifyLocalChange();
 }
-/* ===== NÍVEL DA CARTA NA PARTIDA (máx. 7) =====
-   Começa no nível 1 a cada batalha e sobe pagando mana, tocando na carta
-   embaixo da arena. Aumenta dano e velocidade de ataque daquela espécie
-   (e o raio das cartas de curto alcance) — vale para as unidades já em
-   campo e as próximas invocações.
-   É separado do nível de coleção (cópias, permanente, até 10). */
-var BATTLE_CARD_MAX=7;
+/* ===== NÍVEL DE MANA DA CARTA NA PARTIDA (máx. 5) =====
+   Começa no nível 1 a cada batalha e sobe até o nível 5 pagando
+   mana (50/80/120/175), tocando na carta embaixo da arena. Cada
+   nível dá +38% de dano e +12% de velocidade de ataque (no nível 5:
+   dano ×3,63 e velocidade ×1,57) e raio maior nas cartas de curto
+   alcance — vale para as unidades em campo e as próximas
+   invocações. É separado do nível de coleção (cópias, permanente,
+   até 10) e do nível de fusão da unidade em campo (1 a 7). */
+var BATTLE_CARD_MAX=5;
 function battleCardLevel(speciesIdx){return (G&&G.cardLevels[speciesIdx])||1;}
-function battleCardCost(level){return [0,40,60,85,115,150,190][level]||0;}
-function battleCardDmgMul(level){return Math.pow(1.25,level-1);}
-function battleCardRateMul(level){return Math.pow(1.08,level-1);}
+function battleCardCost(level){return [0,50,80,120,175][level]||0;}
+function battleCardDmgMul(level){return Math.pow(1.38,level-1);}
+function battleCardRateMul(level){return Math.pow(1.12,level-1);}
 function buildBattleCards(){
   var dm=$("deckMini"); dm.innerHTML="";
   META.deck.forEach(function(idx){
@@ -116,13 +118,13 @@ function updateBattleCards(){
     var sp=SPECIES[idx], level=battleCardLevel(idx), maxed=level>=BATTLE_CARD_MAX;
     var cost=maxed?0:battleCardCost(level);
     b.querySelector(".dm-level").textContent="L."+level;
-    b.querySelector(".dm-cost").textContent=maxed?"⭐ MÁX":"🧪 "+cost;
+    b.querySelector(".dm-cost").textContent=maxed?"Nv. 5 MÁX":"🧪 "+cost;
     b.classList.toggle("maxed",maxed);
     b.classList.toggle("can-up",!maxed&&!G.over&&G.mana>=cost);
     b.setAttribute("aria-label",speciesDisplay(idx).name+" ("+targetingText(sp)+") — carta nível "+level+" de "+BATTLE_CARD_MAX+
       (maxed?". Nível máximo na partida.":
-       ". Toque para subir ao nível "+(level+1)+" por "+cost+" de mana: +25% de dano e +8% de velocidade de ataque."));
-    b.title=speciesDisplay(idx).name+" · "+targetingText(sp)+" · L."+level+(maxed?" (máx.)":" · ⬆ 🧪"+cost+" → +25% dano, +8% velocidade");
+       ". Toque para subir ao nível "+(level+1)+" por "+cost+" de mana: +38% de dano e +12% de velocidade de ataque."));
+    b.title=speciesDisplay(idx).name+" · "+targetingText(sp)+" · L."+level+(maxed?" (Nv. 5 MÁX)":" · ⬆ 🧪"+cost+" → +38% dano, +12% velocidade");
   });
 }
 function upgradeBattleCard(idx){
@@ -133,7 +135,7 @@ function upgradeBattleCard(idx){
     return;
   }
   var level=battleCardLevel(idx);
-  if(level>=BATTLE_CARD_MAX){toast("⭐ "+speciesDisplay(idx).name+" já está no nível 7, o máximo na partida!");return;}
+  if(level>=BATTLE_CARD_MAX){toast("⭐ "+speciesDisplay(idx).name+" já está no nível 5, o máximo de mana na partida!");return;}
   var cost=battleCardCost(level);
   if(G.mana<cost){toast("🧪 Mana insuficiente — subir "+speciesDisplay(idx).name+" custa "+cost+".");return;}
   G.mana-=cost;
@@ -220,14 +222,14 @@ var FREE_RANGE_DMG_MUL=0.65;
 /* ===== SUPORTE + ALINHAMENTO (sinergias de deck) =====
    Suporte: enquanto a carta de suporte está em campo, ela buffa as
    OUTRAS unidades (dano do tipo, velocidade de todos, mana). Vale o
-   maior estágio de cada espécie de suporte; suportes diferentes
+   maior nível de fusão de cada espécie de suporte; suportes diferentes
    acumulam, com teto. Herói de suporte (Venusaur) buffa igual.
    Alinhamento: 3+ unidades da MESMA família (mesma
-   carta, qualquer estágio — Charmander/Charmeleon/Charizard contam
+   carta, qualquer nível de fusão — Charmander/Charmeleon/Charizard contam
    juntos) consecutivas na horizontal, ou a coluna vertical inteira
    (3), ganham bônus; fileira horizontal de 5 ganha bônus maior.
-   Quebrou a linha (fundiu/moveu/vendeu), o bônus some na hora. */
-var SUPPORT_STAGE_MUL=[1,1.6,2.4];
+   Quebrou a linha (fundiu/trocou de lugar), o bônus some na hora. */
+/* Suporte cresce com o nível de fusão: ver FUSION_SUPPORT_MUL. */
 var ALIGN_BONUS={3:{dmg:0.25,rate:0.12},5:{dmg:0.70,rate:0.30}};
 function alignmentLines(board){
   var lines=[], units=Object.keys(board).map(function(k){return board[k];});
@@ -269,7 +271,7 @@ function activeSupportBuffs(board,heroDef){
   Object.keys(bestStage).forEach(function(idx){
     SPECIES[idx].support.forEach(function(b){
       buffs.push({kind:b.kind,types:b.types||null,
-        value:b.value*SUPPORT_STAGE_MUL[bestStage[idx]],fromSpecies:+idx});
+        value:b.value*FUSION_SUPPORT_MUL[bestStage[idx]],fromSpecies:+idx});
     });
   });
   if(heroDef&&heroDef.support)heroDef.support.forEach(function(b){
@@ -316,7 +318,7 @@ function computeBoardBonuses(board,heroDef,opts){
   return out;
 }
 /* Mana de suporte (Zubat): +1 a cada 5s por espécie em campo,
-   escalando com o estágio, teto +3 por tick. */
+   escalando com o nível de fusão, teto +3 por tick. */
 function supportManaPerTick(board){
   var total=0;
   activeSupportBuffs(board,null).forEach(function(b){
@@ -339,13 +341,15 @@ function unitStats(u){
   return {
     type:disp.type, abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type), form:tb.form,
     bonus:bonus,
-    dmg: sp.dmg*STAGE_MUL[u.stage]*levelMul(META.cards[u.species].level)*
+    fusionLevel:fusionLevel(u.stage), evoStage:evoStageOf(u.stage),
+    fusionMul:FUSION_ABILITY_MUL[u.stage],
+    dmg: sp.dmg*FUSION_DMG_MUL[u.stage]*levelMul(META.cards[u.species].level)*
       battleCardDmgMul(cardLevel)*tb.dmgMul*(sp.shortRange?1:FREE_RANGE_DMG_MUL)*
       (bonus?bonus.dmgMul:1)*aura.unitDmgMul,
-    rate: sp.rate*(1+u.stage*0.12)*battleCardRateMul(cardLevel)*tb.rateMul*
+    rate: sp.rate*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
       (bonus?bonus.rateMul:1),
     target: sp.target||"first",
-    shortRange: sp.shortRange?sp.shortRange+u.stage*10+(cardLevel-1)*3:0
+    shortRange: sp.shortRange?sp.shortRange+u.stage*6+(cardLevel-1)*4:0
   };
 }
 /* Escolha de alvo pela característica da carta. enemies precisam de
@@ -435,7 +439,12 @@ function applyHit(e,proj){
   var tb=proj.species!==undefined?talentBonuses(proj.species)
     :(proj.heroId?heroTalentBonuses(proj.heroId)
       :{abilityMul:1,critChance:proj.critChance||0,mastery:false});
-  var m=tb.abilityMul, mastery=tb.mastery;
+  /* Habilidade cresce com o nível de fusão (+18% por nível):
+     chance/duração/empurrão/área/cadeia usam fm; dano contínuo usa
+     a raiz, porque o dano do projétil já cresceu com a fusão. */
+  var fstage=Math.max(0,Math.min(6,proj.stage||0));
+  var fm=FUSION_ABILITY_MUL[fstage], fdur=1+fstage*0.09;
+  var m=tb.abilityMul*fm, mastery=tb.mastery;
   /* críticos: talento Golpe Certeiro (genérico) + críticos próprios */
   var genericCrit=proj.critChance||tb.critChance||0;
   if(genericCrit&&proj.ability!=="fighting"&&proj.ability!=="dragon"&&Math.random()<genericCrit){
@@ -445,19 +454,19 @@ function applyHit(e,proj){
   if(proj.ability==="dragon"&&Math.random()<Math.min(0.5,(mastery?0.30:0.15)*m)){dmg*=2;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#c9b8ff",16);}
   damageEnemy(e,dmg,type);
   var ab=proj.ability;
-  if(ab==="fire") addDot(e,"fire",dmg*0.22*m*(mastery?1.6:1),mastery?3.5:2.5,false);
+  if(ab==="fire") addDot(e,"fire",dmg*0.22*tb.abilityMul*Math.sqrt(fm)*(mastery?1.6:1),(mastery?3.5:2.5)*fdur,false);
   else if(ab==="plant"){
-    addDot(e,"plant",dmg*0.18*m,3.5,false);
-    if(Math.random()<(mastery?0.25:0.12*m)&&!e.dead){e.stunUntil=Math.max(e.stunUntil,G.time+0.6);addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);}
+    addDot(e,"plant",dmg*0.18*tb.abilityMul*Math.sqrt(fm),3.5*fdur,false);
+    if(Math.random()<(mastery?0.25:0.12*m)&&!e.dead){e.stunUntil=Math.max(e.stunUntil,G.time+0.6*fdur);addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);}
   }
-  else if(ab==="water") applySlow(e,mastery?0.5:0.65,(mastery?2.4:1.6)*(m>1?1.2:1));
+  else if(ab==="water") applySlow(e,Math.max(0.35,(mastery?0.5:0.65)-fstage*0.03),(mastery?2.4:1.6)*fdur);
   else if(ab==="ice"){
-    applySlow(e,0.45,1.8*(m>1?1.2:1));
-    if(Math.random()<(mastery?0.25:0.14*m)&&!e.dead){e.stunUntil=Math.max(e.stunUntil,G.time+0.8);addFloat(e.x,e.y-e.size-16,"❄ Congelado!","#bdeaff",13);}
+    applySlow(e,Math.max(0.28,0.45-fstage*0.025),1.8*fdur);
+    if(Math.random()<(mastery?0.25:0.14*m)&&!e.dead){e.stunUntil=Math.max(e.stunUntil,G.time+0.8*fdur);addFloat(e.x,e.y-e.size-16,"❄ Congelado!","#bdeaff",13);}
   }
   else if(ab==="electric"){
-    var hit=[e], from=e, chains=1+proj.stage+(mastery?1:0);
-    var chainFactor=Math.min(0.85,(mastery?0.70:0.55)*m);
+    var hit=[e], from=e, chains=1+evoStageOf(fstage)+(fstage>=6?1:0)+(mastery?1:0);
+    var chainFactor=Math.min(0.88,(mastery?0.70:0.55)*(1+fstage*0.06));
     for(var c=0;c<chains;c++){
       var best=null,bd=140;
       G.enemies.forEach(function(o){
@@ -471,33 +480,33 @@ function applyHit(e,proj){
   }
   else if(ab==="rock"||ab==="dragon"){
     burst(e.x,e.y,ab==="rock"?"#c9a37e":"#9b8cff",10);
-    var radius=(ab==="rock"?78:70)+(mastery?30:0);
-    var splash=Math.min(0.9,(mastery?0.8:0.6)*m);
+    var radius=(ab==="rock"?78:70)+fstage*7+(mastery?30:0);
+    var splash=Math.min(0.92,(mastery?0.8:0.6)*(1+fstage*0.06));
     G.enemies.slice().forEach(function(o){
       if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<radius) damageEnemy(o,dmg*splash,type);
     });
   }
   else if(ab==="ghost"){
-    var dps=Math.max(dmg*0.25*m, Math.min(e.maxHp*(mastery?0.016:0.01), dmg*0.9*m));
-    addDot(e,"ghost",dps,3,false);
-    applySlow(e,0.8,1.2);
+    var dps=Math.max(dmg*0.25*tb.abilityMul*Math.sqrt(fm), Math.min(e.maxHp*((mastery?0.016:0.01)*(1+fstage*0.08)), dmg*0.9*tb.abilityMul*Math.sqrt(fm)));
+    addDot(e,"ghost",dps,3*fdur,false);
+    applySlow(e,Math.max(0.55,0.8-fstage*0.04),1.2*fdur);
   }
   else if(ab==="psychic"){
     if(Math.random()<(mastery?0.30:0.18*m)&&!e.dead){
-      e.stunUntil=Math.max(e.stunUntil,G.time+1);
-      e.dist=Math.max(0,e.dist-(mastery?42:27));
+      e.stunUntil=Math.max(e.stunUntil,G.time+1*fdur);
+      e.dist=Math.max(0,e.dist-(mastery?42:27)*(1+fstage*0.12));
       addFloat(e.x,e.y-e.size-16,"💫 Confuso!","#ffb3d9",13);
     }
   }
   else if(ab==="steel"){
     if(!e.dead){
       e.vulnRate=mastery?0.12:0.08;
-      e.vulnStacks=G.time<e.vulnUntil?Math.min(mastery?8:5,e.vulnStacks+1):1;
-      e.vulnUntil=G.time+3;
+      e.vulnStacks=G.time<e.vulnUntil?Math.min((mastery?8:5)+fstage,e.vulnStacks+1):1;
+      e.vulnUntil=G.time+3*fdur;
     }
   }
   else if(ab==="poison"){
-    addDot(e,"poison",dmg*0.16*m*(mastery?1.5:1),3.5,true,mastery?8:5);
+    addDot(e,"poison",dmg*0.16*tb.abilityMul*Math.sqrt(fm)*(mastery?1.5:1),3.5*fdur,true,(mastery?8:5)+fstage);
     if(Math.random()<(mastery?0.25:0.1)){G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();}
   }
   else if(ab==="normal"){
@@ -507,26 +516,26 @@ function applyHit(e,proj){
     }
   }
   else if(ab==="flying"){
-    if(!e.dead)e.dist=Math.max(0,e.dist-(mastery?36:24)*m);
+    if(!e.dead)e.dist=Math.max(0,e.dist-(mastery?36:24)*(1+fstage*0.12));
   }
   else if(ab==="ground"){
     burst(e.x,e.y,"#d9b06c",10);
-    var gradius=76+(mastery?30:0);
-    var gsplash=Math.min(0.9,(mastery?0.8:0.6)*m);
+    var gradius=76+fstage*7+(mastery?30:0);
+    var gsplash=Math.min(0.92,(mastery?0.8:0.6)*(1+fstage*0.06));
     G.enemies.slice().forEach(function(o){
       if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<gradius) damageEnemy(o,dmg*gsplash,type);
     });
   }
   else if(ab==="bug"){
-    addDot(e,"bug",dmg*0.15*m*(mastery?1.5:1),3.5,true,mastery?8:5);
+    addDot(e,"bug",dmg*0.15*tb.abilityMul*Math.sqrt(fm)*(mastery?1.5:1),3.5*fdur,true,(mastery?8:5)+fstage);
     if(Math.random()<(mastery?0.22:0.12*m)&&!e.dead){
-      e.stunUntil=Math.max(e.stunUntil,G.time+0.7);
+      e.stunUntil=Math.max(e.stunUntil,G.time+0.7*fdur);
       addFloat(e.x,e.y-e.size-16,"💤 Dormiu!","#d9f99d",13);
     }
   }
   else if(ab==="fairy"){
     if(Math.random()<(mastery?0.32:0.2*m)&&!e.dead){
-      e.stunUntil=Math.max(e.stunUntil,G.time+0.9);
+      e.stunUntil=Math.max(e.stunUntil,G.time+0.9*fdur);
       addFloat(e.x,e.y-e.size-16,"🧚 Encantado!","#fbcfe8",13);
     }
   }
@@ -763,7 +772,7 @@ function update(dt){
     if(target&&u.cool<=0&&!(u.frozenUntil>G.time)){ /* Gengar: dormindo não ataca */
       u.cool=1/st.rate;
       G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
-        ability:st.abilityKind,stage:u.stage,dmg:st.dmg,speed:620,species:u.species});
+        ability:st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,dmg:st.dmg,speed:620,species:u.species});
     }
   });
   for(var p=G.projectiles.length-1;p>=0;p--){

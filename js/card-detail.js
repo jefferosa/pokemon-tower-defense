@@ -215,6 +215,7 @@ var CardDetail={
       '<p>'+d.abilityNumbers+'</p>'+
       '<p>'+this.rangeText(d)+'</p>';
     if(d.support)body+='<p>'+d.support+'</p>';
+    if(this.kind==="species"&&isSwapSpecies(this.idx))body+='<p>'+swapAbilityText()+'</p>';
     return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
   },
   cardTabHTML:function(d){
@@ -294,7 +295,7 @@ var CardDetail={
         tile("📖","Efeito completo",d.abilityDesc+" "+d.abilityNumbers,"wide")+
         (d.support?tile("💚","Suporte ao time",d.support,"wide"):"")+
         tile("🧩","Talentos",talentTxt,"wide")+
-        tile("🎴","Na partida","Carta sobe até o nível 7 pagando mana (+25% de dano e +8% de velocidade por nível). Fundir: arraste uma unidade para cima de outra do mesmo estágio (ou toque nas duas).","wide")+
+        tile("🎴","Na partida","Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). "+fusionText()+" Fundir só arrastando uma unidade para cima de outra com a mesma forma; clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (10 de mana, recarga 8s).":"")+"","wide")+
       '</div>'+
       this.actionsHTML(d);
   },
@@ -326,7 +327,7 @@ var CardDetail={
         '<p>'+d.abilityDesc+'</p><p>'+d.abilityNumbers+'</p>',true)+
       (d.support?expandBoxHTML("💚 Suporte ao time",'<p>'+d.support+'</p>',true):"")+
       expandBoxHTML("🔗 Alinhamento",
-        '<p>3 unidades da mesma família em linha (vertical ou horizontal) ganham <b>+25% de dano e +12% de velocidade</b>; fileira horizontal de 5 ganha <b>+70% de dano e +30% de velocidade</b>. Vale para qualquer carta — arraste as peças para montar a linha.</p>',false)+
+        '<p>3 unidades da mesma família em linha (vertical ou horizontal) ganham <b>+25% de dano e +12% de velocidade</b>; fileira horizontal de 5 ganha <b>+70% de dano e +30% de velocidade</b>. Vale para qualquer carta. Carta em campo não se move livremente: a linha se monta invocando e fundindo — só Abra/Kadabra/Alakazam troca de lugar com outra carta do mesmo nível de fusão/forma (10 de mana, recarga de 8s), arrastando ele para cima dela.</p>',false)+
       (this.kind==="hero"
         ?expandBoxHTML(heroRarity(d.hero).icon+" Raridade e onde conseguir",
           '<p><b>'+heroRarityText(d.hero)+'</b> · poder da habilidade <b>'+d.stats.power+'</b>. '+
@@ -336,8 +337,10 @@ var CardDetail={
           '<p>Arma, armadura/capa e acessório/amuleto fortalecem a habilidade (dano, crítico, recarga) e o time. Veja, compare e equipe na aba <b>🎒 Equip.</b> — itens vêm de baús, missões e passe.</p>',true)
         :expandBoxHTML("🔀 Evolução / papel e fusão",
           '<p>'+d.evo+'</p>'+
-          '<p>Na batalha, <b>arraste uma unidade para cima de outra do mesmo estágio</b> para fundir e evoluir (soltar fora cancela). Também dá para tocar nas duas, uma depois da outra. Fundir devolve +5 de mana.</p>'+
-          '<p>A carta do deck sobe até o <b>nível 7 na partida</b> pagando mana (+25% de dano e +8% de velocidade por nível), separado do nível de coleção.</p>',false))+
+          '<p>'+fusionText()+'</p>'+
+          '<p>Na batalha, fusão é <b>só arrastando uma unidade para cima de outra com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até coroa com coroa) e soltando. <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, forma diferente, coroa (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana.</p>'+
+          (isSwapSpecies(this.idx)?'<p>'+swapAbilityText()+'</p>':'<p>Única exceção de reposicionamento: <b>Abra/Kadabra/Alakazam</b> troca de lugar com outra carta do mesmo nível de fusão/forma ao ser arrastado para cima dela (10 de mana, recarga de 8s).</p>')+
+          '<p>A carta do deck sobe até o <b>nível 5 de mana na partida</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível), separado do nível de coleção e do nível de fusão da unidade.</p>',false))+
       expandBoxHTML("🧩 Talentos",'<p>'+talentInfo+'</p>',false)+
       this.actionsHTML(d);
   },

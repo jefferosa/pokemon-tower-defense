@@ -79,6 +79,8 @@ function deckSynergyHints(deck){
   });
   var legendary=deck.filter(function(idx){return SPECIES[idx].rarity==="lendario";}).length;
   if(legendary)hints.push("👑 "+legendary+" lendário"+(legendary>1?"s":"")+" no deck");
+  if(deck.some(function(idx){return isSwapSpecies(idx);}))
+    hints.push("🔮 Abra no deck: arraste ele p/ cima de outra carta da mesma forma de fusão p/ trocar de lugar (10 de mana, recarga 8s) e fechar alinhamento");
   if(!hints.length)
     hints.push("🔗 Alinhe 3 da mesma família (vertical/horizontal) p/ bônus de dano");
   var cats=Object.keys(CATEGORIES).filter(function(c){return catCount[c];})
@@ -101,9 +103,9 @@ function deckSynergyHTML(deck){
     supports+
     "<p>🔗 <b>Alinhamento:</b> 3 da mesma família em linha (vertical ou horizontal) ganham "+
     "<b>+25% de dano e +12% de velocidade</b>; fileira horizontal de 5 ganha "+
-    "<b>+70% de dano e +30% de velocidade</b>. Arraste as peças na batalha para montar a linha.</p>"+
+    "<b>+70% de dano e +30% de velocidade</b>. Carta em campo não se move livremente: a linha se monta invocando e fundindo (só arrastando uma para cima da outra). Só Abra/Kadabra/Alakazam troca de lugar com outra carta do mesmo nível de fusão/forma, por 10 de mana e recarga de 8s.</p>"+
     "<p>✨ <b>Suporte</b> em campo buffa o time enquanto estiver no tabuleiro; "+
-    "o buff cresce com o estágio da fusão (×1,6 no estágio 2, ×2,4 no estágio 3).</p>"+
+    "o buff cresce com o nível de fusão da unidade (até ×3,1 no nível 7, coroa).</p>"+
     "</div></details>";
 }
 function levelRowHTML(level,copies,need){

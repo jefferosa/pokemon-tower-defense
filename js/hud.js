@@ -101,8 +101,8 @@ function updateHUD(){
   $("summonBtn").title=summonLocked
     ?"Alakazam bloqueou Invocar — derrote o chefe ou espere passar"
     :empties===0
-    ?"Tabuleiro cheio — funda dois Pokémon do mesmo estágio para liberar espaço"
-    :"Invoca um Pokémon aleatório do deck por "+cost+" de mana";
+    ?"Tabuleiro cheio — funda dois Pokémon da mesma forma para liberar espaço"
+    :"Invoca um Pokémon aleatório do deck (fusão 1 · círculo) por "+cost+" de mana";
   /* Banner só entre ondas (contagem) — durante a onda, a arena fica limpa. */
   var banner=$("waveBanner");
   if(G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
@@ -131,16 +131,25 @@ function updateBossBar(){
     $("bossFill").style.width=Math.max(0,boss.hp/boss.maxHp*100)+"%";
   }else bar.classList.remove("show");
 }
-/* ===== FUNDIR ARRASTANDO (e alternativa por toque) =====
-   Arrastar uma unidade para cima de outra do MESMO estágio funde e
-   evolui: o alvo válido acende em dourado ("SOLTE P/ FUNDIR"), casa
-   vazia acende em azul (mover, p/ montar alinhamento) e alvo inválido
-   em vermelho. Soltar fora/inválido cancela e a unidade volta.
-   Alternativa simples continua valendo: tocar numa unidade e depois
-   na outra do mesmo estágio funde; tocar em casa vazia move.
-   O arrasto é só visual/local: o tabuleiro só muda ao soltar, então
-   PvP online/bot/campanha/Onda Infinita e o espelho do oponente
-   recebem apenas o resultado (snapshot), como antes. */
+/* ===== FUNDIR / TROCAR SÓ ARRASTANDO =====
+   Regra do tabuleiro: carta em campo NÃO se move livremente e
+   fusão NÃO acontece por clique/toque.
+   - Arrastar uma unidade para cima de outra do mesmo nível de
+     fusão/forma (círculo com círculo ... coroa com coroa) e soltar
+     funde para o nível seguinte (+5 de mana), com o alvo válido em
+     dourado ("SOLTE P/ FUNDIR"). Nível 7 (coroa) é o máximo.
+   - Exceção única: arrastar Abra/Kadabra/Alakazam (épica) para
+     cima de outra carta DIFERENTE com o mesmo nível de fusão/forma
+     troca as duas de lugar (alvo roxo "SOLTE P/ TROCAR"), por
+     SWAP_MANA_COST de mana e recarga SWAP_COOLDOWN nesta unidade.
+     Arrastar Abra para cima de outro Abra igual funde normalmente.
+     Arrastar outra carta para cima do Abra funde normalmente.
+   - Casa vazia, forma diferente, coroa (nível 7) ou soltar
+     fora: cancela e a unidade volta ao lugar. Toque só seleciona
+     para ver mira/sinergia; nunca altera o tabuleiro.
+   O arrasto é só visual/local: o tabuleiro só muda ao soltar,
+   então PvP online/bot/campanha/Onda Infinita e o espelho do
+   oponente recebem apenas o resultado (snapshot). */
 var BoardDrag=null;
 function canvasPoint(ev){
   var rect=canvas.getBoundingClientRect();
@@ -156,7 +165,9 @@ function cellAtPoint(x,y){
 function mergeUnits(fromC,fromR,toC,toR){
   var sel=G.board[key(fromC,fromR)], clicked=G.board[key(toC,toR)];
   if(!sel||!clicked||sel===clicked)return false;
-  if(clicked.stage!==sel.stage||sel.stage>=2)return false;
+  if(clicked.stage!==sel.stage||sel.stage>=FUSION_MAX-1)return false;
+  /* Abra arrastado sobre carta diferente troca, não funde. */
+  if(isSwapSpecies(sel.species)&&clicked.species!==sel.species)return false;
   var newSpecies=clicked.species===sel.species?sel.species:pick(META.deck);
   var newStage=sel.stage+1;
   delete G.board[key(sel.c,sel.r)];
@@ -165,34 +176,56 @@ function mergeUnits(fromC,fromR,toC,toR){
   var ctr=cellCenter(toC,toR);
   burst(ctr.x,ctr.y,"#ffc93c",26);
   burst(ctr.x,ctr.y,TYPES[SPECIES[newSpecies].type].color,20);
-  addFloat(ctr.x,ctr.y-62,"EVOLUIU! ✨","#ffc93c",19);
+  var evolved=evoStageOf(newStage)>evoStageOf(sel.stage);
+  addFloat(ctr.x,ctr.y-62,
+    (evolved?"EVOLUIU! ":"")+"Fusão "+fusionLevel(newStage)+" · "+
+    fusionShape(newStage).name+" ✨","#ffc93c",18);
   G.mana+=5;
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
   return true;
 }
-function moveUnit(fromC,fromR,toC,toR){
-  var sel=G.board[key(fromC,fromR)];
-  if(!sel||G.board[key(toC,toR)])return false;
-  delete G.board[key(sel.c,sel.r)];
-  sel.c=toC;sel.r=toR;sel.pop=0.6;
+function swapUnits(fromC,fromR,toC,toR){
+  var sel=G.board[key(fromC,fromR)], target=G.board[key(toC,toR)];
+  if(!sel||!target||sel===target)return false;
+  if(!isSwapSpecies(sel.species)||target.species===sel.species)return false;
+  if(target.stage!==sel.stage)return false;
+  if(G.time<(sel.swapCdUntil||0)||G.mana<SWAP_MANA_COST)return false;
+  G.mana-=SWAP_MANA_COST;
+  delete G.board[key(fromC,fromR)];
+  delete G.board[key(toC,toR)];
+  sel.c=toC;sel.r=toR;sel.pop=0.7;sel.swapCdUntil=G.time+SWAP_COOLDOWN;
+  target.c=fromC;target.r=fromR;target.pop=0.7;
   G.board[key(toC,toR)]=sel;
+  G.board[key(fromC,fromR)]=target;
+  var a=cellCenter(fromC,fromR), b=cellCenter(toC,toR);
+  burst(a.x,a.y,"#a78bfa",20);burst(b.x,b.y,"#a78bfa",20);
+  addFloat(b.x,b.y-62,"TROCOU! 🔮","#c4b5fd",19);
   G.selected={c:toC,r:toR};
+  sfx("merge");updateHUD();
   if(window.PVP)PVP.notifyLocalChange();
   return true;
 }
 function dragHoverState(drag){
   if(!drag||!drag.active)return null;
   var cell=cellAtPoint(drag.x,drag.y);
-  if(!cell)return {cell:null,kind:"invalid"};
+  if(!cell)return {cell:null,kind:"invalid",label:"NÃO FUNDE"};
   if(cell.c===drag.fromC&&cell.r===drag.fromR)return {cell:cell,kind:"origin"};
-  var target=G.board[key(cell.c,cell.r)];
-  if(!target)return {cell:cell,kind:"move"};
   var source=G.board[key(drag.fromC,drag.fromR)];
-  if(source&&target.stage===source.stage&&source.stage<2)
-    return {cell:cell,kind:"merge"};
-  return {cell:cell,kind:"invalid"};
+  var target=G.board[key(cell.c,cell.r)];
+  if(!source||!target)return {cell:cell,kind:"invalid",label:"NÃO MOVE"};
+  if(target.stage!==source.stage)
+    return {cell:cell,kind:"invalid",label:"FORMAS DIFERENTES"};
+  if(isSwapSpecies(source.species)&&target.species!==source.species){
+    if(G.time<(source.swapCdUntil||0))
+      return {cell:cell,kind:"invalid",label:"RECARGA "+Math.ceil(source.swapCdUntil-G.time)+"s"};
+    if(G.mana<SWAP_MANA_COST)
+      return {cell:cell,kind:"invalid",label:"SEM MANA P/ TROCAR"};
+    return {cell:cell,kind:"swap",label:"SOLTE P/ TROCAR 🔮"};
+  }
+  if(source.stage<FUSION_MAX-1)return {cell:cell,kind:"merge",label:"SOLTE P/ FUNDIR ✨"};
+  return {cell:cell,kind:"invalid",label:"COROA · MÁX"};
 }
 canvas.addEventListener("pointerdown",function(ev){
   if(!G||G.over||G.paused)return;
@@ -202,18 +235,16 @@ canvas.addEventListener("pointerdown",function(ev){
   if(!cell){G.selected=null;BoardDrag=null;return;}
   var clicked=G.board[key(cell.c,cell.r)];
   if(!clicked){
-    /* Casa vazia: toque move a unidade selecionada (como antes). */
-    if(G.selected&&G.board[key(G.selected.c,G.selected.r)])
-      moveUnit(G.selected.c,G.selected.r,cell.c,cell.r);
-    else G.selected=null;
+    /* Casa vazia: toque só limpa a seleção. Nunca move carta. */
+    G.selected=null;
     BoardDrag=null;
     return;
   }
-  /* Começa um possível arrasto; se soltar sem arrastar, vale o toque. */
+  /* Começa um possível arrasto; toque simples só seleciona. */
   BoardDrag={
     pointerId:ev.pointerId, fromC:cell.c, fromR:cell.r,
     startX:x, startY:y, x:x, y:y, active:false,
-    prevSelected:G.selected?{c:G.selected.c,r:G.selected.r}:null
+    wasSelected:!!(G.selected&&G.selected.c===cell.c&&G.selected.r===cell.r)
   };
   G.selected={c:cell.c,r:cell.r};
   try{canvas.setPointerCapture(ev.pointerId);}catch(e){}
@@ -236,36 +267,30 @@ function endBoardDrag(ev,cancelled){
   var source=G.board[key(drag.fromC,drag.fromR)];
   if(!source)return;
   if(cancelled||!drag.active){
-    if(cancelled){G.selected={c:drag.fromC,r:drag.fromR};return;}
-    /* Toque simples (alternativa ao arrasto). */
-    var prev=drag.prevSelected;
-    if(prev&&(prev.c!==drag.fromC||prev.r!==drag.fromR)&&
-       G.board[key(prev.c,prev.r)]){
-      if(mergeUnits(prev.c,prev.r,drag.fromC,drag.fromR))return;
-      var sel=G.board[key(prev.c,prev.r)];
-      if(sel&&sel.stage===2&&source.stage===2)
-        toast("Formas finais não fundem mais — elas já são o máximo!");
-      else toast("Só dá para fundir Pokémon do mesmo estágio. Arraste um para cima do outro!");
-      G.selected={c:drag.fromC,r:drag.fromR};
-      return;
-    }
-    if(prev&&prev.c===drag.fromC&&prev.r===drag.fromR)G.selected=null;
-    else G.selected={c:drag.fromC,r:drag.fromR};
+    /* Toque simples: só seleciona/desseleciona para ver a mira.
+       Nunca funde, nunca troca, nunca move. */
+    G.selected=drag.wasSelected&&!cancelled?null:{c:drag.fromC,r:drag.fromR};
     return;
   }
-  /* Soltou arrastando: funde, move ou cancela e volta. */
+  /* Soltou arrastando: funde, troca (só Abra) ou cancela e volta. */
   var pt=canvasPoint(ev);
   drag.x=pt.x; drag.y=pt.y;
   var hover=dragHoverState(drag);
   if(hover&&hover.kind==="merge"){
     mergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
-  }else if(hover&&hover.kind==="move"){
-    moveUnit(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
+  }else if(hover&&hover.kind==="swap"){
+    swapUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
   }else{
     G.selected={c:drag.fromC,r:drag.fromR};
     if(hover&&hover.kind==="invalid"){
       var ctr=cellCenter(drag.fromC,drag.fromR);
-      addFloat(ctr.x,ctr.y-62,"Não fundiu — mesmo estágio!","#fda4af",15);
+      var msg=hover.label==="NÃO MOVE"?"Carta não se move — só funde arrastando!":
+        hover.label==="FORMAS DIFERENTES"?"Mesma forma de fusão!":
+        hover.label==="COROA · MÁX"?"Coroa é o nível 7, o máximo!":
+        hover.label.indexOf("RECARGA")===0?"Teletransporte em recarga!":
+        hover.label.indexOf("SEM MANA")===0?"Faltam "+SWAP_MANA_COST+" de mana p/ trocar!":
+        "Não fundiu — arraste p/ cima de outra!";
+      addFloat(ctr.x,ctr.y-62,msg,"#fda4af",15);
     }
   }
 }

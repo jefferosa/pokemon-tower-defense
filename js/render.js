@@ -55,6 +55,59 @@ function drawPokemonOn(c,x,y,w,dex,opts){
 }
 function drawPokemon(x,y,w,dex,opts){drawPokemonOn(ctx,x,y,w,dex,opts);}
 
+/* Moldura do nível de fusão ao redor da unidade: círculo (1) →
+   triângulo (2) → quadrado (3) → pentágono (4) → hexágono (5) →
+   estrela (6) → diamante com coroa dourada (7). O número do nível
+   vai num selo no canto inferior, legível no tamanho da casa. */
+function fusionFramePath(c,x,y,stage,rx,ry){
+  var f=fusionShape(stage), i, a;
+  c.beginPath();
+  if(f.level===1){c.ellipse(x,y,rx,ry,0,0,6.29);return;}
+  if(f.crown){ /* diamante */
+    c.moveTo(x,y-ry);c.lineTo(x+rx,y);c.lineTo(x,y+ry);c.lineTo(x-rx,y);
+    c.closePath();return;
+  }
+  if(f.star){
+    for(i=0;i<10;i++){
+      a=-Math.PI/2+i*Math.PI/5;
+      var rr=i%2?0.58:1;
+      var px=x+Math.cos(a)*rx*rr, py=y+Math.sin(a)*ry*rr;
+      if(i===0)c.moveTo(px,py);else c.lineTo(px,py);
+    }
+    c.closePath();return;
+  }
+  for(i=0;i<f.sides;i++){
+    a=-Math.PI/2+i*2*Math.PI/f.sides;
+    var qx=x+Math.cos(a)*rx, qy=y+Math.sin(a)*ry;
+    if(i===0)c.moveTo(qx,qy);else c.lineTo(qx,qy);
+  }
+  c.closePath();
+}
+function drawFusionFrame(c,x,y,stage,scale,time){
+  var f=fusionShape(stage);
+  var rx=47*(scale||1), ry=43*(scale||1);
+  c.save();
+  if(f.level>=6){c.shadowColor=f.color;c.shadowBlur=14+Math.sin((time||0)*5)*4;}
+  fusionFramePath(c,x,y,stage,rx,ry);
+  c.fillStyle=f.color+"33";c.fill();
+  c.lineWidth=f.level>=6?5:4;c.strokeStyle=f.dark;c.stroke();
+  fusionFramePath(c,x,y,stage,rx-3,ry-3);
+  c.lineWidth=2.5;c.strokeStyle=f.color;c.stroke();
+  c.shadowBlur=0;
+  if(f.crown){
+    c.font="24px Nunito,sans-serif";c.textAlign="center";
+    c.fillText("👑",x,y-ry+16);
+  }
+  /* selo com o número do nível de fusão */
+  var bx=x+rx-12, by=y+ry-12;
+  c.beginPath();c.arc(bx,by,13,0,6.29);
+  c.fillStyle=f.dark;c.fill();
+  c.lineWidth=2.5;c.strokeStyle="#fff";c.stroke();
+  c.fillStyle="#fff";c.font="900 15px Nunito,sans-serif";c.textAlign="center";
+  c.fillText(String(f.level),bx,by+5.5);
+  c.restore();
+}
+
 /* Desenha um tabuleiro completo numa geometria qualquer.
    view: {phase,time,units,enemies,hero,selected,selectedInfo,
           projectiles,particles,floats,shake,flash,paused,over}
@@ -148,12 +201,14 @@ function drawBoard(c,geo,view){
     }
     (view.units||[]).forEach(function(o){
       if(!(o.c===view.selected.c&&o.r===view.selected.r)&&
-         o.stage===view.selectedInfo.stage&&o.stage<2){
+         o.stage===view.selectedInfo.stage){
+        var isSwap=view.selectedInfo.swap&&o.species!==view.selectedInfo.species;
+        if(!isSwap&&o.stage>=FUSION_MAX-1)return;
         var oc=cellCenterGeo(geo,o.c,o.r);
-        c.strokeStyle="#ffc93c";c.lineWidth=4;
+        c.strokeStyle=isSwap?"#a78bfa":"#ffc93c";c.lineWidth=4;
         roundRectOn(c,geo.BX+o.c*geo.CW+5,geo.BY+o.r*geo.CH+5,geo.CW-10,geo.CH-10,15);c.stroke();
-        c.fillStyle="#ffc93c";c.font="900 15px Nunito,sans-serif";c.textAlign="center";
-        c.fillText("FUNDIR",oc.x,geo.BY+o.r*geo.CH+22);
+        c.fillStyle=isSwap?"#c4b5fd":"#ffc93c";c.font="900 15px Nunito,sans-serif";c.textAlign="center";
+        c.fillText(isSwap?"TROCAR":"FUNDIR",oc.x,geo.BY+o.r*geo.CH+22);
       }
     });
     var label=view.selectedInfo.label;
@@ -168,20 +223,22 @@ function drawBoard(c,geo,view){
       c.fillStyle="#fff";c.fillText(label,lx,ly);
     }
   }
-  /* arrastar para fundir: alvo válido acende em dourado, casa vazia
-     em azul (mover) e alvo inválido em vermelho — soltar fora cancela */
+  /* Arrastar: fusão em dourado, troca do Abra em roxo e qualquer
+     outro destino (casa vazia inclusive) em vermelho — carta não
+     se move livremente; soltar fora cancela e ela volta. */
   if(view.drag&&view.drag.active&&view.drag.hoverCell){
     var hc=view.drag.hoverCell;
     var hcol=view.drag.hoverKind==="merge"?"#ffc93c":
-             view.drag.hoverKind==="move"?"#38bdf8":"#fb7185";
+             view.drag.hoverKind==="swap"?"#a78bfa":"#fb7185";
     c.save();
     c.fillStyle=view.drag.hoverKind==="merge"?"rgba(255,201,60,.30)":
-                view.drag.hoverKind==="move"?"rgba(56,189,248,.25)":"rgba(251,113,133,.22)";
+                view.drag.hoverKind==="swap"?"rgba(167,139,250,.32)":"rgba(251,113,133,.22)";
     roundRectOn(c,geo.BX+hc.c*geo.CW+3,geo.BY+hc.r*geo.CH+3,geo.CW-6,geo.CH-6,15);c.fill();
     c.strokeStyle=hcol;c.lineWidth=5;
     roundRectOn(c,geo.BX+hc.c*geo.CW+4,geo.BY+hc.r*geo.CH+4,geo.CW-8,geo.CH-8,15);c.stroke();
-    var hlabel=view.drag.hoverKind==="merge"?"SOLTE P/ FUNDIR ✨":
-               view.drag.hoverKind==="move"?"SOLTE P/ MOVER":"NÃO FUNDE";
+    var hlabel=view.drag.hoverLabel||
+      (view.drag.hoverKind==="merge"?"SOLTE P/ FUNDIR ✨":
+       view.drag.hoverKind==="swap"?"SOLTE P/ TROCAR 🔮":"NÃO FUNDE");
     c.font="900 15px Nunito,sans-serif";c.textAlign="center";
     c.lineWidth=4;c.strokeStyle="rgba(0,0,0,.65)";
     var hx=geo.BX+hc.c*geo.CW+geo.CW/2, hy=geo.BY+hc.r*geo.CH+22;
@@ -237,11 +294,10 @@ function drawBoard(c,geo,view){
       c.strokeStyle=u.aura;c.lineWidth=4;
       c.beginPath();c.ellipse(ctr.x,ctr.y+40,42,11,0,0,6.29);c.stroke();
     }
-    var w=((u.aura?92:82)+u.stage*14)*(1+(u.pop||0)*0.4);
+    drawFusionFrame(c,ctr.x,ctr.y-2,u.stage,1,time);
+    var w=((u.aura?86:76)+u.stage*3.5)*(1+(u.pop||0)*0.35);
     drawPokemonOn(c,ctr.x,ctr.y-4,w,u.dex,
       {wob:time*3+u.c+u.r*2,tilt:true,fallback:u.fallback||"❓"});
-    c.fillStyle="#ffc93c";c.font="14px Nunito,sans-serif";c.textAlign="center";
-    c.fillText("★".repeat(u.stage+1),ctr.x,ctr.y+52);
     /* suporte em campo: anel dourado na base; buffado: ✨ discreto;
        alinhado: 🔗 com o tamanho da linha */
     if(u.isSupport){
@@ -256,6 +312,13 @@ function drawBoard(c,geo,view){
       /* Gengar (chefe do PvP): dormindo, não ataca. */
       c.font="19px Nunito,sans-serif";c.textAlign="center";
       c.fillText("💤",ctr.x,ctr.y-geo.CH/2+24);
+    }
+    if(u.swapCd>0){
+      c.font="900 14px Nunito,sans-serif";c.textAlign="center";
+      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.6)";
+      var swapTxt="🔮"+Math.ceil(u.swapCd)+"s";
+      c.strokeText(swapTxt,ctr.x+geo.CW/2-24,ctr.y-geo.CH/2+20);
+      c.fillStyle="#c4b5fd";c.fillText(swapTxt,ctr.x+geo.CW/2-24,ctr.y-geo.CH/2+20);
     }
     if(u.alignSize){
       c.font="900 15px Nunito,sans-serif";c.textAlign="center";
@@ -276,10 +339,9 @@ function drawBoard(c,geo,view){
       c.strokeStyle=du.aura;c.lineWidth=4;
       c.beginPath();c.ellipse(du.x,du.y+42,46,13,0,0,6.29);c.stroke();
     }
-    drawPokemonOn(c,du.x,du.y-6,(du.aura?104:94)+du.stage*14,du.dex,
+    drawFusionFrame(c,du.x,du.y-4,du.stage,1.08,time);
+    drawPokemonOn(c,du.x,du.y-6,(du.aura?96:86)+du.stage*3.5,du.dex,
       {wob:time*3,tilt:true,fallback:du.fallback||"❓"});
-    c.fillStyle="#ffc93c";c.font="15px Nunito,sans-serif";c.textAlign="center";
-    c.fillText("★".repeat(du.stage+1),du.x,du.y+56);
     c.restore();
   }
   /* inimigos */
@@ -322,7 +384,7 @@ function drawBoard(c,geo,view){
   (view.projectiles||[]).forEach(function(pr){
     var col=TYPES[pr.type].color;
     c.fillStyle=col;
-    c.beginPath();c.arc(pr.x,pr.y,(pr.hero?9:6)+pr.stage*2.2,0,6.29);c.fill();
+    c.beginPath();c.arc(pr.x,pr.y,(pr.hero?9:6)+Math.min(pr.stage||0,6)*1.1,0,6.29);c.fill();
     c.fillStyle="rgba(255,255,255,.9)";
     c.beginPath();c.arc(pr.x-2,pr.y-2,2.6,0,6.29);c.fill();
   });
@@ -366,10 +428,10 @@ function draw(){
   var units=Object.keys(G.board).map(function(k){
     var u=G.board[k], disp=speciesDisplay(u.species), b=bonuses[k]||{};
     return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop,
-      dex:disp.form?disp.dex:SPECIES[u.species].dex[u.stage],
+      dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
       aura:disp.form?disp.form.fx.aura:null,
       buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
-      frozen:(u.frozenUntil||0)>G.time,
+      frozen:(u.frozenUntil||0)>G.time,swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
   });
   var selectedInfo=null;
@@ -380,8 +442,8 @@ function draw(){
         Math.round(sb.alignDmg*100)+"% dano":"")+
       (sb.buffed?" · ✨ suporte +"+Math.round(sb.supportDmg*100)+"% dano"+
         (sb.supportRate?" +"+Math.round(sb.supportRate*100)+"% vel.":""):"");
-    selectedInfo={stage:su.stage,shortRange:sst.shortRange,
-      label:targetingText(SPECIES[su.species])+synergy};
+    selectedInfo={stage:su.stage,species:su.species,swap:isSwapSpecies(su.species),shortRange:sst.shortRange,
+      label:fusionLabel(su.stage)+" · "+targetingText(SPECIES[su.species])+synergy};
   }
   var heroDisp=heroDisplay(G.hero.def);
   var dragView=null;
@@ -392,11 +454,11 @@ function draw(){
       var hover=dragHoverState(BoardDrag);
       dragView={active:true,fromC:BoardDrag.fromC,fromR:BoardDrag.fromR,
         x:BoardDrag.x,y:BoardDrag.y,stage:du2.stage,
-        dex:ddisp.form?ddisp.dex:SPECIES[du2.species].dex[du2.stage],
+        dex:ddisp.form?ddisp.dex:fusionDex(du2.species,du2.stage),
         aura:ddisp.form?ddisp.form.fx.aura:null,
         fallback:TYPES[ddisp.type].icon,
         hoverCell:hover?hover.cell:null,
-        hoverKind:hover?hover.kind:null};
+        hoverKind:hover?hover.kind:null,hoverLabel:hover?hover.label:null};
     }
   }
   drawBoard(ctx,arenaGeometry(ARENA_H),{

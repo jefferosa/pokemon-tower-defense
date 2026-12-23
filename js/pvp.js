@@ -231,11 +231,12 @@ BotSim.prototype.unitDps=function(u){
     {silenced:aura.silenced,
      teamDmg:((this.hero.equip&&this.hero.equip.teamDmg)||0)+heroBuff,
      teamRate:(this.hero.equip&&this.hero.equip.teamRate)||0})[u.c+","+u.r];
-  var dmg=sp.dmg*STAGE_MUL[u.stage]*levelMul(lvl)*battleCardDmgMul(card)*talentMul*
+  var dmg=sp.dmg*FUSION_DMG_MUL[u.stage]*levelMul(lvl)*battleCardDmgMul(card)*talentMul*
     (sp.shortRange?1:FREE_RANGE_DMG_MUL)*(bonus?bonus.dmgMul:1)*aura.unitDmgMul;
-  var rate=sp.rate*(1+u.stage*0.12)*battleCardRateMul(card)*(bonus?bonus.rateMul:1);
+  var rate=sp.rate*FUSION_RATE_MUL[u.stage]*battleCardRateMul(card)*(bonus?bonus.rateMul:1);
   return {dmg:dmg,rate:rate,type:sp.type,target:sp.target||"first",
-    shortRange:sp.shortRange?sp.shortRange+u.stage*10+(card-1)*3:0};
+    fusionMul:FUSION_ABILITY_MUL[u.stage],
+    shortRange:sp.shortRange?sp.shortRange+u.stage*6+(card-1)*4:0};
 };
 BotSim.prototype.power=function(){
   var self=this,total=0;
@@ -348,17 +349,62 @@ BotSim.prototype.think=function(){
     this.enemies=this.enemies.filter(function(en){return !en.dead;});
     return;
   }
-  /* Fundir par do mesmo estágio (prefere mesma espécie). */
+  /* Troca de lugar do Abra: mesmas regras do jogador — só
+     arrastando o Abra sobre carta diferente com o mesmo nível de
+     fusão/forma, custando mana e com recarga. O bot só troca se
+     isso melhorar o alinhamento dele. Nunca move livremente. */
+  if(this.mana>=SWAP_MANA_COST){
+    var alignScore=function(board){
+      return alignmentLines(board).reduce(function(n,l){return n+l.size;},0);
+    };
+    var baseScore=alignScore(this.board), bestSwap=null, bestGain=0;
+    var selfSwap=this;
+    units.filter(function(u){
+      return isSwapSpecies(u.species)&&selfSwap.time>=(u.swapCdUntil||0);
+    }).forEach(function(a){
+      units.forEach(function(b){
+        if(b===a||b.species===a.species||b.stage!==a.stage)return;
+        var trial=Object.assign({},selfSwap.board);
+        trial[a.c+","+a.r]=Object.assign({},b,{c:a.c,r:a.r});
+        trial[b.c+","+b.r]=Object.assign({},a,{c:b.c,r:b.r});
+        var gain=alignScore(trial)-baseScore;
+        if(gain>bestGain){bestGain=gain;bestSwap=[a,b];}
+      });
+    });
+    if(bestSwap){
+      var sa=bestSwap[0], sb=bestSwap[1];
+      this.mana-=SWAP_MANA_COST;
+      delete this.board[sa.c+","+sa.r];
+      delete this.board[sb.c+","+sb.r];
+      var ac=sa.c, ar=sa.r;
+      sa.c=sb.c;sa.r=sb.r;sa.pop=0.7;sa.swapCdUntil=this.time+SWAP_COOLDOWN;
+      sb.c=ac;sb.r=ar;sb.pop=0.7;
+      this.board[sa.c+","+sa.r]=sa;
+      this.board[sb.c+","+sb.r]=sb;
+      return;
+    }
+  }
+  /* Fundir par do mesmo nível de fusão/forma (prefere mesma
+     espécie), como se arrastasse um para cima do outro. Se um lado
+     é o Abra e o outro é diferente, quem "arrasta" é a outra carta
+     (Abra arrastado trocaria de lugar, não fundiria).
+     O bot funde até níveis altos conforme a arena: teto de fusão
+     3 na Arena 1, 4 nas Arenas 2–3, 5 nas 4–6, 6 nas 7–9 e 7
+     (coroa) na Arena 10; níveis altos fundem com menos pressa. */
+  var botFusionCap=this.arena>=10?7:this.arena>=7?6:this.arena>=4?5:this.arena>=2?4:3;
   var byStage={};
   units.forEach(function(u){(byStage[u.stage]=byStage[u.stage]||[]).push(u);});
-  for(var stage=0;stage<2;stage++){
+  for(var stage=0;stage<Math.min(FUSION_MAX-1,botFusionCap-1);stage++){
     var list=byStage[stage]||[];
-    if(list.length>=2&&(empties.length<=3||Math.random()<0.3)){
+    var mergeChance=stage<2?0.3:stage<4?0.2:0.12;
+    if(list.length>=2&&(empties.length<=3||Math.random()<mergeChance)){
       var a=list[0], b=list.filter(function(u){return u!==a&&u.species===a.species;})[0]||list[1];
+      var target=b;
+      if(isSwapSpecies(a.species)&&a.species!==b.species)target=a;
       var newSpecies=a.species===b.species?a.species:pick(this.profile.deck);
       delete this.board[a.c+","+a.r];
       delete this.board[b.c+","+b.r];
-      this.place(b.c,b.r,newSpecies,stage+1);
+      this.place(target.c,target.r,newSpecies,stage+1);
       this.mana+=5;
       return;
     }
@@ -470,31 +516,35 @@ BotSim.prototype.step=function(dt){
     self.damage(target,dmg,type);
     if(target.dead)return true;
     var ab=species!==undefined?(SPECIES[species].abilityKind||SPECIES[species].type):type;
+    var fstage=Math.max(0,Math.min(6,stage||0)), fdur=1+fstage*0.09;
     if(ab==="fire"||ab==="plant"||ab==="poison"||ab==="bug"||ab==="ghost"){
       var kind=ab==="fire"?"fire":ab==="ghost"?"ghost":"poison";
       var found=target.dots.filter(function(x){return x.kind===kind;})[0];
-      if(found){found.dps=Math.max(found.dps,dmg*0.18);found.until=self.time+3;}
-      else target.dots.push({kind:kind,dps:dmg*0.18,until:self.time+3});
+      if(found){found.dps=Math.max(found.dps,dmg*0.18);found.until=self.time+3*fdur;}
+      else target.dots.push({kind:kind,dps:dmg*0.18,until:self.time+3*fdur});
     }else if(ab==="water"||ab==="ice"){
-      target.slowFactor=Math.min(target.slowFactor,ab==="ice"?0.45:0.65);
-      target.slowUntil=self.time+1.8;
-      if(ab==="ice"&&Math.random()<0.12)target.stunUntil=Math.max(target.stunUntil,self.time+0.8);
+      target.slowFactor=Math.min(target.slowFactor,
+        Math.max(0.28,(ab==="ice"?0.45:0.65)-fstage*0.03));
+      target.slowUntil=self.time+1.8*fdur;
+      if(ab==="ice"&&Math.random()<0.12*(1+fstage*0.18))
+        target.stunUntil=Math.max(target.stunUntil,self.time+0.8*fdur);
     }else if(ab==="electric"){
       var others=self.enemies.filter(function(en){return en!==target&&!en.dead;})
-        .sort(function(a,b){return b.dist-a.dist;}).slice(0,1+stage);
-      others.forEach(function(en){self.damage(en,dmg*0.55,type);});
+        .sort(function(a,b){return b.dist-a.dist;})
+        .slice(0,1+evoStageOf(fstage)+(fstage>=6?1:0));
+      others.forEach(function(en){self.damage(en,dmg*Math.min(0.88,0.55*(1+fstage*0.06)),type);});
     }else if(ab==="rock"||ab==="ground"||ab==="dragon"||ab==="normal"){
       self.enemies.slice().forEach(function(en){
-        if(en!==target&&!en.dead&&Math.abs(en.dist-target.dist)<90)
-          self.damage(en,dmg*0.55,type);
+        if(en!==target&&!en.dead&&Math.abs(en.dist-target.dist)<90+fstage*7)
+          self.damage(en,dmg*Math.min(0.92,0.55*(1+fstage*0.06)),type);
       });
     }else if(ab==="psychic"||ab==="fairy"){
-      if(Math.random()<0.18){
-        target.stunUntil=Math.max(target.stunUntil,self.time+0.9);
-        target.dist=Math.max(0,target.dist-27);
+      if(Math.random()<0.18*(1+fstage*0.18)){
+        target.stunUntil=Math.max(target.stunUntil,self.time+0.9*fdur);
+        target.dist=Math.max(0,target.dist-27*(1+fstage*0.12));
       }
     }else if(ab==="flying"){
-      target.dist=Math.max(0,target.dist-21);
+      target.dist=Math.max(0,target.dist-21*(1+fstage*0.12));
     }
     return true;
   };
@@ -831,7 +881,7 @@ var PVP={
       units:Object.keys(G.board).map(function(k){
         var u=G.board[k], disp=speciesDisplay(u.species);
         return {c:u.c,r:u.r,species:u.species,stage:u.stage,
-          dex:disp.form?disp.dex:SPECIES[u.species].dex[u.stage],
+          dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
           aura:disp.form?disp.form.fx.aura:null,pop:u.pop,
           frozen:(u.frozenUntil||0)>G.time};
       }),
@@ -1053,7 +1103,7 @@ var PVP={
       });
       $("oppDeck").innerHTML=disp.map(function(d,i){
         return '<span class="opp-card r-'+d.rarity+'" title="'+d.name+
-          " · carta nível "+(levels[i]||1)+'">'+
+          " · carta nível de mana "+(levels[i]||1)+" de 5"+'">'+
           '<img src="'+imgSrc(d.dex)+'" alt="">'+
           '<b>L.'+(levels[i]||1)+"</b></span>";
       }).join("");
@@ -1100,7 +1150,7 @@ var PVP={
         units:Object.keys(bot.board).map(function(k){
           var u=bot.board[k], b=bonuses[k]||{};
           return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop||0,
-            dex:SPECIES[u.species].dex[u.stage],aura:null,
+            dex:fusionDex(u.species,u.stage),aura:null,
             frozen:(u.frozenUntil||0)>bot.time,
             buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
             fallback:TYPES[SPECIES[u.species].type].icon};

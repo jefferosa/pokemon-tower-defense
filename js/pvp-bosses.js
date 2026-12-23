@@ -29,7 +29,7 @@ var PVP_BOSSES=[
    desc:"A cada 12s, embaralha as posições dos seus Pokémon no tabuleiro."},
   {id:"mewtwo", name:"Mewtwo", dex:150, type:"psychic", icon:"🧠",
    ability:"Dreno Psíquico", short:"Baixa nível", cooldown:15, firstDelay:7,
-   desc:"A cada 15s, abaixa 1 nível da sua carta mais alta na partida (se todas estiverem no L.1, rouba 10 de mana)."},
+   desc:"A cada 15s, abaixa 1 nível de mana (1 a 5) da sua carta mais alta na partida — não mexe no nível de fusão das unidades em campo. Se todas estiverem no L.1, rouba 10 de mana."},
   {id:"gengar", name:"Gengar", dex:94, type:"ghost", icon:"💤",
    ability:"Pesadelo", short:"Congela Pokémon", cooldown:14, firstDelay:6,
    desc:"A cada 14s, faz 2 dos seus Pokémon dormirem por 3s (não atacam)."},
@@ -180,8 +180,8 @@ function castPvpBossAbility(side,boss,def){
     if(best!==null){
       side.cardLevels[best]=bestLevel-1;
       if(side.onCardLevelsChanged)side.onCardLevelsChanged();
-      text=def.icon+" Mewtwo baixou "+SPECIES[best].names[0]+
-        " para o L."+(bestLevel-1)+" na partida!";
+      text=def.icon+" Mewtwo baixou o nível de mana de "+SPECIES[best].names[0]+
+        " para o L."+(bestLevel-1)+"!";
     }else{
       var stolen=Math.min(10,Math.floor(side.getMana()));
       side.setMana(side.getMana()-stolen);

@@ -1064,3 +1064,227 @@ body{position:relative}
 }
 .chests-grid .card h3{white-space:nowrap;font-size:20px}
 .chests-grid .btn{min-width:104px;font-size:16px}
+
+/* =====================================================================
+   HUB ESPAÇOSO SEM CAIXAS + SCROLL SÓ COLEÇÃO/HERÓIS + CAMINHOS (23/12)
+   Pedido: tela inicial como o Rush Royale (respiro, poucas "divs"),
+   coleção e heróis podem rolar; demais telas sem scroll. Talentos em
+   caminhos exclusivos que mudam a forma.
+   ===================================================================== */
+/* Fundo limpo com textura discreta nas telas do menu */
+.menu-scroll{
+  background:
+    radial-gradient(420px 260px at 50% 6%,rgba(53,182,255,.20),transparent 70%),
+    radial-gradient(circle at 24px 24px,rgba(255,255,255,.05) 0 2px,transparent 3px);
+  background-size:auto,52px 52px;
+}
+/* Outras telas: sem caixa grande atrás do conteúdo */
+.menu-scroll .panel{background:none;border:0;box-shadow:none}
+#tab-campaign .team-summary{background:rgba(0,0,0,.22)}
+.deck-bar{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.14)}
+
+/* ----- Tela inicial espaçosa ----- */
+.home-screen{
+  height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;
+  gap:6px;padding:2px 4px 0;
+}
+.home-top{display:flex;align-items:flex-start;gap:10px}
+.home-profile{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.home-profile>img{
+  width:52px;height:52px;flex:0 0 auto;object-fit:contain;border-radius:14px;
+  background:radial-gradient(circle at 50% 35%,#fff7ae,#ffc93c 62%,#e07b00);
+  border:3px solid rgba(255,255,255,.85);box-shadow:0 8px 18px rgba(0,0,0,.35);
+}
+.home-profile-text{min-width:0;display:flex;flex-direction:column}
+.home-profile-text strong{
+  font-family:"Baloo 2";font-size:21px;line-height:1.05;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.4);
+}
+.home-profile-text span{
+  font-size:12px;font-weight:850;color:#bfdbfe;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.home-trophies{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;margin-left:auto;
+  background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.22);
+  border-radius:999px;padding:6px 11px;font-size:15px;
+}
+.home-arena{
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  padding:14px 6px 4px;text-align:left;
+}
+.home-arena .arena-shield{width:84px;height:84px;font-size:42px}
+.home-arena .arena-main{flex:0 1 300px}
+.home-arena .arena-main h1{font-size:clamp(30px,8vw,40px)}
+.home-arena .arena-main p{white-space:normal}
+.home-stage{
+  position:relative;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;
+}
+.home-stage>img{
+  position:absolute;right:-6px;bottom:64px;width:min(250px,52vw);
+  max-height:calc(100% - 40px);object-fit:contain;pointer-events:none;
+  filter:drop-shadow(0 20px 20px rgba(0,0,0,.5));
+}
+.home-hero-text{position:relative;z-index:1;max-width:62%;margin-bottom:12px}
+.home-hero-text h2{
+  font-size:clamp(27px,7.5vw,38px);margin-top:7px;line-height:1.05;
+  text-shadow:0 3px 0 rgba(0,0,0,.45);
+}
+.home-hero-text p{
+  margin:5px 0 0;color:#dbeafe;font-size:13px;font-weight:800;line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
+.home-deck{
+  position:relative;z-index:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:7px;padding:10px 8px 8px;border-radius:18px;
+  background:linear-gradient(180deg,#8a542f,#5b341f);
+  border:2px solid rgba(255,214,165,.4);
+  box-shadow:0 14px 28px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.25);
+}
+.home-deck .deck-slot{
+  position:relative;width:auto;min-width:0;padding:5px 3px 4px;border-radius:13px;
+  background:rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.3);
+  font:inherit;color:#fff;cursor:pointer;
+}
+.home-deck .deck-slot img{width:100%;height:clamp(44px,7.5dvh,62px);background:rgba(255,255,255,.12);border-radius:10px}
+.home-deck .deck-slot span{color:#fff;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deck-form-star{position:absolute;top:2px;right:4px;font-size:13px;z-index:2}
+.mode-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:12px}
+.mode-choice{display:flex;flex-direction:column;gap:5px;min-width:0}
+.mode-big{
+  min-height:68px;border:0;border-radius:20px;padding:12px 8px;
+  font-family:"Baloo 2";font-weight:900;font-size:clamp(19px,5.4vw,24px);
+  transition:transform .1s,box-shadow .1s;
+}
+.mode-big:active{transform:translateY(3px)}
+.mode-big-campaign{
+  color:#4a2a00;background:linear-gradient(180deg,#ffe082,#ffb703);
+  box-shadow:0 7px 0 #b96a00,0 14px 26px rgba(0,0,0,.4);
+}
+.mode-big-endless{
+  color:#fff;background:linear-gradient(180deg,#60a5fa,#2563eb);
+  box-shadow:0 7px 0 #123a8f,0 14px 26px rgba(0,0,0,.4);
+}
+.mode-caption{
+  text-align:center;color:#bfdbfe;font-size:12px;font-weight:850;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+@media (max-height:720px){
+  .home-profile>img{width:44px;height:44px}
+  .home-arena{padding-top:6px}
+  .home-arena .arena-shield{width:62px;height:62px;font-size:31px}
+  .home-stage>img{bottom:58px;width:min(210px,48vw)}
+  .home-hero-text p{-webkit-line-clamp:2}
+  .mode-big{min-height:58px}
+}
+@media (max-height:600px){
+  .home-arena .arena-main p{display:none}
+  .home-hero-text p{display:none}
+  .mode-caption{display:none}
+  .mode-big{min-height:52px}
+}
+
+/* ----- Coleção e Heróis: scroll permitido, cartas confortáveis ----- */
+#tab-collection:not(.hidden),#tab-heroes:not(.hidden){
+  display:flex;flex-direction:column;height:100%;min-height:0;
+}
+#tab-collection .panel,#tab-heroes .panel{flex:1;min-height:0}
+.menu-scroll .collection-grid,.menu-scroll .heroes-grid{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  grid-template-rows:none;align-content:start;padding:2px 2px 14px;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;
+  -webkit-overflow-scrolling:touch;
+}
+.menu-scroll .collection-grid{grid-auto-rows:158px}
+.menu-scroll .heroes-grid{grid-auto-rows:196px}
+.collection-grid .tile-rarity{display:block}
+.collection-grid .tile-art{height:70px}
+.collection-grid .tile-art img{height:70px;max-height:70px}
+.heroes-grid .tile-art{height:92px}
+.heroes-grid .tile-art img{height:92px;max-height:92px}
+.collection-grid .level-track{display:block}
+.tile-badge.form-badge{
+  left:auto;right:5px;top:26px;background:linear-gradient(180deg,#fbbf24,#d97706);color:#451a03;
+}
+.card-tile .tile-name{font-size:14.5px}
+@media (max-height:720px){
+  .menu-scroll .collection-grid{grid-auto-rows:146px}
+  .menu-scroll .heroes-grid{grid-auto-rows:182px}
+  .collection-grid .tile-art,.collection-grid .tile-art img{height:60px;max-height:60px}
+  .heroes-grid .tile-art,.heroes-grid .tile-art img{height:80px;max-height:80px}
+}
+
+/* ----- Caminhos de talento / formas ----- */
+.talent-trunk{flex:0 0 auto}
+.talent-trunk .talent-row{grid-template-columns:1fr 1fr}
+.talent-trunk .talent-node{padding:7px 9px}
+.talent-trunk .talent-icon{font-size:20px}
+.path-note{margin:0;text-align:center;color:#dbeafe;font-size:12px;font-weight:800;line-height:1.4}
+.path-note b{color:var(--gold)}
+.path-grid{flex:1;min-height:0;display:grid;gap:8px}
+.path-grid.paths-2{grid-template-columns:1fr 1fr}
+.path-grid.paths-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.path-col{
+  min-height:0;display:flex;flex-direction:column;gap:6px;padding:8px 7px;border-radius:16px;
+  background:rgba(0,0,0,.26);border:2px solid rgba(255,255,255,.16);
+}
+.path-col.active{border-color:var(--green);box-shadow:0 0 16px rgba(67,209,124,.4)}
+.path-col.closed{opacity:.55;filter:grayscale(.55)}
+.path-head{display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;flex:0 0 auto}
+.path-head img{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 8px 9px rgba(0,0,0,.45))}
+.path-head b{font-family:"Baloo 2";font-size:13.5px;line-height:1.15}
+.path-head span{font-size:10.5px;font-weight:900;color:#bfdbfe;line-height:1.25}
+.path-head .path-chosen{color:#7bf0a8}
+.path-head .path-closed{color:#fda4af}
+.path-arrow{text-align:center;color:var(--gold);font-size:14px;line-height:1;flex:0 0 auto}
+.path-col .talent-node{flex:1;min-height:0}
+.path-col .talent-icon{font-size:21px}
+.path-col .talent-node b{font-size:12.5px}
+.path-col .talent-desc{font-size:10.5px}
+.path-col .talent-node.form{
+  background:linear-gradient(180deg,#7c2d12,#451a03);border-color:rgba(251,191,36,.55);
+}
+.path-col .talent-node.form.unlocked{
+  background:linear-gradient(180deg,#f59e0b,#b45309);border-color:#fde68a;
+  box-shadow:0 0 18px rgba(251,191,36,.65);
+}
+.talent-reset{flex:0 0 auto;min-height:46px;font-size:14.5px}
+.dm-form{position:absolute;top:2px;right:5px;font-size:14px;pointer-events:none;
+  text-shadow:0 1px 3px rgba(0,0,0,.85)}
+@media (max-height:720px){
+  .path-head img{width:44px;height:44px}
+  .path-head b{font-size:12px}
+  .path-col .talent-desc{font-size:9.5px}
+  .path-note{font-size:11px}
+  .talent-reset{min-height:42px}
+}
+/* Ajuste nós de caminho: texto nunca corta */
+.talent-trunk .talent-row{flex:none}
+.talent-trunk .talent-node{min-height:74px}
+.path-head img{width:48px;height:48px}
+.path-col .talent-node{justify-content:center;padding:6px 6px;gap:1px}
+.path-col .talent-icon{font-size:18px}
+.path-col .talent-node b{font-size:12px}
+.path-col .talent-desc{
+  font-size:10px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;
+}
+.path-col .talent-state{font-size:11px}
+@media (max-height:720px){
+  .path-head img{width:38px;height:38px}
+  .talent-trunk .talent-node{min-height:64px}
+  .path-col .talent-desc{-webkit-line-clamp:3}
+}
+@media (max-height:700px){
+  .path-note{display:none}
+  .talent-trunk .talent-node{min-height:58px;padding:5px 8px}
+  .talent-trunk .talent-icon{font-size:17px}
+  .path-head img{width:34px;height:34px}
+  .path-head b{font-size:11.5px}
+  .path-head span{font-size:9.5px}
+  .path-col{gap:4px;padding:6px 5px}
+  .path-col .talent-icon{font-size:15px}
+  .path-col .talent-node b{font-size:11px}
+  .path-col .talent-desc{font-size:9px;-webkit-line-clamp:2}
+  .path-col .talent-node.form .talent-desc{display:none}
+  .detail-info-head h2{font-size:23px}
+}

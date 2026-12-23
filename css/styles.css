@@ -2375,3 +2375,167 @@ canvas#arena{touch-action:none}
   .home-stage>img{width:58px;height:58px;max-height:58px}
   .home-stage{grid-template-columns:58px minmax(0,1fr)}
 }
+
+/* =====================================================================
+   CORREÇÃO PVP + HUD + CORAÇÕES (23/12/2026)
+   Causas: (1) a regra "descrições sem corte" punha white-space:normal
+   + overflow-wrap:break-word no nome/meta do oponente e a coluna
+   encolhia até ~36px ao lado do deck fixo — o nome quebrava letra a
+   letra e a faixa roxa crescia para 1/3 da tela; (2) todo o HUD era
+   overlay absoluto sobre a arena (selos, mana e Invocar gigante
+   tapando casas); (3) a campanha usava "vida do cristal" (💎 20) em
+   vez de corações.
+   Correção: faixa do oponente em grade fixa de uma linha com nome em
+   uma linha só (reticências se longo), HUD em faixas próprias fora
+   do tabuleiro (status acima, Invocar abaixo) e 3 corações visíveis
+   em todos os modos. Nenhum selo sobre casas.
+   ===================================================================== */
+
+/* ----- Faixa do oponente: uma linha compacta, nome inteiro ----- */
+#battleScreen.pvp-split .opp-head{
+  display:grid;align-items:center;column-gap:6px;
+  grid-template-columns:38px minmax(0,1fr) auto auto;
+  min-height:0;padding:calc(4px + env(safe-area-inset-top,0px)) 6px 4px;
+}
+#battleScreen.pvp-split #oppAvatar{width:38px;height:38px;border-radius:10px}
+#battleScreen.pvp-split .opp-id{min-width:0;flex:none}
+#battleScreen.pvp-split .opp-id b,
+#battleScreen.pvp-split .opp-id span{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  overflow-wrap:normal;word-break:normal;max-width:100%;
+}
+#battleScreen.pvp-split .opp-id b{font-size:14.5px}
+#battleScreen.pvp-split .opp-id span{font-size:10.5px}
+#battleScreen.pvp-split .opp-deck{display:flex;gap:3px;margin-left:0}
+#battleScreen.pvp-split .opp-card{
+  width:clamp(26px,7.6vw,34px);height:clamp(34px,9.6vw,42px);border-radius:8px;
+}
+#battleScreen.pvp-split .opp-card img{width:82%;height:auto;max-height:26px}
+#battleScreen.pvp-split .opp-card b{font-size:9.5px}
+#battleScreen.pvp-split .opp-hearts{font-size:12px;letter-spacing:-2px;white-space:nowrap}
+#battleScreen.pvp-split .opp-arena-wrap{height:clamp(118px,23dvh,190px);flex:0 0 auto}
+#battleScreen.pvp-split .pvp-mid{padding:3px 8px;font-size:13px}
+#battleScreen.pvp-split .pvp-mid-side{min-width:56px;letter-spacing:-1px}
+#battleScreen.pvp-split .pvp-mid-info{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;
+}
+
+/* ----- HUD em faixas próprias, fora do tabuleiro ----- */
+.battle-status{
+  flex:0 0 auto;display:flex;align-items:center;gap:5px;
+  padding:5px 6px;background:linear-gradient(180deg,#0b2a6b,#071638);
+  border-bottom:2px solid rgba(255,255,255,.18);
+}
+.battle-status .hud-icon-btn{width:36px;height:36px;min-height:36px;font-size:16px;border-radius:11px}
+.battle-status .hud-icon-btn.small{width:32px;height:32px;min-height:32px;font-size:12.5px}
+.battle-status .hud-chip{padding:5px 8px;font-size:13px}
+.battle-status #hudWave{margin-right:0}
+.battle-status .hud-lives{letter-spacing:-1px}
+.battle-status .boss-chips{
+  flex:1 1 auto;min-width:0;display:flex;flex-wrap:nowrap;gap:4px;
+  justify-content:center;overflow:hidden;
+}
+.battle-status .boss-chip{
+  min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;font-size:11.5px;padding:4px 7px;
+}
+.battle-status .battle-tools{display:flex;gap:4px;flex:0 0 auto}
+/* No PvP, onda/tempo e corações dos dois já estão na faixa central. */
+#battleScreen.pvp-split .battle-status #hudWave,
+#battleScreen.pvp-split .battle-status #hudLivesPill{display:none}
+#battleScreen.pvp-split .battle-status .boss-chips{justify-content:flex-start}
+
+/* Banner de onda: faixa fina própria, não cobre o tabuleiro. */
+#battleScreen .wave-banner{
+  position:static;transform:none;flex:0 0 auto;max-width:none;
+  padding:3px 8px;border:0;border-radius:0;font-size:13.5px;
+  background:rgba(3,14,43,.92);box-shadow:none;
+}
+
+/* Invocar + mana: faixa própria abaixo do tabuleiro. */
+.summon-bar{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:6px 8px;background:linear-gradient(180deg,#0b2a6b,#071638);
+  border-top:2px solid rgba(255,255,255,.18);
+}
+.summon-bar .mana-box{height:44px;min-width:64px;padding:0 10px;font-size:19px;border-radius:13px}
+.summon-bar .mana-flask{font-size:21px}
+.summon-bar .summon-btn{
+  flex:1 1 auto;max-width:250px;width:auto;min-height:46px;
+  font-size:clamp(16px,4.6vw,20px);border-radius:15px;
+}
+#battleScreen.pvp-split .summon-bar{padding:4px 8px}
+#battleScreen.pvp-split .summon-bar .mana-box{height:40px;min-width:58px;font-size:17px}
+#battleScreen.pvp-split .summon-bar .summon-btn{min-height:42px;font-size:17px}
+
+/* Dock do jogador compacto no PvP: tabuleiros ganham altura. */
+#battleScreen.pvp-split .battle-dock{
+  grid-template-columns:minmax(0,1fr) 58px;gap:6px;
+  padding:5px 8px calc(6px + env(safe-area-inset-bottom,0px));
+}
+#battleScreen.pvp-split .deck-mini .dm{min-height:62px;padding:11px 2px 16px}
+#battleScreen.pvp-split .deck-mini .dm img{width:32px;height:32px}
+#battleScreen.pvp-split .hero-ability-orb{width:58px;height:58px;min-height:58px}
+
+@media (max-height:700px){
+  #battleScreen.pvp-split .opp-arena-wrap{height:clamp(106px,21dvh,158px)}
+  #battleScreen.pvp-split .opp-head{grid-template-columns:34px minmax(0,1fr) auto auto}
+  #battleScreen.pvp-split #oppAvatar{width:34px;height:34px}
+  .battle-status{padding:4px 6px}
+  .battle-status .hud-icon-btn{width:33px;height:33px;min-height:33px}
+  .battle-status .hud-icon-btn.small{width:30px;height:30px;min-height:30px}
+  .summon-bar{padding:4px 8px}
+  .summon-bar .mana-box{height:40px}
+  .summon-bar .summon-btn{min-height:42px}
+}
+@media (max-width:380px){
+  .battle-status .hud-chip{font-size:12px;padding:4px 6px}
+  .battle-status .boss-chip{font-size:10.5px;padding:3px 5px}
+  #battleScreen.pvp-split .opp-id b{font-size:13.5px}
+  #battleScreen.pvp-split .opp-hearts{font-size:11px}
+}
+
+/* ----- Resultado do PvP: os dois jogadores lado a lado ----- */
+#resultOverlay .modal{overflow-y:auto;overscroll-behavior:contain}
+.versus-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}
+.versus-card{
+  min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:10px 6px;border-radius:16px;text-align:center;
+  background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.18);
+}
+.versus-card.winner{border-color:var(--gold);box-shadow:0 0 14px rgba(255,201,60,.45)}
+.versus-card img{width:52px;height:52px;object-fit:contain;
+  filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))}
+.versus-name{
+  font-family:"Baloo 2";font-size:16px;line-height:1.15;color:#fff;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.versus-hero,.versus-arena,.versus-trophies,.versus-hearts{
+  font-size:11.5px;font-weight:900;line-height:1.3;color:#cbd5e1;max-width:100%;
+  overflow-wrap:break-word;
+}
+.versus-damage{
+  font-family:"Baloo 2";font-size:16px;font-weight:900;color:var(--gold);
+  line-height:1.25;overflow-wrap:break-word;max-width:100%;
+}
+.versus-record{text-align:center;font-weight:900;font-size:12.5px;color:#cbd5e1}
+@media (max-height:640px){
+  .versus-card{padding:7px 5px}
+  .versus-card img{width:40px;height:40px}
+  .versus-name{font-size:14.5px}
+  .versus-damage{font-size:14.5px}
+}
+
+/* Ajustes medidos em 360×640 / 390×844 / 360×560: resultado lado a
+   lado em largura cheia e barras mais finas p/ tabuleiro maior. */
+.result-stats:has(.versus-grid){display:block}
+.summon-bar .summon-btn{height:46px;min-height:46px;padding:6px 14px}
+#battleScreen.pvp-split .summon-bar .summon-btn{height:42px;min-height:42px}
+#battleScreen.pvp-split .opp-card{width:clamp(24px,7vw,34px)}
+@media (max-height:700px){
+  #battleScreen.pvp-split .opp-arena-wrap{height:clamp(100px,20dvh,150px)}
+  #battleScreen.pvp-split .pvp-mid{padding:2px 8px;font-size:12.5px}
+  #battleScreen.pvp-split .battle-status{padding:3px 6px}
+  #battleScreen.pvp-split .deck-mini .dm{min-height:58px}
+  #battleScreen.pvp-split .hero-ability-orb{width:54px;height:54px;min-height:54px}
+}

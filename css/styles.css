@@ -2731,3 +2731,178 @@ button.home-arena{font:inherit;color:inherit;background:none;border:0;cursor:poi
 .prog-row{grid-template-columns:1fr 1fr 1fr}
 .prog-btn-trophy{background:linear-gradient(180deg,#7c3aed,#4c1d95)}
 .menu-scroll .chests-grid{grid-template-rows:repeat(4,minmax(0,1fr))}
+
+/* ===== Passe visual, Trilha subindo, Carreira e modal de prêmio ===== */
+#tab-trophies .panel,#tab-career .panel{height:100%;display:flex;flex-direction:column}
+.prog-row{grid-template-columns:1fr 1fr}
+.prog-btn-career{background:linear-gradient(180deg,#b45309,#78350f)}
+.r-comum{--rw:#8d99ae}.r-raro{--rw:#38b6e3}.r-epico{--rw:#b388ff}.r-lendario{--rw:var(--gold)}
+
+/* Passe: cabeçalho do tema + trilha central de cima pra baixo */
+.pass-hero{--pass-hue:280;background:
+  radial-gradient(circle at 88% 8%,hsla(var(--pass-hue),90%,72%,.55),transparent 42%),
+  linear-gradient(135deg,hsl(var(--pass-hue),62%,30%),#172554 72%);
+  border:2px solid hsla(var(--pass-hue),85%,72%,.65);border-radius:20px;
+  padding:14px;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.pass-hero-main{min-width:0;flex:1}
+.pass-hero-kicker{font-size:12px;font-weight:1000;letter-spacing:.04em;
+  text-transform:uppercase;color:#fde68a}
+.pass-time-left{display:inline-block;margin-top:7px;padding:3px 9px;border-radius:999px;
+  background:rgba(0,0,0,.32);font-size:12.5px;font-weight:1000;color:#fff}
+.pass-progress{background:rgba(255,255,255,.07);border:1px solid var(--line);
+  border-radius:16px;padding:10px 12px}
+.pass-progress-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pass-track{position:relative;display:flex;flex-direction:column;gap:9px;padding:6px 0 10px}
+.pass-track::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:6px;
+  transform:translateX(-50%);border-radius:99px;
+  background:linear-gradient(180deg,var(--gold),#7c3aed,#2563eb);opacity:.75}
+.pass-track-row{position:relative;display:grid;grid-template-columns:1fr 48px 1fr;
+  align-items:center;min-height:76px}
+.pass-track-row.left .pass-prize{grid-column:1}
+.pass-track-row.right .pass-prize{grid-column:3}
+.pass-track-row.left .pass-track-side{grid-column:3;text-align:left}
+.pass-track-row.right .pass-track-side{grid-column:1;grid-row:1;text-align:right}
+.pass-node{grid-column:2;grid-row:1;justify-self:center;z-index:1;width:42px;height:42px;
+  display:grid;place-items:center;transform:rotate(45deg);border-radius:11px;
+  background:#334155;border:3px solid #94a3b8;color:#fff;
+  font-family:"Baloo 2";font-weight:800;font-size:17px}
+.pass-node.unlocked{background:linear-gradient(180deg,#f59e0b,#b45309);border-color:#fde68a;
+  box-shadow:0 0 14px rgba(255,201,60,.55)}
+.pass-node.final{width:50px;height:50px;background:linear-gradient(180deg,#facc15,#b45309)}
+.pass-prize{position:relative;display:flex;align-items:center;gap:8px;min-width:0;
+  width:100%;text-align:left;color:#fff;font:inherit;cursor:pointer;
+  padding:9px;border-radius:16px;border:3px solid var(--rw,#8d99ae);
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(15,23,42,.72));
+  box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.pass-track-row.big .pass-prize{padding:12px 9px;
+  box-shadow:0 0 16px color-mix(in srgb,var(--rw) 55%,transparent),0 5px 0 rgba(0,0,0,.35)}
+.pass-track-row.done .pass-prize{border-color:#43d17c;background:linear-gradient(180deg,rgba(67,209,124,.28),rgba(15,23,42,.75))}
+.pass-track-row.claimed{opacity:.62}
+.pass-track-row.locked .pass-prize{filter:saturate(.55)}
+.pass-track-row.next .pass-prize{outline:2px solid var(--gold);outline-offset:2px}
+.pass-prize-icon{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;
+  font-size:29px;border-radius:13px;background:rgba(0,0,0,.3)}
+.pass-track-row.big .pass-prize-icon{flex-basis:52px;width:52px;height:52px;font-size:35px}
+.pass-prize-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pass-prize-text b{font-size:13.5px;line-height:1.25;overflow-wrap:break-word}
+.pass-prize-text span{font-size:11.5px;font-weight:900;color:var(--muted);line-height:1.3}
+.pass-prize-check{position:absolute;top:-9px;right:-6px;width:25px;height:25px;
+  display:grid;place-items:center;border-radius:50%;background:#43d17c;color:#052e16;
+  font-weight:1000;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.pass-prize-check.ready{background:var(--gold);color:#451a03}
+.pass-track-side{padding:0 7px;font-size:11.5px;font-weight:1000;color:#fde68a}
+
+/* Trilha: plataformas subindo, cabeça fixa e marco tocável */
+.trophy-road-head{position:sticky;top:0;z-index:3;backdrop-filter:blur(8px)}
+.trophy-track{display:flex;flex-direction:column;gap:9px}
+.trophy-arena-band{--arena-hue:270;background:
+  radial-gradient(circle at 90% 0%,hsla(var(--arena-hue),90%,70%,.45),transparent 45%),
+  linear-gradient(180deg,hsla(var(--arena-hue),58%,34%,.88),rgba(18,58,143,.72));
+  box-shadow:0 7px 0 rgba(0,0,0,.28)}
+.trophy-milestone{width:100%;text-align:left;color:#fff;font:inherit;cursor:pointer;
+  border-radius:17px;padding:10px;
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(15,23,42,.68));
+  box-shadow:0 5px 0 rgba(0,0,0,.32)}
+.trophy-milestone.big{border-width:2px}
+.trophy-milestone-t{display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.05}
+.trophy-milestone-t b{font-size:16px}
+.trophy-milestone-icon{flex-basis:52px;width:52px;height:52px;font-size:31px;
+  border:3px solid var(--rw,#8d99ae);background:rgba(0,0,0,.34)}
+.trophy-milestone.legendary .trophy-milestone-icon{flex-basis:60px;width:60px;height:60px;font-size:37px}
+.trophy-milestone-state{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;
+  border-radius:50%;background:rgba(0,0,0,.35);font-weight:1000}
+.trophy-milestone.done .trophy-milestone-state{background:var(--gold);color:#451a03}
+.trophy-milestone.claimed .trophy-milestone-state{background:#43d17c;color:#052e16}
+.trophy-road-start{text-align:center;color:var(--muted);font-weight:900;padding:8px 0 14px}
+
+/* Carreira: capítulo, faixa de capítulos e missões em ordem */
+.career-hero{display:flex;gap:11px;align-items:stretch;min-width:0;
+  background:radial-gradient(circle at 92% 0%,rgba(255,201,60,.5),transparent 42%),
+  linear-gradient(135deg,#6d28d9,#172554 76%);
+  border:2px solid rgba(255,201,60,.65);border-radius:20px;padding:13px;
+  box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.career-hero-icon{flex:0 0 52px;width:52px;height:52px;display:grid;place-items:center;
+  font-size:34px;border-radius:16px;background:rgba(0,0,0,.3);border:2px solid var(--gold)}
+.career-hero-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.career-hero-main h2{font-size:24px;line-height:1.1}
+.career-hero-main p{margin:0;color:#dbeafe;font-weight:700;font-size:13px;line-height:1.45}
+.career-final-preview{flex:0 0 104px;min-width:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;color:#fff;font:inherit;cursor:pointer;
+  border-radius:16px;border:3px solid var(--gold);padding:8px 6px;text-align:center;
+  background:linear-gradient(180deg,rgba(255,201,60,.3),rgba(69,26,3,.72))}
+.career-final-icon{font-size:35px;line-height:1}
+.career-final-preview span{font-size:11px;font-weight:1000;text-transform:uppercase;color:#fde68a}
+.career-final-preview b{font-size:12px;line-height:1.3;overflow-wrap:break-word}
+.career-chapters{display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;padding:2px 1px 6px;
+  -webkit-overflow-scrolling:touch}
+.career-chapter-chip{flex:0 0 auto;padding:7px 11px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.08);
+  font-size:12.5px;font-weight:1000;color:var(--muted)}
+.career-chapter-chip.done{color:#052e16;background:#43d17c}
+.career-chapter-chip.current{color:#451a03;background:var(--gold);
+  box-shadow:0 0 12px rgba(255,201,60,.5)}
+.career-mission{display:flex;align-items:center;gap:10px;min-width:0;
+  border:1px solid var(--line);border-radius:17px;padding:10px;
+  background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(15,23,42,.66));
+  box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.career-mission.current{border-color:var(--gold);box-shadow:0 0 15px rgba(255,201,60,.32)}
+.career-mission.done{border-color:#43d17c;background:linear-gradient(180deg,rgba(67,209,124,.24),rgba(15,23,42,.7))}
+.career-mission.claimed{opacity:.62}
+.career-mission.locked{opacity:.72;filter:saturate(.6)}
+.career-mission.finale{border-width:2px;border-color:rgba(255,201,60,.8)}
+.career-mission-icon{flex:0 0 46px;width:46px;height:46px;display:grid;place-items:center;
+  font-size:27px;border-radius:14px;background:rgba(0,0,0,.3)}
+.career-mission-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.career-mission-main b{font-size:14.5px;line-height:1.3;overflow-wrap:break-word}
+.career-mission-prog{font-size:12px;font-weight:900;color:var(--muted);line-height:1.35}
+.career-reward-btn{flex:0 0 104px;min-width:0;display:flex;flex-direction:column;
+  align-items:center;gap:3px;color:#fff;font:inherit;cursor:pointer;text-align:center;
+  border-radius:15px;border:3px solid var(--rw,#8d99ae);padding:8px 6px;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(15,23,42,.74))}
+.career-reward-icon{font-size:31px;line-height:1}
+.career-reward-btn span{font-size:11.5px;font-weight:900;line-height:1.3;overflow-wrap:break-word}
+.career-reward-btn b{font-size:12px;color:#fde68a}
+
+/* Modal de informações do prêmio */
+.reward-modal{overflow-y:auto;overscroll-behavior:contain}
+.reward-modal-body{display:flex;flex-direction:column;gap:11px}
+.reward-modal-body h2{font-size:26px;line-height:1.15;padding-right:34px}
+.reward-modal-list{display:flex;flex-direction:column;gap:9px}
+.reward-modal-item{display:flex;gap:12px;align-items:center;min-width:0;
+  border:3px solid var(--rw,#8d99ae);border-radius:18px;padding:12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(15,23,42,.72))}
+.reward-modal-item.big{box-shadow:0 0 18px color-mix(in srgb,var(--rw) 55%,transparent)}
+.reward-modal-icon{flex:0 0 64px;width:64px;height:64px;display:grid;place-items:center;
+  font-size:42px;border-radius:17px;background:rgba(0,0,0,.32)}
+.reward-modal-item>div{min-width:0}
+.reward-modal-item b{font-size:18px;line-height:1.25;overflow-wrap:break-word}
+.reward-modal-item p{margin:4px 0 0;font-size:13.5px}
+.reward-modal-req,.reward-modal-state{margin:0;border-radius:13px;padding:10px 12px;
+  background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.reward-modal-state{color:#fde68a}
+.reward-modal-result{margin:0;border-radius:13px;padding:10px 12px;
+  background:rgba(67,209,124,.16);border:1px solid rgba(67,209,124,.65);color:#bbf7d0}
+.reward-modal-actions{display:flex;flex-direction:column;gap:8px}
+.reward-modal-actions .btn{width:100%}
+@media (max-width:380px){
+  .pass-track-row{grid-template-columns:1fr 42px 1fr;min-height:70px}
+  .pass-prize{gap:6px;padding:8px 7px}
+  .pass-prize-icon{flex-basis:38px;width:38px;height:38px;font-size:25px}
+  .pass-track-row.big .pass-prize-icon{flex-basis:44px;width:44px;height:44px;font-size:30px}
+  .pass-prize-text b{font-size:12.5px}
+  .pass-track-side{font-size:10.5px;padding:0 4px}
+  .career-hero{gap:8px;padding:11px}
+  .career-hero-icon{display:none}
+  .career-final-preview{flex-basis:92px}
+  .career-reward-btn{flex-basis:92px}
+  .career-mission-icon{flex-basis:40px;width:40px;height:40px;font-size:24px}
+  .reward-modal-icon{flex-basis:54px;width:54px;height:54px;font-size:36px}
+}
+@media (max-height:600px){
+  .pass-track-row{min-height:66px}
+  .career-hero-main h2{font-size:21px}
+}
+
+.pass-node>span{transform:rotate(-45deg);display:block}
+.trophy-road-head{backdrop-filter:none;
+  background:linear-gradient(90deg,#4a3503,#2e1065)}

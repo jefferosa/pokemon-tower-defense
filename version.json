@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Chefes resistem a controle: confusão, sono, congelamento e outros controles só pausam mini-chefes e chefões por um instante, com imunidade depois — nenhum deck trava o chefe. E clicar numa carta não mostra mais faixa de texto sobre o tabuleiro. Atualize para continuar jogando.",
-  "contentVersion": 16,
-  "contentVersionName": "1.15",
-  "mandatory": true,
+  "changelog": "Moltres de visual novo: maior, voando e com cores vivas na casa, e a Fúria Ígnea agora é brilho e brasas ao redor sem esconder o Pokémon. A tela do jogo também não aceita mais zoom de pinça ou toque duplo.",
+  "contentVersion": 17,
+  "contentVersionName": "1.16",
+  "mandatory": false,
   "minShellVersion": 1
 }

@@ -650,3 +650,8 @@ versão instalada, o aplicativo avisa e oferece o download do APK
 novo em `apkUrl`. O código do aplicativo e o passo a passo de build
 ficam fora deste repositório, em
 `~/workspace/pokemon-tower-defense-android/`.
+
+Notas visuais: o Moltres usa arte recortada própria em
+`assets/moltres.png` (a arte oficial quadrada o deixava pequeno e
+apagado na casa) e a página trava zoom de pinça/toque duplo sem
+afetar rolagem interna nem arrasto de cartas.

@@ -3057,3 +3057,45 @@ input::selection,textarea::selection{background:rgba(76,201,240,.45)}
   .boss-announce{transition:opacity .15s ease,visibility 0s linear .15s;transform:translateX(-50%)}
   .boss-announce.show{transition:opacity .15s ease;transform:translateX(-50%)}
 }
+
+/* =====================================================================
+   SEM BOLHA ESCURA SOBRE O TABULEIRO (24/12/2026)
+   Causa da bolha gigante: o toast fixo tinha left:50% sem largura
+   própria, então o navegador limitava a caixa à metade direita da
+   tela; texto longo quebrava em muitas linhas e virava um oval
+   enorme no meio do tabuleiro. Agora a caixa tem largura pelo
+   conteúdo com teto fixo, no máximo 2 linhas, e na batalha fica
+   como plaquinha pequena no topo — nunca cobrindo as casas.
+   Avisos de chefe/espera moram na faixa central e nos selos do HUD.
+   ===================================================================== */
+.toast{
+  left:50%;right:auto;width:max-content;
+  max-width:min(92vw,420px);max-height:64px;overflow:hidden;
+  padding:8px 14px;border-radius:14px;
+  font-size:13.5px;line-height:1.3;overflow-wrap:break-word;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}
+body.battle-open .toast{
+  top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;
+  max-width:min(88vw,340px);max-height:54px;
+  font-size:13px;padding:7px 12px;border-radius:12px;
+  transform:translateX(-50%) translateY(-16px);
+}
+body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
+/* Faixa central do PvP: texto curto, inteiro, sem reticências. */
+#battleScreen.pvp-split .pvp-mid-side{min-width:50px}
+#battleScreen.pvp-split .pvp-mid-info{
+  white-space:nowrap;overflow:visible;text-overflow:clip;font-size:12.5px;
+}
+@media (max-width:380px){
+  #battleScreen.pvp-split .pvp-mid-side{min-width:44px}
+  #battleScreen.pvp-split .pvp-mid-info{font-size:11.5px}
+}
+/* Selo único do HUD na batalha: habilidade do chefe ou próximo
+   chefe, sem duplicar a faixa central e sem cortar o texto. */
+.battle-status .boss-chip{overflow:visible;text-overflow:clip}
+/* Placa do chefe: detalhe pode quebrar em 2 linhas, sem corte. */
+.boss-announce-detail{
+  white-space:normal;overflow:visible;text-overflow:clip;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+}

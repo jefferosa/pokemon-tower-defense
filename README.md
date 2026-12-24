@@ -234,7 +234,12 @@ http://localhost:8000.
   Explosão Ígnea (25s, área em todos + queimadura) · **Gengar**
   Pesadelo (29s, todos dormem 3,8s + empurrão + maldição) ·
   **Dragonite** Vendaval de Meteoros (31s, dano pesado + empurrão +
-  lentidão). Chefes são empurrados menos. Vale em campanha, Onda
+  lentidão). **Resistência a empurrão:** monstros comuns recebem o
+  empurrão cheio; tanques recebem 35%, mini-chefes 10% e chefões 6%,
+  com limite de recuo que se recupera aos poucos (retornos
+  decrescentes), então empurrões repetidos — de cartas como o Pidgey,
+  talentos ou heróis — não travam o chefe no lugar nem fazem ele
+  andar para trás. Vale em campanha, Onda
   Infinita, PvP online e contra bot (o bot usa a habilidade do herói
   dele com recarga e o mesmo efeito; o espelho mostra ativação/
   recarga).

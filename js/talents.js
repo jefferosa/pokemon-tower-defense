@@ -1,6 +1,6 @@
 /* Talentos em DOIS CAMINHOS e QUATRO FILEIRAS.
    Começo enxuto, como pedido: só os LENDÁRIOS (Articuno, Zapdos,
-   Moltres, Mewtwo, Mew e o Charizard Lendário) e alguns ÉPICOS
+   Moltres, Celebi, Mewtwo, Mew e o Charizard Lendário) e alguns ÉPICOS
    (Gastly/Gengar, Abra/Alakazam, Dratini/Dragonite, Lapras,
    Snorlax e Aerodactyl) têm árvore. Todas as outras cartas e
    TODOS os heróis ficam sem talentos por enquanto.
@@ -355,6 +355,16 @@ FORM_PATHS.mew=[
    fx:{dmgMul:1.32, rateMul:1.12, mastery:true, push:30, aura:"#c2669c"}}
 ];
 
+FORM_PATHS.celebi=[
+  {id:"guardiao", name:"Celebi Guardião da Floresta", dex:251, types:["plant","psychic"], type:"plant",
+   ability:"Bênção da Floresta", abilityKind:"plant",
+   desc:"O guardião ancestral da floresta: fundir o Celebi tem 20% de chance de subir o aliado em +2 níveis, devolve +6 de mana extra e a aura de suporte fica 50% mais forte.",
+   fx:{dmgMul:1.3, mastery:true, supportMul:1.5, blessDoubleChance:0.20, blessMana:6, splash:{radius:92,factor:0.45}, aura:"#4cc96f"}},
+  {id:"viajante", name:"Celebi Viajante do Tempo", dex:251, types:["psychic","plant"], type:"psychic",
+   ability:"Salto Temporal", abilityKind:"psychic",
+   desc:"Viaja entre eras: ao fundir para subir um aliado, tem 25% de chance de NÃO ser consumido (volta para a casa dele) e 10% de chance de subir +2 níveis.",
+   fx:{dmgMul:1.32, rateMul:1.12, mastery:true, blessSurviveChance:0.25, blessDoubleChance:0.10, aura:"#f272b8"}}
+];
 /* Dratini/Dragonite (épico): formas finais próprias da árvore. */
 FORM_PATHS.dragoniteCard=[
   {id:"tempestade", name:"Dragonite Tempestade Ancestral", dex:149, types:["dragon","flying"], type:"dragon",
@@ -470,6 +480,14 @@ var TALENT_TREES={
     [T("🌌","Magia Primordial","Ataques explodem em magia: vizinhos recebem 50% do dano. +12% de dano.",{splash:{radius:96,factor:0.50},dmgMul:1.12}),
      T("🛡️","Memória Protetora","Suporte 30% mais forte, +8% de velocidade e empurrão ao acertar.",{supportMul:1.30,rateMul:1.08,push:24})]
   ]},
+  celebi:{formKey:"celebi",rows:[
+    [T("⏰","Bênção Profunda","12% de chance de a fusão do Celebi subir o aliado em +2 níveis de fusão de uma vez (sem passar da coroa).",{blessDoubleChance:0.12}),
+     T("🌿","Aura da Floresta","Suporte ao time 30% mais forte e +6% de dano.",{supportMul:1.30,dmgMul:1.06})],
+    [T("🧪","Seiva Temporal","Fundir o Celebi devolve +4 de mana extra (total +9).",{blessMana:4}),
+     T("🍃","Eco do Tempo","15% de chance de o Celebi NÃO ser consumido ao fundir: o aliado sobe de nível e ele fica em campo.",{blessSurviveChance:0.15})],
+    [T("🌌","Salto de Era","+18% de chance de subir +2 níveis ao fundir (soma com a fileira 1).",{blessDoubleChance:0.18}),
+     T("✨","Tempo Generoso","+10% de chance de não ser consumido ao fundir e suporte ao time 25% mais forte.",{blessSurviveChance:0.10,supportMul:1.25})]
+  ]},
   charizardLegendary:{formKey:"charizardLegendary",rows:[
     [T("🔥","Chama do Campeão","+12% de dano e habilidade 12% mais forte.",{dmgMul:1.12,abilityMul:1.12}),
      T("🪽","Asas de Fogo","+14% de velocidade de ataque.",{rateMul:1.14})],
@@ -480,14 +498,14 @@ var TALENT_TREES={
   ]}
 };
 /* Qual árvore cada espécie usa (alinhado por índice com SPECIES,
-   34 cartas). null = SEM talentos nesta fase. */
+   35 cartas). null = SEM talentos nesta fase. */
 /* Índices de SPECIES: 9 Gastly, 10 Abra, 11 Dratini, 24 Lapras,
    25 Snorlax, 26 Aerodactyl, 28 Zapdos, 29 Moltres, 30 Mewtwo,
-   31 Mew, 32 Articuno, 33 Charizard Lendário. */
+   31 Mew, 32 Articuno, 33 Charizard Lendário, 34 Celebi. */
 var SPECIES_TALENT_KEY=[null,null,null,null,null,null,null,null,null,
   "gengar","alakazam","dragonite",null,null,null,null,null,null,null,
   null,null,null,null,null,"lapras","snorlax","aerodactyl",null,
-  "zapdos","moltres","mewtwo","mew","articuno","charizardLegendary"];
+  "zapdos","moltres","mewtwo","mew","articuno","charizardLegendary","celebi"];
 function talentTreeForSpecies(idx){
   var key=SPECIES_TALENT_KEY[idx];
   return (key&&TALENT_TREES[key])?TALENT_TREES[key]:null;
@@ -661,7 +679,8 @@ function emptyTalentBonuses(){
   return {dmgMul:1,rateMul:1,abilityMul:1,critChance:0,critDmgMul:2,
     mastery:false,form:null,pathId:null,hasSpec:false,splash:null,
     push:0,stunChance:0,manaChance:0,slowOnHit:null,supportMul:1,
-    alignMul:1,mergeMana:0,swapCdMul:1,swapCostMul:1,rows:0};
+    alignMul:1,mergeMana:0,swapCdMul:1,swapCostMul:1,rows:0,
+    blessDoubleChance:0,blessSurviveChance:0,blessMana:0};
 }
 function applyTalentFx(b,fx){
   if(!fx)return b;
@@ -691,6 +710,9 @@ function applyTalentFx(b,fx){
   if(fx.mergeMana)b.mergeMana+=fx.mergeMana;
   if(fx.swapCdMul)b.swapCdMul*=fx.swapCdMul;
   if(fx.swapCostMul)b.swapCostMul*=fx.swapCostMul;
+  if(fx.blessDoubleChance)b.blessDoubleChance=Math.min(0.45,b.blessDoubleChance+fx.blessDoubleChance);
+  if(fx.blessSurviveChance)b.blessSurviveChance=Math.min(0.35,b.blessSurviveChance+fx.blessSurviveChance);
+  if(fx.blessMana)b.blessMana+=fx.blessMana;
   return b;
 }
 function bonusesFromTalentState(state,idx){

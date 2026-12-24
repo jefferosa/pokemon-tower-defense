@@ -85,6 +85,8 @@ function deckSynergyHints(deck){
     hints.push("🧠 Mewtwo no deck: alinhe Mewtwo na horizontal p/ dano, na vertical p/ velocidade e no cruzamento p/ Harmonia");
   if(deck.some(function(idx){return isFurySpecies(idx);}))
     hints.push("🔥 Moltres no deck: Moltres ao lado de Moltres ganha +1 alvo por vizinho; cercado pelos quatro lados entra em Fúria Ígnea (+40% de dano, área e crítico p/ os vizinhos)");
+  if(deck.some(function(idx){return isBlessSpecies(idx);}))
+    hints.push("⏰ Celebi no deck: arraste o Celebi p/ cima de outra carta em campo e ela sobe +1 nível de fusão (mesmo com formas diferentes); o Celebi é consumido e devolve +5 de mana");
   if(deck.some(function(idx){return isSwapSpecies(idx);}))
     hints.push("🔮 Abra no deck: arraste ele p/ cima de outra carta da mesma forma de fusão p/ trocar de lugar (10 de mana, recarga 8s) e fechar a Sincronia do Mewtwo");
   if(!hints.length)
@@ -107,6 +109,7 @@ function deckSynergyHTML(deck){
     '<div class="deck-synergy-body">'+
     syn.hints.map(function(h){return "<p>"+h+"</p>";}).join("")+
     supports+
+    (deck.some(function(idx){return isBlessSpecies(idx);})?"<p>"+blessText()+"</p>":"")+
     "<p>"+alignmentText()+"</p>"+
     "<p>✨ <b>Suporte</b> em campo buffa o time enquanto estiver no tabuleiro; "+
     "o buff cresce com o nível de fusão da unidade (até ×3,1 no nível 7, coroa).</p>"+

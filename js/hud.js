@@ -115,7 +115,7 @@ function updateHUD(){
   $("summonBtn").title=summonLocked
     ?"Alakazam bloqueou Invocar — derrote o chefe ou espere passar"
     :empties===0
-    ?"Tabuleiro cheio — funda dois Pokémon da mesma forma para liberar espaço"
+    ?"Tabuleiro cheio — funda duas cartas iguais (mesma carta e forma) para liberar espaço"
     :"Invoca um Pokémon aleatório do deck (fusão 1 · círculo) por "+cost+" de mana";
   /* Banner só entre ondas (contagem) — durante a onda, a arena fica limpa. */
   var banner=$("waveBanner");
@@ -155,10 +155,13 @@ function updateBossBar(){
 /* ===== FUNDIR / TROCAR SÓ ARRASTANDO =====
    Regra do tabuleiro: carta em campo NÃO se move livremente e
    fusão NÃO acontece por clique/toque.
-   - Arrastar uma unidade para cima de outra do mesmo nível de
-     fusão/forma (círculo com círculo ... coroa com coroa) e soltar
-     funde para o nível seguinte (+5 de mana), com o alvo válido em
-     dourado ("SOLTE P/ FUNDIR"). Nível 7 (coroa) é o máximo.
+   - Fusão normal SÓ entre cartas IGUAIS: mesma carta e mesmo
+     nível de fusão/forma (círculo com círculo ... estrela com
+     estrela), arrastando uma sobre a outra. O resultado é uma
+     carta ALEATÓRIA do deck no nível seguinte, na casa do alvo
+     (+5 de mana), alvo válido em dourado ("SOLTE P/ FUNDIR").
+     Carta diferente ou nível diferente não funde. Coroa (7) é o
+     máximo. Exceções só por habilidade: Celebi e Abra (abaixo).
    - Exceção única: arrastar Abra/Kadabra/Alakazam (épica) para
      cima de outra carta DIFERENTE com o mesmo nível de fusão/forma
      troca as duas de lugar (alvo roxo "SOLTE P/ TROCAR"), por
@@ -166,6 +169,13 @@ function updateBossBar(){
      (talentos do Abra podem reduzir custo/recarga).
      Arrastar Abra para cima de outro Abra igual funde normalmente.
      Arrastar outra carta para cima do Abra funde normalmente.
+   - Exceção dois: arrastar o Celebi (lendário de suporte) para
+     cima de outra carta aliada faz ESSA carta subir +1 nível de
+     fusão, mesmo com formas diferentes, e o Celebi é consumido
+     (alvo verde "SOLTE P/ SUBIR +1", +5 de mana como a fusão
+     normal). Celebi sobre Celebi idem. Outra carta sobre o Celebi
+     segue a fusão normal (só com outro Celebi igual). Alvo na
+     coroa cancela.
    - Casa vazia, forma diferente, coroa (nível 7) ou soltar
      fora: cancela e a unidade volta ao lugar. Toque só seleciona
      para ver mira/sinergia; nunca altera o tabuleiro.
@@ -194,10 +204,11 @@ function cellAtPoint(x,y){
 function mergeUnits(fromC,fromR,toC,toR){
   var sel=G.board[key(fromC,fromR)], clicked=G.board[key(toC,toR)];
   if(!sel||!clicked||sel===clicked)return false;
+  /* Fusão normal só entre cartas IGUAIS (mesma carta e mesmo nível
+     de fusão); o resultado é uma carta aleatória do deck. */
+  if(clicked.species!==sel.species)return false;
   if(clicked.stage!==sel.stage||sel.stage>=FUSION_MAX-1)return false;
-  /* Abra arrastado sobre carta diferente troca, não funde. */
-  if(isSwapSpecies(sel.species)&&clicked.species!==sel.species)return false;
-  var newSpecies=clicked.species===sel.species?sel.species:pick(META.deck);
+  var newSpecies=pick(META.deck);
   var newStage=sel.stage+1;
   delete G.board[key(sel.c,sel.r)];
   delete G.board[key(clicked.c,clicked.r)];
@@ -210,6 +221,31 @@ function mergeUnits(fromC,fromR,toC,toR){
     (evolved?"EVOLUIU! ":"")+"Fusão "+fusionLevel(newStage)+" · "+
     fusionShape(newStage).name+" ✨","#ffc93c",18);
   G.mana+=5+(talentBonuses(newSpecies).mergeMana||0);
+  G.selected={c:toC,r:toR};
+  sfx("merge");updateHUD();trackMission("merge",1);
+  if(window.PVP)PVP.notifyLocalChange();
+  return true;
+}
+/* Bênção do Tempo: arrastar o Celebi sobre outra carta aliada faz
+   ELA subir +1 nível de fusão (formas diferentes valem) e consome
+   o Celebi, liberando a casa dele. +5 de mana como a fusão normal
+   (talentos podem dar +2 níveis, mana extra ou não consumir). */
+function blessMergeUnits(fromC,fromR,toC,toR){
+  var ev=applyBlessMerge(G.board,key(fromC,fromR),key(toC,toR),
+    talentBonuses(G.board[key(fromC,fromR)]?G.board[key(fromC,fromR)].species:-1),
+    G.time);
+  if(!ev)return false;
+  var ctr=cellCenter(toC,toR), fctr=cellCenter(fromC,fromR);
+  burst(ctr.x,ctr.y,"#4cc96f",26);
+  burst(ctr.x,ctr.y,"#f272b8",16);
+  burst(fctr.x,fctr.y,"#7bf0a8",14);
+  var evolved=evoStageOf(ev.toStage)>evoStageOf(ev.fromStage);
+  addFloat(ctr.x,ctr.y-62,"⏰ Bênção! "+(ev.gain>1?"+2 níveis · ":"")+
+    (evolved?"EVOLUIU! ":"")+"Fusão "+fusionLevel(ev.toStage)+" · "+
+    fusionShape(ev.toStage).name,"#7bf0a8",18);
+  if(ev.survived)
+    addFloat(fctr.x,fctr.y-62,"🍃 Celebi ficou!","#7bf0a8",16);
+  G.mana+=ev.mana;
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
@@ -246,15 +282,25 @@ function dragHoverState(drag){
   var source=G.board[key(drag.fromC,drag.fromR)];
   var target=G.board[key(cell.c,cell.r)];
   if(!source||!target)return {cell:cell,kind:"invalid",label:"NÃO MOVE"};
-  if(target.stage!==source.stage)
-    return {cell:cell,kind:"invalid",label:"FORMAS DIFERENTES"};
+  if(isBlessSpecies(source.species)){
+    if(target.stage>=FUSION_MAX-1)
+      return {cell:cell,kind:"invalid",label:"COROA · MÁX"};
+    return {cell:cell,kind:"bless",label:"SOLTE P/ SUBIR +1 ⏰"};
+  }
   if(isSwapSpecies(source.species)&&target.species!==source.species){
+    if(target.stage!==source.stage)
+      return {cell:cell,kind:"invalid",label:"FORMAS DIFERENTES"};
     if(G.time<(source.swapCdUntil||0))
       return {cell:cell,kind:"invalid",label:"RECARGA "+Math.ceil(source.swapCdUntil-G.time)+"s"};
     if(G.mana<Math.round(SWAP_MANA_COST*(talentBonuses(source.species).swapCostMul||1)))
       return {cell:cell,kind:"invalid",label:"SEM MANA P/ TROCAR"};
     return {cell:cell,kind:"swap",label:"SOLTE P/ TROCAR 🔮"};
   }
+  /* Fusão normal: só a MESMA carta, no MESMO nível de fusão. */
+  if(target.species!==source.species)
+    return {cell:cell,kind:"invalid",label:"SÓ MESMA CARTA"};
+  if(target.stage!==source.stage)
+    return {cell:cell,kind:"invalid",label:"FORMAS DIFERENTES"};
   if(source.stage<FUSION_MAX-1)return {cell:cell,kind:"merge",label:"SOLTE P/ FUNDIR ✨"};
   return {cell:cell,kind:"invalid",label:"COROA · MÁX"};
 }
@@ -307,7 +353,9 @@ function endBoardDrag(ev,cancelled){
   var pt=canvasPoint(ev);
   drag.x=pt.x; drag.y=pt.y;
   var hover=dragHoverState(drag);
-  if(hover&&hover.kind==="merge"){
+  if(hover&&hover.kind==="bless"){
+    blessMergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
+  }else if(hover&&hover.kind==="merge"){
     mergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
   }else if(hover&&hover.kind==="swap"){
     swapUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
@@ -316,8 +364,9 @@ function endBoardDrag(ev,cancelled){
     if(hover&&hover.kind==="invalid"){
       var ctr=cellCenter(drag.fromC,drag.fromR);
       var msg=hover.label==="NÃO MOVE"?"Carta não se move — só funde arrastando!":
-        hover.label==="FORMAS DIFERENTES"?"Mesma forma de fusão!":
-        hover.label==="COROA · MÁX"?"Coroa é o nível 7, o máximo!":
+        hover.label==="SÓ MESMA CARTA"?"Só funde com a mesma carta!":
+        hover.label==="FORMAS DIFERENTES"?"Mesma carta, mesma forma!":
+        hover.label==="COROA · MÁX"?"Coroa é o nível 7, o máximo — não sobe mais!":
         hover.label.indexOf("RECARGA")===0?"Teletransporte em recarga!":
         hover.label.indexOf("SEM MANA")===0?"Faltam "+SWAP_MANA_COST+" de mana p/ trocar!":
         "Não fundiu — arraste p/ cima de outra!";

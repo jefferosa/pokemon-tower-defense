@@ -301,7 +301,7 @@ var CardDetail={
         tile("📖","Efeito completo",d.abilityDesc+" "+d.abilityNumbers,"wide")+
         (d.support?tile("💚","Suporte ao time",d.support,"wide"):"")+
         tile("🧩","Talentos",talentTxt,"wide")+
-        tile("🎴","Na partida","Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). "+fusionText()+" Fundir só arrastando uma unidade para cima de outra com a mesma forma; clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (10 de mana, recarga 8s).":"")+"","wide")+
+        tile("🎴","Na partida","Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). "+fusionText()+" Fundir só arrastando uma carta para cima de outra IGUAL (mesma carta e mesma forma): o resultado é uma carta aleatória do deck no nível seguinte. Clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (10 de mana, recarga 8s).":"")+"","wide")+
       '</div>'+
       this.actionsHTML(d);
   },
@@ -339,6 +339,8 @@ var CardDetail={
         '<p>'+alignmentText()+'</p>',this.kind==="species"&&isAlignmentSpecies(this.idx))+
       expandBoxHTML("🔥 Fúria Ígnea (cruz do Moltres)",
         '<p>'+furyText()+'</p>',this.kind==="species"&&isFurySpecies(this.idx))+
+      expandBoxHTML("⏰ Bênção do Tempo (fusão do Celebi)",
+        '<p>'+blessText()+'</p>',this.kind==="species"&&isBlessSpecies(this.idx))+
       (this.kind==="hero"
         ?expandBoxHTML(heroRarity(d.hero).icon+" Raridade e onde conseguir",
           '<p><b>'+heroRarityText(d.hero)+'</b> · poder da habilidade <b>'+d.stats.power+'</b>. '+
@@ -349,8 +351,8 @@ var CardDetail={
         :expandBoxHTML("🔀 Evolução / papel e fusão",
           '<p>'+d.evo+'</p>'+
           '<p>'+fusionText()+'</p>'+
-          '<p>Na batalha, fusão é <b>só arrastando uma unidade para cima de outra com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até coroa com coroa) e soltando. <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, forma diferente, coroa (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana.</p>'+
-          (isSwapSpecies(this.idx)?'<p>'+swapAbilityText()+'</p>':'<p>Única exceção de reposicionamento: <b>Abra/Kadabra/Alakazam</b> troca de lugar com outra carta do mesmo nível de fusão/forma ao ser arrastado para cima dela (10 de mana, recarga de 8s).</p>')+
+          '<p>Na batalha, fusão normal é <b>só entre cartas iguais</b>: arraste uma carta para cima de <b>outra igual, com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até estrela com estrela) e solte — o resultado é uma <b>carta aleatória do seu deck</b> no nível de fusão seguinte, na casa do alvo. <b>Carta diferente ou nível diferente não funde.</b> <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, carta/forma diferente, coroa (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana. Exceções só por habilidade: <b>Celebi</b> sobe outra carta ao fundir com ela e <b>Abra</b> troca de lugar.</p>'+
+          (isSwapSpecies(this.idx)?'<p>'+swapAbilityText()+'</p>':'<p>Exceções de fusão/reposicionamento: <b>Celebi</b> arrastado sobre outra carta faz ela subir +1 nível de fusão e é consumido; <b>Abra/Kadabra/Alakazam</b> troca de lugar com outra carta do mesmo nível de fusão/forma ao ser arrastado para cima dela (10 de mana, recarga de 8s).</p>')+
           '<p>A carta do deck sobe até o <b>nível 5 de mana na partida</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível), separado do nível de coleção e do nível de fusão da unidade.</p>',false))+
       expandBoxHTML("🧩 Talentos",'<p>'+talentInfo+'</p>',false)+
       this.actionsHTML(d);
@@ -415,7 +417,7 @@ var CardDetail={
       var who=this.kind==="hero"
         ?"Heróis não têm árvore de talentos por enquanto: a força deles está na "+
           "habilidade única, na raridade e nos equipamentos 🎒."
-        :"Nesta fase, só os <b>lendários</b> (Articuno, Zapdos, Moltres, Mewtwo, Mew e "+
+        :"Nesta fase, só os <b>lendários</b> (Articuno, Zapdos, Moltres, Celebi, Mewtwo, Mew e "+
           "Charizard Lendário) e alguns <b>épicos</b> (Gastly/Gengar, Abra/Alakazam, "+
           "Dratini/Dragonite, Lapras, Snorlax e Aerodactyl) têm talentos.";
       return head+notice+

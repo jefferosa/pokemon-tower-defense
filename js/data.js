@@ -99,7 +99,7 @@ var SPECIES = [
   {arena:2, type:"poison",   rarity:"raro",  cat:"suporte", support:[{kind:"mana",value:1}], target:"near",   dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:8,  rate:1.7,  ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos."},
   {arena:4, type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:12, rate:1.2,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano."},
   {arena:3, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:255, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:21, rate:1.05, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo e a maldição espalha para os monstros ao redor dele. Alcance médio-curto: cobre uma faixa boa do caminho ao redor dela, mas não o tabuleiro todo."},
-  {arena:2, type:"psychic",  rarity:"epico", cat:"controle", target:"boss", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:17, rate:0.8, ability:"Confusão + Teletransporte", desc:"Pode atordoar e empurrar o inimigo para trás. No tabuleiro, é a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de posição, por 10 de mana e recarga de 8s. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente."},
+  {arena:2, type:"psychic",  rarity:"epico", cat:"controle", target:"boss", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:17, rate:0.8, ability:"Confusão + Teletransporte", desc:"Pode atordoar e empurrar o inimigo para trás. No tabuleiro, é a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de posição, por 10 de mana e recarga de 8s. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente (resultado aleatório do deck)."},
   {arena:5, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:18, rate:0.85, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
   /* ===== Cartas de Kanto liberadas por arena (PvP) =====
      Só os 151 de Kanto nesta fase. Linhas de 1–2 estágios repetem a
@@ -122,9 +122,10 @@ var SPECIES = [
   {arena:9, type:"water",    rarity:"epico", cat:"tanque", target:"group",  dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:18, rate:0.9,  ability:"Fúria do Lago",    desc:"Desacelera quem atinge."},
   /* ===== LENDÁRIOS: raridade acima de épico, liberando aos poucos =====
      A partir da Arena 2 já pode vir lendário: Articuno (2), Zapdos (4),
-     Moltres (6), Mew (8), Mewtwo (9) e Charizard Lendário (10, só
-     fontes difíceis). Épicos: +1 por arena a partir da 2 (Abra, Gastly,
-     Scyther, Dratini, Lapras, Snorlax, Aerodactyl, Magikarp). */
+     Moltres (6), Celebi (7), Mew (8), Mewtwo (9) e Charizard
+     Lendário (10, só fontes difíceis). Épicos: +1 por arena a partir
+     da 2 (Abra, Gastly, Scyther, Dratini, Lapras, Snorlax,
+     Aerodactyl, Magikarp). */
   {arena:4, type:"electric", rarity:"lendario", cat:"dano", target:"group",  dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:22, rate:1.1,  ability:"Tempestade Lendária",desc:"O raio salta para alvos vizinhos."},
   {arena:6, type:"fire",     rarity:"lendario", cat:"dano", target:"strong", fury:true, dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:22, rate:0.95, ability:"Chama Lendária + Fúria Ígnea", desc:"Queima os inimigos ao longo do tempo. Fúria Ígnea: ganha +1 alvo adicional para cada outro Moltres ao lado (cima, baixo, esquerda ou direita). Cercado pelos quatro lados, entra em Fúria: +40% de dano, ataques explodem em área e os Moltres ao lado ganham +15% de chance de crítico."},
   {arena:9,type:"psychic",  rarity:"lendario", cat:"dano", target:"boss", alignment:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:26, rate:0.9,  ability:"Psíquico Supremo + Sincronia Mental", desc:"Pode atordoar e empurrar o inimigo para trás. É a única carta com Sincronia Mental: Mewtwo alinhados na horizontal ganham dano, na vertical ganham velocidade e, no cruzamento das duas linhas, entram em Harmonia com ataque em área."},
@@ -140,14 +141,24 @@ var SPECIES = [
   {arena:10,type:"fire",     rarity:"lendario", cat:"dano", target:"group", masterOnly:true,
    dex:[6,6,6], names:["Charizard Lendário","Charizard Lendário Alfa","Charizard Lendário Supremo"],
    dmg:28, rate:0.92, ability:"Chama do Campeão",
-   desc:"Carta lendária separada do Charmander comum: chama muito mais forte, queima os inimigos ao longo do tempo e mira onde há mais monstros agrupados. Os talentos dele levam a formas finais diferentes."}
+   desc:"Carta lendária separada do Charmander comum: chama muito mais forte, queima os inimigos ao longo do tempo e mira onde há mais monstros agrupados. Os talentos dele levam a formas finais diferentes."},
+  /* Celebi LENDÁRIO (suporte Planta/Psíquico): entra no fim do
+     elenco (índice 34) para não deslocar o save. Habilidade
+     Bênção do Tempo: arrastar o Celebi sobre outra carta aliada
+     faz ela subir +1 nível de fusão e consome o Celebi. Libera na
+     Arena 7, entre Moltres (6) e Mew (8). */
+  {arena:7, type:"plant", rarity:"lendario", cat:"suporte",
+   support:[{kind:"dmg",value:0.06}], target:"near", bless:true,
+   dex:[251,251,251], names:["Celebi","Celebi Alfa","Celebi Supremo"],
+   dmg:16, rate:1.0, ability:"Bênção do Tempo",
+   desc:"Guardião da floresta: envenena e pode prender com cipós, e a aura dele dá +6% de dano para todo o time em campo. Bênção do Tempo: arraste o Celebi para cima de outra carta aliada em campo e ela sobe +1 nível de fusão na hora (círculo → triângulo → ... → coroa), mesmo com níveis de fusão diferentes — o Celebi é consumido na fusão e libera a casa dele. Não funciona em carta já na coroa (nível 7)."}
 ];
 /* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
    Exige o MESMO nível de fusão/forma ao redor da unidade. */
 var SWAP_MANA_COST=10, SWAP_COOLDOWN=8;
 function isSwapSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].swap);}
 function swapAbilityText(){
-  return "🔮 Teletransporte: arraste esta carta para cima de outra com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de lugar por "+SWAP_MANA_COST+" de mana, com recarga de "+SWAP_COOLDOWN+"s nesta unidade. Arrastar para cima de outro Abra/Kadabra/Alakazam igual funde normalmente. É a única forma de reposicionar uma carta já em campo.";
+  return "🔮 Teletransporte: arraste esta carta para cima de outra com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de lugar por "+SWAP_MANA_COST+" de mana, com recarga de "+SWAP_COOLDOWN+"s nesta unidade. Arrastar para cima de outro Abra/Kadabra/Alakazam igual funde normalmente, com resultado aleatório do deck. É a única forma de reposicionar uma carta já em campo.";
 }
 /* ===== SINCRONIA MENTAL (alinhamento de UMA lendária) =====
    Só o Mewtwo ganha bônus por alinhar — nenhuma outra carta ganha
@@ -210,6 +221,42 @@ function furyText(){
     "Se um vizinho sair, fundir ou for embaralhado, a Fúria apaga na hora; cercou de novo, acende de novo. "+
     "Carta em campo não se move livremente: a cruz se monta invocando e fundindo — só Abra/Kadabra/Alakazam "+
     "troca de lugar com outra carta do mesmo nível de fusão/forma (10 de mana, recarga de 8s).";
+}
+/* ===== BÊNÇÃO DO TEMPO (habilidade de UMA lendária: Celebi) =====
+   Fusão especial: ARRASTAR o Celebi para cima de outra carta
+   aliada em campo faz ESSA carta subir +1 nível de fusão na hora
+   (forma atualiza até a coroa), mesmo com níveis diferentes, e o
+   Celebi é CONSUMIDO, liberando a casa dele. Devolve +5 de mana,
+   como a fusão normal. Celebi sobre Celebi: o alvo sobe +1 e o
+   arrastado é consumido. Carta arrastada SOBRE o Celebi segue a
+   fusão normal (só com outro Celebi igual, resultado aleatório
+   do deck). Alvo na
+   coroa (nível 7) é inválido e nada é consumido. Talentos podem
+   dar chance de +2 níveis, mana extra e de o Celebi não ser
+   consumido. A aura de suporte (+6% de dano do time) vale enquanto
+   ele está em campo; o silêncio do Snorlax apaga a aura, mas NÃO
+   bloqueia a fusão da Bênção. */
+function isBlessSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].bless);}
+function blessSpeciesIdx(){
+  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].bless)return i;
+  return -1;
+}
+function blessText(){
+  return "⏰ <b>Bênção do Tempo (só do Celebi):</b> o <b>Celebi</b> (carta lendária de suporte, Arena 7) "+
+    "sobe o nível das outras cartas <b>fundindo com elas</b>: <b>arraste o Celebi para cima de outra "+
+    "carta aliada em campo</b> e solte — ela <b>sobe +1 nível de fusão na hora</b> "+
+    "(círculo → triângulo → quadrado → pentágono → hexágono → estrela → <b>coroa</b>), "+
+    "<b>mesmo que os níveis de fusão dos dois sejam diferentes</b>, e o <b>Celebi é consumido</b> "+
+    "na fusão, liberando a casa dele. Devolve <b>+5 de mana</b>, como a fusão normal. "+
+    "Os alvos que podem receber o Celebi acendem em <b>verde</b> ao arrastar, com <b>“+1 NÍVEL”</b>. "+
+    "<b>Carta já na coroa (nível 7) não pode subir</b>: arrastar o Celebi para cima dela cancela "+
+    "e nada é consumido. <b>Celebi sobre Celebi</b> funciona igual: o Celebi alvo sobe +1 e o "+
+    "arrastado é consumido. Já <b>arrastar outra carta para cima do Celebi</b> segue a "+
+    "<b>fusão normal</b> (só com outro Celebi igual, gerando uma carta aleatória do deck no nível seguinte) — "+
+    "o efeito especial é ao usar <b>o Celebi</b> para fundir. Enquanto está em campo, a aura dele "+
+    "dá <b>+6% de dano para todo o time</b> (cresce com a fusão); o silêncio do chefe Snorlax "+
+    "apaga a aura, mas <b>não bloqueia</b> a fusão da Bênção. Talentos do Celebi podem dar chance "+
+    "de subir <b>+2 níveis</b>, devolver <b>mana extra</b> e até de o <b>Celebi não ser consumido</b>.";
 }
 function alignmentShortText(){
   return "🧠 Sincronia Mental: só Mewtwo alinhado ganha bônus — horizontal +35%/+55%/+85% de dano (3/4/5), "+
@@ -354,7 +401,8 @@ function fusionName(idx,stage){
 function fusionText(){
   return "Unidades têm 7 níveis de fusão: nascem no nível 1 com um círculo ao redor e cada fusão muda a forma — círculo → triângulo → quadrado → pentágono → hexágono → estrela → coroa dourada (nível 7, máximo). "+
     "Cada nível aumenta dano (×1 / ×2,2 / ×4,6 / ×9,2 / ×17,5 / ×32 / ×56), velocidade de ataque (+7% por nível, até +42%) e a força da habilidade (+18% por nível: queimadura, lentidão, controle, área e suporte crescem). "+
-    "A espécie evolui nos marcos: fusão 1–2 forma base, 3–5 forma intermediária, 6–7 forma final.";
+    "A espécie evolui nos marcos: fusão 1–2 forma base, 3–5 forma intermediária, 6–7 forma final. "+
+    "Fusão normal só entre cartas iguais (mesma carta e mesmo nível), arrastando uma sobre a outra: o resultado é uma carta aleatória do deck no nível seguinte. Exceções só por habilidade: Celebi sobe outra carta ao fundir com ela, e Abra troca de lugar.";
 }
 /* Compatibilidade de leitura: nomes antigos apontam para a fusão. */
 var STAGE_MUL=FUSION_DMG_MUL;

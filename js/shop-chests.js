@@ -2,7 +2,8 @@
 /* ================= BAÚS ================= */
 /* A partir da Arena 2 já começa a ter chance de vir épico e
    lendário (1 de cada no sorteio), e o elenco/chance crescem com a
-   arena: +1 épico por arena e +1 lendário a cada duas arenas.
+   arena: +1 épico por arena e lendários liberando aos poucos
+   (Articuno 2, Zapdos 4, Moltres 6, Celebi 7, Mew 8, Mewtwo 9).
    Na Arena 1 não vem épico nem lendário. Os pesos abaixo são os da
    Arena 10; arenaRarityWeights reduz nas arenas menores.
    Carta lendária NÃO é recompensa por subir de arena: adquire-se

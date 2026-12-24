@@ -234,16 +234,22 @@ function drawBoard(c,geo,view){
       c.beginPath();c.arc(sctr.x,sctr.y,view.selectedInfo.shortRange,0,6.29);c.stroke();c.setLineDash([]);
     }
     (view.units||[]).forEach(function(o){
-      if(!(o.c===view.selected.c&&o.r===view.selected.r)&&
-         o.stage===view.selectedInfo.stage){
-        var isSwap=view.selectedInfo.swap&&o.species!==view.selectedInfo.species;
-        if(!isSwap&&o.stage>=FUSION_MAX-1)return;
-        var oc=cellCenterGeo(geo,o.c,o.r);
-        c.strokeStyle=isSwap?"#a78bfa":"#ffc93c";c.lineWidth=4;
-        roundRectOn(c,geo.BX+o.c*geo.CW+5,geo.BY+o.r*geo.CH+5,geo.CW-10,geo.CH-10,15);c.stroke();
-        c.fillStyle=isSwap?"#c4b5fd":"#ffc93c";c.font="900 15px Nunito,sans-serif";c.textAlign="center";
-        c.fillText(isSwap?"TROCAR":"FUNDIR",oc.x,geo.BY+o.r*geo.CH+22);
-      }
+      if(o.c===view.selected.c&&o.r===view.selected.r)return;
+      /* Celebi selecionado: toda carta sem coroa pode receber +1.
+         Abra: troca com diferente da mesma forma. Fusão normal:
+         só a MESMA carta na mesma forma. */
+      var isBless=view.selectedInfo.bless&&o.stage<FUSION_MAX-1;
+      var isSwap=!isBless&&view.selectedInfo.swap&&
+        o.species!==view.selectedInfo.species&&o.stage===view.selectedInfo.stage;
+      var isMerge=!isBless&&!isSwap&&o.species===view.selectedInfo.species&&
+        o.stage===view.selectedInfo.stage&&o.stage<FUSION_MAX-1;
+      if(!isBless&&!isSwap&&!isMerge)return;
+      var oc=cellCenterGeo(geo,o.c,o.r);
+      c.strokeStyle=isBless?"#4cc96f":isSwap?"#a78bfa":"#ffc93c";c.lineWidth=4;
+      roundRectOn(c,geo.BX+o.c*geo.CW+5,geo.BY+o.r*geo.CH+5,geo.CW-10,geo.CH-10,15);c.stroke();
+      c.fillStyle=isBless?"#7bf0a8":isSwap?"#c4b5fd":"#ffc93c";
+      c.font="900 15px Nunito,sans-serif";c.textAlign="center";
+      c.fillText(isBless?"+1 NÍVEL ⏰":isSwap?"TROCAR":"FUNDIR",oc.x,geo.BY+o.r*geo.CH+22);
     });
     var label=view.selectedInfo.label;
     if(label){
@@ -257,22 +263,26 @@ function drawBoard(c,geo,view){
       c.fillStyle="#fff";c.fillText(label,lx,ly);
     }
   }
-  /* Arrastar: fusão em dourado, troca do Abra em roxo e qualquer
-     outro destino (casa vazia inclusive) em vermelho — carta não
-     se move livremente; soltar fora cancela e ela volta. */
+  /* Arrastar: fusão em dourado, troca do Abra em roxo, Bênção do
+     Celebi em verde e qualquer outro destino (casa vazia inclusive)
+     em vermelho — carta não se move livremente; soltar fora
+     cancela e ela volta. */
   if(view.drag&&view.drag.active&&view.drag.hoverCell){
     var hc=view.drag.hoverCell;
     var hcol=view.drag.hoverKind==="merge"?"#ffc93c":
-             view.drag.hoverKind==="swap"?"#a78bfa":"#fb7185";
+             view.drag.hoverKind==="swap"?"#a78bfa":
+             view.drag.hoverKind==="bless"?"#4cc96f":"#fb7185";
     c.save();
     c.fillStyle=view.drag.hoverKind==="merge"?"rgba(255,201,60,.30)":
-                view.drag.hoverKind==="swap"?"rgba(167,139,250,.32)":"rgba(251,113,133,.22)";
+                view.drag.hoverKind==="swap"?"rgba(167,139,250,.32)":
+                view.drag.hoverKind==="bless"?"rgba(76,201,111,.34)":"rgba(251,113,133,.22)";
     roundRectOn(c,geo.BX+hc.c*geo.CW+3,geo.BY+hc.r*geo.CH+3,geo.CW-6,geo.CH-6,15);c.fill();
     c.strokeStyle=hcol;c.lineWidth=5;
     roundRectOn(c,geo.BX+hc.c*geo.CW+4,geo.BY+hc.r*geo.CH+4,geo.CW-8,geo.CH-8,15);c.stroke();
     var hlabel=view.drag.hoverLabel||
       (view.drag.hoverKind==="merge"?"SOLTE P/ FUNDIR ✨":
-       view.drag.hoverKind==="swap"?"SOLTE P/ TROCAR 🔮":"NÃO FUNDE");
+       view.drag.hoverKind==="swap"?"SOLTE P/ TROCAR 🔮":
+       view.drag.hoverKind==="bless"?"SOLTE P/ SUBIR +1 ⏰":"NÃO FUNDE");
     c.font="900 15px Nunito,sans-serif";c.textAlign="center";
     c.lineWidth=4;c.strokeStyle="rgba(0,0,0,.65)";
     var hx=geo.BX+hc.c*geo.CW+geo.CW/2, hy=geo.BY+hc.r*geo.CH+22;
@@ -373,6 +383,30 @@ function drawBoard(c,geo,view){
     if(u.buffed){
       c.font="16px Nunito,sans-serif";c.textAlign="center";
       c.fillText("✨",ctr.x+geo.CW/2-14,ctr.y-geo.CH/2+20);
+    }
+    if(u.blessFx){
+      /* Bênção do Tempo: anel verde/rosa + folhas/relógio girando. */
+      c.save();
+      c.strokeStyle="rgba(76,201,111,"+(0.8+Math.sin(time*8)*0.2)+")";
+      c.lineWidth=4.5;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,52,47,0,0,6.29);c.stroke();
+      c.strokeStyle="rgba(242,114,184,.9)";c.lineWidth=2.5;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,57,52,0,0,6.29);c.stroke();
+      c.font="17px Nunito,sans-serif";c.textAlign="center";
+      for(var bi=0;bi<6;bi++){
+        var ba=time*2.6+bi/6*6.283;
+        c.fillText(bi%2?"🍃":"⏰",ctr.x+Math.cos(ba)*50,ctr.y-2+Math.sin(ba)*44);
+      }
+      c.font="900 13px Nunito,sans-serif";
+      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
+      c.strokeText("⏰ BÊNÇÃO +1",ctr.x,ctr.y-geo.CH/2+16);
+      c.fillStyle="#7bf0a8";c.fillText("⏰ BÊNÇÃO +1",ctr.x,ctr.y-geo.CH/2+16);
+      c.restore();
+    }else if(u.species!==undefined&&isBlessSpecies(u.species)){
+      c.font="900 13px Nunito,sans-serif";c.textAlign="center";
+      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.6)";
+      c.strokeText("⏰+1",ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
+      c.fillStyle="#7bf0a8";c.fillText("⏰+1",ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
     }
     if(u.frozen){
       /* Gengar (chefe do PvP): dormindo, não ataca. */
@@ -533,6 +567,7 @@ function draw(){
       buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
       alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
       fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
+      blessFx:(u.blessFxUntil||0)>G.time,
       frozen:(u.frozenUntil||0)>G.time,swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
   });
@@ -540,7 +575,8 @@ function draw(){
   if(G.selected&&G.board[key(G.selected.c,G.selected.r)]){
     var su=G.board[key(G.selected.c,G.selected.r)], sst=unitStats(su);
     var sb=bonuses[key(su.c,su.r)]||{};
-    var synergy=(sb.fury?" · 🔥 FÚRIA ÍGNEA: "+(1+(sb.extraTargets||0))+
+    var synergy=(isBlessSpecies(su.species)?" · ⏰ arraste p/ cima de outra carta: ela sobe +1 nível de fusão e o Celebi é consumido":"")+
+      (sb.fury?" · 🔥 FÚRIA ÍGNEA: "+(1+(sb.extraTargets||0))+
         " alvos, +"+Math.round(FURY_DMG_BONUS*100)+"% dano e área":
         sb.furyNeighbors?" · 🔥 "+sb.furyNeighbors+" Moltres ao lado = "+
         (1+sb.furyNeighbors)+" alvos"+
@@ -551,7 +587,8 @@ function draw(){
         sb.alignV?" · 🧠 coluna ↕ +"+Math.round(sb.alignRate*100)+"% velocidade":"")+
       (sb.buffed?" · ✨ suporte +"+Math.round(sb.supportDmg*100)+"% dano"+
         (sb.supportRate?" +"+Math.round(sb.supportRate*100)+"% vel.":""):"");
-    selectedInfo={stage:su.stage,species:su.species,swap:isSwapSpecies(su.species),shortRange:sst.shortRange,
+    selectedInfo={stage:su.stage,species:su.species,swap:isSwapSpecies(su.species),
+      bless:isBlessSpecies(su.species),shortRange:sst.shortRange,
       label:fusionLabel(su.stage)+" · "+targetingText(SPECIES[su.species])+synergy};
   }
   var heroDisp=heroDisplay(G.hero.def);

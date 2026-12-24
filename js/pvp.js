@@ -467,33 +467,60 @@ BotSim.prototype.think=function(){
       return;
     }
   }
-  /* Fundir par do mesmo nível de fusão/forma (prefere mesma
-     espécie), como se arrastasse um para cima do outro. Se um lado
-     é o Abra e o outro é diferente, quem "arrasta" é a outra carta
-     (Abra arrastado trocaria de lugar, não fundiria).
-     O bot funde até níveis altos conforme a arena: teto de fusão
-     3 na Arena 1, 4 nas Arenas 2–3, 5 nas 4–6, 6 nas 7–9 e 7
-     (coroa) na Arena 10; níveis altos fundem com menos pressa. */
+  /* Bênção do Tempo do bot: fundir o Celebi numa carta forte
+     abaixo da coroa (prefere a de maior fusão, que não seja outro
+     Celebi) quando o tabuleiro está cheio ou o alvo já está em
+     fusão 3+ — uso sensato, mesmas regras do jogador. */
+  var botCelebi=units.filter(function(u){return isBlessSpecies(u.species);})[0];
+  if(botCelebi){
+    var blessTargets=units.filter(function(u){
+      return u!==botCelebi&&u.stage<FUSION_MAX-1&&!isBlessSpecies(u.species);
+    }).sort(function(x,y){return y.stage-x.stage;});
+    var bt=blessTargets[0];
+    if(bt&&(empties.length<=3||bt.stage>=2)&&Math.random()<0.55){
+      var bev=applyBlessMerge(this.board,botCelebi.c+","+botCelebi.r,
+        bt.c+","+bt.r,botTalentBonuses(this.profile,botCelebi.species),this.time);
+      if(bev){this.mana+=bev.mana;return;}
+    }
+  }
+  /* Fundir SÓ entre cartas IGUAIS (mesma carta e mesmo nível de
+     fusão), como o jogador: o resultado é uma carta aleatória do
+     deck do bot no nível seguinte, na casa do alvo. Sem par igual,
+     o bot não funde nada: continua invocando (sorteio do deck pode
+     trazer o par), subindo cartas de mana e usando Celebi/Abra —
+     tabuleiro cheio sem par não trava a partida, as unidades
+     seguem atacando e o bot investe a mana em subir cartas.
+     Teto de fusão do bot por arena: 3 na Arena 1, 4 nas 2–3, 5
+     nas 4–6, 6 nas 7–9 e 7 (coroa) na Arena 10. */
   var botFusionCap=this.arena>=10?7:this.arena>=7?6:this.arena>=4?5:this.arena>=2?4:3;
-  var byStage={};
-  units.forEach(function(u){(byStage[u.stage]=byStage[u.stage]||[]).push(u);});
-  for(var stage=0;stage<Math.min(FUSION_MAX-1,botFusionCap-1);stage++){
-    var list=byStage[stage]||[];
-    var mergeChance=stage<2?0.3:stage<4?0.2:0.12;
-    if(list.length>=2&&(empties.length<=3||Math.random()<mergeChance)){
-      /* Não desfaz linha de Mewtwo à toa: prefere fundir outras cartas. */
-      var sorted=list.slice().sort(function(x,y){
-        var px=(isAlignmentSpecies(x.species)||isFurySpecies(x.species))?1:0;
-        var py=(isAlignmentSpecies(y.species)||isFurySpecies(y.species))?1:0;
-        return px-py;
-      });
-      var a=sorted[0], b=sorted.filter(function(u){return u!==a&&u.species===a.species;})[0]||sorted[1];
-      var target=b;
-      if(isSwapSpecies(a.species)&&a.species!==b.species)target=a;
-      var newSpecies=a.species===b.species?a.species:pick(this.profile.deck);
+  var pairsByKey={};
+  units.forEach(function(u){
+    var pk=u.species+":"+u.stage;
+    (pairsByKey[pk]=pairsByKey[pk]||[]).push(u);
+  });
+  var mergePairs=Object.keys(pairsByKey)
+    .map(function(pk){return pairsByKey[pk];})
+    .filter(function(list){
+      return list.length>=2&&list[0].stage<Math.min(FUSION_MAX-1,botFusionCap-1);
+    })
+    /* Não desfaz linha de Mewtwo/cruz de Moltres à toa, e não
+       gasta Celebi em fusão normal (ele sobe outra carta). */
+    .sort(function(x,y){
+      var pen=function(u){
+        return (isAlignmentSpecies(u.species)||isFurySpecies(u.species)||
+          isBlessSpecies(u.species))?1:0;
+      };
+      return pen(x[0])-pen(y[0])||x[0].stage-y[0].stage;
+    });
+  if(mergePairs.length){
+    var pair=mergePairs[0], pstage=pair[0].stage;
+    var mergeChance=pstage<2?0.3:pstage<4?0.2:0.12;
+    if(empties.length<=3||Math.random()<mergeChance){
+      var a=pair[0], b=pair[1];
+      var newSpecies=pick(this.profile.deck);
       delete this.board[a.c+","+a.r];
       delete this.board[b.c+","+b.r];
-      this.place(target.c,target.r,newSpecies,stage+1);
+      this.place(b.c,b.r,newSpecies,pstage+1);
       this.mana+=5+(botTalentBonuses(this.profile,newSpecies).mergeMana||0);
       return;
     }
@@ -1059,6 +1086,7 @@ var PVP={
           aura:disp.form?disp.form.fx.aura:null,pop:u.pop,
           alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
           fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
+          blessFx:(u.blessFxUntil||0)>G.time,
           frozen:(u.frozenUntil||0)>G.time};
       }),
       enemies:G.enemies.map(function(e){
@@ -1459,6 +1487,7 @@ var PVP={
             buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
             alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
             fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
+            blessFx:(u.blessFxUntil||0)>bot.time,
             fallback:TYPES[SPECIES[u.species].type].icon};
         }),
         enemies:bot.enemies,lines:bonuses._lines,
@@ -1490,6 +1519,7 @@ var PVP={
       u.harmony=raw.harmony!=null?raw.harmony:!!b.harmony;
       u.fury=raw.fury!=null?raw.fury:!!b.fury;
       u.furyNeighbors=raw.furyNeighbors!=null?raw.furyNeighbors:(b.furyNeighbors||0);
+      u.blessFx=!!raw.blessFx;
     });
     return {
       phase:phase,time:G?G.time:0,units:units,lines:bonuses2._lines,

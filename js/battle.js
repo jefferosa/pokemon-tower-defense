@@ -389,6 +389,42 @@ function computeBoardBonuses(board,heroDef,opts){
   out._lines=lines;
   return out;
 }
+/* ===== BÊNÇÃO DO TEMPO (Celebi) — fusão especial =====
+   Arrastar o Celebi para cima de outra carta aliada: ESSA carta
+   sobe +1 nível de fusão (mesmo com níveis diferentes) e o Celebi
+   é consumido, liberando a casa dele. Devolve +5 de mana como a
+   fusão normal (+ mana extra de talento). Celebi sobre Celebi:
+   o alvo sobe, o arrastado é consumido. Outra carta sobre o
+   Celebi segue a fusão normal de mesma forma. Alvo na coroa
+   (nível 7) é inválido — nada é consumido. Talentos: chance de
+   +2 níveis, mana extra e de o Celebi não ser consumido.
+   Motor compartilhado jogador/bot; retorna o evento ou null. */
+function canBlessMerge(board,fromKey,toKey){
+  var src=board[fromKey], tgt=board[toKey];
+  return !!(src&&tgt&&src!==tgt&&isBlessSpecies(src.species)&&
+    tgt.stage<FUSION_MAX-1);
+}
+function applyBlessMerge(board,fromKey,toKey,tb,time,rng){
+  if(!canBlessMerge(board,fromKey,toKey))return null;
+  var src=board[fromKey], tgt=board[toKey];
+  rng=rng||Math.random;
+  var gain=1;
+  if(tb&&tb.blessDoubleChance&&rng()<tb.blessDoubleChance)gain=2;
+  var fromStage=tgt.stage;
+  tgt.stage=Math.min(FUSION_MAX-1,tgt.stage+gain);
+  tgt.pop=Math.max(tgt.pop||0,1);
+  tgt.blessFxUntil=(time||0)+1.4;
+  var survived=!!(tb&&tb.blessSurviveChance&&rng()<tb.blessSurviveChance);
+  if(survived){
+    src.pop=Math.max(src.pop||0,0.8);
+    src.blessFxUntil=(time||0)+1.4;
+  }else{
+    delete board[fromKey]; /* Celebi consumido: casa dele libera */
+  }
+  return {from:src,to:tgt,fromStage:fromStage,toStage:tgt.stage,
+    gain:tgt.stage-fromStage,survived:survived,
+    mana:5+((tb&&tb.blessMana)||0)};
+}
 /* Mana de suporte (Zubat): +1 a cada 5s por espécie em campo,
    escalando com o nível de fusão, teto +3 por tick. */
 function supportManaPerTick(board){

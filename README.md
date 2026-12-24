@@ -400,7 +400,7 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   (avatar, nome, herói/raridade, deck em miniaturas com níveis de mana
   L.1–L.5 e corações — **sem arena/troféus durante o combate**) e o
   tabuleiro dele ao vivo, com a forma de fusão de cada unidade; faixa
-  central fina com onda/tempo/corações dos dois; e o jogador **embaixo**
+  central fina com relógio/corações/próximo chefe; e o jogador **embaixo**
   (tabuleiro maior, cartas do deck, Invocar e herói), com o HUD em faixas
   fora dos tabuleiros. **Arena, troféus (antes → depois e variação) e o
   dano total dos dois jogadores aparecem só na tela de resultado**, lado a
@@ -416,9 +416,15 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   após 4 min de relógio), com composição gerada pela seed
   compartilhada e **HP/velocidade/tipos determinados pelo minuto do
   relógio e pela arena** — iguais dos dois lados no mesmo instante.
-  "Onda" é só o rótulo/contagem das levas agendadas: **limpar o
-  campo rápido não adianta a próxima leva, não paga bônus e não
-  deixa os monstros mais fortes antes**; quem não dá conta acumula
+  **Não há contagem de ondas no PvP** (nem no HUD, faixa central
+  ou resultado): existe um **único agendador de levas da partida**
+  (`spawnIndex` interno e invisível, uma arena única), que entrega
+  as mesmas levas aos dois tabuleiros no mesmo tick — contra bot
+  e online (anfitrião referência; convidado adota relógio/índice
+  e recebe na hora qualquer leva que ainda não tinha, sem pular
+  nem duplicar). **Limpar o campo rápido não adianta a próxima
+  leva, não paga bônus e não deixa os monstros mais fortes
+  antes**; quem não dá conta acumula
   monstros, vaza corações e perde primeiro. Nas arenas iniciais a
   curva de HP por minuto sobe mais depressa (e acelera depois do
   2º minuto), então quem está fraco pode vazar já no primeiro ou
@@ -431,9 +437,11 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   derrota/vitória); a faixa central/HUD mostram o relógio da
   partida e os monstros escalam pelo tempo sem teto até alguém
   cair. Online, o **anfitrião é a referência do relógio**: o
-  snapshot carrega o `timeline` e o convidado corrige deriva maior
-  que ~1,5s sem duplicar leva; o anúncio de chefe também carrega o
-  relógio. Campanha e Onda Infinita **ficam como estavam** (ondas
+  snapshot carrega `timeline`, `spawnIndex`, próximo horário e a
+  arena única da partida; o convidado adota esses valores e
+  entrega na hora as levas que o anfitrião já entregou, com as
+  mesmas especificações — sem pular, duplicar ou ficar na frente.
+  O anúncio de chefe também carrega relógio e índice. Campanha e Onda Infinita **ficam como estavam** (ondas
   próprias) — a regra por tempo é do PvP. Valem invocação com mana, fusão,
   cartas até Nv. 5 de mana na partida, herói/habilidade e talentos/formas.
   Pausa e velocidade ficam desabilitadas no PvP; sair é desistir
@@ -448,20 +456,24 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   faixa central mostra quem vem e em quanto tempo.
   **Absorção:** ao nascer, o chefe **absorve todos os monstros do
   tabuleiro** (em campo e na fila de nascimento), que viram **HP
-  extra** dele — quem controlou o campo recebe um chefe mais fraco;
-  quem estava apertado, um chefe mais forte porque ele absorveu
-  mais. O HP base segue a sequência do chefe (nº 1, 2, 3...), não a
-  onda atual — quem limpa as ondas rápido não é punido com chefe mais
-  forte por isso; cada par de chefes é bem mais forte que o anterior e
-  o fator de arena acompanha a força típica do deck. HP final = HP
-  base + extra absorvido (monstro em campo: 30% do HP restante + 0,8%
-  do HP base; na fila: 15% do HP + 0,4% do HP base), com o extra
-  **limitado a 60% do HP base** para o chefe continuar derrotável. O aviso mostra quantos monstros foram
-  absorvidos e quanto de HP entrou.
+  extra** dele. O **HP base é idêntico dos dois lados** — mesmo
+  chefe da sequência (nº 1, 2, 3...), mesma arena única da
+  partida (a do jogador contra bot; a do anfitrião online) —
+  nada de escalar por poder do deck, troféus individuais ou
+  leva de cada lado. O extra é **só pela quantidade absorvida**:
+  cada monstro, em campo ou na fila, vale **2% do HP base**,
+  com o extra **limitado a 60% do HP base**. Contar HP restante
+  invertia a regra (2 monstros fortes restantes inflavam mais
+  que 10 fracos), por isso saiu. **Menos monstros absorvidos =
+  chefe com menos HP; mais monstros = mais HP.** Pressão que
+  chega durante o chefe/espera fica segurada para a retomada e
+  **não** é absorvida, para vazamento do oponente não inflar o
+  chefe de quem estava com o campo limpo. O aviso mostra quantos
+  monstros foram absorvidos e quanto de HP entrou.
   **Só o chefe em campo:** enquanto ele vive, nenhum outro monstro
   nasce e o **relógio da partida congela dos dois lados** — nada
   acumula para despejar depois, e pressão que chega durante o
-  chefe é absorvida por ele (vira HP) ou segurada até a retomada.
+  chefe fica segurada até a retomada, sem virar HP do chefe.
   **Espera sincronizada:** quem derrotar o chefe primeiro fica sem
   monstros, esperando (pode invocar, fundir e subir cartas), até o
   outro lado derrotar o chefe dele ou deixá-lo vazar e tirar
@@ -499,7 +511,7 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   gratuita do jogo — lobby de matchmaking e canal por partida, com
   **snapshot do tabuleiro** a cada 800ms e a cada
   invocação/fusão/upgrade/habilidade (unidades, monstros, níveis de
-  carta, herói, corações/onda/dano e o relógio da partida) para o
+  carta, herói, corações/dano e o relógio/agendador da partida) para o
   espelho do oponente, incluindo até 24 projéteis em voo só como
   visual.
   **Nenhuma tabela nova e nenhum SQL novo**: troféus/arena vão no save

@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "PvP agora é por TEMPO: os monstros ficam mais fortes pelo relógio da partida, igual dos dois lados — matar rápido não adianta a próxima leva. Controle bem mais fraco (retorno decrescente em todos os monstros) e jogo mais leve, sem travar.",
-  "contentVersion": 22,
-  "contentVersionName": "1.21",
+  "changelog": "PvP sem contagem de ondas: só o relógio da partida, com os monstros nascendo iguais dos dois lados no mesmo instante. Chefe com HP base igual dos dois lados — menos monstros absorvidos, chefe com menos HP.",
+  "contentVersion": 23,
+  "contentVersionName": "1.22",
   "mandatory": true,
   "minShellVersion": 1
 }

@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "O Moltres cercado agora MUDA DE FORMA de verdade: asas de chama abertas, crista de fogo e corpo maior e dourado, com explosão ao cercar — e volta à forma normal se a cruz desfizer. Atualização visual, opcional.",
-  "contentVersion": 20,
-  "contentVersionName": "1.19",
-  "mandatory": false,
+  "changelog": "Baús legíveis: título e descrição inteiros, sem corte, rolando a tela. E as partidas das arenas iniciais decidem em poucos minutos: ondas e chefes apertam cedo, quem está fraco pode vazar já no primeiro ou no segundo chefe.",
+  "contentVersion": 21,
+  "contentVersionName": "1.20",
+  "mandatory": true,
   "minShellVersion": 1
 }

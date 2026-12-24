@@ -405,7 +405,11 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
 - **Formato:** batalha online em tempo real contra outro treinador, cada
   um no seu tabuleiro, defendendo das **mesmas ondas** (geradas por uma
   seed compartilhada; nova onda a cada 17s mesmo sem limpar a anterior,
-  apertando para 15s/13s/11s conforme a partida avança). Cada jogador
+  apertando para 15s aos 2 min, 13s aos 4 min e 11s aos 6 min). Nas
+  arenas iniciais a pressão sobe rápido (onda cheia, monstros um pouco
+  mais rápidos e HP crescendo mais depressa nos primeiros minutos):
+  quem está fraco pode vazar já no primeiro ou no segundo chefe, e a
+  partida decide em poucos minutos — sem limite de tempo artificial. Cada jogador
   tem **3 corações** (chefão que passa tira 2); monstro que passa de um
   lado vira **monstro de pressão** no tabuleiro do oponente.
   **Sem limite de tempo**: a partida acaba só quando alguém perder os
@@ -426,11 +430,13 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   tabuleiro** (em campo e na fila de nascimento), que viram **HP
   extra** dele — quem controlou o campo recebe um chefe mais fraco;
   quem estava apertado, um chefe mais forte porque ele absorveu
-  mais. HP final = HP base (5,5× o HP base da onda no mini-chefe,
-  11× no chefão, +10% por chefe) + extra absorvido (monstro em
-  campo: 30% do HP restante + 2% do HP base; na fila: 15% do HP +
-  1% do HP base), com o extra **limitado a 90% do HP base** para o
-  chefe continuar derrotável. O aviso mostra quantos monstros foram
+  mais. O HP base segue a sequência do chefe (nº 1, 2, 3...), não a
+  onda atual — quem limpa as ondas rápido não é punido com chefe mais
+  forte por isso; cada par de chefes é bem mais forte que o anterior e
+  o fator de arena acompanha a força típica do deck. HP final = HP
+  base + extra absorvido (monstro em campo: 30% do HP restante + 0,8%
+  do HP base; na fila: 15% do HP + 0,4% do HP base), com o extra
+  **limitado a 60% do HP base** para o chefe continuar derrotável. O aviso mostra quantos monstros foram
   absorvidos e quanto de HP entrou.
   **Só o chefe em campo:** enquanto ele vive, nenhum outro monstro
   nasce naquele tabuleiro — ondas e fila pausam sem acumular, e

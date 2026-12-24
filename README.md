@@ -18,7 +18,9 @@ js/
   arenas.js           Arenas/troféus do PvP e desbloqueio de cartas por arena
   menu.js             Abas, campanha, coleção/deck, heróis
   talents.js          Talentos: 2 caminhos × 4 fileiras (Nv. 9/11/13/15), só lendários + alguns épicos
-  progression.js      Equipamentos do herói, missões, Passe de Batalha mensal e prêmios raros
+  progression.js      Equipamentos, missões, Passe mensal, prêmios e modal de prêmio
+  trophy-road.js      Trilha de Troféus subindo de baixo pra cima, marcos e baú lendário
+  career.js           Missões de Carreira: capítulos de 10 missões em ordem
   card-detail.js      Detalhe da carta: abas Carta/Atributos/Talentos/Info, Atualizar
   phase-modal.js      Modal da fase/Onda Infinita/PvP: chefão, deck, Iniciar sempre visível
   admin.js            Conta ADM separada (testes): infinita/desbloqueada, sem botão e sem gravar no save
@@ -286,8 +288,12 @@ http://localhost:8000.
   (moedas, cópias, gemas, Fragmento raro na semanal difícil,
   equipamento) e **XP do passe**. Diárias viram à meia-noite e
   semanais na segunda (data local); selo no hub quando há resgate.
-- **Passe de Batalha mensal 🎟️:** trilha única e **grátis** de **30
-  níveis**, XP das missões (principal) + um pouco por partida.
+- **Passe de Batalha mensal 🎟️:** trilha visual única e **grátis** de
+  **30 níveis, de cima pra baixo** (nível 1 no topo, 30 embaixo),
+  com cabeçalho do tema do mês, tempo restante, barra de XP e cards
+  de prêmio alternando ao redor da linha central. Tocar num prêmio
+  abre o **modal de informações** (o que é, nível necessário, estado
+  e Resgatar). XP das missões (principal) + um pouco por partida.
   Recompensas por nível resgatáveis (moedas, cópias, baús, gemas,
   Fragmentos e equipamentos nos níveis 10/15/20/25/30, lendário no
   30) e **mudam todo mês**: geradas de forma determinística por
@@ -296,6 +302,26 @@ http://localhost:8000.
   automaticamente** (aviso na tela do passe), o progresso zera e a
   trilha nova começa. Sem passe pago com dinheiro real. Tudo no save
   existente (`game_saves`) — nenhum SQL novo.
+- **Missões de Carreira 👑:** aba própria pelo hub, com capítulos
+  sequenciais gerados sem teto (pelo menos os 10 primeiros e além).
+  Cada capítulo tem **10 missões em ordem**: só a atual conta
+  progresso (batalhas, PvP, campanha, Onda Infinita, dano, monstros,
+  troféus, invocações, fusões, baús, cópias, moedas gastas, chefes,
+  habilidade do herói e missões resgatadas); as seguintes ficam
+  bloqueadas até concluir/resgatar a anterior. Cada missão tem
+  prêmio tocável (modal de informações) e a **décima** traz prêmio
+  melhor (baú grande/mestre, equipamento épico, Fragmentos, cristais).
+  No **capítulo 10** (e a cada 5 capítulos depois), o prêmio final é
+  um **baú de carta lendária** aleatória entre as liberadas na arena
+  do jogador; na Arena 1 usa o elenco da Arena 2 (Articuno) para a
+  carreira nunca travar. Progresso em `career` no save; save antigo
+  entra no capítulo 1 e o ADM só visualiza, sem resgatar/gravar.
+- **Linha Gastly/Haunter/Gengar 👻:** alcance médio-curto de **255**
+  (antes 175 — do centro do tabuleiro mal alcançava o caminho) e a
+  **Maldição espalha** para os monstros ao redor do alvo (raio
+  100 + 8 por nível de fusão, +30 com maestria; dano contínuo de
+  45% do principal nos vizinhos). Continua sem alcançar o
+  tabuleiro todo; vale jogador, bot e espelho do PvP.
 
 ## PvP ranqueado e arenas
 
@@ -434,7 +460,9 @@ http://localhost:8000.
   todos na 9 e +1 lendário a cada duas arenas (1 na A2/A3, 2 na
   A4/A5, 3 na A6/A7, 4 na A8, 5 na A9, 6 na A10).
 - **Trilha de Troféus 🏆:** tela própria pelo hub (tocar na arena
-  ou botão Trilha), rolando na vertical: marco a cada **30 troféus**
+  ou botão Trilha), subindo **de baixo pra cima** e abrindo na altura
+  do jogador, com plataformas visuais de prêmio e modal de
+  informações ao tocar: marco a cada **30 troféus**
   (moedas, cópias, 💎, equipamento, 🧩, baú, crescendo com a altura)
   e faixa de cada arena com troféus, poder recomendado e cartas que
   ela desbloqueia (tocáveis). Resgate **uma vez só pelo recorde de

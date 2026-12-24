@@ -126,6 +126,7 @@
         <button class="prog-btn" id="modeMissionsBtn" type="button">📋 Missões <span class="prog-badge hidden" id="missionsBadge"></span></button>
         <button class="prog-btn prog-btn-pass" id="modePassBtn" type="button">🎟️ Passe <span class="prog-badge hidden" id="passBadge"></span></button>
         <button class="prog-btn prog-btn-trophy" id="modeTrophyBtn" type="button">🏆 Trilha</button>
+        <button class="prog-btn prog-btn-career" id="modeCareerBtn" type="button">👑 Carreira <span class="prog-badge hidden" id="careerBadge"></span></button>
       </div>
       <div class="mode-row" aria-label="Modos de recompensa">
         <div class="mode-choice">
@@ -186,6 +187,14 @@
       <div class="panel prog-panel">
         <div class="screen-head"><h1>🏆 Trilha de Troféus</h1><span class="screen-head-note">prêmio a cada 30 troféus</span></div>
         <div class="prog-scroll trophy-road-scroll" id="trophyRoadBody"></div>
+      </div>
+    </div>
+
+    <!-- Missões de Carreira: capítulos sequenciais de 10 missões -->
+    <div id="tab-career" class="hidden">
+      <div class="panel prog-panel">
+        <div class="screen-head"><h1>👑 Missões de Carreira</h1><span class="screen-head-note">capítulos de 10 missões</span></div>
+        <div class="prog-scroll" id="careerBody"></div>
       </div>
     </div>
 
@@ -314,7 +323,7 @@
       <li><b>Categorias e suporte ✨:</b> cada carta é ⚔️ Dano, ✨ Suporte, 🌀 Controle ou 🛡️ Tanque. Suporte em campo buffa o time (ex.: Ponyta +12% de dano de Fogo, Oddish de Planta, Tentacool de Água, Caterpie/Eevee/Mew para todos, Zubat gera mana). Quem recebe o buff ganha um ✨ discreto.</li>
       <li><b>Sincronia Mental do Mewtwo 🧠:</b> <b>só o Mewtwo</b> (carta lendária) ganha bônus por alinhar — nenhuma outra carta ganha nada em linha. Mewtwo em linha <b>horizontal</b> ganham <b>+35% de dano</b> (3), <b>+55%</b> (4) ou <b>+85%</b> (5); em <b>coluna vertical</b> de 3 ganham <b>+35% de velocidade de ataque</b>. O Mewtwo no <b>cruzamento</b> da linha com a coluna entra em <b>✦ Harmonia</b>: recebe os dois bônus, <b>+50% de dano adicional</b> e os ataques <b>explodem em área</b>. A linha se monta com invocação e fusão — carta em campo não se move livremente. Só o Abra/Kadabra/Alakazam troca de lugar (veja abaixo).</li>
       <li><b>Épicos e lendários por arena 🔮👑:</b> na <b>Arena 1</b> ainda não vem épico nem lendário. A partir da <b>Arena 2</b> já começa a ter chance: <b>1 épico (Abra) e 1 lendário (Articuno)</b> no sorteio. Depois libera <b>+1 épico por arena</b> (Gastly na 3, Scyther na 4, Dratini na 5, Lapras na 6, Snorlax na 7, Aerodactyl na 8 e Magikarp na 9) e <b>+1 lendário a cada duas arenas</b> (Zapdos na 4, Moltres na 6, Mew na 8, Mewtwo na 9 e Charizard Lendário na 10). A chance também sobe com a arena e com a qualidade do baú. <b>Carta lendária não é recompensa por subir de arena:</b> adquire-se por <b>sorte em baú</b> ou <b>comprando na loja por preço alto</b> (oferta rara, 💎 600). O <b>Baú Lendário</b> da loja (💎 250, a partir da Arena 2) tem <b>8% de chance de trazer um lendário</b> liberado na sua arena. O <b>Charizard Lendário</b> é separado do Charmander comum e o mais difícil: só na Arena 10+, como a parte mais rara do Baú Lendário, em oferta direta raríssima (💎 1.500) ou no <b>Passe nível 30</b>. Pela raridade, <b>toda carta lendária já vem no nível de coleção 7</b> ao ser adquirida. Talentos seguem nos níveis 9/11/13/15.</li>
-      <li><b>Trilha de Troféus 🏆:</b> toque na sua arena no início ou no botão <b>Trilha</b>. A cada <b>30 troféus</b> há um prêmio (moedas, cópias, cristais, equipamento, Fragmento, baú), e cada faixa de arena mostra o <b>poder recomendado</b> e as <b>cartas que ela desbloqueia</b>. Resgate é <b>uma vez só pelo seu recorde de troféus</b> — descer de arena não libera de novo, e quem já tem troféus resgata os marcos atrasados. A partir do marco da <b>Arena 7</b> (e 8, 9, 10 e prestígio), o prêmio é um <b>👑 baú de carta lendária</b>: uma lendária aleatória entre as liberadas naquela arena.</li>
+      <li><b>Trilha de Troféus 🏆:</b> toque na sua arena no início ou no botão <b>Trilha</b>. Ela sobe <b>de baixo pra cima</b> e abre na sua altura; toque num prêmio para ver as informações e resgatar. A cada <b>30 troféus</b> há um prêmio (moedas, cópias, cristais, equipamento, Fragmento, baú), e cada faixa de arena mostra o <b>poder recomendado</b> e as <b>cartas que ela desbloqueia</b>. Resgate é <b>uma vez só pelo seu recorde de troféus</b> — descer de arena não libera de novo, e quem já tem troféus resgata os marcos atrasados. A partir do marco da <b>Arena 7</b> (e 8, 9, 10 e prestígio), o prêmio é um <b>👑 baú de carta lendária</b>: uma lendária aleatória entre as liberadas naquela arena.</li>
       <li><b>Campanha e Onda Infinita</b> são só para <b>recompensas</b> (moedas e cópias; gemas/Fragmentos só em marcos raros) — não dão troféus.</li>
       <li><b>Invocar:</b> botão abaixo do tabuleiro traz um Pokémon do deck (custo de mana sobe a cada invocação).</li>
       <li><b>Cartas na partida (mana):</b> toque nas 5 cartas embaixo para subir até o <b>nível 5</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível).</li>
@@ -325,7 +334,8 @@
       <li><b>Equipamentos do herói 🎒:</b> arma (espada/arco/cajado), armadura/capa e acessório/amuleto, do comum ao lendário. Bônus reais: dano e crítico da habilidade, recarga menor, dano/velocidade do time e mana inicial. Vêm de <b>baús, missões e passe</b>; equipe no detalhe do herói, aba <b>Equip.</b></li>
       <li><b>Gemas 💎 e Fragmentos 🧩 raros:</b> são prêmios raros: <b>prêmio de subir de arena</b> (uma vez por arena), de <b>missões</b> e do <b>Passe de Batalha</b>. Baú comum quase nunca traz Fragmento e a loja vende só 1, caro.</li>
       <li><b>Missões 📋:</b> diárias e semanais (vencer PvP, fundir, ativar o herói, sobreviver ondas…) dão prêmios e <b>XP do passe</b>. Resgate na tela de Missões.</li>
-      <li><b>Passe de Batalha 🎟️:</b> trilha de <b>30 níveis</b> que <b>muda de recompensas todo mês</b> (tema novo, cartas, equipamentos, gemas e Fragmentos nos níveis altos). XP vem das missões e um pouco de cada partida. Na virada do mês, o liberado não resgatado é <b>coletado automaticamente</b> e a trilha recomeça. Tudo grátis, jogando.</li>
+      <li><b>Missões de Carreira 👑:</b> capítulos sequenciais com <b>10 missões em ordem</b> — só a missão atual conta, e concluir/resgatar libera a próxima. Cada missão tem prêmio e a <b>décima de cada capítulo</b> traz um prêmio melhor; no <b>capítulo 10</b>, o prêmio final é um <b>👑 baú de carta lendária</b> aleatória entre as liberadas na sua arena.</li>
+      <li><b>Passe de Batalha 🎟️:</b> trilha visual de <b>30 níveis, de cima pra baixo</b>, que <b>muda de recompensas todo mês</b> (tema novo, cartas, equipamentos, gemas e Fragmentos nos níveis altos). Toque num prêmio para ver as informações e resgatar. XP vem das missões e um pouco de cada partida. Na virada do mês, o liberado não resgatado é <b>coletado automaticamente</b> e a trilha recomeça. Tudo grátis, jogando.</li>
       <li><b>Campanha:</b> toque numa fase para abrir os detalhes (chefão final, recompensas), escolher o time e tocar em <b>Iniciar batalha</b>.</li>
       <li><b>5 decks:</b> monte os decks 1–5 na Coleção e escolha qual usar no modal da fase ou da Onda Infinita. O herói é global (aba Heróis).</li>
       <li><b>Coleção:</b> deck no topo (5 cartas com nome e nível), abas de deck 1–5, filtros por categoria/lendários e grade rolando por dentro. Toque numa carta para abrir o detalhe com abas <b>Carta · Atributos · Talentos · Info</b>, <b>Atualizar</b> o nível com cópias + moedas e montar os decks.</li>
@@ -427,6 +437,14 @@
   </div>
 </div>
 
+<!-- ===== INFORMAÇÕES DO PRÊMIO ===== -->
+<div class="overlay" id="rewardOverlay" role="dialog" aria-modal="true" aria-label="Informações do prêmio">
+  <div class="modal reward-modal">
+    <button class="detail-close" id="closeRewardBtn" type="button" aria-label="Fechar informações do prêmio">✕</button>
+    <div class="reward-modal-body" id="rewardModalBody"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -439,6 +457,7 @@
 <script src="js/talents.js"></script>
 <script src="js/progression.js"></script>
 <script src="js/trophy-road.js"></script>
+<script src="js/career.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/home.js"></script>
 <script src="js/shop-chests.js"></script>

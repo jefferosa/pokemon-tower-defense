@@ -156,7 +156,8 @@ function botProfileFor(playerTrophies){
   }
   var levels={}, talents={};
   deck.forEach(function(idx){
-    var lvl=Math.max(1,Math.min(COLLECTION_MAX,power+Math.round(rand(-1,1))));
+    var lvl=power<=1?1
+      :Math.max(1,Math.min(COLLECTION_MAX,power+Math.round(rand(-1,1))));
     /* Carta com talentos em arena alta: nível coerente com as
        fileiras (9/11/13/15) — na Arena 10 o bot pode ter forma final. */
     if(speciesHasTalents(idx)&&power>=9){
@@ -215,7 +216,13 @@ function botProfileFor(playerTrophies){
 function BotSim(profile,seed,callbacks){
   this.profile=profile; this.seed=seed; this.cb=callbacks||{};
   this.arena=profile.arena||1;
-  this.hearts=3; this.mana=80+((profile.equip&&profile.equip.startMana)||0); this.summons=0;
+  /* Bot de arena baixa começa atrás do jogador (que começa com
+     80 de mana e nenhuma unidade): menos mana inicial e só uma
+     unidade em campo até a Arena 3 — sem vantagem escondida. */
+  this.hearts=3;
+  this.mana=50+Math.min(30,(this.arena-1)*4)+
+    ((profile.equip&&profile.equip.startMana)||0);
+  this.summons=0;
   this.board={}; this.enemies=[]; this.spawnQueue=[]; this.spawnTimer=0;
   this.wave=0; this.waveActive=false; this.nextWaveTimer=3; this.waveClock=0;
   this.kills=0; this.totalDamage=0; this.leaked=0; this.time=0;
@@ -232,7 +239,7 @@ function BotSim(profile,seed,callbacks){
   this.bossGate=false; this.bossResolved=false; this.pendingPressure=[];
   this.lastAbsorption=null;
   this.place(1,1,pick(profile.deck),0);
-  this.place(3,1,pick(profile.deck),0);
+  if(this.arena>=4)this.place(3,1,pick(profile.deck),0);
 }
 BotSim.prototype.place=function(c,r,species,stage){
   this.board[c+","+r]={c:c,r:r,species:species,stage:stage,cool:rand(0,0.3),pop:1};
@@ -376,7 +383,9 @@ BotSim.prototype.think=function(){
      constantemente): ativa quando o campo enche ou vem chefão,
      com o efeito próprio de cada herói e recarga. */
   var boss=this.enemies.some(function(e){return e.kind==="boss"||e.kind==="miniboss";});
-  if(this.hero.abilityCd<=0&&(this.enemies.length>=6||boss)){
+  var heroUseChance=this.arena<=1?0.5:this.arena<=3?0.75:1;
+  if(this.hero.abilityCd<=0&&(this.enemies.length>=6||boss)&&
+     Math.random()<heroUseChance){
     var equip=this.hero.equip||{};
     this.hero.abilityCd=this.hero.def.cd*(1-(equip.cd||0)); this.hero.pop=1;
     var s=levelMul(this.hero.level)*(1+0.05*this.wave)*heroPowerMul(this.hero.def)*(1+(equip.abilityDmg||0));
@@ -515,7 +524,8 @@ BotSim.prototype.think=function(){
     });
   if(mergePairs.length){
     var pair=mergePairs[0], pstage=pair[0].stage;
-    var mergeChance=pstage<2?0.3:pstage<4?0.2:0.12;
+    var mergeChance=(pstage<2?0.3:pstage<4?0.2:0.12)*
+      Math.min(1,0.45+this.arena*0.06);
     if(empties.length<=3||Math.random()<mergeChance){
       var a=pair[0], b=pair[1];
       var newSpecies=pick(this.profile.deck);
@@ -605,7 +615,7 @@ BotSim.prototype.step=function(dt){
   if(this.thinkTimer<=0){
     this.think();
     /* Ritmo de decisão sobe com a arena (sem trapaça de mana). */
-    this.thinkTimer=Math.max(0.65,1.5-arenaPowerLevel(this.arena)*0.09)*rand(0.8,1.25);
+    this.thinkTimer=Math.max(0.65,2.35-arenaPowerLevel(this.arena)*0.17)*rand(0.8,1.25);
   }
   if(this.spawnQueue.length&&!this.bossGate){
     this.spawnTimer-=dt;

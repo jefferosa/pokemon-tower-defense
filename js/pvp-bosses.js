@@ -112,13 +112,21 @@ function pvpBossAbsorption(enemies,queue,baseBossHp){
   return {count:field+queued,fieldCount:field,queueCount:queued,
     extraHp:Math.min(raw,cap),rawExtraHp:raw,capped:raw>cap};
 }
-/* HP base do chefe nº n (sem absorção). Reduzido em relação à regra
-   antiga (7×/14× o HP base da onda) porque a absorção soma por
-   cima: com campo típico o total fica parecido com o de antes. */
+/* HP base do chefe nº n (sem absorção). A absorção soma por cima
+   (com teto), então quem controlou o campo recebe chefe mais
+   fraco — mas mesmo sem absorver nada o chefe precisa segurar
+   um deck fraco por um tempo de verdade. */
 function pvpBossBaseHp(n,arenaN,wave){
   var tier=pvpBossTier(n);
-  return pvpBaseHp(Math.max(1,wave||1),arenaN||1)*
-    (tier==="boss"?11:5.5)*(1+(n-1)*0.10);
+  /* Chefe pressiona de verdade: HP base dobrado em relação à
+     escala antiga (5,5x/11x), em que até deck só de comuns da
+     Arena 1 apagava o mini-chefe em ~2s e o chefão em poucos
+     segundos. O fator de arena do chefe é mais suave que o das
+     ondas (0,18 por nível contra 0,32) para a Arena 10 não
+     ficar impossível: lá o aumento líquido é bem menor. */
+  var waveBase=pvpBaseHp(Math.max(1,wave||1),1)*
+    (1+(arenaPowerLevel(arenaN||1)-1)*0.18);
+  return waveBase*(tier==="boss"?20:11)*(1+(n-1)*0.10);
 }
 /* Especificação do chefe nº n para um lado da partida. O HP base
    acompanha a onda atual (que escala sem teto) e cresce a cada

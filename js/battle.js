@@ -160,7 +160,9 @@ function upgradeBattleCard(idx){
 function startWave(){
   if(!G||G.over||G.waveActive)return;
   if(G.mode==="endless"){startEndlessWave();return;}
-  if(G.mode==="pvp"){PVP.startWave();return;}
+  /* PvP não tem onda por lado: as levas vêm do agendador único
+     da partida (js/pvp.js), iguais dos dois lados. */
+  if(G.mode==="pvp")return;
   var p=PHASES[G.phase];
   if(G.wave>=p.waves)return;
   G.wave++; G.waveActive=true; G.spawnTimer=0;

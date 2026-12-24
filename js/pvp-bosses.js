@@ -1,17 +1,19 @@
 /* Chefes do PvP: um chefe a cada 1 minuto nos
    DOIS tabuleiros, alternando mini-chefe (ímpar, tira 1 coração se
    passar) e chefão (par, tira 2). Sem limite de tempo na partida:
-   ela acaba só quando alguém perder os 3 corações — as ondas e os
+   ela acaba só quando alguém perder os 3 corações — os monstros e os
    chefes escalam sem teto até isso acontecer.
 
    ABSORÇÃO: ao nascer, o chefe absorve TODOS os monstros do
    tabuleiro (em campo e na fila de nascimento), que viram HP extra
-   dele. Quem tinha mais monstros vivos recebe o chefe com mais HP
-   porque ele absorveu mais; quem controlou o campo recebe um chefe
-   mais fraco. Enquanto o chefe vive, nenhum outro monstro nasce:
-   as ondas pausam e quem derrotar o chefe primeiro espera o outro
-   lado resolver (derrotar ou deixar vazar) para a próxima onda
-   começar para os dois juntos — ver js/pvp.js.
+   dele. HP base é IDÊNTICO dos dois lados (mesmo chefe da
+   sequência, mesma arena única da partida); o extra vem só da
+   QUANTIDADE absorvida — menos monstros, chefe com menos HP;
+   mais monstros, mais HP, com teto. Enquanto o chefe vive,
+   nenhum outro monstro nasce: as levas pausam e quem derrotar o
+   chefe primeiro espera o outro lado resolver (derrotar ou
+   deixar vazar) para o relógio retomar para os dois juntos —
+   ver js/pvp.js.
 
    Cada chefe tem UMA habilidade única que atrapalha o dono do
    tabuleiro enquanto estiver vivo (periódica ou aura). Efeito de
@@ -82,34 +84,27 @@ function countAliveMonsters(enemies){
   return total;
 }
 /* ===== Absorção =====
-   HP final = HP base + extra absorvido, com teto no extra para o
-   chefe continuar derrotável mesmo com o campo lotado:
-   - monstro em campo: 30% do HP restante dele + 0,8% do HP base;
-   - monstro na fila: 15% do HP dele + 0,4% do HP base;
-   - extra total limitado a 60% do HP base. */
-var PVP_BOSS_ABSORB_FIELD=0.30;
-var PVP_BOSS_ABSORB_QUEUE=0.15;
-var PVP_BOSS_ABSORB_PER_FIELD=0.008;
-var PVP_BOSS_ABSORB_PER_QUEUE=0.004;
+   HP final = HP base (idêntico dos dois lados) + extra absorvido.
+   O extra é SÓ pela quantidade de monstros absorvidos, em campo
+   ou na fila, sem olhar HP restante, tipo ou força do monstro:
+   contar HP restante invertia a regra (2 monstros fortes
+   restantes inflavam mais que 10 fracos). Cada monstro vale o
+   mesmo percentual do HP base, com teto no extra para o chefe
+   continuar derrotável mesmo com o campo lotado. */
+var PVP_BOSS_ABSORB_PER_MONSTER=0.02;
 var PVP_BOSS_ABSORB_CAP=0.60;
 function pvpBossAbsorption(enemies,queue,baseBossHp){
-  var field=0,queued=0,raw=0;
+  var field=0,queued=0;
   (enemies||[]).forEach(function(e){
-    if(e&&!e.dead&&e.hp>0&&e.kind!=="boss"&&e.kind!=="miniboss"){
-      field++;
-      raw+=Math.max(0,e.hp)*PVP_BOSS_ABSORB_FIELD+
-        baseBossHp*PVP_BOSS_ABSORB_PER_FIELD;
-    }
+    if(e&&!e.dead&&e.hp>0&&e.kind!=="boss"&&e.kind!=="miniboss")field++;
   });
   (queue||[]).forEach(function(spec){
-    if(spec&&spec.kind!=="boss"&&spec.kind!=="miniboss"){
-      queued++;
-      raw+=Math.max(0,spec.hp||0)*PVP_BOSS_ABSORB_QUEUE+
-        baseBossHp*PVP_BOSS_ABSORB_PER_QUEUE;
-    }
+    if(spec&&spec.kind!=="boss"&&spec.kind!=="miniboss")queued++;
   });
+  var count=field+queued;
+  var raw=count*baseBossHp*PVP_BOSS_ABSORB_PER_MONSTER;
   var cap=baseBossHp*PVP_BOSS_ABSORB_CAP;
-  return {count:field+queued,fieldCount:field,queueCount:queued,
+  return {count:count,fieldCount:field,queueCount:queued,
     extraHp:Math.min(raw,cap),rawExtraHp:raw,capped:raw>cap};
 }
 /* HP base do chefe nº n (sem absorção). A absorção soma por cima
@@ -175,7 +170,7 @@ function pvpActiveBosses(enemies){
 
 /* ===== Habilidades periódicas dos chefes =====
    side = adaptador de um lado da partida (jogador ou bot):
-   {time, timeline, wave, arena, enemies, board, cardLevels, deck,
+   {time, timeline, arena, enemies, board, cardLevels, deck,
     getMana(), setMana(v), setSummonLockUntil(t),
     spawnMinion(spec,dist), onEvent(texto,boss), rng?}
    Chamado a cada tick; cada chefe vivo dispara no seu ritmo.
@@ -262,8 +257,9 @@ function castPvpBossAbility(side,boss,def){
     /* Nenhum monstro além do chefe: os filhotes são absorvidos na
        hora e viram HP, como na chegada do chefe. */
     var qty=strong?4:3;
-    var cuboneHp=pvpBaseHpAtTime(side.timeline||0,side.arena||1)*1.1;
-    var gain=qty*cuboneHp*PVP_BOSS_ABSORB_FIELD;
+    /* Mesmo valor por monstro da absorção do nascimento, sobre o
+       HP base idêntico dos dois lados. */
+    var gain=qty*(boss.baseHp||0)*PVP_BOSS_ABSORB_PER_MONSTER;
     boss.hp+=gain; boss.maxHp+=gain;
     boss.absorbedCount=(boss.absorbedCount||0)+qty;
     boss.absorbedHp=(boss.absorbedHp||0)+gain;

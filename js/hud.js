@@ -100,11 +100,11 @@ function updateHUD(){
   $("hudLivesPill").title="Corações restantes: "+Math.max(0,G.lives)+" de "+G.maxLives;
   $("hudMana").textContent=Math.floor(G.mana);
   $("hudWave").textContent=pvp
-    ?("⏱ "+formatCountdown(window.PVP?PVP.timeline:G.time)+" · 🌊 "+G.wave)
+    ?("⏱ "+formatCountdown(window.PVP?PVP.timeline:G.time))
     :endless
     ?("🌊 "+G.wave+(META.endlessBest.wave?" · 🏆"+META.endlessBest.wave:""))
     :("🌊 "+G.wave+"/"+phase.waves);
-  $("hudWave").title=pvp?"Relógio da partida (monstros ficam mais fortes pelo tempo, igual dos dois lados) e leva atual":
+  $("hudWave").title=pvp?"Relógio da partida (monstros ficam mais fortes pelo tempo, igual dos dois lados)":
     endless?"Onda atual da Onda Infinita":"Onda atual da fase";
   var cost=summonCost(), empties=emptyCells().length;
   var summonLocked=pvp&&G.time<(G.summonLockUntil||0);
@@ -124,7 +124,8 @@ function updateHUD(){
     /* Espera sincronizada: campo vazio, pode invocar/fundir/subir. */
     banner.textContent="⏳ Aguardando o oponente derrotar o chefe — relógio congelado…";
     banner.classList.remove("hidden");
-  }else if(G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
+  }else if(pvp||G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
+    /* PvP não tem banner de onda: só relógio e espera do chefe. */
     banner.classList.add("hidden");
   }else{
     var next=G.wave+1, secs=Math.max(1,Math.ceil(G.nextWaveTimer));

@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Ataques com animação: cada Pokémon se mexe ao disparar e cada tipo tem projétil e impacto próprios — chama, raio, folha girando, estilhaço de gelo e mais. Lendárias com assinatura visual própria. Atualização visual, opcional.",
-  "contentVersion": 19,
-  "contentVersionName": "1.18",
+  "changelog": "O Moltres cercado agora MUDA DE FORMA de verdade: asas de chama abertas, crista de fogo e corpo maior e dourado, com explosão ao cercar — e volta à forma normal se a cruz desfizer. Atualização visual, opcional.",
+  "contentVersion": 20,
+  "contentVersionName": "1.19",
   "mandatory": false,
   "minShellVersion": 1
 }

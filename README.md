@@ -216,13 +216,17 @@ http://localhost:8000.
   Arena 6) ganha **+1 alvo adicional** por outro Moltres adjacente em
   cruz (cima/baixo/esquerda/direita, sem diagonais), alvos distintos
   pela prioridade de mira. Cercado pelos **quatro lados**, o Moltres
-  do meio entra em **🔥 Fúria**: forma com chamas e selo próprios
-  (sobre a forma de talento, sem esconder fusão), **+40% de dano**,
+  do meio **muda de forma** e entra em **🔥 Fúria**: asas de chama
+  abertas/erguidas, crista de fogo, cauda em pluma, corpo maior,
+  erguido e dourado, com explosão curta ao cercar e volta animada
+  à forma normal ao desfazer a cruz (forma de talento reconhecível
+  pelo anel/selo na base, sem esconder fusão), **+40% de dano**,
   ataques **em área** (raio 88, vizinhos do alvo com 45% do dano) e
   **+15 pontos percentuais de crítico** para os Moltres adjacentes.
   Recalculado a cada mudança do tabuleiro; vale jogador, bot (que
   prefere invocar Moltres ao lado de Moltres e evita desfazer a cruz
-  fundindo) e espelho online (snapshot carrega fúria/vizinhos).
+  fundindo) e espelho online (snapshot carrega fúria/vizinhos/forma
+  de talento; a transição da forma é animada no espelho também).
   Sem habilidade ativa nova.
 - **Ondas automáticas:** na Campanha e na Onda Infinita, a primeira onda e
   todas as seguintes começam sozinhas após uma contagem curta. Os selos no

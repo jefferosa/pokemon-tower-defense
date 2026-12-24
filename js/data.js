@@ -126,7 +126,7 @@ var SPECIES = [
      fontes difíceis). Épicos: +1 por arena a partir da 2 (Abra, Gastly,
      Scyther, Dratini, Lapras, Snorlax, Aerodactyl, Magikarp). */
   {arena:4, type:"electric", rarity:"lendario", cat:"dano", target:"group",  dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:22, rate:1.1,  ability:"Tempestade Lendária",desc:"O raio salta para alvos vizinhos."},
-  {arena:6, type:"fire",     rarity:"lendario", cat:"dano", target:"strong", dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:22, rate:0.95, ability:"Chama Lendária", desc:"Queima os inimigos ao longo do tempo."},
+  {arena:6, type:"fire",     rarity:"lendario", cat:"dano", target:"strong", fury:true, dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:22, rate:0.95, ability:"Chama Lendária + Fúria Ígnea", desc:"Queima os inimigos ao longo do tempo. Fúria Ígnea: ganha +1 alvo adicional para cada outro Moltres ao lado (cima, baixo, esquerda ou direita). Cercado pelos quatro lados, entra em Fúria: +40% de dano, ataques explodem em área e os Moltres ao lado ganham +15% de chance de crítico."},
   {arena:9,type:"psychic",  rarity:"lendario", cat:"dano", target:"boss", alignment:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:26, rate:0.9,  ability:"Psíquico Supremo + Sincronia Mental", desc:"Pode atordoar e empurrar o inimigo para trás. É a única carta com Sincronia Mental: Mewtwo alinhados na horizontal ganham dano, na vertical ganham velocidade e, no cruzamento das duas linhas, entram em Harmonia com ataque em área."},
   {arena:8,type:"fairy",    rarity:"lendario", cat:"suporte", support:[{kind:"dmg",value:0.10},{kind:"rate",value:0.05}], target:"near",   dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:21, rate:1.25, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo."},
   /* Articuno jogável (também é o chefão da Fase 6). Anexado no fim
@@ -180,6 +180,36 @@ function alignmentText(){
     "Carta em campo não se move livremente: a linha se monta invocando e fundindo — só Abra/Kadabra/Alakazam "+
     "troca de lugar com outra carta do mesmo nível de fusão/forma (10 de mana, recarga de 8s), "+
     "arrastando ele para cima dela.";
+}
+/* ===== FÚRIA ÍGNEA (habilidade de UMA lendária: Moltres) =====
+   Cada Moltres ganha +1 alvo adicional para cada outro Moltres em
+   casa adjacente em cruz (cima/baixo/esquerda/direita, sem
+   diagonais) — alvos distintos, seguindo a prioridade de mira.
+   Cercado pelos QUATRO lados, o Moltres do meio entra em Fúria:
+   +40% de dano, ataques explodem em área (raio 88, vizinhos do
+   alvo recebem 45% do dano) e os Moltres adjacentes ganham +15
+   pontos percentuais de chance de crítico (dano dobrado). Saiu um
+   vizinho, a Fúria apaga na hora. Exige 5 Moltres em cruz. */
+var FURY_DMG_BONUS=0.40;
+var FURY_SPLASH={radius:88,factor:0.45};
+var FURY_CRIT_BONUS=0.15;
+function isFurySpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].fury);}
+function furySpeciesIdx(){
+  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].fury)return i;
+  return -1;
+}
+function furyText(){
+  return "🔥 <b>Fúria Ígnea (só do Moltres):</b> cada Moltres em campo ganha "+
+    "<b>+1 alvo adicional</b> para cada outro Moltres numa casa ao lado — "+
+    "<b>cima, baixo, esquerda ou direita</b> (diagonal não conta). Os alvos extras são "+
+    "monstros diferentes, escolhidos pela prioridade de mira da carta; com poucos monstros, "+
+    "ele ataca os que houver. Quando um Moltres fica <b>cercado por Moltres nos quatro lados</b>, "+
+    "ele entra em <b>🔥 Fúria</b> e muda de forma, com chamas ao redor: ganha <b>+40% de dano</b>, "+
+    "os ataques dele <b>explodem em área</b> (monstros perto do alvo recebem 45% do dano) e os "+
+    "<b>Moltres ao lado ganham +15% de chance de crítico</b> (dano dobrado). "+
+    "Se um vizinho sair, fundir ou for embaralhado, a Fúria apaga na hora; cercou de novo, acende de novo. "+
+    "Carta em campo não se move livremente: a cruz se monta invocando e fundindo — só Abra/Kadabra/Alakazam "+
+    "troca de lugar com outra carta do mesmo nível de fusão/forma (10 de mana, recarga de 8s).";
 }
 function alignmentShortText(){
   return "🧠 Sincronia Mental: só Mewtwo alinhado ganha bônus — horizontal +35%/+55%/+85% de dano (3/4/5), "+

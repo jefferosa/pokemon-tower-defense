@@ -83,6 +83,8 @@ function deckSynergyHints(deck){
   if(legendary)hints.push("👑 "+legendary+" lendário"+(legendary>1?"s":"")+" no deck");
   if(deck.some(function(idx){return isAlignmentSpecies(idx);}))
     hints.push("🧠 Mewtwo no deck: alinhe Mewtwo na horizontal p/ dano, na vertical p/ velocidade e no cruzamento p/ Harmonia");
+  if(deck.some(function(idx){return isFurySpecies(idx);}))
+    hints.push("🔥 Moltres no deck: Moltres ao lado de Moltres ganha +1 alvo por vizinho; cercado pelos quatro lados entra em Fúria Ígnea (+40% de dano, área e crítico p/ os vizinhos)");
   if(deck.some(function(idx){return isSwapSpecies(idx);}))
     hints.push("🔮 Abra no deck: arraste ele p/ cima de outra carta da mesma forma de fusão p/ trocar de lugar (10 de mana, recarga 8s) e fechar a Sincronia do Mewtwo");
   if(!hints.length)

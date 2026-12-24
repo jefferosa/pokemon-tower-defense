@@ -218,6 +218,7 @@ var CardDetail={
     if(d.support)body+='<p>'+d.support+'</p>';
     if(this.kind==="species"&&isSwapSpecies(this.idx))body+='<p>'+swapAbilityText()+'</p>';
     if(this.kind==="species"&&isAlignmentSpecies(this.idx))body+='<p>'+alignmentText()+'</p>';
+    if(this.kind==="species"&&isFurySpecies(this.idx))body+='<p>'+furyText()+'</p>';
     return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
   },
   cardTabHTML:function(d){
@@ -336,6 +337,8 @@ var CardDetail={
       (d.support?expandBoxHTML("💚 Suporte ao time",'<p>'+d.support+'</p>',true):"")+
       expandBoxHTML("🧠 Sincronia Mental (alinhamento do Mewtwo)",
         '<p>'+alignmentText()+'</p>',this.kind==="species"&&isAlignmentSpecies(this.idx))+
+      expandBoxHTML("🔥 Fúria Ígnea (cruz do Moltres)",
+        '<p>'+furyText()+'</p>',this.kind==="species"&&isFurySpecies(this.idx))+
       (this.kind==="hero"
         ?expandBoxHTML(heroRarity(d.hero).icon+" Raridade e onde conseguir",
           '<p><b>'+heroRarityText(d.hero)+'</b> · poder da habilidade <b>'+d.stats.power+'</b>. '+

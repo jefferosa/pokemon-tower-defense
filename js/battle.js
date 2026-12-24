@@ -321,6 +321,22 @@ function computeBoardBonuses(board,heroDef,opts){
   var silenced=!!(opts&&opts.silenced);
   var buffs=silenced?[]:activeSupportBuffs(board,heroDef,opts);
   var lines=silenced?[]:alignmentLines(board);
+  /* Fúria Ígnea do Moltres: vizinhos em cruz e centros cercados.
+     Recalculado a cada leitura do tabuleiro (invocar, fundir,
+     trocar, embaralhar) — saiu um vizinho, a Fúria apaga na hora.
+     Não é suporte nem Sincronia: o silêncio do Snorlax não apaga. */
+  var furyNeighbors={}, furyCenters={};
+  Object.keys(board).forEach(function(k){
+    var u=board[k];
+    if(!isFurySpecies(u.species))return;
+    var n=0;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dir){
+      var nb=board[key(u.c+dir[0],u.r+dir[1])];
+      if(nb&&isFurySpecies(nb.species))n++;
+    });
+    furyNeighbors[k]=n;
+    if(n>=4)furyCenters[k]=true;
+  });
   var out={};
   Object.keys(board).forEach(function(k){
     var u=board[k], sp=SPECIES[u.species];
@@ -349,8 +365,18 @@ function computeBoardBonuses(board,heroDef,opts){
     });
     var harmony=alignH>=3&&alignV;
     if(harmony)alignDmg+=HARMONY_EXTRA_DMG*alignMul;
+    var fury=!!furyCenters[k];
+    var furyCrit=0;
+    if(isFurySpecies(u.species)){
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dir){
+        if(furyCenters[key(u.c+dir[0],u.r+dir[1])])furyCrit=FURY_CRIT_BONUS;
+      });
+    }
     out[k]={
-      dmgMul:(1+supportDmg)*(1+alignDmg),
+      fury:fury, furyNeighbors:furyNeighbors[k]||0,
+      extraTargets:furyNeighbors[k]||0, furyCritChance:furyCrit,
+      furySplash:fury?FURY_SPLASH:null,
+      dmgMul:(1+supportDmg)*(1+alignDmg)*(fury?(1+FURY_DMG_BONUS):1),
       rateMul:(1+supportRate)*(1+alignRate),
       supportDmg:supportDmg,supportRate:supportRate,
       alignDmg:alignDmg,alignRate:alignRate,alignSize:alignSize,
@@ -404,6 +430,10 @@ function unitStats(u){
       (bonus?bonus.rateMul:1),
     harmony:!!(bonus&&bonus.harmony),
     harmonySplash:bonus?bonus.harmonySplash:null,
+    fury:!!(bonus&&bonus.fury), furyNeighbors:bonus?bonus.furyNeighbors||0:0,
+    extraTargets:bonus?bonus.extraTargets||0:0,
+    furyCritChance:bonus?bonus.furyCritChance||0:0,
+    furySplash:bonus?bonus.furySplash:null,
     target: sp.target||"first",
     shortRange: sp.shortRange?sp.shortRange+u.stage*6+(cardLevel-1)*4:0
   };
@@ -411,11 +441,12 @@ function unitStats(u){
 /* Escolha de alvo pela característica da carta. enemies precisam de
    dist/hp/kind e x/y. shortRange>0 filtra quem está perto (curto alcance);
    sem shortRange, qualquer ponto do caminho vale. */
-function pickTarget(enemies,mode,x,y,shortRange){
+function pickTarget(enemies,mode,x,y,shortRange,exclude){
   var pool=[];
   for(var i=0;i<enemies.length;i++){
     var e=enemies[i];
     if(e.dead||e.hp<=0)continue;
+    if(exclude&&exclude.indexOf(e)>=0)continue;
     if(shortRange&&Math.hypot(e.x-x,e.y-y)>shortRange)continue;
     pool.push(e);
   }
@@ -457,6 +488,19 @@ function pickTarget(enemies,mode,x,y,shortRange){
   /* first: o mais avançado no caminho */
   for(i2=1;i2<pool.length;i2++)if(pool[i2].dist>best.dist)best=pool[i2];
   return best;
+}
+/* Vários alvos distintos pela mesma prioridade de mira (Fúria
+   Ígnea do Moltres: 1 alvo + 1 por Moltres vizinho). Sem monstros
+   suficientes, devolve os que houver. */
+function pickTargets(enemies,mode,x,y,shortRange,count){
+  var out=[];
+  count=Math.max(1,count||1);
+  while(out.length<count){
+    var t=pickTarget(enemies,mode,x,y,shortRange,out);
+    if(!t)break;
+    out.push(t);
+  }
+  return out;
 }
 function enemyStatusIcons(e,time){
   var icons="";
@@ -502,7 +546,7 @@ function applyHit(e,proj){
   var fm=FUSION_ABILITY_MUL[fstage], fdur=1+fstage*0.09;
   var m=tb.abilityMul*fm, mastery=tb.mastery;
   /* críticos: talento Golpe Certeiro (genérico) + críticos próprios */
-  var genericCrit=proj.critChance||tb.critChance||0;
+  var genericCrit=Math.min(0.65,(proj.critChance||0)+(tb.critChance||0));
   if(genericCrit&&proj.ability!=="fighting"&&proj.ability!=="dragon"&&Math.random()<genericCrit){
     dmg*=(tb.critDmgMul||2);addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ffd93c",16);
   }
@@ -608,14 +652,15 @@ function applyHit(e,proj){
   /* Extras de talento/forma + Harmonia do Mewtwo: vale a maior área
      (sem somar duas explosões no mesmo acerto). */
   var splashFx=tb.splash||null;
-  if(proj.harmonySplash){
+  [proj.harmonySplash,proj.furySplash].forEach(function(extra){
+    if(!extra)return;
     splashFx=splashFx
-      ?{radius:Math.max(splashFx.radius,proj.harmonySplash.radius),
-        factor:Math.max(splashFx.factor,proj.harmonySplash.factor)}
-      :proj.harmonySplash;
-  }
+      ?{radius:Math.max(splashFx.radius,extra.radius),
+        factor:Math.max(splashFx.factor,extra.factor)}
+      :extra;
+  });
   if(splashFx&&ab!=="rock"&&ab!=="dragon"&&ab!=="ground"){
-    burst(e.x,e.y,proj.harmony?"#f0abfc":TYPES[type].color,proj.harmony?18:12);
+    burst(e.x,e.y,proj.harmony?"#f0abfc":proj.fury?"#ff7b3c":TYPES[type].color,(proj.harmony||proj.fury)?18:12);
     G.enemies.slice().forEach(function(o){
       if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<splashFx.radius){
         damageEnemy(o,dmg*splashFx.factor,type);
@@ -840,12 +885,17 @@ function update(dt){
     var u=G.board[k], ctr=cellCenter(u.c,u.r), st=unitStats(u);
     if(u.pop>0)u.pop=Math.max(0,u.pop-dt*3);
     u.cool-=dt;
-    var target=pickTarget(G.enemies,st.target,ctr.x,ctr.y,st.shortRange);
-    if(target&&u.cool<=0&&!(u.frozenUntil>G.time)){ /* Gengar: dormindo não ataca */
+    var targets=pickTargets(G.enemies,st.target,ctr.x,ctr.y,st.shortRange,
+      1+(st.extraTargets||0));
+    if(targets.length&&u.cool<=0&&!(u.frozenUntil>G.time)){ /* Gengar: dormindo não ataca */
       u.cool=1/st.rate;
-      G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
-        ability:st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,dmg:st.dmg,speed:620,species:u.species,
-        harmony:st.harmony,harmonySplash:st.harmonySplash});
+      targets.forEach(function(target){
+        G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
+          ability:st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,dmg:st.dmg,speed:620,species:u.species,
+          critChance:st.furyCritChance||0,
+          harmony:st.harmony,harmonySplash:st.harmonySplash,
+          fury:st.fury,furySplash:st.furySplash});
+      });
     }
   });
   for(var p=G.projectiles.length-1;p>=0;p--){

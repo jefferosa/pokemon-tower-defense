@@ -274,13 +274,17 @@ BotSim.prototype.unitDps=function(u){
     abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type),
     tb:tb,harmony:!!(bonus&&bonus.harmony),
     harmonySplash:bonus?bonus.harmonySplash:null,
+    fury:!!(bonus&&bonus.fury),extraTargets:bonus?bonus.extraTargets||0:0,
+    furyCritChance:bonus?bonus.furyCritChance||0:0,
+    furySplash:bonus?bonus.furySplash:null,
     fusionMul:FUSION_ABILITY_MUL[u.stage],
     shortRange:sp.shortRange?sp.shortRange+u.stage*6+(card-1)*4:0};
 };
 BotSim.prototype.power=function(){
   var self=this,total=0;
   Object.keys(this.board).forEach(function(k){
-    var s=self.unitDps(self.board[k]); total+=s.dmg*s.rate;
+    var s=self.unitDps(self.board[k]);
+    total+=s.dmg*s.rate*(1+(s.extraTargets||0)*0.7);
   });
   return Math.round(total);
 };
@@ -479,7 +483,9 @@ BotSim.prototype.think=function(){
     if(list.length>=2&&(empties.length<=3||Math.random()<mergeChance)){
       /* Não desfaz linha de Mewtwo à toa: prefere fundir outras cartas. */
       var sorted=list.slice().sort(function(x,y){
-        return (isAlignmentSpecies(x.species)?1:0)-(isAlignmentSpecies(y.species)?1:0);
+        var px=(isAlignmentSpecies(x.species)||isFurySpecies(x.species))?1:0;
+        var py=(isAlignmentSpecies(y.species)||isFurySpecies(y.species))?1:0;
+        return px-py;
       });
       var a=sorted[0], b=sorted.filter(function(u){return u!==a&&u.species===a.species;})[0]||sorted[1];
       var target=b;
@@ -526,6 +532,17 @@ BotSim.prototype.think=function(){
         if(tb2.harmony)score+=12;
         else if(tb2.alignH)score+=6+tb2.alignH;
         else if(tb2.alignV)score+=6;
+      }
+      if(isFurySpecies(species)){
+        var trial2=Object.assign({},self2.board);
+        trial2[cell[0]+","+cell[1]]={c:cell[0],r:cell[1],species:species,stage:0};
+        var fb=computeBoardBonuses(trial2,null,{});
+        var mine=fb[cell[0]+","+cell[1]]||{};
+        score+=(mine.furyNeighbors||0)*2.5;
+        if(mine.fury)score+=14;
+        Object.keys(fb).forEach(function(fk){
+          if(fk!==cell[0]+","+cell[1]&&fb[fk]&&fb[fk].fury)score+=14;
+        });
       }
       if(score>bestScore){bestScore=score;bestCell=cell;}
     });
@@ -602,17 +619,24 @@ BotSim.prototype.step=function(dt){
      O herói do bot NÃO ataca constantemente — só a habilidade. */
   var self=this;
   var attack=function(st,stage,species,x,y){
-    var dmg=st.dmg,type=st.type,tb=st.tb||{};
-    var target=pickTarget(self.enemies,st.target||"first",x||360,y||OPP_GEO.BY+144,st.shortRange||0);
-    if(!target)return false;
-    if(tb.critChance&&Math.random()<tb.critChance)dmg*=(tb.critDmgMul||2);
+    var type=st.type,tb=st.tb||{};
+    var targets=pickTargets(self.enemies,st.target||"first",x||360,y||OPP_GEO.BY+144,
+      st.shortRange||0,1+(st.extraTargets||0));
+    if(!targets.length)return false;
+    var hitOne=function(target){
+    var dmg=st.dmg;
+    var critChance=Math.min(0.65,(tb.critChance||0)+(st.furyCritChance||0));
+    if(critChance&&Math.random()<critChance)dmg*=(tb.critDmgMul||2);
     self.damage(target,dmg,type);
     /* Talentos/Harmonia do bot: área, empurrão, lentidão, atordoar e mana. */
     var splashFx=tb.splash||null;
-    if(st.harmonySplash)splashFx=splashFx
-      ?{radius:Math.max(splashFx.radius,st.harmonySplash.radius),
-        factor:Math.max(splashFx.factor,st.harmonySplash.factor)}
-      :st.harmonySplash;
+    [st.harmonySplash,st.furySplash].forEach(function(extra){
+      if(!extra)return;
+      splashFx=splashFx
+        ?{radius:Math.max(splashFx.radius,extra.radius),
+          factor:Math.max(splashFx.factor,extra.factor)}
+        :extra;
+    });
     if(splashFx)self.enemies.slice().forEach(function(en){
       if(en!==target&&!en.dead&&Math.abs(en.dist-target.dist)<splashFx.radius)
         self.damage(en,dmg*splashFx.factor,type);
@@ -668,6 +692,8 @@ BotSim.prototype.step=function(dt){
     }else if(ab==="flying"){
       applyPushback(target,21*(1+fstage*0.12),self.time);
     }
+    };
+    targets.forEach(hitOne);
     return true;
   };
   /* Herói do bot não ataca constantemente: só a habilidade. */
@@ -1032,6 +1058,7 @@ var PVP={
           dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
           aura:disp.form?disp.form.fx.aura:null,pop:u.pop,
           alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
+          fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
           frozen:(u.frozenUntil||0)>G.time};
       }),
       enemies:G.enemies.map(function(e){
@@ -1431,6 +1458,7 @@ var PVP={
             frozen:(u.frozenUntil||0)>bot.time,
             buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
             alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
+            fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
             fallback:TYPES[SPECIES[u.species].type].icon};
         }),
         enemies:bot.enemies,lines:bonuses._lines,
@@ -1460,6 +1488,8 @@ var PVP={
       u.alignH=raw.alignH!=null?raw.alignH:(b.alignH||0);
       u.alignV=raw.alignV!=null?raw.alignV:!!b.alignV;
       u.harmony=raw.harmony!=null?raw.harmony:!!b.harmony;
+      u.fury=raw.fury!=null?raw.fury:!!b.fury;
+      u.furyNeighbors=raw.furyNeighbors!=null?raw.furyNeighbors:(b.furyNeighbors||0);
     });
     return {
       phase:phase,time:G?G.time:0,units:units,lines:bonuses2._lines,

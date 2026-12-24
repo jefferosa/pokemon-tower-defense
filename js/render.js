@@ -332,8 +332,36 @@ function drawBoard(c,geo,view){
       c.strokeStyle=u.aura;c.lineWidth=4;
       c.beginPath();c.ellipse(ctr.x,ctr.y+40,42,11,0,0,6.29);c.stroke();
     }
+    if(u.fury){
+      /* Fúria Ígnea: chamas animadas ao redor + anel de fogo.
+         Efeito sobre a forma atual (talento/fusão continuam
+         visíveis: moldura, número e arte não são escondidos). */
+      c.save();
+      for(var fi=0;fi<8;fi++){
+        var fa=fi/8*6.283+Math.sin(time*5+fi)*0.12;
+        var fx=ctr.x+Math.cos(fa)*44, fy=ctr.y-2+Math.sin(fa)*40;
+        var fh=20+Math.sin(time*9+fi*1.7)*6;
+        var fg=c.createLinearGradient(fx,fy+8,fx,fy-fh);
+        fg.addColorStop(0,"rgba(194,65,12,.95)");
+        fg.addColorStop(0.55,"rgba(255,123,60,.95)");
+        fg.addColorStop(1,"rgba(255,217,60,.95)");
+        c.fillStyle=fg;
+        c.beginPath();
+        c.moveTo(fx-8,fy+8);
+        c.quadraticCurveTo(fx-9,fy-fh*0.4,fx,fy-fh);
+        c.quadraticCurveTo(fx+9,fy-fh*0.4,fx+8,fy+8);
+        c.quadraticCurveTo(fx,fy+13,fx-8,fy+8);
+        c.fill();
+      }
+      c.strokeStyle="rgba(255,123,60,"+(0.8+Math.sin(time*7)*0.2)+")";
+      c.lineWidth=4.5;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,52,47,0,0,6.29);c.stroke();
+      c.strokeStyle="rgba(255,217,60,.9)";c.lineWidth=2.5;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,57,52,0,0,6.29);c.stroke();
+      c.restore();
+    }
     drawFusionFrame(c,ctr.x,ctr.y-2,u.stage,1,time);
-    var w=((u.aura?86:76)+u.stage*3.5)*(1+(u.pop||0)*0.35);
+    var w=((u.aura?86:76)+u.stage*3.5)*(u.fury?1.1:1)*(1+(u.pop||0)*0.35);
     drawPokemonOn(c,ctr.x,ctr.y-4,w,u.dex,
       {wob:time*3+u.c+u.r*2,tilt:true,fallback:u.fallback||"❓"});
     /* suporte em campo: anel dourado na base; buffado: ✨ discreto;
@@ -357,6 +385,18 @@ function drawBoard(c,geo,view){
       var swapTxt="🔮"+Math.ceil(u.swapCd)+"s";
       c.strokeText(swapTxt,ctr.x+geo.CW/2-24,ctr.y-geo.CH/2+20);
       c.fillStyle="#c4b5fd";c.fillText(swapTxt,ctr.x+geo.CW/2-24,ctr.y-geo.CH/2+20);
+    }
+    if(u.fury){
+      c.font="900 13px Nunito,sans-serif";c.textAlign="center";
+      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
+      c.strokeText("🔥 FÚRIA",ctr.x,ctr.y-geo.CH/2+16);
+      c.fillStyle="#ffb03c";c.fillText("🔥 FÚRIA",ctr.x,ctr.y-geo.CH/2+16);
+    }else if(u.furyNeighbors>0){
+      c.font="900 13px Nunito,sans-serif";c.textAlign="center";
+      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.6)";
+      var furyTxt="🔥+"+u.furyNeighbors;
+      c.strokeText(furyTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
+      c.fillStyle="#ffb03c";c.fillText(furyTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
     }
     if(u.harmony){
       /* Harmonia: anel duplo pulsante + selo próprio. */
@@ -492,6 +532,7 @@ function draw(){
       aura:disp.form?disp.form.fx.aura:null,
       buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
       alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
+      fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
       frozen:(u.frozenUntil||0)>G.time,swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
   });
@@ -499,7 +540,12 @@ function draw(){
   if(G.selected&&G.board[key(G.selected.c,G.selected.r)]){
     var su=G.board[key(G.selected.c,G.selected.r)], sst=unitStats(su);
     var sb=bonuses[key(su.c,su.r)]||{};
-    var synergy=(sb.harmony?" · ✦ HARMONIA +"+Math.round(sb.alignDmg*100)+
+    var synergy=(sb.fury?" · 🔥 FÚRIA ÍGNEA: "+(1+(sb.extraTargets||0))+
+        " alvos, +"+Math.round(FURY_DMG_BONUS*100)+"% dano e área":
+        sb.furyNeighbors?" · 🔥 "+sb.furyNeighbors+" Moltres ao lado = "+
+        (1+sb.furyNeighbors)+" alvos"+
+        (sb.furyCritChance?" · +"+Math.round(sb.furyCritChance*100)+"% crítico":""):"")+
+      (sb.harmony?" · ✦ HARMONIA +"+Math.round(sb.alignDmg*100)+
         "% dano, +"+Math.round(sb.alignRate*100)+"% vel. e área":
         sb.alignH?" · 🧠 linha ↔×"+sb.alignH+" +"+Math.round(sb.alignDmg*100)+"% dano":
         sb.alignV?" · 🧠 coluna ↕ +"+Math.round(sb.alignRate*100)+"% velocidade":"")+

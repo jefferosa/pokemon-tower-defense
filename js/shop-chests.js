@@ -18,10 +18,10 @@
    incomum e lendário só no Baú Mestre, com chance baixíssima.
    heroRarityW = pesos da raridade quando o herói sai. */
 var CHESTS=[
-  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  lendarioW:0.001, epicoW:0.10, raroW:0.32, heroChance:0.03, heroRarityW:{comum:75,raro:25}, qtyMul:1,   shardChance:0.03, shardQty:1, equipChance:0.18, equipBoost:0,   desc:"3 cartas · 🎒 equipamento às vezes · herói comum/raro é raro (3%) · 🧩 Fragmento é raro (3%)"},
-  {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  lendarioW:0.004, epicoW:0.24, raroW:0.40, heroChance:0.12, heroRarityW:{comum:25,raro:65,epico:10}, qtyMul:1.6, shardChance:0.12, shardQty:1, equipChance:0.45, equipBoost:0.5, desc:"6 cartas · épico garantido a partir da Arena 2 · 🎒 equipamento provável · herói raro/épico às vezes (12%) · 🧩 raro (12%)"},
-  {id:"lendario",name:"Baú Lendário",art:"💎", currency:"gems", price:250, slots:6, lendarioW:0, epicoW:0.30, raroW:0.42, heroChance:0, heroRarityW:{comum:100}, qtyMul:1.6, shardChance:0.20, shardQty:1, equipChance:0.60, equipBoost:0.8, minArena:2, legendaryChestChance:0.08, desc:"Baú caro da loja, a partir da Arena 2: 6 cartas · 1 épico garantido · 🎒 equipamento provável · 🧩 às vezes (20%)"},
-  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, lendarioW:0.008,  epicoW:0.40, raroW:0.42, heroChance:0.35, heroRarityW:{comum:10,raro:50,epico:37,lendario:3}, qtyMul:2.4, shardChance:0.35, shardQty:2, equipChance:0.85, equipBoost:1,   desc:"10 cartas · 2 épicos a partir da Arena 2 · 🎒 equipamento quase certo · melhor chance de herói épico e a única de herói 👑 lendário · 🧩 às vezes (35%)"}
+  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  lendarioW:0.001, epicoW:0.10, raroW:0.32, heroChance:0.03, heroRarityW:{comum:75,raro:25}, qtyMul:1,   shardChance:0.03, shardQty:1, equipChance:0.18, equipBoost:0,   desc:"3 cartas · 🎒 às vezes · herói raro 3% · 🧩 3%"},
+  {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  lendarioW:0.004, epicoW:0.24, raroW:0.40, heroChance:0.12, heroRarityW:{comum:25,raro:65,epico:10}, qtyMul:1.6, shardChance:0.12, shardQty:1, equipChance:0.45, equipBoost:0.5, desc:"6 cartas · 1 épico garantido (Arena 2+) · 🎒 provável · herói 12% · 🧩 12%"},
+  {id:"lendario",name:"Baú Lendário",art:"💎", currency:"gems", price:250, slots:6, lendarioW:0, epicoW:0.30, raroW:0.42, heroChance:0, heroRarityW:{comum:100}, qtyMul:1.6, shardChance:0.20, shardQty:1, equipChance:0.60, equipBoost:0.8, minArena:2, legendaryChestChance:0.08, desc:"6 cartas · 1 épico garantido · 🎒 provável · 🧩 20%"},
+  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, lendarioW:0.008,  epicoW:0.40, raroW:0.42, heroChance:0.35, heroRarityW:{comum:10,raro:50,epico:37,lendario:3}, qtyMul:2.4, shardChance:0.35, shardQty:2, equipChance:0.85, equipBoost:1,   desc:"10 cartas · 2 épicos (Arena 2+) · 🎒 quase certo · herói 35% (única chance de herói 👑) · 🧩 35%"}
 ];
 function rollHeroRarity(weights){
   var total=0, r;
@@ -40,13 +40,13 @@ function pctText(w){
 }
 function chestChanceText(ch){
   if(ch.id==="lendario"){
-    if(currentArena().n<2)return "🔒 Libera na Arena 2 · chance de 👑 lendário: 8% por baú";
-    return epicLegendaryUnlockText()+" · 👑 chance de vir 1 lendário neste baú: 8%"+
-      (currentArena().n>=10?" (Charizard Lendário é a parte mais rara desse sorteio)":"");
+    if(currentArena().n<2)return "🔒 Arena 2+ · 👑 lendário: 8% por baú";
+    return epicLegendaryUnlockText()+" · 👑 8% por baú"+
+      (currentArena().n>=10?" (Charizard é o mais raro)":"");
   }
   var w=arenaRarityWeights(ch);
-  if(currentArena().n<2)return "Arena 1: ainda sem épico/lendário — eles começam na Arena 2";
-  return epicLegendaryUnlockText()+" · neste baú, por carta: 🔮 épico "+
+  if(currentArena().n<2)return "Arena 1: sem épico/lendário (começam na Arena 2)";
+  return epicLegendaryUnlockText()+" · por carta: 🔮 "+
     pctText(w.epicoW)+" · 👑 lendário "+pctText(w.lendarioW);
 }
 function renderChests(){

@@ -55,24 +55,41 @@ function pvpTypes(wave){
   if(wave>=9)types.push("ghost","psychic","dragon","fairy");
   return types;
 }
+/* Pressão inicial do PvP: nas arenas baixas a partida precisa
+   decidir em poucos minutos — quem está fraco pode vazar já no
+   primeiro ou no segundo chefe, como no começo de um tower
+   defense ranqueado. A rampa abaixo faz o HP das ondas crescer
+   bem mais rápido nos primeiros
+   minutos nas arenas baixas; nas altas o deck já é forte
+   (níveis/talentos), então a rampa é menor para não ficar
+   impossível. Só PvP: campanha/Onda Infinita têm escala própria. */
+function pvpEarlyPressure(arenaN){
+  var power=arenaPowerLevel(arenaN||1);
+  return Math.max(0.35,1-(power-1)*0.075);
+}
 function pvpBaseHp(wave,arenaN){
   /* Prestígio não deixa os monstros infinitamente fortes: o HP das
      ondas usa no máximo o nível da Arena 10. */
+  var ramp=Math.pow(1+0.14*pvpEarlyPressure(arenaN),
+    Math.max(0,wave-1));
   return 30*Math.pow(1.16,wave-1)*(1+wave*0.03)*
-    (1+(arenaPowerLevel(arenaN||1)-1)*0.32);
+    (1+(arenaPowerLevel(arenaN||1)-1)*0.32)*ramp;
 }
 /* Especificações de uma onda, idênticas nos dois lados (seed+onda). */
 function pvpWaveSpecs(wave,seed,arenaN){
   var rng=mulberry32((seed^Math.imul(wave,2654435761))>>>0);
   var types=pvpTypes(wave), baseHp=pvpBaseHp(wave,arenaN);
-  var count=8+Math.min(20,Math.round(wave*1.1));
+  /* Onda cheia e um pouco mais rápida: a pressão vem da fila,
+     não só do HP — tabuleiro fraco começa a vazar monstro comum
+     já nos primeiros minutos, sem precisar esperar o chefe. */
+  var count=10+Math.min(24,Math.round(wave*1.4));
   var specs=[];
   var make=function(type,mon,kind,hp){
-    var speed=42+rng()*7, reward=3, leak=1, size=21;
+    var speed=48+rng()*8, reward=3, leak=1, size=21;
     if(kind==="fast"){hp*=0.6;speed*=1.5;size=18;}
     if(kind==="tank"){hp*=3.1;speed*=0.62;reward=8;size=28;}
-    if(kind==="miniboss"){speed=35;reward=45;size=38;}
-    if(kind==="boss"){speed=29;reward=100;leak=2;size=46;}
+    if(kind==="miniboss"){speed=42;reward=45;size=38;}
+    if(kind==="boss"){speed=36;reward=100;leak=2;size=46;}
     return {type:type,name:mon.name,dex:mon.dex,kind:kind,
       hp:hp*(0.9+rng()*0.2),speed:speed,reward:reward,leak:leak,size:size};
   };
@@ -90,12 +107,13 @@ function pvpWaveSpecs(wave,seed,arenaN){
      1 minuto nos dois tabuleiros (js/pvp-bosses.js). */
   return specs;
 }
-/* Ritmo das ondas: 17s no começo, apertando com o tempo para a
-   partida (sem limite de tempo) sempre terminar nos corações. */
+/* Ritmo das ondas: 17s no começo, apertando já nos primeiros
+   minutos para a partida (sem limite de tempo) decidir nos
+   corações em poucos minutos, não em dez. */
 function pvpWaveInterval(time){
-  if(time>=720)return 11;
-  if(time>=480)return 13;
-  if(time>=300)return 15;
+  if(time>=360)return 11;
+  if(time>=240)return 13;
+  if(time>=120)return 15;
   return 17;
 }
 /* Monstro de pressão: nasce no tabuleiro de quem recebe o vazamento. */

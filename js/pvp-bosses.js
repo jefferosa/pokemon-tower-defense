@@ -84,14 +84,14 @@ function countAliveMonsters(enemies){
 /* ===== Absorção =====
    HP final = HP base + extra absorvido, com teto no extra para o
    chefe continuar derrotável mesmo com o campo lotado:
-   - monstro em campo: 30% do HP restante dele + 2% do HP base;
-   - monstro na fila: 15% do HP dele + 1% do HP base;
-   - extra total limitado a 90% do HP base. */
+   - monstro em campo: 30% do HP restante dele + 0,8% do HP base;
+   - monstro na fila: 15% do HP dele + 0,4% do HP base;
+   - extra total limitado a 60% do HP base. */
 var PVP_BOSS_ABSORB_FIELD=0.30;
 var PVP_BOSS_ABSORB_QUEUE=0.15;
-var PVP_BOSS_ABSORB_PER_FIELD=0.02;
-var PVP_BOSS_ABSORB_PER_QUEUE=0.01;
-var PVP_BOSS_ABSORB_CAP=0.90;
+var PVP_BOSS_ABSORB_PER_FIELD=0.008;
+var PVP_BOSS_ABSORB_PER_QUEUE=0.004;
+var PVP_BOSS_ABSORB_CAP=0.60;
 function pvpBossAbsorption(enemies,queue,baseBossHp){
   var field=0,queued=0,raw=0;
   (enemies||[]).forEach(function(e){
@@ -118,19 +118,28 @@ function pvpBossAbsorption(enemies,queue,baseBossHp){
    um deck fraco por um tempo de verdade. */
 function pvpBossBaseHp(n,arenaN,wave){
   var tier=pvpBossTier(n);
-  /* Chefe pressiona de verdade: HP base dobrado em relação à
-     escala antiga (5,5x/11x), em que até deck só de comuns da
-     Arena 1 apagava o mini-chefe em ~2s e o chefão em poucos
-     segundos. O fator de arena do chefe é mais suave que o das
-     ondas (0,18 por nível contra 0,32) para a Arena 10 não
-     ficar impossível: lá o aumento líquido é bem menor. */
-  var waveBase=pvpBaseHp(Math.max(1,wave||1),1)*
-    (1+(arenaPowerLevel(arenaN||1)-1)*0.18);
-  return waveBase*(tier==="boss"?20:11)*(1+(n-1)*0.10);
+  /* Chefe decide a partida nas arenas iniciais: o HP é alto o
+     bastante para um tabuleiro fraco (só comuns, Arena 1) correr
+     risco real de vazar já no mini-chefe nº 1 e quase sempre
+     vazar no chefão nº 2 se não tiver evoluído — enquanto um
+     deck com lendárias resolve em segundos. O HP segue a
+     SEQUÊNCIA do chefe (nº 1, 2, 3...), não a onda atual: quem
+     limpa as ondas rápido avança de onda e não pode ser punido
+     com um chefe ainda mais forte por isso. A onda entra só
+     como um ajuste pequeno (até +30%). O fator de arena cresce
+     com a força típica do deck da arena (níveis/talentos), para
+     a Arena 10 continuar desafiadora sem ficar impossível.
+     Cada par de chefes é bem mais forte que o anterior, então
+     a partida sempre termina nos corações em poucos minutos. */
+  var arenaMul=1+(arenaPowerLevel(arenaN||1)-1)*0.45;
+  var pair=Math.floor((n-1)/2);
+  var hp=3400*(tier==="boss"?2.45:1)*Math.pow(2.3,pair)*arenaMul;
+  hp*=1+Math.min(0.30,Math.max(0,(wave||1)-1)*0.015);
+  return hp;
 }
 /* Especificação do chefe nº n para um lado da partida. O HP base
-   acompanha a onda atual (que escala sem teto) e cresce a cada
-   chefe, para a partida sempre terminar nos corações. */
+   segue a sequência do chefe e cresce a cada par, para a partida
+   sempre terminar nos corações em poucos minutos. */
 function pvpBossSpec(n,seed,arenaN,wave,absorption){
   var def=pvpBossFor(seed,n), tier=pvpBossTier(n);
   var baseHp=pvpBossBaseHp(n,arenaN,wave);
@@ -138,7 +147,7 @@ function pvpBossSpec(n,seed,arenaN,wave,absorption){
   var hp=baseHp+extraHp;
   return {
     type:def.type,name:def.name,dex:def.dex,kind:tier,
-    hp:hp,speed:tier==="boss"?29:35,
+    hp:hp,speed:tier==="boss"?36:42,
     reward:tier==="boss"?100:45,leak:tier==="boss"?2:1,
     size:tier==="boss"?46:38,
     bossId:def.id,bossN:n,baseHp:baseHp,

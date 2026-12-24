@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Correção na aba Info do detalhe das cartas: agora ela mostra só as habilidades da própria carta aberta (antes apareciam também seções de outras cartas).",
-  "contentVersion": 15,
-  "contentVersionName": "1.14",
-  "mandatory": false,
+  "changelog": "Chefes resistem a controle: confusão, sono, congelamento e outros controles só pausam mini-chefes e chefões por um instante, com imunidade depois — nenhum deck trava o chefe. E clicar numa carta não mostra mais faixa de texto sobre o tabuleiro. Atualize para continuar jogando.",
+  "contentVersion": 16,
+  "contentVersionName": "1.15",
+  "mandatory": true,
   "minShellVersion": 1
 }

@@ -147,7 +147,9 @@ http://localhost:8000.
   seguinte, na casa do alvo; alvo válido em dourado ("SOLTE P/
   FUNDIR"), +5 de mana. **Carta diferente ou nível diferente não
   funde** (aviso "só funde com a mesma carta"). **Clique/toque não
-  funde** (só seleciona para ver mira/sinergia) e **carta em campo
+  funde** (só seleciona, com destaque visual e **sem faixa de
+  texto** sobre o tabuleiro; texto de alvo só aparece arrastando) e
+  **carta em campo
   não se move livremente**: casa vazia, carta/forma diferente, coroa
   (nível 7) ou soltar fora cancela e a unidade volta. Exceções só por
   habilidade: **Celebi** (lendário de suporte, Arena 7) tem a
@@ -263,9 +265,25 @@ http://localhost:8000.
   Explosão Ígnea (25s, área em todos + queimadura) · **Gengar**
   Pesadelo (29s, todos dormem 3,8s + empurrão + maldição) ·
   **Dragonite** Vendaval de Meteoros (31s, dano pesado + empurrão +
-  lentidão). **Resistência a empurrão:** monstros comuns recebem o
-  empurrão cheio; tanques recebem 35%, mini-chefes 10% e chefões 6%,
-  com limite de recuo que se recupera aos poucos (retornos
+  lentidão). **Resistência de chefe a controle e efeitos**
+  (`BOSS_RESISTANCE`/`applyHardControl`/`applySlow`/`addDotAt` em
+  `js/battle.js`, usados pelo jogador e pelo bot): mini-chefe e
+  chefão (chefão mais resistente) recebem controle duro — atordoar,
+  dormir, congelar, prender, confusão do Abra, encantar, paralisar
+  de talento e controle de herói — com duração reduzida (×0,35/×0,25,
+  teto de 0,45s/0,32s por aplicação) e depois ficam **imunes a
+  controle duro por 3s/4s**, então nenhum deck mantém o chefe
+  parado em loop; a confusão vira só uma breve pausa. Lentidão tem
+  piso de velocidade (70%/80%) e duração reduzida (×0,55/×0,45).
+  Dano contínuo é reduzido (×0,65/×0,50), veneno acumula no máximo
+  4/3 pilhas, a parte percentual da maldição tem teto de
+  0,8%/0,5% da vida máxima por segundo, o bônus de defesa
+  enfraquecida (aço) tem teto de +40%/+30% e roubo de mana ao
+  acertar rende no máximo +1 a cada 1,5s/2s do mesmo chefe. Dano
+  direto, crítico, área, suporte e sinergias valem normalmente.
+  **Resistência a empurrão:** monstros comuns recebem o empurrão
+  cheio; tanques recebem 35%, mini-chefes 10% e chefões 6%, com
+  limite de recuo que se recupera aos poucos (retornos
   decrescentes), então empurrões repetidos — de cartas como o Pidgey,
   talentos ou heróis — não travam o chefe no lugar nem fazem ele
   andar para trás. Vale em campanha, Onda

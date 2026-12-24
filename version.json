@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "PvP sem contagem de ondas: só o relógio da partida, com os monstros nascendo iguais dos dois lados no mesmo instante. Chefe com HP base igual dos dois lados — menos monstros absorvidos, chefe com menos HP.",
-  "contentVersion": 23,
-  "contentVersionName": "1.22",
-  "mandatory": true,
+  "changelog": "Visual mais limpo: o texto do jogo não fica mais selecionado para copiar ao segurar a tela, e a chegada de chefe e mini-chefe agora aparece numa placa bonita com a imagem dele, sem alerta preto.",
+  "contentVersion": 24,
+  "contentVersionName": "1.23",
+  "mandatory": false,
   "minShellVersion": 1
 }

@@ -718,4 +718,8 @@ ficam fora deste repositório, em
 Notas visuais: o Moltres usa arte recortada própria em
 `assets/moltres.png` (a arte oficial quadrada o deixava pequeno e
 apagado na casa) e a página trava zoom de pinça/toque duplo sem
-afetar rolagem interna nem arrasto de cartas.
+afetar rolagem interna nem arrasto de cartas. O texto da interface
+não pode ser selecionado para copiar nem abre menu ao segurar a
+tela (só campos de digitar continuam selecionáveis), e a chegada
+de chefe/mini-chefe aparece numa placa colorida com a imagem dele,
+sem alerta preto; os avisos temporários seguem o mesmo estilo.

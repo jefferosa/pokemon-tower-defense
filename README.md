@@ -26,7 +26,7 @@ js/
   shop-chests.js      Baús e loja
   battle.js           Batalha: invocação, ondas, combate, habilidade
   endless.js          Modo Onda Infinita (só recompensas): ondas sem fim
-  pvp-bosses.js       Chefes do PvP: agenda de 1 min, HP por monstros vivos, habilidades
+  pvp-bosses.js       Chefes do PvP: agenda de 1 min, absorção do campo, habilidades
   pvp.js              PvP ranqueado online (Realtime) + bot por arena
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
@@ -319,30 +319,39 @@ http://localhost:8000.
   cartas até Nv. 5 de mana na partida, herói/habilidade e talentos/formas.
   Pausa e velocidade ficam desabilitadas no PvP; sair é desistir
   (derrota). Desconexão do oponente dá a vitória a quem ficou.
-- **Chefes a cada 1 minuto :** com 1:00, 2:00, 3:00…
-  de partida nasce um chefe nos **dois tabuleiros** — o mesmo chefe dos
-  dois lados (determinístico pela seed, sem repetir o anterior),
-  alternando **mini-chefe** (ímpar, tira 1 coração se passar) e
-  **chefão** (par, tira 2, habilidade mais rápida/forte). A contagem na
-  faixa de status e na faixa central mostra quem vem e em quanto tempo;
-  ao nascer, um aviso mostra nome, habilidade e o multiplicador de HP.
-  **HP conforme os monstros vivos de cada lado:** quem está com
-  **menos monstros vivos recebe o chefe com menos HP** (controlar o
-  tabuleiro é recompensado — "não faz sentido quem está ganhando pegar
-  chefe com mais HP"); quem está apertado, com mais monstros, recebe o
-  chefe mais forte. Fórmula: multiplicador =
-  `1 + 0,06 × (meus vivos − vivos do oponente)`, entre **0,60× e
-  1,75×**, contando só monstros comuns/rápidos/tanques em campo
-  (chefes e fila de nascimento não contam). Ex.: você com 2 vivos e o
-  oponente com 12 → seu chefe nasce com 0,60× de HP e o dele com
-  1,60×. No online, o anfitrião calcula os dois multiplicadores
-  (contagem dele + snapshot do oponente) e anuncia no canal da
-  partida, para os dois clientes concordarem no HP de cada chefe; se o
-  anúncio não chegar em 4s, o convidado calcula localmente (fallback).
-  Contra bot, os dois lados são calculados na hora e o bot sofre os
-  mesmos efeitos no tabuleiro dele. Campanha e Onda Infinita mantêm o
-  ritmo próprio (chefão na última onda / mini-chefe a cada 5 e chefão
-  a cada 10) — chefe por minuto é regra do PvP.
+- **Chefes a cada 1 minuto:** o primeiro com 1:00 de partida e os
+  seguintes **1 minuto depois de cada retomada**, nasce um chefe nos
+  **dois tabuleiros** — o mesmo chefe dos dois lados (determinístico
+  pela seed, sem repetir o anterior), alternando **mini-chefe**
+  (ímpar, tira 1 coração se passar) e **chefão** (par, tira 2,
+  habilidade mais rápida/forte). A contagem na faixa de status e na
+  faixa central mostra quem vem e em quanto tempo.
+  **Absorção:** ao nascer, o chefe **absorve todos os monstros do
+  tabuleiro** (em campo e na fila de nascimento), que viram **HP
+  extra** dele — quem controlou o campo recebe um chefe mais fraco;
+  quem estava apertado, um chefe mais forte porque ele absorveu
+  mais. HP final = HP base (5,5× o HP base da onda no mini-chefe,
+  11× no chefão, +10% por chefe) + extra absorvido (monstro em
+  campo: 30% do HP restante + 2% do HP base; na fila: 15% do HP +
+  1% do HP base), com o extra **limitado a 90% do HP base** para o
+  chefe continuar derrotável. O aviso mostra quantos monstros foram
+  absorvidos e quanto de HP entrou.
+  **Só o chefe em campo:** enquanto ele vive, nenhum outro monstro
+  nasce naquele tabuleiro — ondas e fila pausam sem acumular, e
+  pressão que chega durante o chefe é absorvida por ele (vira HP)
+  ou segurada até a retomada. **Espera sincronizada:** quem derrotar
+  o chefe primeiro fica sem monstros, esperando (pode invocar,
+  fundir e subir cartas), até o outro lado derrotar o chefe dele ou
+  deixá-lo vazar e tirar coração; só então a **próxima onda começa
+  para os dois juntos** e o relógio do próximo chefe conta 1 minuto
+  a partir da retomada. No online, o anfitrião anuncia a chegada do
+  chefe e cada lado absorve os próprios monstros; derrota/vazamento
+  e retomada são anunciados no canal (com o snapshot como reserva) e
+  o convidado usa cálculo local se o anúncio não chegar em 4s.
+  Contra bot, vale a mesma regra nos dois tabuleiros. Campanha e
+  Onda Infinita mantêm o ritmo próprio (chefão na última onda /
+  mini-chefe a cada 5 e chefão a cada 10), sem absorção — chefe por
+  minuto absorvendo o campo é regra do PvP.
 - **Habilidade única de cada chefe** (atrapalha enquanto ele estiver
   vivo; aura acaba quando ele morre/passa, efeito instantâneo fica até
   o jogador se recuperar):
@@ -353,12 +362,14 @@ http://localhost:8000.
   dormirem por 3s (não atacam). 🚫 **Alakazam — Barreira Psíquica:**
   a cada 16s bloqueia Invocar e subir cartas por 6s. 🔋 **Electrode —
   Curto-Circuito:** a cada 10s rouba 12 de mana. 💗 **Chansey — Cura
-  em Massa:** a cada 8s cura os outros monstros em 10% da vida.
-  🦘 **Kangaskhan — Filhotes:** a cada 12s solta 3 Cubone no caminho.
+  em Massa:** a cada 8s cura a si mesma em 2,5% da vida máxima
+  (só o chefe fica em campo).
+  🦘 **Kangaskhan — Filhotes:** a cada 12s absorve 3 Cubone
+  filhotes e ganha HP (nenhum monstro além do chefe em campo).
   😴 **Snorlax — Ronco Sísmico (aura):** silencia suporte e a
   Sincronia Mental do Mewtwo. ☠️ **Muk — Névoa Tóxica (aura):** seus Pokémon causam
-  25% menos dano. 💨 **Arcanine — Fúria Veloz (aura):** monstros do
-  caminho andam 35% mais rápido. O nome/habilidade aparecem na barra
+  25% menos dano. 💨 **Arcanine — Fúria Veloz (aura):** ele mesmo anda 15%
+  mais rápido (só o chefe fica em campo). O nome/habilidade aparecem na barra
   sobre o chefe, no selo do HUD e no espelho do oponente.
 - **Transporte:** Supabase Realtime (presence + broadcast) na mesma base
   gratuita do jogo — lobby de matchmaking e canal por partida, com

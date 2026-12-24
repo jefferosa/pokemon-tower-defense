@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Épicos e lendários a partir da Arena 2, liberando aos poucos por arena. Carta lendária não é prêmio por subir de arena: vem por sorte em baú ou compra cara na loja, com novo Baú Lendário (💎 250, 8% de chance). Nova Trilha de Troféus: prêmio a cada 30 troféus, resgate único pelo recorde e baú de carta lendária nos marcos da Arena 7 em diante.",
-  "contentVersion": 9,
-  "contentVersionName": "1.8",
+  "changelog": "Nova regra do chefe no PvP: ao nascer, ele absorve todos os monstros do campo e eles viram HP extra dele. Só o chefe fica em campo, as ondas pausam e quem derrotar o chefe primeiro espera o outro lado resolver para a próxima onda começar para os dois juntos.",
+  "contentVersion": 10,
+  "contentVersionName": "1.9",
   "mandatory": true,
   "minShellVersion": 1
 }

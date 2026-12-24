@@ -4,15 +4,31 @@
    resistências de chefe não mudam. Tetos de partículas por
    tabuleiro e respeito à configuração de efeitos visuais mantêm o
    PvP com os dois tabuleiros cheios fluido no celular. */
-var FX_MAX_PARTICLES=200;
-var FX_MAX_VISUAL_PROJECTILES=48;
+var FX_MAX_PARTICLES=84;
+var FX_MAX_VISUAL_PROJECTILES=24;
+/* Qualidade adaptativa: o loop principal mede o tempo de quadro e
+   sobe o nível (0=cheio, 1=leve, 2=mínimo) se o aparelho não der
+   conta — menos partículas, sem rastro/sombra, canvas em resolução
+   menor. Volta sozinho quando folga. A configuração manual de
+   efeitos reduzidos continua valendo por cima. */
+var FX_QUALITY_LEVEL=0;
+function fxQualityLevel(){return FX_QUALITY_LEVEL;}
+function fxSetQualityLevel(n){
+  FX_QUALITY_LEVEL=Math.max(0,Math.min(2,n|0));
+  return FX_QUALITY_LEVEL;
+}
 function fxReduced(){
   return !!(window.Settings&&Settings.values&&!Settings.values.effects);
 }
-function fxScale(){return fxReduced()?0.35:1;}
+function fxScale(){
+  var base=fxReduced()?0.22:1;
+  return base*(FX_QUALITY_LEVEL===2?0.3:FX_QUALITY_LEVEL===1?0.55:1);
+}
 function fxPushParticle(list,p){
   if(!list)return p;
-  if(list.length>=FX_MAX_PARTICLES)list.splice(0,list.length-FX_MAX_PARTICLES+1);
+  /* Teto atingido: descarta a partícula nova (splice no meio da
+     lista a cada explosão era custo escondido). */
+  if(list.length>=FX_MAX_PARTICLES)return p;
   list.push(p);return p;
 }
 /* Estilo do ataque: assinatura lendária primeiro, depois o tipo.
@@ -88,27 +104,27 @@ function impactFx(list,x,y,proj,opts){
   var big=opts.crit||opts.splash||proj.fury||proj.harmony;
   var legendary=["moltres","celebi","mewtwo","articuno","zapdos","mew","charizardL"]
     .indexOf(style)>=0;
-  var n=(legendary?8:5)+(opts.crit?4:0)+(opts.splash?4:0)+
-    Math.min(3,proj.stage||0);
+  var n=(legendary?6:4)+(opts.crit?3:0)+(opts.splash?3:0)+
+    Math.min(2,proj.stage||0);
   burstFx(list,x,y,style,n,{speed:big?230:175,size:legendary?6.4:5.4});
   if(big||legendary)ringFx(list,x,y,style,opts.splash?52:34);
   /* Efeito aplicado aparece no impacto, sem poluir. */
   var ab=proj.ability;
-  if(ab==="fire")burstFx(list,x,y-4,"fire",3,{rise:90,grav:-60,speed:60});
+  if(ab==="fire")burstFx(list,x,y-4,"fire",2,{rise:90,grav:-60,speed:60});
   else if(ab==="poison"||ab==="bug"||ab==="plant")
-    burstFx(list,x,y-4,ab==="plant"?"plant":"poison",3,{rise:70,grav:-40,speed:55});
+    burstFx(list,x,y-4,ab==="plant"?"plant":"poison",2,{rise:70,grav:-40,speed:55});
   else if(ab==="ice"||ab==="water")
-    burstFx(list,x,y,"ice",3,{speed:90,grav:60});
+    burstFx(list,x,y,"ice",2,{speed:90,grav:60});
   else if(ab==="psychic"||ab==="fairy")
     ringFx(list,x,y,"psychic",24);
   else if(ab==="flying")
-    burstFx(list,x,y,"flying",3,{speed:150,grav:0,rise:0});
+    burstFx(list,x,y,"flying",2,{speed:150,grav:0,rise:0});
 }
 /* Brilho na boca do disparo, na direção do alvo. */
 function muzzleFx(list,x,y,style,ang){
   if(fxReduced())return;
   var cols=fxColors(style);
-  for(var i=0;i<3;i++){
+  for(var i=0;i<2;i++){
     var a=ang+rand(-0.45,0.45), s=rand(70,150);
     fxPushParticle(list,{x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,
       life:rand(.14,.26),max:.26,color:cols[i%cols.length],
@@ -156,23 +172,28 @@ function attackAnimTransform(anim){
 /* Atualiza partículas visuais (jogador, bot e espelho). */
 function stepParticlesFx(list,dt){
   if(!list)return;
-  for(var i=list.length-1;i>=0;i--){
+  var write=0;
+  for(var i=0;i<list.length;i++){
     var pa=list[i]; pa.life-=dt;
-    if(pa.life<=0){list.splice(i,1);continue;}
-    if(pa.bolt)continue;
-    if(pa.shape==="ring"){pa.size+=(pa.vr||60)*dt;continue;}
-    pa.x+=pa.vx*dt; pa.y+=pa.vy*dt;
-    pa.vy+=(pa.grav!==undefined?pa.grav:260)*dt;
-    if(pa.vr)pa.rot=(pa.rot||0)+pa.vr*dt;
+    if(pa.life<=0)continue;
+    if(!pa.bolt){
+      if(pa.shape==="ring")pa.size+=(pa.vr||60)*dt;
+      else{
+        pa.x+=pa.vx*dt; pa.y+=pa.vy*dt;
+        pa.vy+=(pa.grav!==undefined?pa.grav:260)*dt;
+        if(pa.vr)pa.rot=(pa.rot||0)+pa.vr*dt;
+      }
+    }
+    list[write++]=pa;
   }
+  list.length=write;
 }
 /* Projétil visual solto (bot/espelho): voa até o ponto e gera o
    impacto ao chegar. Não causa dano — o dano do bot já foi
    resolvido na simulação dele. */
 function spawnVisualProjectile(list,fromX,fromY,toX,toY,proj){
   if(!list)return null;
-  if(list.length>=FX_MAX_VISUAL_PROJECTILES)
-    list.splice(0,list.length-FX_MAX_VISUAL_PROJECTILES+1);
+  if(list.length>=FX_MAX_VISUAL_PROJECTILES)return null;
   var p={x:fromX,y:fromY,tx:toX,ty:toY,type:proj.type,ability:proj.ability,
     species:proj.species,stage:proj.stage||0,style:proj.style,
     fury:!!proj.fury,harmony:!!proj.harmony,speed:proj.speed||1050,
@@ -181,22 +202,24 @@ function spawnVisualProjectile(list,fromX,fromY,toX,toY,proj){
 }
 function stepVisualProjectiles(list,particles,dt){
   if(!list)return;
-  for(var i=list.length-1;i>=0;i--){
+  var write=0;
+  for(var i=0;i<list.length;i++){
     var pr=list[i], dx=pr.tx-pr.x, dy=pr.ty-pr.y, dist=Math.hypot(dx,dy);
     var step=pr.speed*dt;
     if(dist<=step+6){
       impactFx(particles,pr.tx,pr.ty,pr,{});
-      list.splice(i,1);
     }else{
+      list[write++]=pr;
       pr.ang=Math.atan2(dy,dx);
       pr.x+=dx/dist*step; pr.y+=dy/dist*step;
       if(particles&&(pr.fury||pr.style==="moltres"||pr.style==="charizardL")&&
-         !fxReduced()&&Math.random()<0.75)
+         !fxReduced()&&FX_QUALITY_LEVEL===0&&Math.random()<0.4)
         fxPushParticle(particles,{x:pr.x,y:pr.y,vx:rand(-25,25),vy:rand(-55,-15),
           life:rand(.2,.4),max:.4,color:fxColors(pr.style)[1],size:rand(2.4,4.4),
           shape:"ember",rot:pr.ang,vr:0,grav:-30});
     }
   }
+  list.length=write;
 }
 /* ===== Desenho ===== */
 function fxFlamePath(c,r,wob){
@@ -253,8 +276,8 @@ function drawProjectileFx(c,pr,time){
   if(style==="melee"&&tx!==undefined&&Math.hypot(tx-pr.x,ty-pr.y)>78)return;
   c.save();c.translate(pr.x,pr.y);
   /* rastro: fantasmas atrás, na forma do estilo */
-  if(!fxReduced()){
-    for(var g=1;g<=3;g++){
+  if(!fxReduced()&&FX_QUALITY_LEVEL<2){
+    for(var g=1;g<=1;g++){
       var back=g*(r*1.15);
       c.save();
       c.translate(-Math.cos(ang)*back,-Math.sin(ang)*back);
@@ -273,7 +296,7 @@ function drawProjectileFx(c,pr,time){
   c.globalAlpha=1;
   c.rotate(ang);
   var wob=Math.sin(time*24+(pr.seed||0))*r*0.14;
-  c.shadowColor=cols[0];c.shadowBlur=legendary?14:8;
+  c.shadowColor=cols[0];c.shadowBlur=(legendary&&FX_QUALITY_LEVEL===0&&!fxReduced())?12:0;
   if(style==="fire"||style==="moltres"||style==="charizardL"||style==="dragon"){
     /* bola de chama com línguas de fogo */
     c.fillStyle=cols[0];fxFlamePath(c,r*1.25,wob);c.fill();
@@ -441,6 +464,13 @@ function drawParticleFx(c,pa,time){
     c.restore();return;
   }
   c.translate(pa.x,pa.y);
+  if(FX_QUALITY_LEVEL>=1||fxReduced()){
+    /* Qualidade menor: partícula vira círculo simples (a cor e o
+       movimento mantêm a identidade do tipo). */
+    c.fillStyle=pa.color;
+    c.beginPath();c.arc(0,0,pa.size,0,6.29);c.fill();
+    c.restore();return;
+  }
   if(pa.shape==="ring"){
     c.strokeStyle=pa.color;c.lineWidth=3.4;
     c.beginPath();c.arc(0,0,pa.size,0,6.29);c.stroke();
@@ -492,7 +522,7 @@ function drawParticleFx(c,pa,time){
 function heroImpactFx(list,x,y,heroId){
   var style={pikachu:"zapdos",charizard:"charizardL",blastoise:"water",
     venusaur:"plant",gengar:"ghost",dragonite:"dragon"}[heroId]||"normal";
-  burstFx(list,x,y,style,heroId==="dragonite"?16:12,{speed:215,size:6.2});
+  burstFx(list,x,y,style,heroId==="dragonite"?11:8,{speed:215,size:6.2});
   ringFx(list,x,y,style,44);
   if(heroId==="venusaur")burstFx(list,x,y+8,"plant",5,{rise:120,grav:-30,speed:70});
   if(heroId==="blastoise")ringFx(list,x,y,"water",62);

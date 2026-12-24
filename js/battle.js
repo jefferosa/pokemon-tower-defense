@@ -213,8 +213,9 @@ function spawnEnemy(spec){
 }
 
 /* ================= COMBATE ================= */
-/* Resistência a empurrão: monstros comuns recebem o empurrão cheio.
-   Tanques, mini-chefes e chefões recebem só uma fração e têm um
+/* Resistência a empurrão: TODO monstro recebe só uma fração do
+   empurrão (comum 35%, rápido 45%, tanque 25%, mini-chefe 8%,
+   chefão 5%) e tem um
    limite de recuo que se recupera aos poucos (retornos decrescentes):
    empurrões repetidos em sequência curta valem cada vez menos, até
    quase nada, então nenhum tabuleiro — nem cheio de Pidgey fundido —
@@ -223,18 +224,15 @@ function spawnEnemy(spec){
    avançando pelo caminho. Vale para cartas, talentos e heróis, nos
    dois tabuleiros do PvP, campanha e Onda Infinita. */
 var PUSH_RESISTANCE={
-  tank:    {fraction:0.35,burst:18,regen:7},
-  miniboss:{fraction:0.10,burst:14,regen:5},
-  boss:    {fraction:0.06,burst:10,regen:3.5}
+  normal:  {fraction:0.35,burst:20,regen:7},
+  fast:    {fraction:0.45,burst:24,regen:9},
+  tank:    {fraction:0.25,burst:14,regen:6},
+  miniboss:{fraction:0.08,burst:12,regen:4.5},
+  boss:    {fraction:0.05,burst:9,regen:3}
 };
 function applyPushback(e,amount,now){
   if(!e||e.dead||!(amount>0))return 0;
-  var rule=PUSH_RESISTANCE[e.kind];
-  if(!rule){
-    var before=e.dist;
-    e.dist=Math.max(0,e.dist-amount);
-    return before-e.dist;
-  }
+  var rule=PUSH_RESISTANCE[e.kind]||PUSH_RESISTANCE.normal;
   if(typeof now!=="number"||!isFinite(now))now=0;
   if(typeof e.pushAllowance!=="number"||typeof e.pushAllowanceAt!=="number"||now<e.pushAllowanceAt){
     e.pushAllowance=rule.burst;
@@ -250,53 +248,61 @@ function applyPushback(e,amount,now){
   return actual;
 }
 
-/* ===== RESISTÊNCIA DE CHEFE A CONTROLE E EFEITOS =====
-   Regra única para mini-chefe e chefão (chefão mais resistente),
-   valendo para cartas, talentos e heróis, nos dois tabuleiros do
-   PvP, contra bot, campanha e Onda Infinita:
+/* ===== RESISTÊNCIA A CONTROLE E EFEITOS (TODOS os monstros) =====
+   Controle é apoio, nunca trava o caminho sozinho — vale para
+   cartas comuns, talentos e heróis, nos dois tabuleiros do PvP,
+   contra bot, campanha e Onda Infinita:
    - Controle duro (atordoar, dormir, congelar, prender, confusão,
-     encantar, paralisar): duração muito reduzida, com teto por
-     aplicação, e depois o chefe fica IMUNE a controle duro por
-     alguns segundos — nenhum deck mantém o chefe parado em loop.
-     A confusão do Abra vira só uma breve pausa (com o empurrão já
-     resistido) e não vira o chefe contra o caminho.
-   - Lentidão: tem piso (mini-chefe anda no mínimo a 70% da
-     velocidade, chefão a 80%) e duração reduzida.
+     encantar, paralisar): duração reduzida com teto por aplicação
+     e IMUNIDADE breve depois, em comum/rápido/tanque também (não
+     só em chefe). Nenhum tabuleiro mantém monstro ou chefe parado
+     em loop; a confusão do Abra vira só uma breve pausa.
+   - Habilidade de herói controla um pouco mais que carta (teto
+     maior), mas também respeita a imunidade e os tetos de chefe.
+   - Lentidão: piso de velocidade e duração reduzida por tipo;
+     reaplicar em quem já está lento rende metade da duração
+     (retorno decrescente), então empilhar Squirtle não congela a
+     fila.
    - Empurrão: resistência própria acima (fração + retornos
-     decrescentes).
-   - Dano contínuo (queimadura/veneno/maldição): reduzido, veneno
-     acumula menos pilhas e a parte percentual da maldição tem
-     teto baixo da vida máxima por segundo.
-   - Defesa enfraquecida (aço): bônus de dano recebido tem teto.
-   - Roubo de mana ao acertar: no máximo +1 a cada poucos segundos
-     vindo do mesmo chefe.
+     decrescentes) para todos os tipos.
+   - Chefe ainda tem os extras: dano contínuo reduzido, veneno
+     acumula menos pilhas, maldição percentual com teto, defesa
+     enfraquecida com teto e roubo de mana espaçado.
    Dano direto, crítico, área, suporte e sinergias continuam
-   valendo normalmente — deck forte ainda derruba o chefe.
-   Monstros comuns e tanques não mudam (tanque só já resistia a
-   empurrão). */
-var BOSS_RESISTANCE={
-  miniboss:{hardMul:0.35,hardCap:0.45,immunity:3.0,
+   valendo normalmente — deck forte ainda derruba tudo. */
+var CONTROL_RESISTANCE={
+  normal:  {hardMul:0.55,hardCap:0.45,heroHardCap:1.0,immunity:2.6,
+    slowFloor:0.65,slowDurMul:0.55},
+  fast:    {hardMul:0.50,hardCap:0.45,heroHardCap:0.9,immunity:2.8,
+    slowFloor:0.68,slowDurMul:0.50},
+  tank:    {hardMul:0.40,hardCap:0.40,heroHardCap:0.8,immunity:3.2,
+    slowFloor:0.72,slowDurMul:0.50},
+  miniboss:{hardMul:0.35,hardCap:0.45,heroHardCap:0.45,immunity:3.0,
     slowFloor:0.70,slowDurMul:0.55,dotMul:0.65,dotStackCap:4,
     dotPctCap:0.008,vulnCap:0.40,manaStealCd:1.5},
-  boss:    {hardMul:0.25,hardCap:0.32,immunity:4.0,
+  boss:    {hardMul:0.25,hardCap:0.32,heroHardCap:0.32,immunity:4.0,
     slowFloor:0.80,slowDurMul:0.45,dotMul:0.50,dotStackCap:3,
     dotPctCap:0.005,vulnCap:0.30,manaStealCd:2.0}
 };
+var BOSS_RESISTANCE={miniboss:CONTROL_RESISTANCE.miniboss,
+  boss:CONTROL_RESISTANCE.boss};
 function bossResistance(e){
   return e?BOSS_RESISTANCE[e.kind]||null:null;
 }
+function controlResistance(e){
+  return e?CONTROL_RESISTANCE[e.kind]||CONTROL_RESISTANCE.normal
+    :CONTROL_RESISTANCE.normal;
+}
 /* Aplica controle duro e devolve a duração que realmente pegou
-   (0 = chefe imune na janela, nada aplicado). */
-function applyHardControl(e,dur,now){
+   (0 = imune na janela, nada aplicado). opts.hero = habilidade de
+   herói (teto um pouco maior, mesma imunidade). */
+function applyHardControl(e,dur,now,opts){
   if(!e||e.dead||!(dur>0))return 0;
   if(typeof now!=="number"||!isFinite(now))now=0;
-  var rule=bossResistance(e);
-  if(!rule){
-    e.stunUntil=Math.max(e.stunUntil||0,now+dur);
-    return dur;
-  }
+  var rule=controlResistance(e);
   if(now<(e.controlImmuneUntil||0))return 0;
-  var eff=Math.min(dur*rule.hardMul,rule.hardCap);
+  var cap=opts&&opts.hero?rule.heroHardCap:rule.hardCap;
+  var eff=Math.min(dur*rule.hardMul,cap);
   e.stunUntil=Math.max(e.stunUntil||0,now+eff);
   e.controlImmuneUntil=now+eff+rule.immunity;
   return eff;
@@ -378,7 +384,34 @@ function activeSupportBuffs(board,heroDef,opts){
   return buffs;
 }
 /* Bônus finais por casa: {dmgMul,rateMul,supportDmg,supportRate,align} */
+var BOARD_BONUS_CACHE={};
+function boardBonusSignature(board,heroDef,opts){
+  var parts=[heroDef?heroDef.id:"-",opts&&opts.silenced?1:0,
+    Math.round(((opts&&opts.teamDmg)||0)*1000),
+    Math.round(((opts&&opts.teamRate)||0)*1000),
+    Math.round(((opts&&opts.alignMul)||1)*1000)];
+  if(opts&&opts.supportMulBySpecies)
+    Object.keys(opts.supportMulBySpecies).forEach(function(k){
+      parts.push(k+"x"+Math.round(opts.supportMulBySpecies[k]*100));
+    });
+  Object.keys(board).sort().forEach(function(k){
+    var u=board[k];parts.push(k+":"+u.species+":"+u.stage);
+  });
+  return parts.join("|");
+}
 function computeBoardBonuses(board,heroDef,opts){
+  /* Cache por assinatura: o tabuleiro só muda ao invocar/fundir/
+     trocar/embaralhar — sem isso, cada unidade recalculava os
+     bônus do tabuleiro inteiro a cada quadro (15x por tabuleiro). */
+  var sig=boardBonusSignature(board,heroDef,opts);
+  var cached=BOARD_BONUS_CACHE[sig];
+  if(cached)return cached;
+  var out=computeBoardBonusesFresh(board,heroDef,opts);
+  if(Object.keys(BOARD_BONUS_CACHE).length>24)BOARD_BONUS_CACHE={};
+  BOARD_BONUS_CACHE[sig]=out;
+  return out;
+}
+function computeBoardBonusesFresh(board,heroDef,opts){
   /* Chefe Snorlax (PvP): suporte e Sincronia Mental silenciados. */
   var silenced=!!(opts&&opts.silenced);
   var buffs=silenced?[]:activeSupportBuffs(board,heroDef,opts);
@@ -664,12 +697,12 @@ function applyHit(e,proj){
   if(ab==="fire") addDot(e,"fire",dmg*0.22*tb.abilityMul*Math.sqrt(fm)*(mastery?1.6:1),(mastery?3.5:2.5)*fdur,false);
   else if(ab==="plant"){
     addDot(e,"plant",dmg*0.18*tb.abilityMul*Math.sqrt(fm),3.5*fdur,false);
-    if(Math.random()<(mastery?0.25:0.12*m)&&applyHardControl(e,0.6*fdur,G.time)>0)addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
+    if(Math.random()<(mastery?0.20:0.09*m)&&applyHardControl(e,0.6*fdur,G.time)>0)addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
   }
   else if(ab==="water") applySlow(e,Math.max(0.35,(mastery?0.5:0.65)-fstage*0.03),(mastery?2.4:1.6)*fdur);
   else if(ab==="ice"){
     applySlow(e,Math.max(0.28,0.45-fstage*0.025),1.8*fdur);
-    if(Math.random()<(mastery?0.25:0.14*m)&&applyHardControl(e,0.8*fdur,G.time)>0)addFloat(e.x,e.y-e.size-16,"❄ Congelado!","#bdeaff",13);
+    if(Math.random()<(mastery?0.20:0.11*m)&&applyHardControl(e,0.8*fdur,G.time)>0)addFloat(e.x,e.y-e.size-16,"❄ Congelado!","#bdeaff",13);
   }
   else if(ab==="electric"){
     var hit=[e], from=e, chains=1+evoStageOf(fstage)+(fstage>=6?1:0)+(mastery?1:0);
@@ -712,7 +745,7 @@ function applyHit(e,proj){
     });
   }
   else if(ab==="psychic"){
-    if(Math.random()<(mastery?0.30:0.18*m)&&!e.dead){
+    if(Math.random()<(mastery?0.24:0.15*m)&&!e.dead){
       /* Confusão em chefe: breve pausa resistida + empurrão
          resistido; na janela de imunidade, não pausa de novo. */
       var confused=applyHardControl(e,1*fdur,G.time)>0;
@@ -750,11 +783,11 @@ function applyHit(e,proj){
   }
   else if(ab==="bug"){
     addDot(e,"bug",dmg*0.15*tb.abilityMul*Math.sqrt(fm)*(mastery?1.5:1),3.5*fdur,true,(mastery?8:5)+fstage);
-    if(Math.random()<(mastery?0.22:0.12*m)&&applyHardControl(e,0.7*fdur,G.time)>0)
+    if(Math.random()<(mastery?0.18:0.09*m)&&applyHardControl(e,0.7*fdur,G.time)>0)
       addFloat(e.x,e.y-e.size-16,"💤 Dormiu!","#d9f99d",13);
   }
   else if(ab==="fairy"){
-    if(Math.random()<(mastery?0.32:0.2*m)&&applyHardControl(e,0.9*fdur,G.time)>0)
+    if(Math.random()<(mastery?0.26:0.16*m)&&applyHardControl(e,0.9*fdur,G.time)>0)
       addFloat(e.x,e.y-e.size-16,"🧚 Encantado!","#fbcfe8",13);
   }
   /* Extras de talento/forma + Harmonia do Mewtwo: vale a maior área
@@ -820,14 +853,18 @@ function addDot(e,kind,dps,dur,stacks,capMul){
 function applySlow(e,factor,dur,now){
   if(!e||e.dead)return;
   if(typeof now!=="number"||!isFinite(now))now=G?G.time:0;
-  var rule=bossResistance(e);
-  if(rule){
-    factor=Math.max(factor,rule.slowFloor);
-    dur*=rule.slowDurMul;
+  var rule=controlResistance(e);
+  factor=Math.max(factor,rule.slowFloor);
+  dur*=rule.slowDurMul;
+  if(now<(e.slowUntil||0)){
+    /* Já lento: reaplicar rende metade e não aprofunda além do
+       piso — empilhar lentidão não trava a fila. */
+    e.slowFactor=Math.max(rule.slowFloor,Math.min(e.slowFactor,factor));
+    e.slowUntil=Math.max(e.slowUntil,now+dur*0.5);
+  }else{
+    e.slowFactor=factor;
+    e.slowUntil=now+dur;
   }
-  if(now<(e.slowUntil||0)) e.slowFactor=Math.min(e.slowFactor,factor);
-  else e.slowFactor=factor;
-  e.slowUntil=now+dur;
 }
 function burst(x,y,color,n){
   var count=Math.max(1,Math.round(n*fxScale()));
@@ -854,7 +891,7 @@ function heroScale(){
   var equip=G.hero.equip||heroEquipmentBonuses(G.hero.def.id);
   /* A raridade do herói multiplica a habilidade: lendário bate e
      controla bem mais que épico, raro e comum. */
-  return levelMul(G.hero.level)*(G.mode==="campaign"?(1+0.06*G.phase):(1+0.05*G.wave))*
+  return levelMul(G.hero.level)*(G.mode==="campaign"?(1+0.06*G.phase):G.mode==="pvp"?(1+0.16*((window.PVP&&PVP.timeline)||0)/60):(1+0.05*G.wave))*
     heroPowerMul(G.hero.def)*
     heroTalentBonuses(G.hero.def.id).abilityMul*(1+(equip.abilityDmg||0));
 }
@@ -884,7 +921,7 @@ function useAbility(){
     alive.forEach(function(e){
       lightning(G.hero.x,G.hero.y-20,e.x,e.y);
       damageEnemy(e,h.abilityBase*s,hType);
-      applyHardControl(e,h.control||1.3,G.time);
+      applyHardControl(e,h.control||1.3,G.time,{hero:true});
     });
   }else if(h.id==="charizard"){
     alive.forEach(function(e){
@@ -908,7 +945,7 @@ function useAbility(){
       heroImpactFx(G.particles,e.x,e.y,"venusaur");
       damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
-        var rooted=applyHardControl(e,h.control||2.3,G.time)>0;
+        var rooted=applyHardControl(e,h.control||2.3,G.time,{hero:true})>0;
         addDot(e,"plant",(h.dotBase||38)*s,4,false);
         if(rooted)addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
       }
@@ -922,7 +959,7 @@ function useAbility(){
       heroImpactFx(G.particles,e.x,e.y,"gengar");
       damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
-        applyHardControl(e,h.control||3.8,G.time);
+        applyHardControl(e,h.control||3.8,G.time,{hero:true});
         pushBack(e,h.push||55);
         var heroGhostRule=bossResistance(e);
         var heroPct=heroGhostRule?Math.min(0.014,heroGhostRule.dotPctCap):0.014;
@@ -987,7 +1024,8 @@ function update(dt){
   var pvpBossGate=G.mode==="pvp"&&window.PVP&&PVP.bossGateActive();
   if(G.spawnQueue.length&&!pvpBossGate){
     G.spawnTimer-=dt;
-    if(G.spawnTimer<=0){spawnEnemy(G.spawnQueue.shift());G.spawnTimer=0.5;}
+    if(G.spawnTimer<=0){spawnEnemy(G.spawnQueue.shift());
+      G.spawnTimer=G.mode==="pvp"?0.45:0.5;}
   }
   var bossAura=(G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies)
     :{enemySpeedMul:1};
@@ -1023,9 +1061,13 @@ function update(dt){
     var u=G.board[k], ctr=cellCenter(u.c,u.r), st=unitStats(u);
     if(u.pop>0)u.pop=Math.max(0,u.pop-dt*3);
     u.cool-=dt;
-    var targets=pickTargets(G.enemies,st.target,ctr.x,ctr.y,st.shortRange,
-      1+(st.extraTargets||0));
-    if(targets.length&&u.cool<=0&&!(u.frozenUntil>G.time)){ /* Gengar: dormindo não ataca */
+    /* Mira só quando a unidade está pronta para atirar: escolher
+       alvo (grupo maior é O(n²)) para unidade em recarga, todo
+       quadro, era desperdício puro. */
+    var targets=(u.cool<=0&&!(u.frozenUntil>G.time)&&G.enemies.length)
+      ?pickTargets(G.enemies,st.target,ctr.x,ctr.y,st.shortRange,
+        1+(st.extraTargets||0)):[];
+    if(targets.length){ /* Gengar: dormindo não ataca */
       u.cool=1/st.rate;
       var style=attackStyleFor(u.species,st.type,st.abilityKind);
       var kind=st.fury?"fury":style==="celebi"?"celebi":style==="melee"?"melee"
@@ -1057,7 +1099,7 @@ function update(dt){
     if(dist<=step+6){applyHit(t,pr);G.projectiles.splice(p,1);}
     else{pr.ang=Math.atan2(dy,dx);pr.x+=dx/dist*step;pr.y+=dy/dist*step;
       if((pr.fury||pr.style==="moltres"||pr.style==="charizardL")&&
-         !fxReduced()&&Math.random()<0.75)
+         !fxReduced()&&fxQualityLevel()===0&&Math.random()<0.4)
         fxPushParticle(G.particles,{x:pr.x,y:pr.y,vx:rand(-25,25),vy:rand(-55,-15),
           life:rand(.2,.4),max:.4,color:fxColors(pr.style)[1],size:rand(2.4,4.4),
           shape:"ember",rot:pr.ang,vr:0,grav:-30});
@@ -1068,7 +1110,10 @@ function update(dt){
     var fl=G.floats[f]; fl.life-=dt*0.8; fl.y-=34*dt;
     if(fl.life<=0)G.floats.splice(f,1);
   }
-  if(G.waveActive&&!G.spawnQueue.length&&!G.enemies.length&&!G.over&&!pvpBossGate){
+  /* PvP é POR TEMPO: limpar o campo não acelera nada nem paga
+     bônus de onda — a próxima leva nasce no relógio da partida
+     (js/pvp.js), igual dos dois lados. */
+  if(G.mode!=="pvp"&&G.waveActive&&!G.spawnQueue.length&&!G.enemies.length&&!G.over&&!pvpBossGate){
     G.waveActive=false;
     G.wavesSurvived=G.wave;
     var duration=Math.max(4,G.time-G.waveStartedAt);
@@ -1084,7 +1129,7 @@ function update(dt){
     updateHUD();
   }
   /* Todas as ondas, inclusive a primeira, começam automaticamente. */
-  if(!G.waveActive&&!G.over&&!pvpBossGate&&(G.mode!=="campaign"||G.wave<PHASES[G.phase].waves)){
+  if(G.mode!=="pvp"&&!G.waveActive&&!G.over&&!pvpBossGate&&(G.mode!=="campaign"||G.wave<PHASES[G.phase].waves)){
     G.nextWaveTimer-=dt;
     if(G.nextWaveTimer<=0)startWave();
   }

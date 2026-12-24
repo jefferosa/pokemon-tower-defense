@@ -13,11 +13,30 @@ var OPP_GEO=arenaGeometry(440);
    achatar casas, Pokémon e formas de fusão. Vale para o tabuleiro
    do jogador e para o espelho do oponente. */
 var canvasViews={};
+var canvasRectCache={};
+if(window.addEventListener)window.addEventListener("resize",function(){
+  canvasRectCache={}; BOARD_BG_CACHE={};
+});
 function fitCanvas(cnv,c,logicalH,bg){
   if(!cnv||!c)return null;
-  var rect=cnv.getBoundingClientRect();
+  /* Medir o canvas força layout: cache de 500ms (resize limpa).
+     DPR com teto inteligente: 2 no normal (antes 3 — 2,25x mais
+     pixels que 2), 1,5 com efeitos reduzidos/qualidade média e
+     1,25 se o aparelho estiver sofrendo. A proporção das casas
+     não muda; só a resolução interna. */
+  var now=Date.now(), cached=canvasRectCache[cnv.id];
+  var rect;
+  if(cached&&now-cached.at<500&&cached.w>0)rect=cached;
+  else{
+    var r=cnv.getBoundingClientRect();
+    rect={width:r.width,height:r.height,at:now};
+    canvasRectCache[cnv.id]=rect;
+  }
   if(!rect.width||!rect.height)return null;
-  var dpr=Math.max(1,Math.min(3,window.devicePixelRatio||1));
+  var q=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
+  var reduced=(typeof fxReduced==="function")&&fxReduced();
+  var dprCap=q>=2?1.25:(q===1||reduced)?1.5:2;
+  var dpr=Math.max(1,Math.min(dprCap,window.devicePixelRatio||1));
   var bw=Math.max(1,Math.round(rect.width*dpr));
   var bh=Math.max(1,Math.round(rect.height*dpr));
   if(cnv.width!==bw)cnv.width=bw;
@@ -64,6 +83,29 @@ function roundRectOn(c,x,y,w,h,r){
   c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();
 }
 function roundRect(x,y,w,h,r){roundRectOn(ctx,x,y,w,h,r);}
+/* Sprites pré-escalados: a arte oficial é grande (475px+) e era
+   reduzida a cada unidade/inimigo/quadro. Agora cada dex+tamanho
+   vira um canvas pequeno uma vez e o quadro só copia. */
+var SPRITE_CACHE={}, SPRITE_CACHE_N=0;
+function spriteFor(dex,dw,filter){
+  var bucket=Math.max(16,Math.round(dw/8)*8);
+  var key=dex+"|"+bucket+"|"+(filter?"f":"");
+  var hit=SPRITE_CACHE[key];
+  if(hit)return hit;
+  var im=imgFor(dex);
+  if(!im.complete||!im.naturalWidth)return null;
+  var scale=1.6; /* folga p/ DPR sem borrar */
+  var cv=document.createElement("canvas");
+  cv.width=Math.max(2,Math.round(bucket*scale));
+  cv.height=Math.max(2,Math.round(bucket*scale*im.naturalHeight/im.naturalWidth));
+  var cc=cv.getContext("2d");
+  cc.imageSmoothingEnabled=true;
+  if(filter&&"filter" in cc)cc.filter=filter;
+  cc.drawImage(im,0,0,cv.width,cv.height);
+  if(SPRITE_CACHE_N>140){SPRITE_CACHE={};SPRITE_CACHE_N=0;}
+  SPRITE_CACHE[key]=cv; SPRITE_CACHE_N++;
+  return cv;
+}
 function drawPokemonOn(c,x,y,w,dex,opts){
   opts=opts||{};
   var im=imgFor(dex);
@@ -77,11 +119,20 @@ function drawPokemonOn(c,x,y,w,dex,opts){
        ocupar a casa; o resto desenha no tamanho pedido. */
     var dw=w*artScale(dex);
     var h=dw*im.naturalHeight/im.naturalWidth;
-    c.shadowColor=opts.glow||"rgba(0,0,0,.45)";
-    c.shadowBlur=opts.glow?18:6;c.shadowOffsetY=opts.glow?0:3;
-    if(opts.filter&&"filter" in c)c.filter=opts.filter;
-    c.drawImage(im,-dw/2,-h/2,dw,h);
-    if("filter" in c)c.filter="none";
+    var sprite=spriteFor(dex,dw,opts.filter||null);
+    /* Sombra de canvas (shadowBlur) é cara: só no brilho especial
+       e em qualidade cheia; a sombra elíptica no chão já dá o
+       volume nos demais casos. */
+    var q=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
+    if(opts.glow&&q===0&&!(typeof fxReduced==="function"&&fxReduced())){
+      c.shadowColor=opts.glow;c.shadowBlur=16;
+    }
+    if(sprite)c.drawImage(sprite,-dw/2,-h/2,dw,h);
+    else{
+      if(opts.filter&&"filter" in c)c.filter=opts.filter;
+      c.drawImage(im,-dw/2,-h/2,dw,h);
+      if("filter" in c)c.filter="none";
+    }
     c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
     if(opts.flash>0){
       c.globalAlpha=Math.min(0.75,opts.flash*5);
@@ -129,7 +180,10 @@ function drawFusionFrame(c,x,y,stage,scale,time){
   var f=fusionShape(stage);
   var rx=47*(scale||1), ry=43*(scale||1);
   c.save();
-  if(f.level>=6){c.shadowColor=f.color;c.shadowBlur=14+Math.sin((time||0)*5)*4;}
+  if(f.level>=6&&(typeof fxQualityLevel!=="function"||fxQualityLevel()===0)&&
+     !(typeof fxReduced==="function"&&fxReduced())){
+    c.shadowColor=f.color;c.shadowBlur=12+Math.sin((time||0)*5)*3;
+  }
   fusionFramePath(c,x,y,stage,rx,ry);
   c.fillStyle=f.color+"33";c.fill();
   c.lineWidth=f.level>=6?5:4;c.strokeStyle=f.dark;c.stroke();
@@ -225,8 +279,12 @@ function drawFuryForm(c,ctr,u,time,amount){
   c.translate(ctr.x,ctr.y-6);
   c.globalAlpha=Math.min(1,amount*1.6);
   /* asas de chama: camadas de penas dos dois lados, erguidas */
-  var layers=reduced?
+  var fq=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
+  var layers=(reduced||fq>=2)?
     [["rgba(194,65,12,.92)",50,18],["rgba(255,176,60,.95)",38,12]]:
+    fq===1?
+    [["rgba(154,38,4,.92)",52,20],["rgba(234,88,12,.94)",45,15],
+     ["rgba(255,217,60,.97)",29,8]]:
     [["rgba(154,38,4,.92)",52,20],["rgba(234,88,12,.94)",45,15],
      ["rgba(255,150,40,.96)",38,12],["rgba(255,217,60,.97)",29,8]];
   [-1,1].forEach(function(side){
@@ -313,10 +371,20 @@ function drawFuryBurst(c,ctr,time,burst){
    units: [{c,r,stage,dex,aura,pop,fallback}]
    enemies: [{dex,type,kind,name,size,dist,x,y,hp,maxHp,hpFrac,icons,flash,wob}]
    hero: {x,y,dex,aura,pop,abilityReady} */
-function drawBoard(c,geo,view){
-  var phase=view.phase, time=view.time||0;
-  c.save();
-  if(view.shake>0)c.translate(rand(-view.shake,view.shake),rand(-view.shake,view.shake));
+/* Fundo estático do tabuleiro (gradiente, xadrez, decoração,
+   caminho, cristal e casas) desenhado UMA vez por fase/altura e
+   copiado a cada quadro — antes eram centenas de chamadas de
+   desenho por tabuleiro por quadro, nos dois lados do PvP. */
+var BOARD_BG_CACHE={};
+function boardBackground(geo,phase){
+  var key=phase.bg[0]+"|"+phase.bg[1]+"|"+phase.path+"|"+geo.H+"|"+geo.BY;
+  var hit=BOARD_BG_CACHE[key];
+  if(hit)return hit;
+  var S=1.25;
+  var cv=document.createElement("canvas");
+  cv.width=Math.round(748*S); cv.height=Math.round((geo.H+28)*S);
+  var c=cv.getContext("2d");
+  c.scale(S,S); c.translate(14,14);
   var bg=c.createLinearGradient(0,0,0,geo.H);
   bg.addColorStop(0,phase.bg[0]);bg.addColorStop(1,phase.bg[1]);
   c.fillStyle=bg;c.fillRect(-14,-14,748,geo.H+28);
@@ -356,13 +424,6 @@ function drawBoard(c,geo,view){
   c.strokeStyle="rgba(0,0,0,.16)";c.lineWidth=4;c.setLineDash([16,20]);
   c.beginPath();geo.path.forEach(function(pt,i){i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
   c.setLineDash([]);
-  /* portal embaixo-esquerda (nascimento) */
-  var pulse=1+Math.sin(time*4)*0.08;
-  c.save();c.translate(geo.portalX,geo.portalY);c.scale(pulse,pulse);
-  c.fillStyle="#3b2f7a";c.beginPath();c.ellipse(0,0,24,32,0,0,6.29);c.fill();
-  c.fillStyle="#7b61c9";c.beginPath();c.ellipse(0,0,15,23,0,0,6.29);c.fill();
-  c.fillStyle="#c9b8ff";c.beginPath();c.ellipse(0,0,7,14,0,0,6.29);c.fill();
-  c.restore();
   /* cristal embaixo-direita (limite: monstro que chega tira coração) */
   c.save();c.translate(geo.crystalX,geo.crystalY);
   c.fillStyle="rgba(0,0,0,.22)";c.beginPath();c.ellipse(0,34,24,7,0,0,6.29);c.fill();
@@ -388,6 +449,21 @@ function drawBoard(c,geo,view){
     c.fillStyle="rgba(255,255,255,.72)";
     c.save();c.translate(x+geo.CW/2,y+geo.CH/2);c.rotate(Math.PI/4);c.fillRect(-3,-3,6,6);c.restore();
   }
+  BOARD_BG_CACHE[key]=cv;
+  return cv;
+}
+function drawBoard(c,geo,view){
+  var phase=view.phase, time=view.time||0;
+  c.save();
+  if(view.shake>0)c.translate(rand(-view.shake,view.shake),rand(-view.shake,view.shake));
+  c.drawImage(boardBackground(geo,phase),-14,-14,748,geo.H+28);
+  /* portal embaixo-esquerda (nascimento) */
+  var pulse=1+Math.sin(time*4)*0.08;
+  c.save();c.translate(geo.portalX,geo.portalY);c.scale(pulse,pulse);
+  c.fillStyle="#3b2f7a";c.beginPath();c.ellipse(0,0,24,32,0,0,6.29);c.fill();
+  c.fillStyle="#7b61c9";c.beginPath();c.ellipse(0,0,15,23,0,0,6.29);c.fill();
+  c.fillStyle="#c9b8ff";c.beginPath();c.ellipse(0,0,7,14,0,0,6.29);c.fill();
+  c.restore();
   /* Seleção (toque/clique): SEM faixa nem texto descritivo — só o
      destaque da casa, o círculo de curto alcance quando houver e
      o contorno colorido dos alvos válidos de fusão/troca/bênção.
@@ -511,7 +587,7 @@ function drawBoard(c,geo,view){
       c.fillStyle=glow;
       c.beginPath();c.ellipse(ctr.x,ctr.y-2,58,50,0,0,6.29);c.fill();
       /* brasas: sobem pelas laterais e apagam no topo */
-      for(var ei=0;ei<(fxReduced()?4:10);ei++){
+      for(var ei=0;ei<(fxReduced()?3:fxQualityLevel()>=2?4:fxQualityLevel()===1?7:10);ei++){
         var side=ei%2?1:-1;
         var rise=((time*0.55+ei*0.37)%1);
         var ex=ctr.x+side*(40+((ei*13)%9))+Math.sin(time*7+ei*2.1)*3;

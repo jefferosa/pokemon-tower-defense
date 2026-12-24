@@ -116,38 +116,35 @@ function pvpBossAbsorption(enemies,queue,baseBossHp){
    (com teto), então quem controlou o campo recebe chefe mais
    fraco — mas mesmo sem absorver nada o chefe precisa segurar
    um deck fraco por um tempo de verdade. */
-function pvpBossBaseHp(n,arenaN,wave){
+function pvpBossBaseHp(n,arenaN,timeline){
   var tier=pvpBossTier(n);
   /* Chefe decide a partida nas arenas iniciais: o HP é alto o
      bastante para um tabuleiro fraco (só comuns, Arena 1) correr
      risco real de vazar já no mini-chefe nº 1 e quase sempre
      vazar no chefão nº 2 se não tiver evoluído — enquanto um
-     deck com lendárias resolve em segundos. O HP segue a
-     SEQUÊNCIA do chefe (nº 1, 2, 3...), não a onda atual: quem
-     limpa as ondas rápido avança de onda e não pode ser punido
-     com um chefe ainda mais forte por isso. A onda entra só
-     como um ajuste pequeno (até +30%). O fator de arena cresce
-     com a força típica do deck da arena (níveis/talentos), para
-     a Arena 10 continuar desafiadora sem ficar impossível.
-     Cada par de chefes é bem mais forte que o anterior, então
-     a partida sempre termina nos corações em poucos minutos. */
+     deck com lendárias resolve em segundos. O HP segue só a
+     SEQUÊNCIA do chefe (nº 1, 2, 3...), que é função do relógio
+     da partida: nenhuma leva limpa mais rápido muda o chefe de
+     quem limpou. O fator de arena cresce com a força típica do
+     deck da arena (níveis/talentos), para a Arena 10 continuar
+     desafiadora sem ficar impossível. Cada par de chefes é bem
+     mais forte que o anterior, então a partida sempre termina
+     nos corações em poucos minutos. */
   var arenaMul=1+(arenaPowerLevel(arenaN||1)-1)*0.45;
   var pair=Math.floor((n-1)/2);
-  var hp=3400*(tier==="boss"?2.45:1)*Math.pow(2.3,pair)*arenaMul;
-  hp*=1+Math.min(0.30,Math.max(0,(wave||1)-1)*0.015);
-  return hp;
+  return 3400*(tier==="boss"?2.45:1)*Math.pow(2.3,pair)*arenaMul;
 }
 /* Especificação do chefe nº n para um lado da partida. O HP base
    segue a sequência do chefe e cresce a cada par, para a partida
    sempre terminar nos corações em poucos minutos. */
-function pvpBossSpec(n,seed,arenaN,wave,absorption){
+function pvpBossSpec(n,seed,arenaN,timeline,absorption){
   var def=pvpBossFor(seed,n), tier=pvpBossTier(n);
-  var baseHp=pvpBossBaseHp(n,arenaN,wave);
+  var baseHp=pvpBossBaseHp(n,arenaN,timeline);
   var extraHp=absorption?Math.max(0,absorption.extraHp||0):0;
   var hp=baseHp+extraHp;
   return {
     type:def.type,name:def.name,dex:def.dex,kind:tier,
-    hp:hp,speed:tier==="boss"?36:42,
+    hp:hp,speed:tier==="boss"?39:45,
     reward:tier==="boss"?100:45,leak:tier==="boss"?2:1,
     size:tier==="boss"?46:38,
     bossId:def.id,bossN:n,baseHp:baseHp,
@@ -178,7 +175,7 @@ function pvpActiveBosses(enemies){
 
 /* ===== Habilidades periódicas dos chefes =====
    side = adaptador de um lado da partida (jogador ou bot):
-   {time, wave, arena, enemies, board, cardLevels, deck,
+   {time, timeline, wave, arena, enemies, board, cardLevels, deck,
     getMana(), setMana(v), setSummonLockUntil(t),
     spawnMinion(spec,dist), onEvent(texto,boss), rng?}
    Chamado a cada tick; cada chefe vivo dispara no seu ritmo.
@@ -265,7 +262,7 @@ function castPvpBossAbility(side,boss,def){
     /* Nenhum monstro além do chefe: os filhotes são absorvidos na
        hora e viram HP, como na chegada do chefe. */
     var qty=strong?4:3;
-    var cuboneHp=pvpBaseHp(Math.max(1,side.wave||1),side.arena||1)*1.1;
+    var cuboneHp=pvpBaseHpAtTime(side.timeline||0,side.arena||1)*1.1;
     var gain=qty*cuboneHp*PVP_BOSS_ABSORB_FIELD;
     boss.hp+=gain; boss.maxHp+=gain;
     boss.absorbedCount=(boss.absorbedCount||0)+qty;

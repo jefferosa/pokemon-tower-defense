@@ -100,11 +100,11 @@ function updateHUD(){
   $("hudLivesPill").title="Corações restantes: "+Math.max(0,G.lives)+" de "+G.maxLives;
   $("hudMana").textContent=Math.floor(G.mana);
   $("hudWave").textContent=pvp
-    ?("🌊 "+G.wave+" · ⏱ "+formatCountdown(G.time))
+    ?("⏱ "+formatCountdown(window.PVP?PVP.timeline:G.time)+" · 🌊 "+G.wave)
     :endless
     ?("🌊 "+G.wave+(META.endlessBest.wave?" · 🏆"+META.endlessBest.wave:""))
     :("🌊 "+G.wave+"/"+phase.waves);
-  $("hudWave").title=pvp?"Onda atual e tempo de partida (sem limite — acaba só nos corações)":
+  $("hudWave").title=pvp?"Relógio da partida (monstros ficam mais fortes pelo tempo, igual dos dois lados) e leva atual":
     endless?"Onda atual da Onda Infinita":"Onda atual da fase";
   var cost=summonCost(), empties=emptyCells().length;
   var summonLocked=pvp&&G.time<(G.summonLockUntil||0);
@@ -122,7 +122,7 @@ function updateHUD(){
   var bannerWasHidden=banner.classList.contains("hidden");
   if(pvp&&window.PVP&&PVP.bossWaiting()&&!G.over){
     /* Espera sincronizada: campo vazio, pode invocar/fundir/subir. */
-    banner.textContent="⏳ Aguardando o oponente derrotar o chefe…";
+    banner.textContent="⏳ Aguardando o oponente derrotar o chefe — relógio congelado…";
     banner.classList.remove("hidden");
   }else if(G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
     banner.classList.add("hidden");
@@ -380,15 +380,34 @@ canvas.addEventListener("pointercancel",function(ev){endBoardDrag(ev,true);});
 
 /* ================= LOOP E BOTÕES ================= */
 var lastTs=0, frameCount=0;
+var frameMsEma=16, qualityCheckAt=0;
 function loop(ts){
   requestAnimationFrame(loop);
   if(!G)return;
-  var dt=Math.min(0.05,(ts-lastTs)/1000||0.016);
+  /* Batalha escondida (menu/loja/etc.): não desenha nada. */
+  var screen=$("battleScreen");
+  if(screen&&screen.classList.contains("hidden")){lastTs=ts;return;}
+  var rawDt=(ts-lastTs)/1000;
+  var dt=Math.min(0.05,rawDt||0.016);
   lastTs=ts;
+  /* Qualidade adaptativa discreta: se o quadro médio passar de
+     ~24ms por um tempo, reduz partículas/DPR/efeitos um nível;
+     se sobrar folga (<13ms), volta a subir. Histerese de 2,5s
+     para não ficar oscilando. Efeitos reduzidos manuais já
+     aliviam por cima disso. */
+  if(rawDt>0&&rawDt<0.25){
+    frameMsEma=frameMsEma*0.92+rawDt*1000*0.08;
+    if(ts>qualityCheckAt&&typeof fxSetQualityLevel==="function"){
+      qualityCheckAt=ts+2500;
+      var q=fxQualityLevel();
+      if(frameMsEma>24&&q<2)fxSetQualityLevel(q+1);
+      else if(frameMsEma<13&&q>0)fxSetQualityLevel(q-1);
+    }
+  }
   if(G.active&&!G.paused&&!G.over){
     for(var i=0;i<G.speed;i++){update(dt);if(G.over)break;}
     frameCount++;
-    if(frameCount%6===0){updateAbilityBtn();updateHUD();}
+    if(frameCount%10===0){updateAbilityBtn();updateHUD();}
   }
   draw();
   if(G.mode==="pvp")drawOpponentBoard();

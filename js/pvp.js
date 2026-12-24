@@ -1,16 +1,25 @@
 /* Modo PvP online ranqueado + bot de reserva.
-   - Formato: cada jogador defende o próprio tabuleiro das MESMAS
-     ondas (geradas por seed compartilhada), com 3 corações. Monstro
-     que passa tira coração e vira um monstro de pressão extra no
-     tabuleiro do oponente. SEM limite de tempo: a partida acaba só
-     quando alguém perder os 3 corações (desistência/desconexão
-     continuam valendo). A cada 1 minuto nasce um CHEFE nos dois
-     tabuleiros (mini-chefe/chefão alternando), com habilidade única
-     que ABSORVE todos os monstros do tabuleiro virando HP extra.
-     Enquanto o chefe vive, nenhum outro monstro nasce e as ondas
-     pausam; quem derrotar o chefe primeiro espera o outro lado
-     resolver para a próxima onda começar para os dois juntos —
-     ver js/pvp-bosses.js. Ondas e chefes escalam sem teto, então a
+   - Formato: PvP POR TEMPO, não por onda. Os dois tabuleiros
+     seguem o MESMO relógio de partida (timeline): as levas de
+     monstros nascem em horários fixos desse relógio, com HP,
+     velocidade e composição determinados pelo minuto da partida
+     e pela arena — iguais dos dois lados no mesmo instante
+     (seed compartilhada). Matar rápido NÃO acelera a dificuldade
+     de quem mata nem adianta a próxima leva; quem não dá conta
+     acumula monstros, vaza corações e perde primeiro. "Onda" é
+     só o rótulo/contagem dessas levas agendadas. Monstro que
+     passa tira coração e vira um monstro de pressão extra no
+     tabuleiro do oponente. SEM limite de tempo: a partida acaba
+     só quando alguém perder os 3 corações (desistência/
+     desconexão continuam valendo). A cada 1 minuto do relógio
+     nasce um CHEFE nos dois tabuleiros (mini-chefe/chefão
+     alternando), com habilidade única que ABSORVE todos os
+     monstros do tabuleiro virando HP extra. Durante o chefe e a
+     espera sincronizada o relógio da partida CONGELA dos dois
+     lados: quem matou o chefe rápido não é punido com monstros
+     mais fortes antes — ao retomar, os dois voltam ao mesmo
+     ponto da linha do tempo. Ver js/pvp-bosses.js. A força dos
+     monstros e dos chefes escala sem teto com o relógio, então a
      partida sempre termina nos corações.
    - Tela dividida: oponente em cima (deck com
      níveis, avatar/nome, corações e o tabuleiro dele ao vivo),
@@ -46,46 +55,50 @@ function mulberry32(seed){
   };
 }
 
-/* Tipos das ondas do PvP conforme a onda avança (só Kanto). */
-function pvpTypes(wave){
+/* Tipos que podem nascer conforme o MINUTO da partida avança
+   (só Kanto) — igual dos dois lados no mesmo instante. */
+function pvpTypesAtTime(timeline){
   var types=["plant","water","normal","bug"];
-  if(wave>=3)types.push("fire","electric","flying");
-  if(wave>=5)types.push("rock","ground","poison");
-  if(wave>=7)types.push("ice","fighting","steel");
-  if(wave>=9)types.push("ghost","psychic","dragon","fairy");
+  if(timeline>=25)types.push("fire","electric","flying");
+  if(timeline>=75)types.push("rock","ground","poison");
+  if(timeline>=135)types.push("ice","fighting","steel");
+  if(timeline>=195)types.push("ghost","psychic","dragon","fairy");
   return types;
 }
 /* Pressão inicial do PvP: nas arenas baixas a partida precisa
    decidir em poucos minutos — quem está fraco pode vazar já no
-   primeiro ou no segundo chefe, como no começo de um tower
-   defense ranqueado. A rampa abaixo faz o HP das ondas crescer
-   bem mais rápido nos primeiros
-   minutos nas arenas baixas; nas altas o deck já é forte
-   (níveis/talentos), então a rampa é menor para não ficar
+   primeiro ou no segundo chefe. A força cresce mais rápido por
+   minuto nas arenas baixas; nas altas o deck já é forte
+   (níveis/talentos), então o crescimento é menor para não ficar
    impossível. Só PvP: campanha/Onda Infinita têm escala própria. */
 function pvpEarlyPressure(arenaN){
   var power=arenaPowerLevel(arenaN||1);
   return Math.max(0.35,1-(power-1)*0.075);
 }
-function pvpBaseHp(wave,arenaN){
-  /* Prestígio não deixa os monstros infinitamente fortes: o HP das
-     ondas usa no máximo o nível da Arena 10. */
-  var ramp=Math.pow(1+0.14*pvpEarlyPressure(arenaN),
-    Math.max(0,wave-1));
-  return 30*Math.pow(1.16,wave-1)*(1+wave*0.03)*
-    (1+(arenaPowerLevel(arenaN||1)-1)*0.32)*ramp;
+/* HP base do monstro que nasce no instante `timeline` (segundos
+   do relógio da partida): função só do tempo e da arena, nunca
+   de quantas levas cada um limpou. Prestígio tem teto na força
+   da Arena 10. */
+function pvpBaseHpAtTime(timeline,arenaN){
+  var growth=2.50+0.95*pvpEarlyPressure(arenaN);
+  var t=Math.max(0,timeline);
+  /* Depois do 2º minuto a curva acelera: quem já vazou no chefão
+     não fica passeando até o próximo chefe — a leva seguinte
+     decide. */
+  return 30*(1+(arenaPowerLevel(arenaN||1)-1)*0.32)*
+    Math.pow(growth,t/60+Math.max(0,t-120)/90);
 }
-/* Especificações de uma onda, idênticas nos dois lados (seed+onda). */
-function pvpWaveSpecs(wave,seed,arenaN){
+/* Leva agendada nº `wave`, nascendo no instante `timeline`:
+   especificações idênticas nos dois lados (seed+leva), com HP/
+   velocidade/composição do minuto da partida. */
+function pvpWaveSpecs(wave,seed,arenaN,timeline){
+  timeline=Math.max(0,timeline||0);
   var rng=mulberry32((seed^Math.imul(wave,2654435761))>>>0);
-  var types=pvpTypes(wave), baseHp=pvpBaseHp(wave,arenaN);
-  /* Onda cheia e um pouco mais rápida: a pressão vem da fila,
-     não só do HP — tabuleiro fraco começa a vazar monstro comum
-     já nos primeiros minutos, sem precisar esperar o chefe. */
-  var count=10+Math.min(24,Math.round(wave*1.4));
+  var types=pvpTypesAtTime(timeline), baseHp=pvpBaseHpAtTime(timeline,arenaN);
+  var count=Math.min(26,11+Math.floor(timeline/40));
   var specs=[];
   var make=function(type,mon,kind,hp){
-    var speed=48+rng()*8, reward=3, leak=1, size=21;
+    var speed=48+rng()*8+Math.min(9,timeline/28), reward=3, leak=1, size=21;
     if(kind==="fast"){hp*=0.6;speed*=1.5;size=18;}
     if(kind==="tank"){hp*=3.1;speed*=0.62;reward=8;size=28;}
     if(kind==="miniboss"){speed=42;reward=45;size=38;}
@@ -95,35 +108,42 @@ function pvpWaveSpecs(wave,seed,arenaN){
   };
   for(var i=0;i<count;i++){
     var roll=rng(), kind="normal";
-    var fastChance=wave>=3?Math.min(0.34,0.16+wave*0.008):0;
-    var tankChance=wave>=4?Math.min(0.30,0.10+wave*0.007):0;
+    var fastChance=timeline>=25?Math.min(0.32,0.14+timeline/600):0;
+    var tankChance=timeline>=45?Math.min(0.28,0.08+timeline/700):0;
     if(roll<fastChance)kind="fast";
     else if(roll>1-tankChance)kind="tank";
     var type=types[Math.floor(rng()*types.length)];
     var pool=ENEMIES[type];
     specs.push(make(type,pool[Math.floor(rng()*pool.length)],kind,baseHp));
   }
-  /* Sem chefe na onda: no PvP o chefe nasce por TEMPO, a cada
+  /* Sem chefe na leva: no PvP o chefe nasce pelo relógio, a cada
      1 minuto nos dois tabuleiros (js/pvp-bosses.js). */
   return specs;
 }
-/* Ritmo das ondas: 17s no começo, apertando já nos primeiros
-   minutos para a partida (sem limite de tempo) decidir nos
-   corações em poucos minutos, não em dez. */
-function pvpWaveInterval(time){
-  if(time>=360)return 11;
-  if(time>=240)return 13;
-  if(time>=120)return 15;
-  return 17;
+/* Agenda das levas no relógio da partida: a primeira aos 3s e as
+   seguintes em intervalos fixos que apertam com o minuto —
+   limpar rápido não adianta nenhuma delas. */
+var PVP_FIRST_WAVE_AT=3;
+function pvpWaveInterval(timeline){
+  if(timeline>=240)return 9;
+  if(timeline>=120)return 10;
+  if(timeline>=60)return 11;
+  return 12.5;
 }
-/* Monstro de pressão: nasce no tabuleiro de quem recebe o vazamento. */
-function pvpPressureSpec(kind,wave,arenaN){
-  var types=pvpTypes(wave), type=types[Math.floor(Math.random()*types.length)];
+/* Monstro de pressão: nasce no tabuleiro de quem recebe o
+   vazamento, com força do minuto atual (não da onda de quem
+   vazou) e tamanho moderado — o coração perdido já é a punição
+   principal; a pressão é um empurrão, não uma sentença. */
+function pvpPressureSpec(kind,timeline,arenaN){
+  var types=pvpTypesAtTime(timeline||0),
+      type=types[Math.floor(Math.random()*types.length)];
   var mon=pick(ENEMIES[type]);
-  var mul=kind==="boss"?8:kind==="miniboss"?4:kind==="tank"?3:1.6;
+  var mul=kind==="boss"?4.2:kind==="miniboss"?3.2:kind==="tank"?2.6:
+    kind==="fast"?1.1:1.3;
   return {type:type,name:"Pressão: "+mon.name,dex:mon.dex,
-    kind:kind==="boss"||kind==="miniboss"?"tank":"normal",
-    hp:pvpBaseHp(wave,arenaN)*mul,speed:45,reward:6,leak:1,size:kind==="normal"?21:27};
+    kind:kind==="normal"||kind==="fast"?"normal":"tank",
+    hp:pvpBaseHpAtTime(timeline||0,arenaN)*mul,speed:47,reward:6,leak:1,
+    size:kind==="normal"||kind==="fast"?21:27};
 }
 
 /* ================= BOT ================= */
@@ -242,7 +262,10 @@ function BotSim(profile,seed,callbacks){
     ((profile.equip&&profile.equip.startMana)||0);
   this.summons=0;
   this.board={}; this.enemies=[]; this.spawnQueue=[]; this.spawnTimer=0;
-  this.wave=0; this.waveActive=false; this.nextWaveTimer=3; this.waveClock=0;
+  this.wave=0; this.waveActive=false;
+  /* Relógio da partida do bot: mesmo timeline do jogador —
+     congela durante o chefe/espera e as levas nascem agendadas. */
+  this.timeline=0; this.nextWaveAt=PVP_FIRST_WAVE_AT;
   this.kills=0; this.totalDamage=0; this.leaked=0; this.time=0;
   this.cardLevels={}; this.finished=false;
   var self=this;
@@ -282,17 +305,21 @@ BotSim.prototype.unitDps=function(u){
   var aura=pvpBossAura(this.enemies);
   var heroBuff=this.time<(this.heroBuffUntil||0)?(this.heroBuffDmg||0):0;
   var alignIdx=alignmentSpeciesIdx();
-  var supportMulBySpecies={};
-  this.profile.deck.forEach(function(di){
-    var sm=botTalentBonuses(this.profile,di).supportMul;
-    if(sm&&sm!==1)supportMulBySpecies[di]=sm;
-  },this);
+  if(!this._supportMulBySpecies){
+    this._supportMulBySpecies={};
+    this.profile.deck.forEach(function(di){
+      var sm=botTalentBonuses(this.profile,di).supportMul;
+      if(sm&&sm!==1)this._supportMulBySpecies[di]=sm;
+    },this);
+  }
+  /* Bônus do tabuleiro uma vez por passo (cache por assinatura
+     em computeBoardBonuses), não uma vez por unidade. */
   var bonus=computeBoardBonuses(this.board,this.hero.def,
     {silenced:aura.silenced,
      teamDmg:((this.hero.equip&&this.hero.equip.teamDmg)||0)+heroBuff,
      teamRate:(this.hero.equip&&this.hero.equip.teamRate)||0,
      alignMul:alignIdx>=0?botTalentBonuses(this.profile,alignIdx).alignMul:1,
-     supportMulBySpecies:supportMulBySpecies})[u.c+","+u.r];
+     supportMulBySpecies:this._supportMulBySpecies})[u.c+","+u.r];
   var dmg=sp.dmg*FUSION_DMG_MUL[u.stage]*levelMul(lvl)*battleCardDmgMul(card)*tb.dmgMul*
     (sp.shortRange?1:FREE_RANGE_DMG_MUL)*(bonus?bonus.dmgMul:1)*aura.unitDmgMul;
   var rate=sp.rate*FUSION_RATE_MUL[u.stage]*battleCardRateMul(card)*tb.rateMul*(bonus?bonus.rateMul:1);
@@ -307,20 +334,24 @@ BotSim.prototype.unitDps=function(u){
     shortRange:sp.shortRange?sp.shortRange+u.stage*6+(card-1)*4:0};
 };
 BotSim.prototype.power=function(){
+  if(this._powerAt!==undefined&&this.time-this._powerAt<0.5)
+    return this._powerCache||0;
+  this._powerAt=this.time;
   var self=this,total=0;
   Object.keys(this.board).forEach(function(k){
     var s=self.unitDps(self.board[k]);
     total+=s.dmg*s.rate*(1+(s.extraTargets||0)*0.7);
   });
-  return Math.round(total);
+  this._powerCache=Math.round(total);
+  return this._powerCache;
 };
 BotSim.prototype.startWave=function(){
-  if(this.bossGate)return false; /* chefe em campo/espera: onda pausada */
-  this.wave++; this.waveActive=true; this.waveClock=0;
+  if(this.bossGate)return false; /* chefe/espera: relógio congelado */
+  this.wave++; this.waveActive=true;
   var self=this;
-  pvpWaveSpecs(this.wave,this.seed,this.arena).forEach(function(s){
-    self.spawnQueue.push(Object.assign({},s));
-  });
+  pvpWaveSpecs(this.wave,this.seed,this.arena,this.timeline)
+    .forEach(function(s){self.spawnQueue.push(Object.assign({},s));});
+  return true;
 };
 BotSim.prototype.addEnemy=function(spec,dist){
   var e={type:spec.type,name:spec.name,dex:spec.dex,kind:spec.kind,
@@ -344,9 +375,8 @@ BotSim.prototype.addEnemy=function(spec,dist){
    e o campo fica só com o chefe até ele cair/vazar. */
 BotSim.prototype.spawnBoss=function(n,seed){
   this.bossN=n;
-  var wave=Math.max(1,this.wave);
   var absorption=pvpBossAbsorption(this.enemies,this.spawnQueue,
-    pvpBossBaseHp(n,this.arena,wave));
+    pvpBossBaseHp(n,this.arena,this.timeline));
   this.enemies.forEach(function(e){
     if(e.kind!=="boss"&&e.kind!=="miniboss")e.dead=true;
   });
@@ -354,7 +384,7 @@ BotSim.prototype.spawnBoss=function(n,seed){
   this.spawnQueue=[];
   this.bossGate=true; this.bossResolved=false;
   this.lastAbsorption=absorption;
-  return this.addEnemy(pvpBossSpec(n,seed,this.arena,wave,absorption),0);
+  return this.addEnemy(pvpBossSpec(n,seed,this.arena,this.timeline,absorption),0);
 };
 /* Pressão durante o chefe: absorvida pelo chefe vivo (vira HP) ou
    segurada até a retomada, se o bot já resolveu o chefe dele. */
@@ -372,7 +402,7 @@ BotSim.prototype.absorbPressure=function(spec){
 BotSim.prototype.bossSide=function(){
   var self=this;
   return {
-    time:self.time,wave:self.wave,arena:self.arena,
+    time:self.time,timeline:self.timeline,wave:self.wave,arena:self.arena,
     enemies:self.enemies,board:self.board,
     cardLevels:self.cardLevels,deck:self.profile.deck,
     getMana:function(){return self.mana;},
@@ -386,7 +416,7 @@ BotSim.prototype.bossSide=function(){
 };
 BotSim.prototype.receivePressure=function(kind){
   if(this.finished)return;
-  var spec=pvpPressureSpec(kind,Math.max(1,this.wave),this.arena);
+  var spec=pvpPressureSpec(kind,this.timeline,this.arena);
   if(this.bossGate){
     if(!this.bossResolved&&this.absorbPressure(spec))return;
     this.pendingPressure.push(spec);
@@ -407,7 +437,7 @@ BotSim.prototype.think=function(){
      Math.random()<heroUseChance){
     var equip=this.hero.equip||{};
     this.hero.abilityCd=this.hero.def.cd*(1-(equip.cd||0)); this.hero.pop=1;
-    var s=levelMul(this.hero.level)*(1+0.05*this.wave)*heroPowerMul(this.hero.def)*(1+(equip.abilityDmg||0));
+    var s=levelMul(this.hero.level)*(1+0.16*this.timeline/60)*heroPowerMul(this.hero.def)*(1+(equip.abilityDmg||0));
     if((equip.crit||0)>0&&Math.random()<equip.crit)s*=1.8;
     var self=this, hid=this.hero.def.id, type=this.hero.def.type;
     markAttackAnim(this.hero,OPP_GEO.heroX,OPP_GEO.heroY,
@@ -429,7 +459,7 @@ BotSim.prototype.think=function(){
       else heroImpactFx(self.fxParticles,e.x,e.y,hid);
       if(hid==="pikachu"){
         self.damage(e,self.hero.def.abilityBase*s,type);
-        applyHardControl(e,self.hero.def.control||1.3,self.time);
+        applyHardControl(e,self.hero.def.control||1.3,self.time,{hero:true});
       }else if(hid==="charizard"){
         self.damage(e,self.hero.def.abilityBase*s,type);
         if(!e.dead)dot(e,"fire",(self.hero.def.dotBase||52)*s,4.5);
@@ -438,10 +468,10 @@ BotSim.prototype.think=function(){
         if(!e.dead){push(e,self.hero.def.push||125);applySlow(e,self.hero.def.slowFactor||0.35,self.hero.def.slowDur||3.8,self.time);}
       }else if(hid==="venusaur"){
         self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead){applyHardControl(e,self.hero.def.control||2.3,self.time);dot(e,"poison",(self.hero.def.dotBase||38)*s,4);}
+        if(!e.dead){applyHardControl(e,self.hero.def.control||2.3,self.time,{hero:true});dot(e,"poison",(self.hero.def.dotBase||38)*s,4);}
       }else if(hid==="gengar"){
         self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead){applyHardControl(e,self.hero.def.control||3.8,self.time);push(e,self.hero.def.push||55);
+        if(!e.dead){applyHardControl(e,self.hero.def.control||3.8,self.time,{hero:true});push(e,self.hero.def.push||55);
           var botGhostRule=bossResistance(e);
           var botPct=botGhostRule?Math.min(0.014,botGhostRule.dotPctCap):0.014;
           dot(e,"ghost",Math.max((self.hero.def.dotBase||36)*s,Math.min(e.maxHp*botPct,72*s)),4);}
@@ -626,6 +656,18 @@ BotSim.prototype.damage=function(e,amount,atkType){
 BotSim.prototype.step=function(dt){
   if(this.finished)return;
   this.time+=dt;
+  /* Relógio da partida: anda só fora do chefe/espera e dispara
+     as levas agendadas — limpar rápido não adianta nada. */
+  if(!this.bossGate){
+    this.timeline+=dt;
+    var guard=0;
+    while(this.timeline>=this.nextWaveAt&&guard++<3){
+      this.startWave();
+      this.nextWaveAt+=pvpWaveInterval(this.timeline);
+      if(this.nextWaveAt<this.timeline)
+        this.nextWaveAt=this.timeline+pvpWaveInterval(this.timeline);
+    }
+  }
   applyPvpBossAbilities(this.bossSide());
   if(this.hero.abilityCd>0)this.hero.abilityCd-=dt;
   if(this.hero.pop>0)this.hero.pop=Math.max(0,this.hero.pop-dt*2.2);
@@ -659,10 +701,11 @@ BotSim.prototype.step=function(dt){
     this.spawnTimer-=dt;
     if(this.spawnTimer<=0){
       this.addEnemy(this.spawnQueue.shift(),0);
-      this.spawnTimer=0.5;
+      this.spawnTimer=0.45;
     }
   }
   var i,e;
+  var stepAura=pvpBossAura(this.enemies);
   for(i=this.enemies.length-1;i>=0;i--){
     e=this.enemies[i];
     for(var d=e.dots.length-1;d>=0;d--){
@@ -675,8 +718,7 @@ BotSim.prototype.step=function(dt){
     if(e.dead){this.enemies.splice(i,1);continue;}
     var slow=this.time<e.slowUntil?e.slowFactor:1;
     if(this.time<e.stunUntil)slow=0;
-    var botAura=pvpBossAura(this.enemies);
-    e.dist+=e.speed*slow*(e.bossId?botAura.bossSpeedMul:botAura.enemySpeedMul)*dt;
+    e.dist+=e.speed*slow*(e.bossId?stepAura.bossSpeedMul:stepAura.enemySpeedMul)*dt;
     var epos=posAtGeo(OPP_GEO,e.dist); e.x=epos.x; e.y=epos.y;
     if(e.flash>0)e.flash-=dt;
     if(e.dist>=pathLen-4){
@@ -759,6 +801,12 @@ BotSim.prototype.step=function(dt){
     if(ab==="fire"||ab==="plant"||ab==="poison"||ab==="bug"||ab==="ghost"){
       var kind=ab==="fire"?"fire":ab==="ghost"?"ghost":"poison";
       addDotAt(target,kind,dmg*0.18,3*fdur,false,0,self.time);
+      /* Mesmos procs de controle do jogador (prender/dormir),
+         já com a resistência/retorno decrescente de todos. */
+      if(ab==="plant"&&Math.random()<0.09*(1+fstage*0.18))
+        applyHardControl(target,0.6*fdur,self.time);
+      if(ab==="bug"&&Math.random()<0.09*(1+fstage*0.18))
+        applyHardControl(target,0.7*fdur,self.time);
       if(ab==="ghost"){
         var curseR=ghostCurseRadius(fstage,false);
         self.enemies.slice().forEach(function(en){
@@ -771,7 +819,7 @@ BotSim.prototype.step=function(dt){
     }else if(ab==="water"||ab==="ice"){
       applySlow(target,Math.max(0.28,(ab==="ice"?0.45:0.65)-fstage*0.03),
         1.8*fdur,self.time);
-      if(ab==="ice"&&Math.random()<0.12*(1+fstage*0.18))
+      if(ab==="ice"&&Math.random()<0.11*(1+fstage*0.18))
         applyHardControl(target,0.8*fdur,self.time);
     }else if(ab==="electric"){
       var others=self.enemies.filter(function(en){return en!==target&&!en.dead;})
@@ -784,7 +832,7 @@ BotSim.prototype.step=function(dt){
           self.damage(en,dmg*Math.min(0.92,0.55*(1+fstage*0.06)),type);
       });
     }else if(ab==="psychic"||ab==="fairy"){
-      if(Math.random()<0.18*(1+fstage*0.18)){
+      if(Math.random()<(ab==="fairy"?0.16:0.15)*(1+fstage*0.18)){
         applyHardControl(target,0.9*fdur,self.time);
         applyPushback(target,27*(1+fstage*0.12),self.time);
       }
@@ -814,21 +862,8 @@ BotSim.prototype.step=function(dt){
     this.bossResolved=true;
     if(this.cb.onBossResolved)this.cb.onBossResolved(this.bossN);
   }
-  if(this.bossGate)return; /* ondas pausadas até a retomada conjunta */
-  if(this.waveActive&&!this.spawnQueue.length&&!this.enemies.length){
-    this.waveActive=false;
-    this.mana+=14+this.wave*2;
-    this.nextWaveTimer=2.2;
-  }
-  if(!this.waveActive){
-    this.nextWaveTimer-=dt;
-    if(this.nextWaveTimer<=0)this.startWave();
-  }else{
-    /* Pressão crescente: nova onda no ritmo do PvP (17s apertando
-       com o tempo), mesmo sem limpar a anterior. */
-    this.waveClock+=dt;
-    if(this.waveClock>=pvpWaveInterval(this.time))this.startWave();
-  }
+  /* Sem bônus nem adiantamento por limpar o campo: a próxima
+     leva nasce no horário do relógio, igual para os dois. */
 };
 
 /* ================= PVP (online + bot) ================= */
@@ -840,6 +875,7 @@ var PVP={
   searchDeadline:0, searchTimer:null, heartbeatTimer:null,
   lastOppSeen:0, oppState:null, resultApplied:false, oppDeckSig:"", oppPanelSig:"",
   bossN:0, nextBossAt:PVP_BOSS_FIRST_AT_S,
+  timeline:0, nextWaveAt:PVP_FIRST_WAVE_AT,
   bossGate:null, pendingOppBossDone:{}, pendingPressure:[],
 
   profile:function(){
@@ -1003,6 +1039,19 @@ var PVP={
     ch.on("broadcast",{event:"state"},function(msg){
       self.oppState=msg&&msg.payload;
       self.lastOppSeen=Date.now();
+      /* Relógio da partida: o anfitrião é a referência. Se o meu
+         relógio divergir mais de 1,5s do dele (atraso de rede/
+         aparelho), aproximo sem voltar leva já nascida — a força
+         dos monstros nunca diverge entre os lados. */
+      if(!self.isHost&&self.state==="playing"&&self.oppState&&
+         typeof self.oppState.timeline==="number"&&!self.bossGate){
+        var drift=self.oppState.timeline-self.timeline;
+        if(Math.abs(drift)>1.5){
+          self.timeline+=drift*0.6;
+          if(self.nextWaveAt<self.timeline)
+            self.nextWaveAt=self.timeline+pvpWaveInterval(self.timeline);
+        }
+      }
       /* Snapshot também sincroniza a espera: se o oponente já
          resolveu o chefe dele, registro mesmo sem o evento. */
       var og=self.oppState&&self.oppState.bossGate;
@@ -1015,8 +1064,11 @@ var PVP={
          absorve os próprios monstros e calcula o próprio HP. */
       var p=msg&&msg.payload; if(!p)return;
       self.lastOppSeen=Date.now();
-      if(self.state==="playing"&&G&&!G.over&&!self.isHost)
+      if(self.state==="playing"&&G&&!G.over&&!self.isHost){
+        if(typeof p.timeline==="number")
+          self.timeline=Math.max(self.timeline,p.timeline);
         self.spawnBossForMe(p.n);
+      }
     });
     ch.on("broadcast",{event:"bossdone"},function(msg){
       var p=msg&&msg.payload; if(!p)return;
@@ -1026,7 +1078,12 @@ var PVP={
     ch.on("broadcast",{event:"bossresume"},function(msg){
       var p=msg&&msg.payload; if(!p)return;
       self.lastOppSeen=Date.now();
-      if(self.state==="playing"&&G&&!G.over)self.markOppBossDone(p.n);
+      if(self.state==="playing"&&G&&!G.over){
+        /* Retomada: volta ao mesmo ponto do relógio do anfitrião. */
+        if(!self.isHost&&typeof p.timeline==="number")
+          self.timeline=p.timeline;
+        self.markOppBossDone(p.n);
+      }
     });
     ch.on("broadcast",{event:"leak"},function(msg){
       var p=msg&&msg.payload; if(!p)return;
@@ -1102,6 +1159,7 @@ var PVP={
     this.oppState={hearts:3,wave:0,kills:0,damage:0,power:0};
     this.lastOppSeen=Date.now();
     this.bossN=0; this.nextBossAt=PVP_BOSS_FIRST_AT_S;
+    this.timeline=0; this.nextWaveAt=PVP_FIRST_WAVE_AT;
     this.bossGate=null; this.pendingOppBossDone={}; this.pendingPressure=[];
     startBattle(Math.min(PHASES.length-1,currentArena().n-1),"pvp");
     if(!G||G.mode!=="pvp"){this.state="idle";return;}
@@ -1124,7 +1182,7 @@ var PVP={
       this.oppState.power=this.bot.power();
     }
     this.updateOppPanel();
-    toast("⚔️ PvP contra "+this.opponent.name+" — sem limite de tempo: acaba só nos 3 corações. Chefe a cada 1 min absorve os monstros do campo!");
+    toast("⚔️ PvP contra "+this.opponent.name+" — os monstros ficam mais fortes pelo TEMPO, igual dos dois lados: matar rápido não adianta a próxima leva. Chefe a cada 1 min absorve o campo!");
     var self2=this;
     clearInterval(this.heartbeatTimer);
     this.heartbeatTimer=setInterval(function(){
@@ -1144,7 +1202,8 @@ var PVP={
     return {
       hearts:G.lives,wave:G.wave,kills:G.kills,
       damage:Math.round(G.totalDamage),mana:Math.floor(G.mana),
-      bossN:this.bossN,nextBossIn:Math.max(0,this.nextBossAt-G.time),
+      bossN:this.bossN,timeline:Math.round(this.timeline*10)/10,
+      nextBossIn:Math.max(0,this.nextBossAt-this.timeline),
       aliveMonsters:countAliveMonsters(G.enemies),
       bossGate:this.bossGate?{n:this.bossGate.n,localDone:!!this.bossGate.localDone,
         oppDone:!!this.bossGate.oppDone,absorbed:this.bossGate.localAbsorbed||0,
@@ -1176,10 +1235,10 @@ var PVP={
           abilityShort:e.abilityShort||null,
           icons:enemyStatusIcons(e,G.time),wob:e.wob};
       }),
-      /* Projéteis em voo para o espelho (só visual, teto de 40;
+      /* Projéteis em voo para o espelho (só visual, teto de 24;
          y relativo ao topo do tabuleiro, pois a altura da arena
          muda de aparelho para aparelho). */
-      projectiles:G.projectiles.slice(-40).map(function(pr){
+      projectiles:G.projectiles.slice(-24).map(function(pr){
         return {x:Math.round(pr.x),y:Math.round(pr.y-BY),
           tx:pr.target?Math.round(pr.target.x):Math.round(pr.x),
           ty:pr.target?Math.round(pr.target.y-6-BY):Math.round(pr.y-BY),
@@ -1216,13 +1275,12 @@ var PVP={
     return !!(this.bossGate&&this.bossGate.oppDone&&!this.bossGate.localDone);
   },
   startWave:function(){
-    if(this.bossGate)return false; /* chefe/espera: onda pausada */
+    if(this.bossGate)return false; /* chefe/espera: relógio congelado */
     G.wave++; G.waveActive=true; G.spawnTimer=0;
     G.themePhase=Math.floor((G.wave-1)/5)%PHASES.length;
-    var specs=pvpWaveSpecs(G.wave,this.seed,currentArena().n);
+    var specs=pvpWaveSpecs(G.wave,this.seed,currentArena().n,this.timeline);
     specs.forEach(function(s){G.spawnQueue.push(s);});
     G.waveTotal=G.spawnQueue.length;
-    this.waveClock=0;
     G.waveStartedAt=G.time;
     sfx("wave"); updateHUD();
     return true;
@@ -1231,12 +1289,12 @@ var PVP={
   nextBossInfo:function(){
     var n=this.bossN+1;
     return {n:n,def:pvpBossFor(this.seed,n),tier:pvpBossTier(n),
-      seconds:G?Math.max(0,this.nextBossAt-G.time):PVP_BOSS_INTERVAL_S};
+      seconds:G?Math.max(0,this.nextBossAt-this.timeline):PVP_BOSS_INTERVAL_S};
   },
   /* Adaptador do meu lado para o motor de habilidades de chefe. */
   playerBossSide:function(){
     return {
-      time:G.time,wave:G.wave,arena:currentArena().n,
+      time:G.time,timeline:this.timeline,wave:G.wave,arena:currentArena().n,
       enemies:G.enemies,board:G.board,
       cardLevels:G.cardLevels,deck:META.deck,
       getMana:function(){return G.mana;},
@@ -1262,9 +1320,8 @@ var PVP={
   spawnBossForMe:function(n){
     if(!G||G.over||n<=this.bossN)return null;
     this.bossN=n;
-    var wave=Math.max(1,G.wave);
     var absorption=pvpBossAbsorption(G.enemies,G.spawnQueue,
-      pvpBossBaseHp(n,currentArena().n,wave));
+      pvpBossBaseHp(n,currentArena().n,this.timeline));
     G.enemies.forEach(function(e){
       if(e.kind!=="boss"&&e.kind!=="miniboss")e.dead=true;
     });
@@ -1275,7 +1332,7 @@ var PVP={
       localAbsorbed:absorption.count,localExtraHp:absorption.extraHp,
       localField:absorption.fieldCount,localQueue:absorption.queueCount};
     delete this.pendingOppBossDone[n];
-    var spec=pvpBossSpec(n,this.seed,currentArena().n,wave,absorption);
+    var spec=pvpBossSpec(n,this.seed,currentArena().n,this.timeline,absorption);
     var boss=spawnEnemy(spec);
     var tierTxt=spec.kind==="boss"?"👑 Chefão":"⭐ Mini-chefe";
     toast(tierTxt+" "+spec.name+" "+spec.abilityIcon+" "+spec.abilityLabel+
@@ -1303,7 +1360,7 @@ var PVP={
      junto com a próxima onda. Fora do chefe, nasce normalmente. */
   receivePressureForMe:function(kind){
     if(!G||G.over)return;
-    var spec=pvpPressureSpec(kind,Math.max(1,G.wave),currentArena().n);
+    var spec=pvpPressureSpec(kind,this.timeline,currentArena().n);
     if(this.bossGate){
       var boss=pvpActiveBosses(G.enemies)[0];
       if(boss&&!this.bossGate.localDone){
@@ -1336,7 +1393,7 @@ var PVP={
     }
     if(!gate.oppDone)
       toast("⏳ Chefe resolvido! Aguardando o oponente derrotar o chefe "+
-        "dele para a próxima onda começar…");
+        "dele — o relógio da partida está congelado para os dois…");
     updateHUD(); this.updateOppPanel(); this.broadcastState();
     this.tryResumeAfterBoss();
   },
@@ -1353,75 +1410,89 @@ var PVP={
     this.updateOppPanel();
     this.tryResumeAfterBoss();
   },
-  /* Os dois lados resolveram: próxima onda começa para os dois
-     juntos e o próximo chefe chega 1 minuto depois da retomada. */
+  /* Os dois lados resolveram: o relógio da partida volta a andar
+     do MESMO ponto para os dois (ele ficou congelado durante o
+     chefe/espera), a próxima leva nasce em 1,5s e o próximo chefe
+     chega 1 minuto de relógio depois. Quem matou o chefe rápido
+     não enfrenta monstro mais forte antes por isso. */
   tryResumeAfterBoss:function(){
     var gate=this.bossGate;
     if(!gate||!gate.localDone||!gate.oppDone||!G||G.over)return false;
     var n=gate.n;
     this.bossGate=null;
-    this.nextBossAt=G.time+PVP_BOSS_INTERVAL_S;
-    this.waveClock=0;
+    this.nextBossAt=this.timeline+PVP_BOSS_INTERVAL_S;
+    this.nextWaveAt=this.timeline+1.5;
     if(!this.isBot&&this.isHost&&this.matchChannel){
       try{
         this.matchChannel.send({type:"broadcast",event:"bossresume",
-          payload:{n:n}});
+          payload:{n:n,timeline:this.timeline}});
       }catch(e){}
     }
     if(this.isBot&&this.bot){
       this.bot.bossGate=false; this.bot.bossResolved=false;
-      this.bot.waveClock=0; this.bot.nextWaveTimer=0;
-      this.bot.startWave();
+      this.bot.timeline=this.timeline;
+      this.bot.nextWaveAt=this.timeline+1.5;
       var botPending=this.bot.pendingPressure.splice(0);
       botPending.forEach(function(spec){this.bot.spawnQueue.unshift(spec);},this);
     }
-    this.startWave();
     var pending=this.pendingPressure.splice(0);
     pending.forEach(function(spec){spawnEnemy(spec);});
-    toast("🌊 Os dois chefes caíram — próxima onda valendo! "+
+    toast("🌊 Os dois chefes caíram — o relógio voltou a andar! "+
       "Próximo chefe em 1:00.");
     updateHUD(); this.updateOppPanel(); this.broadcastState();
     return true;
   },
-  /* Agenda de chefes: o primeiro com 1:00 de partida e os seguintes
-     1 minuto depois de cada retomada, nos dois tabuleiros. Contra
-     bot, os dois nascem aqui. Online, o ANFITRIÃO anuncia a chegada
-     e cada lado absorve os próprios monstros; o convidado usa
-     cálculo local se o anúncio não chegar (fallback de 4s). */
+  /* Agenda de chefes pelo relógio da partida: o primeiro com
+     1:00 de relógio e os seguintes 1 minuto de relógio depois de
+     cada retomada, nos dois tabuleiros. Contra bot, os dois
+     nascem aqui. Online, o ANFITRIÃO anuncia a chegada (com o
+     relógio dele) e cada lado absorve os próprios monstros; o
+     convidado usa o próprio relógio se o anúncio não chegar
+     (fallback de 4s de relógio). */
   bossScheduleTick:function(){
     if(!G||G.over||this.state!=="playing"||this.bossGate)return;
     if(this.isBot){
-      if(G.time>=this.nextBossAt){
+      if(this.timeline>=this.nextBossAt){
         var n=this.bossN+1;
-        if(this.bot)this.bot.spawnBoss(n,this.seed);
+        if(this.bot){this.bot.timeline=this.timeline;
+          this.bot.spawnBoss(n,this.seed);}
         this.spawnBossForMe(n);
       }
       return;
     }
     if(this.isHost){
-      if(G.time>=this.nextBossAt){
+      if(this.timeline>=this.nextBossAt){
         var hn=this.bossN+1;
         if(this.matchChannel){
           try{
             this.matchChannel.send({type:"broadcast",event:"boss",
-              payload:{n:hn}});
+              payload:{n:hn,timeline:this.timeline}});
           }catch(e){}
         }
         this.spawnBossForMe(hn);
       }
-    }else if(G.time>=this.nextBossAt+4){
-      /* Fallback do convidado: anúncio não chegou em 4s. */
+    }else if(this.timeline>=this.nextBossAt+4){
+      /* Fallback do convidado: anúncio não chegou. */
       this.spawnBossForMe(this.bossN+1);
     }
   },
   tick:function(dt){
     if(this.state!=="playing"||!G||G.over)return;
-    /* Ondas pausadas durante o chefe/espera: o relógio da onda não
-       anda e nada acumula para despejar depois. */
-    if(G.wave>0&&!this.bossGate){
-      this.waveClock=(this.waveClock||0)+dt;
-      if(this.waveClock>=pvpWaveInterval(G.time))this.startWave();
+    /* Relógio da partida: anda só fora do chefe/espera e dispara
+       as levas agendadas nos horários fixos — igual dos dois
+       lados, sem adiantar por limpar o campo e sem acumular
+       leva para despejar depois do chefe. */
+    if(!this.bossGate){
+      this.timeline+=dt;
+      var guard=0;
+      while(this.timeline>=this.nextWaveAt&&guard++<3){
+        this.startWave();
+        this.nextWaveAt+=pvpWaveInterval(this.timeline);
+        if(this.nextWaveAt<this.timeline)
+          this.nextWaveAt=this.timeline+pvpWaveInterval(this.timeline);
+      }
     }
+    G.nextWaveTimer=Math.max(0,this.nextWaveAt-this.timeline);
     this.bossScheduleTick();
     if(this.state!=="playing"||!G||G.over)return;
     applyPvpBossAbilities(this.playerBossSide());
@@ -1454,7 +1525,7 @@ var PVP={
     }else if(this.matchChannel){
       try{
         this.matchChannel.send({type:"broadcast",event:"leak",
-          payload:{kind:e.kind,wave:G.wave}});
+          payload:{kind:e.kind,timeline:this.timeline}});
       }catch(err){}
     }
   },
@@ -1523,7 +1594,7 @@ var PVP={
       "🖤".repeat(Math.max(0,3-st.hearts));
     var myHearts=G?G.lives:3;
     var wave=G?G.wave:(st.wave||0);
-    var elapsed=G?G.time:0;
+    var elapsed=this.timeline||0;
     var nextBoss=this.nextBossInfo();
     var gateTxt=this.bossWaiting()?"espera-me":
       this.oppBossWaiting()?"espera-opp":this.bossGate?"chefe":"";
@@ -1538,8 +1609,8 @@ var PVP={
       :this.oppBossWaiting()
       ?"⏳ Oponente esperando — derrote seu chefe!"
       :this.bossGate
-      ?"🌀 Só o chefe em campo — ondas pausadas"
-      :"🌊 "+wave+" · ⏱ "+formatCountdown(elapsed)+
+      ?"🌀 Só o chefe em campo — relógio congelado"
+      :"⏱ "+formatCountdown(elapsed)+" · 🌊 "+wave+
         " · "+(nextBoss.tier==="boss"?"👑":"⭐")+formatCountdown(nextBoss.seconds);
     $("pvpMidMe").textContent="❤️".repeat(Math.max(0,myHearts))+
       "🖤".repeat(Math.max(0,3-myHearts));
@@ -1600,7 +1671,7 @@ var PVP={
     var mf=this.mirrorFx, nowT=G?G.time:0;
     if(mf.ref!==st){
       mf.ref=st; mf.lastT=nowT;
-      mf.projectiles=(st.projectiles||[]).slice(-40).map(function(pr){
+      mf.projectiles=(st.projectiles||[]).slice(-24).map(function(pr){
         return {x:pr.x,y:pr.y+OPP_GEO.BY,tx:pr.tx,ty:pr.ty+OPP_GEO.BY,
           type:pr.type,ability:pr.ability,species:pr.species,stage:pr.stage||0,
           style:pr.style,fury:!!pr.fury,harmony:!!pr.harmony,speed:620,

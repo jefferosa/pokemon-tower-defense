@@ -73,8 +73,13 @@ function drawPokemonOn(c,x,y,w,dex,opts){
   c.fillStyle="rgba(0,0,0,.22)";
   c.beginPath();c.ellipse(0,w*0.44,w*0.36,w*0.1,0,0,6.29);c.fill();
   if(im.complete&&im.naturalWidth>0){
-    var h=w*im.naturalHeight/im.naturalWidth;
-    c.drawImage(im,-w/2,-h/2,w,h);
+    /* Artes muito horizontais (Moltres) ganham escala própria para
+       ocupar a casa; o resto desenha no tamanho pedido. */
+    var dw=w*artScale(dex);
+    var h=dw*im.naturalHeight/im.naturalWidth;
+    c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=6;c.shadowOffsetY=3;
+    c.drawImage(im,-dw/2,-h/2,dw,h);
+    c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
     if(opts.flash>0){
       c.globalAlpha=Math.min(0.75,opts.flash*5);
       c.fillStyle="#fff";
@@ -331,35 +336,49 @@ function drawBoard(c,geo,view){
       c.beginPath();c.ellipse(ctr.x,ctr.y+40,42,11,0,0,6.29);c.stroke();
     }
     if(u.fury){
-      /* Fúria Ígnea: chamas animadas ao redor + anel de fogo.
-         Efeito sobre a forma atual (talento/fusão continuam
-         visíveis: moldura, número e arte não são escondidos). */
+      /* Fúria Ígnea: brilho quente atrás da casa + brasas subindo nas
+         bordas. Nada de anel/bola sobre o Pokémon — ele fica inteiro
+         visível, só maior, com o selo pequeno no topo da casa. */
       c.save();
-      for(var fi=0;fi<8;fi++){
-        var fa=fi/8*6.283+Math.sin(time*5+fi)*0.12;
-        var fx=ctr.x+Math.cos(fa)*44, fy=ctr.y-2+Math.sin(fa)*40;
-        var fh=20+Math.sin(time*9+fi*1.7)*6;
-        var fg=c.createLinearGradient(fx,fy+8,fx,fy-fh);
-        fg.addColorStop(0,"rgba(194,65,12,.95)");
-        fg.addColorStop(0.55,"rgba(255,123,60,.95)");
-        fg.addColorStop(1,"rgba(255,217,60,.95)");
+      var glow=c.createRadialGradient(ctr.x,ctr.y-2,8,ctr.x,ctr.y-2,58);
+      var pulse=0.22+Math.sin(time*6)*0.05;
+      glow.addColorStop(0,"rgba(255,150,40,"+pulse+")");
+      glow.addColorStop(0.65,"rgba(255,90,20,"+(pulse*0.45)+")");
+      glow.addColorStop(1,"rgba(255,90,20,0)");
+      c.fillStyle=glow;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,58,50,0,0,6.29);c.fill();
+      /* brasas: sobem pelas laterais e apagam no topo */
+      for(var ei=0;ei<10;ei++){
+        var side=ei%2?1:-1;
+        var rise=((time*0.55+ei*0.37)%1);
+        var ex=ctr.x+side*(40+((ei*13)%9))+Math.sin(time*7+ei*2.1)*3;
+        var ey=ctr.y+34-rise*72;
+        var er=2.6-rise*1.5;
+        c.globalAlpha=(1-rise)*0.9;
+        c.fillStyle=ei%3?"#ffb03c":"#ffd93c";
+        c.beginPath();c.arc(ex,ey,Math.max(0.8,er),0,6.29);c.fill();
+      }
+      c.globalAlpha=1;
+      /* linguinhas de chama só nos cantos inferiores da casa */
+      [-1,1].forEach(function(side){
+        var bx=ctr.x+side*42, by=ctr.y+40;
+        var fh=17+Math.sin(time*10+side)*4;
+        var fg=c.createLinearGradient(bx,by,bx,by-fh);
+        fg.addColorStop(0,"rgba(194,65,12,.9)");
+        fg.addColorStop(0.6,"rgba(255,123,60,.9)");
+        fg.addColorStop(1,"rgba(255,217,60,.9)");
         c.fillStyle=fg;
         c.beginPath();
-        c.moveTo(fx-8,fy+8);
-        c.quadraticCurveTo(fx-9,fy-fh*0.4,fx,fy-fh);
-        c.quadraticCurveTo(fx+9,fy-fh*0.4,fx+8,fy+8);
-        c.quadraticCurveTo(fx,fy+13,fx-8,fy+8);
+        c.moveTo(bx-6,by);
+        c.quadraticCurveTo(bx-7,by-fh*0.45,bx,by-fh);
+        c.quadraticCurveTo(bx+7,by-fh*0.45,bx+6,by);
+        c.quadraticCurveTo(bx,by+4,bx-6,by);
         c.fill();
-      }
-      c.strokeStyle="rgba(255,123,60,"+(0.8+Math.sin(time*7)*0.2)+")";
-      c.lineWidth=4.5;
-      c.beginPath();c.ellipse(ctr.x,ctr.y-2,52,47,0,0,6.29);c.stroke();
-      c.strokeStyle="rgba(255,217,60,.9)";c.lineWidth=2.5;
-      c.beginPath();c.ellipse(ctr.x,ctr.y-2,57,52,0,0,6.29);c.stroke();
+      });
       c.restore();
     }
     drawFusionFrame(c,ctr.x,ctr.y-2,u.stage,1,time);
-    var w=((u.aura?86:76)+u.stage*3.5)*(u.fury?1.1:1)*(1+(u.pop||0)*0.35);
+    var w=((u.aura?86:76)+u.stage*3.5)*(u.fury?1.08:1)*(1+(u.pop||0)*0.35);
     drawPokemonOn(c,ctr.x,ctr.y-4,w,u.dex,
       {wob:time*3+u.c+u.r*2,tilt:true,fallback:u.fallback||"❓"});
     /* suporte em campo: anel dourado na base; buffado: ✨ discreto;
@@ -409,10 +428,17 @@ function drawBoard(c,geo,view){
       c.fillStyle="#c4b5fd";c.fillText(swapTxt,ctr.x+geo.CW/2-24,ctr.y-geo.CH/2+20);
     }
     if(u.fury){
-      c.font="900 13px Nunito,sans-serif";c.textAlign="center";
-      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
-      c.strokeText("🔥 FÚRIA",ctr.x,ctr.y-geo.CH/2+16);
-      c.fillStyle="#ffb03c";c.fillText("🔥 FÚRIA",ctr.x,ctr.y-geo.CH/2+16);
+      /* selo pequeno em pílula no topo da casa, sem tampar o Moltres */
+      c.save();
+      var bw2=58,bh2=17,bx2=ctr.x-bw2/2,by2=ctr.y-geo.CH/2+3;
+      c.fillStyle="rgba(60,18,0,.82)";
+      roundRectOn(c,bx2,by2,bw2,bh2,8);c.fill();
+      c.strokeStyle="rgba(255,150,40,.95)";c.lineWidth=1.6;
+      roundRectOn(c,bx2,by2,bw2,bh2,8);c.stroke();
+      c.font="900 11px Nunito,sans-serif";c.textAlign="center";
+      c.fillStyle="#ffd93c";
+      c.fillText("🔥 FÚRIA",ctr.x,by2+12.5);
+      c.restore();
     }else if(u.furyNeighbors>0){
       c.font="900 13px Nunito,sans-serif";c.textAlign="center";
       c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.6)";

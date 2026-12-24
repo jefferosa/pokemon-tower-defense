@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Passe de Batalha novo, visual e de cima pra baixo, Trilha de Troféus subindo de baixo pra cima e abrindo na sua altura, modal de informações ao tocar em qualquer prêmio e nova aba Missões de Carreira: capítulos com 10 missões em ordem, prêmio melhor na décima e baú de carta lendária no capítulo 10. Gastly/Haunter/Gengar com alcance bem maior e Maldição espalhando pelo grupo ao redor do alvo.",
-  "contentVersion": 12,
-  "contentVersionName": "1.11",
+  "changelog": "Nova habilidade do Moltres, Fúria Ígnea: cada Moltres ganha +1 alvo adicional para cada outro Moltres ao lado (cima, baixo, esquerda ou direita). Cercado pelos quatro lados, ele entra em Fúria, muda de forma com chamas ao redor, ganha +40% de dano, ataques explodem em área e os Moltres ao lado ganham +15% de chance de crítico.",
+  "contentVersion": 13,
+  "contentVersionName": "1.12",
   "mandatory": true,
   "minShellVersion": 1
 }

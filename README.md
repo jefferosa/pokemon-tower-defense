@@ -194,6 +194,18 @@ http://localhost:8000.
   bônus. Vale em PvP, bot, campanha e Onda Infinita; o bot só busca
   alinhar se tiver Mewtwo (e o Abra dele só troca para melhorar a
   Sincronia/Harmonia). Chefe Snorlax silencia suporte e Sincronia.
+  **Fúria Ígnea (cruz de UMA lendária):** só o **Moltres** (dano,
+  Arena 6) ganha **+1 alvo adicional** por outro Moltres adjacente em
+  cruz (cima/baixo/esquerda/direita, sem diagonais), alvos distintos
+  pela prioridade de mira. Cercado pelos **quatro lados**, o Moltres
+  do meio entra em **🔥 Fúria**: forma com chamas e selo próprios
+  (sobre a forma de talento, sem esconder fusão), **+40% de dano**,
+  ataques **em área** (raio 88, vizinhos do alvo com 45% do dano) e
+  **+15 pontos percentuais de crítico** para os Moltres adjacentes.
+  Recalculado a cada mudança do tabuleiro; vale jogador, bot (que
+  prefere invocar Moltres ao lado de Moltres e evita desfazer a cruz
+  fundindo) e espelho online (snapshot carrega fúria/vizinhos).
+  Sem habilidade ativa nova.
 - **Ondas automáticas:** na Campanha e na Onda Infinita, a primeira onda e
   todas as seguintes começam sozinhas após uma contagem curta. Os selos no
   topo da arena mostram o tempo estimado até o próximo mini-chefe e chefão.

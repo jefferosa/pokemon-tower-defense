@@ -2919,3 +2919,48 @@ img[src$="assets/moltres.png"]{transform:scale(1.14)}
 .detail-img[src$="assets/moltres.png"]{transform:scale(1.06)}
 .card.locked .art img[src$="assets/moltres.png"],
 .card-tile.locked .tile-art img[src$="assets/moltres.png"]{transform:scale(1.14)}
+
+/* =====================================================================
+   BAÚS E LOJA LEGÍVEIS (24/12/2026)
+   A grade de baús era de 3 linhas fixas para 4 baús: título e texto
+   cortavam e o botão ficava por cima da descrição. Agora as duas
+   telas rolam por dentro, cada card tem a altura do conteúdo e o
+   botão fica embaixo do texto, sem sobrepor nada.
+   ===================================================================== */
+#tab-chests:not(.hidden),#tab-shop:not(.hidden){
+  display:flex;flex-direction:column;height:100%;min-height:0;
+}
+#tab-chests .panel,#tab-shop .panel{flex:1;min-height:0}
+.menu-scroll .chests-grid,.menu-scroll .shop-grid{
+  flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;align-content:start;
+  grid-template-rows:none;grid-auto-rows:min-content;
+  padding:2px 2px 14px;scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.35) transparent;
+  -webkit-overflow-scrolling:touch;
+}
+.menu-scroll .chests-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+.chests-grid .card{
+  display:grid;grid-template-columns:60px minmax(0,1fr);
+  grid-template-areas:"art main" "art btn";
+  column-gap:12px;row-gap:8px;align-items:center;
+  text-align:left;padding:12px;min-height:0;overflow:visible;
+}
+.chests-grid .chest-art{grid-area:art;font-size:52px;line-height:1.1;text-align:center}
+.chests-grid .chest-main{grid-area:main;min-width:0}
+.chests-grid .card h3{font-size:20px;line-height:1.15;white-space:normal}
+.chests-grid .ability{font-size:13px;line-height:1.4}
+.chests-grid .btn{grid-area:btn;width:100%;min-width:0;min-height:46px;font-size:16px}
+.menu-scroll .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.shop-grid .card{min-height:0;overflow:visible}
+.shop-grid .ability{
+  display:block;-webkit-line-clamp:none;overflow:visible;
+  font-size:11px;line-height:1.35;
+}
+.shop-grid .card h3{white-space:normal;overflow-wrap:anywhere}
+@media (max-width:380px){
+  .chests-grid .card{grid-template-columns:48px minmax(0,1fr);padding:10px}
+  .chests-grid .chest-art{font-size:42px}
+  .chests-grid .card h3{font-size:18px}
+  .chests-grid .ability{font-size:12.5px}
+}

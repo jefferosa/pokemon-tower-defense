@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Baús legíveis: título e descrição inteiros, sem corte, rolando a tela. E as partidas das arenas iniciais decidem em poucos minutos: ondas e chefes apertam cedo, quem está fraco pode vazar já no primeiro ou no segundo chefe.",
-  "contentVersion": 21,
-  "contentVersionName": "1.20",
+  "changelog": "PvP agora é por TEMPO: os monstros ficam mais fortes pelo relógio da partida, igual dos dois lados — matar rápido não adianta a próxima leva. Controle bem mais fraco (retorno decrescente em todos os monstros) e jogo mais leve, sem travar.",
+  "contentVersion": 22,
+  "contentVersionName": "1.21",
   "mandatory": true,
   "minShellVersion": 1
 }

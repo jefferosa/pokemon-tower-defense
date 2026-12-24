@@ -278,38 +278,44 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   ao ativar a **habilidade única** no botão circular, com recarga
   visível (começa parcialmente carregada). Habilidades fortes para
   compensar: **Pikachu** Descarga em Cadeia (21s, dano em todos +
-  atordoa 1,3s) · **Venusaur** Raízes Ancestrais (27s, prende todos
-  2,3s + veneno + time +25% de dano por 6s + cura o cristal) ·
+  atordoa até 1s) · **Venusaur** Raízes Ancestrais (27s, prende todos
+  até 1s + veneno + time +25% de dano por 6s + cura o cristal) ·
   **Blastoise** Hidro Escorregão (23s, monstros **escorregam** para
-  trás no caminho + dano + lentidão forte 3,8s) · **Charizard**
+  trás no caminho + dano + lentidão até −35% por ~2s) · **Charizard**
   Explosão Ígnea (25s, área em todos + queimadura) · **Gengar**
-  Pesadelo (29s, todos dormem 3,8s + empurrão + maldição) ·
+  Pesadelo (29s, todos dormem até 1s + empurrão + maldição) ·
   **Dragonite** Vendaval de Meteoros (31s, dano pesado + empurrão +
-  lentidão). **Resistência de chefe a controle e efeitos**
-  (`BOSS_RESISTANCE`/`applyHardControl`/`applySlow`/`addDotAt` em
-  `js/battle.js`, usados pelo jogador e pelo bot): mini-chefe e
-  chefão (chefão mais resistente) recebem controle duro — atordoar,
-  dormir, congelar, prender, confusão do Abra, encantar, paralisar
-  de talento e controle de herói — com duração reduzida (×0,35/×0,25,
-  teto de 0,45s/0,32s por aplicação) e depois ficam **imunes a
-  controle duro por 3s/4s**, então nenhum deck mantém o chefe
-  parado em loop; a confusão vira só uma breve pausa. Lentidão tem
-  piso de velocidade (70%/80%) e duração reduzida (×0,55/×0,45).
-  Dano contínuo é reduzido (×0,65/×0,50), veneno acumula no máximo
+  lentidão). **Controle com retorno decrescente para TODOS os
+  monstros** (`CONTROL_RESISTANCE`/`applyHardControl`/`applySlow`/
+  `addDotAt` em `js/battle.js`, usados pelo jogador e pelo bot):
+  controle duro — atordoar, dormir, congelar, prender, confusão do
+  Abra, encantar, paralisar de talento e controle de herói — dura
+  menos em todo mundo (comum ×0,55 com teto de 0,45s por carta e
+  1,0s por herói; rápido ×0,50; tanque ×0,40; mini-chefe ×0,35 com
+  teto 0,45s; chefão ×0,25 com teto 0,32s) e depois o monstro fica
+  **imune a controle duro** (comum 2,6s, rápido 2,8s, tanque 3,2s,
+  mini-chefe 3s, chefão 4s) — nenhum tabuleiro, nem só de cartas
+  comuns de controle, trava o caminho ou mantém o chefe parado; a
+  confusão vira só uma breve pausa. Chances de proc das cartas
+  também caíram (prender/dormir 9%, congelar 11%, confusão 15%,
+  encantar 16%). Lentidão tem piso de velocidade (comum 65%,
+  rápido 68%, tanque 72%, mini-chefe 70%, chefão 80%) e duração
+  reduzida; reaplicar em alvo já lento rende metade. Nos chefes,
+  dano contínuo é reduzido (×0,65/×0,50), veneno acumula no máximo
   4/3 pilhas, a parte percentual da maldição tem teto de
   0,8%/0,5% da vida máxima por segundo, o bônus de defesa
   enfraquecida (aço) tem teto de +40%/+30% e roubo de mana ao
   acertar rende no máximo +1 a cada 1,5s/2s do mesmo chefe. Dano
   direto, crítico, área, suporte e sinergias valem normalmente.
-  **Resistência a empurrão:** monstros comuns recebem o empurrão
-  cheio; tanques recebem 35%, mini-chefes 10% e chefões 6%, com
-  limite de recuo que se recupera aos poucos (retornos
-  decrescentes), então empurrões repetidos — de cartas como o Pidgey,
-  talentos ou heróis — não travam o chefe no lugar nem fazem ele
-  andar para trás. Vale em campanha, Onda
-  Infinita, PvP online e contra bot (o bot usa a habilidade do herói
-  dele com recarga e o mesmo efeito; o espelho mostra ativação/
-  recarga).
+  **Resistência a empurrão:** comum recebe 35% do empurrão, rápido
+  45%, tanque 25%, mini-chefe 8% e chefão 5%, com limite de recuo
+  que se recupera aos poucos (retornos decrescentes), então
+  empurrões repetidos — de cartas como o Pidgey, talentos ou
+  heróis — não travam o caminho nem o chefe no lugar. Vale em
+  campanha, Onda Infinita, PvP online e contra bot (o bot usa a
+  habilidade do herói dele com recarga e o mesmo efeito, e os
+  mesmos procs de controle das cartas; o espelho mostra
+  ativação/recarga).
 - **Raridade dos heróis:** ⭐ **comum** Pikachu (inicial) · 💠
   **raro** Venusaur/Blastoise · 🔮 **épico** Charizard/Gengar · 👑
   **lendário** Dragonite. A raridade aparece com moldura/selo no hub,
@@ -402,25 +408,39 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   espelho vivo: invocações, fusões, níveis de carta, monstros,
   suporte/Sincronia e vazamentos aparecem dos dois lados, no mesmo
   sentido do caminho. Vale online e contra bot.
-- **Formato:** batalha online em tempo real contra outro treinador, cada
-  um no seu tabuleiro, defendendo das **mesmas ondas** (geradas por uma
-  seed compartilhada; nova onda a cada 17s mesmo sem limpar a anterior,
-  apertando para 15s aos 2 min, 13s aos 4 min e 11s aos 6 min). Nas
-  arenas iniciais a pressão sobe rápido (onda cheia, monstros um pouco
-  mais rápidos e HP crescendo mais depressa nos primeiros minutos):
-  quem está fraco pode vazar já no primeiro ou no segundo chefe, e a
-  partida decide em poucos minutos — sem limite de tempo artificial. Cada jogador
-  tem **3 corações** (chefão que passa tira 2); monstro que passa de um
-  lado vira **monstro de pressão** no tabuleiro do oponente.
+- **Formato — PvP POR TEMPO, não por onda:** batalha online em tempo
+  real contra outro treinador, cada um no seu tabuleiro, seguindo o
+  **mesmo relógio de partida** (`timeline` em `js/pvp.js`). As levas
+  nascem em **horários fixos do relógio** (primeira aos 3s; depois a
+  cada 12,5s, apertando para 11s após 1 min, 10s após 2 min e 9s
+  após 4 min de relógio), com composição gerada pela seed
+  compartilhada e **HP/velocidade/tipos determinados pelo minuto do
+  relógio e pela arena** — iguais dos dois lados no mesmo instante.
+  "Onda" é só o rótulo/contagem das levas agendadas: **limpar o
+  campo rápido não adianta a próxima leva, não paga bônus e não
+  deixa os monstros mais fortes antes**; quem não dá conta acumula
+  monstros, vaza corações e perde primeiro. Nas arenas iniciais a
+  curva de HP por minuto sobe mais depressa (e acelera depois do
+  2º minuto), então quem está fraco pode vazar já no primeiro ou
+  no segundo chefe e a partida decide em poucos minutos. Cada
+  jogador tem **3 corações** (chefão que passa tira 2); monstro que
+  passa de um lado vira **monstro de pressão** no tabuleiro do
+  oponente, com força do minuto atual do relógio.
   **Sem limite de tempo**: a partida acaba só quando alguém perder os
   3 corações (desistência/desconexão continuam valendo como
-  derrota/vitória); o relógio mostra o tempo decorrido e ondas/chefes
-  escalam sem teto até alguém cair. Valem invocação com mana, fusão,
+  derrota/vitória); a faixa central/HUD mostram o relógio da
+  partida e os monstros escalam pelo tempo sem teto até alguém
+  cair. Online, o **anfitrião é a referência do relógio**: o
+  snapshot carrega o `timeline` e o convidado corrige deriva maior
+  que ~1,5s sem duplicar leva; o anúncio de chefe também carrega o
+  relógio. Campanha e Onda Infinita **ficam como estavam** (ondas
+  próprias) — a regra por tempo é do PvP. Valem invocação com mana, fusão,
   cartas até Nv. 5 de mana na partida, herói/habilidade e talentos/formas.
   Pausa e velocidade ficam desabilitadas no PvP; sair é desistir
   (derrota). Desconexão do oponente dá a vitória a quem ficou.
-- **Chefes a cada 1 minuto:** o primeiro com 1:00 de partida e os
-  seguintes **1 minuto depois de cada retomada**, nasce um chefe nos
+- **Chefes a cada 1 minuto de relógio:** o primeiro com 1:00 de
+  relógio de partida e os seguintes **1 minuto de relógio depois de
+  cada retomada**, nasce um chefe nos
   **dois tabuleiros** — o mesmo chefe dos dois lados (determinístico
   pela seed, sem repetir o anterior), alternando **mini-chefe**
   (ímpar, tira 1 coração se passar) e **chefão** (par, tira 2,
@@ -439,14 +459,16 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   **limitado a 60% do HP base** para o chefe continuar derrotável. O aviso mostra quantos monstros foram
   absorvidos e quanto de HP entrou.
   **Só o chefe em campo:** enquanto ele vive, nenhum outro monstro
-  nasce naquele tabuleiro — ondas e fila pausam sem acumular, e
-  pressão que chega durante o chefe é absorvida por ele (vira HP)
-  ou segurada até a retomada. **Espera sincronizada:** quem derrotar
-  o chefe primeiro fica sem monstros, esperando (pode invocar,
-  fundir e subir cartas), até o outro lado derrotar o chefe dele ou
-  deixá-lo vazar e tirar coração; só então a **próxima onda começa
-  para os dois juntos** e o relógio do próximo chefe conta 1 minuto
-  a partir da retomada. No online, o anfitrião anuncia a chegada do
+  nasce e o **relógio da partida congela dos dois lados** — nada
+  acumula para despejar depois, e pressão que chega durante o
+  chefe é absorvida por ele (vira HP) ou segurada até a retomada.
+  **Espera sincronizada:** quem derrotar o chefe primeiro fica sem
+  monstros, esperando (pode invocar, fundir e subir cartas), até o
+  outro lado derrotar o chefe dele ou deixá-lo vazar e tirar
+  coração; só então o **relógio volta a andar do mesmo ponto para
+  os dois** (próxima leva em 1,5s, próximo chefe em 1 minuto de
+  relógio) — quem matou rápido não é punido com monstro mais forte
+  antes. No online, o anfitrião anuncia a chegada do
   chefe e cada lado absorve os próprios monstros; derrota/vazamento
   e retomada são anunciados no canal (com o snapshot como reserva) e
   o convidado usa cálculo local se o anúncio não chegar em 4s.
@@ -477,8 +499,9 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   gratuita do jogo — lobby de matchmaking e canal por partida, com
   **snapshot do tabuleiro** a cada 800ms e a cada
   invocação/fusão/upgrade/habilidade (unidades, monstros, níveis de
-  carta, herói, corações/onda/dano) para o espelho do oponente.
-  Projéteis do oponente não são espelhados (unidades/monstros/HP sim).
+  carta, herói, corações/onda/dano e o relógio da partida) para o
+  espelho do oponente, incluindo até 24 projéteis em voo só como
+  visual.
   **Nenhuma tabela nova e nenhum SQL novo**: troféus/arena vão no save
   existente (`game_saves`). Limite honesto: é client-authoritative (sem
   validação no servidor), adequado para uso próprio entre conhecidos;

@@ -112,7 +112,7 @@
   .battle-grid{display:grid;grid-template-columns:minmax(0,720px) minmax(280px,1fr);gap:18px;align-items:start}
   .arena-wrap{position:relative;border-radius:24px;overflow:hidden;border:3px solid rgba(255,255,255,.18);box-shadow:0 22px 50px rgba(0,0,0,.45);background:#79b657}
   canvas#arena{display:block;width:100%;height:auto;touch-action:manipulation}
-  .boss-bar{position:absolute;left:14px;right:14px;top:12px;background:rgba(10,10,30,.72);border-radius:12px;padding:8px 12px;display:none}
+  .boss-bar{position:absolute;left:14px;right:14px;top:12px;background:linear-gradient(135deg,rgba(88,28,135,.92),rgba(190,24,93,.88));border-radius:12px;padding:8px 12px;display:none}
   .boss-bar.show{display:block}
   .boss-bar .bname{font-family:"Baloo 2";font-weight:800;font-size:15px;display:flex;justify-content:space-between}
   .boss-track{height:12px;border-radius:8px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:4px}
@@ -169,7 +169,7 @@
   .reveal-card.r-heroi{border-color:var(--gold);box-shadow:0 0 16px rgba(255,201,60,.55)}
   @keyframes revealPop{from{opacity:0;transform:scale(.6) translateY(16px)}to{opacity:1;transform:scale(1) translateY(0)}}
   @media (prefers-reduced-motion:reduce){.reveal-card{animation:none}}
-  .toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:#0d0f2b;border:1px solid var(--gold);color:var(--ink);font-weight:900;font-size:15px;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+  .toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:linear-gradient(135deg,#2563eb,#7c3aed 62%,#db2777);border:2px solid rgba(255,201,60,.9);color:var(--ink);font-weight:900;font-size:15px;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   @media (max-width:920px){
@@ -578,7 +578,7 @@ canvas#arena{position:absolute;inset:0;width:100%;height:100%;display:block}
 .boss-bar{top:calc(96px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:5}
 .wave-banner{
   top:34%;bottom:auto;z-index:5;font-size:17px;padding:9px 18px;
-  background:rgba(3,14,43,.72);
+  background:linear-gradient(90deg,#1d4ed8,#7c3aed,#db2777);
 }
 .summon-cluster{
   position:absolute;left:50%;transform:translateX(-50%);
@@ -2449,7 +2449,7 @@ canvas#arena{touch-action:none}
 #battleScreen .wave-banner{
   position:static;transform:none;flex:0 0 auto;max-width:none;
   padding:3px 8px;border:0;border-radius:0;font-size:13.5px;
-  background:rgba(3,14,43,.92);box-shadow:none;
+  background:linear-gradient(90deg,#1d4ed8,#7c3aed,#db2777);box-shadow:none;
 }
 
 /* Invocar + mana: faixa própria abaixo do tabuleiro. */
@@ -2963,4 +2963,97 @@ img[src$="assets/moltres.png"]{transform:scale(1.14)}
   .chests-grid .chest-art{font-size:42px}
   .chests-grid .card h3{font-size:18px}
   .chests-grid .ability{font-size:12.5px}
+}
+
+/* =====================================================================
+   SEM SELEÇÃO DE TEXTO + AVISOS BONITOS (24/12/2026)
+   Nenhum texto da interface pode ser marcado para copiar nem abrir
+   menu de copiar/compartilhar ao segurar. Só campos de digitar
+   (usuário/e-mail/senha/nome) continuam editáveis e selecionáveis.
+   Toque, arrasto de cartas, rolagem interna e botões não mudam.
+   ===================================================================== */
+html,body,body *:not(input):not(textarea):not(select):not([contenteditable="true"]){
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;
+}
+input,textarea,select,[contenteditable="true"]{
+  -webkit-user-select:text;user-select:text;
+  -webkit-touch-callout:default;
+}
+img{-webkit-user-drag:none;user-drag:none}
+::selection{background:transparent}
+input::selection,textarea::selection{background:rgba(76,201,240,.45)}
+
+/* Avisos temporários no estilo do jogo: nada de alerta preto.
+   Vale para todos os toast() — inclusive absorção/espera do PvP,
+   pressão, chefe resolvido e habilidade de chefe. */
+.toast{
+  background:linear-gradient(135deg,#2563eb,#7c3aed 62%,#db2777);
+  border:2px solid rgba(255,201,60,.9);border-radius:18px;
+  box-shadow:0 14px 34px rgba(2,6,23,.5),inset 0 1px 0 rgba(255,255,255,.35);
+  text-shadow:0 1px 2px rgba(0,0,0,.45);line-height:1.35;
+}
+/* Faixa entre ondas (campanha/Onda Infinita) e barra de HP do chefe
+   no mesmo estilo colorido, sem faixa preta. */
+#battleScreen .wave-banner{
+  background:linear-gradient(90deg,#1d4ed8,#7c3aed,#db2777);
+  color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);
+}
+.boss-bar{
+  background:linear-gradient(135deg,rgba(88,28,135,.92),rgba(190,24,93,.88));
+  border:1px solid rgba(255,201,60,.75);
+  box-shadow:0 10px 26px rgba(2,6,23,.42),inset 0 1px 0 rgba(255,255,255,.3);
+}
+
+/* Placa de chegada do chefe/mini-chefe: pequena, com imagem, nome e
+   detalhe curto; entra e sai suave, não recebe toque e não trava a
+   partida. A barra de HP sobre o chefe continua como estava. */
+.boss-announce{
+  position:absolute;top:10px;left:50%;z-index:7;pointer-events:none;
+  display:flex;align-items:center;gap:10px;
+  width:max-content;max-width:min(92%,360px);padding:7px 14px 7px 8px;
+  border-radius:18px;color:#fff;text-align:left;
+  background:linear-gradient(135deg,rgba(37,99,235,.94),rgba(124,58,237,.94) 58%,rgba(219,39,119,.94));
+  border:2px solid rgba(255,201,60,.9);
+  box-shadow:0 16px 36px rgba(2,6,23,.5),inset 0 1px 0 rgba(255,255,255,.4);
+  opacity:0;visibility:hidden;
+  transform:translateX(-50%) translateY(-14px) scale(.94);
+  transition:opacity .28s ease,transform .28s ease,visibility 0s linear .28s;
+}
+.boss-announce.show{
+  opacity:1;visibility:visible;
+  transform:translateX(-50%) translateY(0) scale(1);
+  transition:opacity .28s ease,transform .28s ease;
+}
+.boss-announce.is-boss{
+  background:linear-gradient(135deg,rgba(190,24,93,.96),rgba(124,58,237,.96) 55%,rgba(217,119,6,.96));
+}
+.boss-announce img{
+  width:54px;height:54px;flex:0 0 auto;object-fit:contain;
+  filter:drop-shadow(0 6px 8px rgba(0,0,0,.45));
+}
+.boss-announce-copy{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.boss-announce-tier{
+  font-size:11px;font-weight:1000;letter-spacing:1.6px;color:#fde68a;
+  text-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+.boss-announce-copy strong{
+  font-family:"Baloo 2","Nunito",sans-serif;font-size:21px;line-height:1.05;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 2px 3px rgba(0,0,0,.5);
+}
+.boss-announce-detail{
+  font-size:12.5px;font-weight:900;color:#e0e7ff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+@media (max-width:380px){
+  .boss-announce{gap:8px;padding:6px 11px 6px 6px}
+  .boss-announce img{width:44px;height:44px}
+  .boss-announce-copy strong{font-size:18px}
+  .boss-announce-detail{font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .boss-announce{transition:opacity .15s ease,visibility 0s linear .15s;transform:translateX(-50%)}
+  .boss-announce.show{transition:opacity .15s ease;transform:translateX(-50%)}
 }

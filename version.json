@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Visual mais limpo: o texto do jogo não fica mais selecionado para copiar ao segurar a tela, e a chegada de chefe e mini-chefe agora aparece numa placa bonita com a imagem dele, sem alerta preto.",
-  "contentVersion": 24,
-  "contentVersionName": "1.23",
-  "mandatory": false,
+  "changelog": "Sem alertas pretos sobre o tabuleiro: avisos de chefe e espera agora ficam nas faixas do topo, curtos e sem tampar as casas.",
+  "contentVersion": 25,
+  "contentVersionName": "1.24",
+  "mandatory": true,
   "minShellVersion": 1
 }

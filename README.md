@@ -722,4 +722,7 @@ afetar rolagem interna nem arrasto de cartas. O texto da interface
 não pode ser selecionado para copiar nem abre menu ao segurar a
 tela (só campos de digitar continuam selecionáveis), e a chegada
 de chefe/mini-chefe aparece numa placa colorida com a imagem dele,
-sem alerta preto; os avisos temporários seguem o mesmo estilo.
+sem alerta preto. Avisos temporários são plaquinhas pequenas no
+topo, com largura e altura máximas fixas — nunca uma bolha escura
+sobre o tabuleiro; habilidade de chefe, espera e bloqueio de
+Invocar aparecem na faixa central, no selo do HUD e no botão.

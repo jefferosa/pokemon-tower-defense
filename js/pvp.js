@@ -633,6 +633,17 @@ BotSim.prototype.step=function(dt){
       var found=target.dots.filter(function(x){return x.kind===kind;})[0];
       if(found){found.dps=Math.max(found.dps,dmg*0.18);found.until=self.time+3*fdur;}
       else target.dots.push({kind:kind,dps:dmg*0.18,until:self.time+3*fdur});
+      if(ab==="ghost"){
+        var curseR=ghostCurseRadius(fstage,false);
+        self.enemies.slice().forEach(function(en){
+          if(en!==target&&!en.dead&&
+             Math.hypot((en.x||0)-(target.x||0),(en.y||0)-(target.y||0))<curseR){
+            var f2=en.dots.filter(function(x){return x.kind==="ghost";})[0];
+            if(f2){f2.dps=Math.max(f2.dps,dmg*0.08);f2.until=self.time+3*fdur;}
+            else en.dots.push({kind:"ghost",dps:dmg*0.08,until:self.time+3*fdur});
+          }
+        });
+      }
     }else if(ab==="water"||ab==="ice"){
       target.slowFactor=Math.min(target.slowFactor,
         Math.max(0.28,(ab==="ice"?0.45:0.65)-fstage*0.03));
@@ -1497,6 +1508,11 @@ var PVP={
     if(res.arenaAfter.n>res.arenaBefore.n)
       arenaPrize=claimArenaReward(res.arenaAfter.n);
     trackMission("battlePlayed",1);trackMission("pvpPlayed",1);
+    if(window.trackCareer){
+      trackCareer("damage",Math.round(G.totalDamage));
+      trackCareer("kills",G.kills);
+      if(res.delta>0)trackCareer("trophiesGained",res.delta);
+    }
     if(won){trackMission("battleWon",1);trackMission("pvpWon",1);}
     addPassXp(won?20:8);
     var copiesTxt="";

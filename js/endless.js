@@ -128,6 +128,7 @@ function endEndless(){
     META.coins+=rw.coins; META.gems+=rw.gems; grantTalentShards(rw.shards||0);
     trackMission("battlePlayed",1);
     trackMission("endlessWaves",survived);
+    if(window.trackCareer){trackCareer("damage",damage);trackCareer("kills",G.kills);}
     addPassXp(Math.min(25,5+survived));
   }
   $("resultTitle").textContent="💔 Fim da corrida!";

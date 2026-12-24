@@ -229,6 +229,106 @@ function grantRewards(list){
   return (list||[]).map(grantReward).filter(Boolean);
 }
 
+/* ===== PRÊMIOS VISUAIS + MODAL DE INFORMAÇÕES =====
+   Usado pelo Passe, pela Trilha de Troféus e pela Carreira:
+   tocar num prêmio abre o modal com o que é, requisito, estado
+   e botão de resgate quando liberado. */
+function rewardIcon(rw){
+  if(!rw)return "🎁";
+  switch(rw.kind){
+    case "coins":return "🪙";
+    case "gems":return "💎";
+    case "shards":return "🧩";
+    case "legendaryChest":return "👑";
+    case "cardSpecific":return "👑";
+    case "equipment":return "🎒";
+    case "chest":return rw.chestId==="mestre"?"👑":rw.chestId==="grande"?"🎁":"🧰";
+    case "heroCopies":return rw.rarity?heroRarity({rarity:rw.rarity}).icon:"⭐";
+    case "card":return rw.rarity==="lendario"?"👑":rw.rarity==="epico"?"🔮":
+      rw.rarity==="raro"?"💠":"🎴";
+    default:return "🎁";
+  }
+}
+function rewardRarityClass(rw){
+  if(!rw)return "comum";
+  if(rw.kind==="legendaryChest"||rw.kind==="cardSpecific")return "lendario";
+  if(rw.kind==="chest")return rw.chestId==="mestre"?"lendario":
+    rw.chestId==="grande"?"epico":"raro";
+  if(rw.kind==="gems")return "raro";
+  if(rw.kind==="shards")return "epico";
+  return rw.rarity||"comum";
+}
+function rewardDescription(rw){
+  if(!rw)return "";
+  switch(rw.kind){
+    case "coins":return "Moedas para abrir baús, comprar na loja e atualizar cartas e heróis.";
+    case "gems":return "Cristais/gemas para baús especiais, heróis e ofertas raras da loja.";
+    case "shards":return "Fragmentos de Talento: liberam as fileiras de talentos das cartas lendárias e épicas nos níveis 9, 11, 13 e 15.";
+    case "card":return "Cópias de uma carta "+RARITY_LABEL[rw.rarity||"comum"].toLowerCase()+
+      " liberada na sua arena, para subir o nível de coleção dela.";
+    case "cardSpecific":return SPECIES[rw.idx].names[0]+", carta lendária que já vem no nível de coleção "+
+      LEGENDARY_START_LEVEL+" ao ser adquirida.";
+    case "heroCopies":return "Cópias de herói"+(rw.rarity?" "+RARITY_LABEL[rw.rarity].toLowerCase():"")+
+      " para desbloquear ou subir o nível do herói.";
+    case "equipment":return "Equipamento "+EQUIP_RARITIES[rw.rarity||"comum"].label+
+      " do herói"+(rw.slot?" ("+EQUIP_SLOTS[rw.slot].label+")":"")+
+      ", com bônus reais na habilidade e no time. Equipe no detalhe do herói.";
+    case "chest":return (rw.name||"Baú")+" aberto na hora do resgate, com cartas"+
+      (rw.chestId==="poke"?" e chance de equipamento.":" , equipamento provável e chances melhores de raridade.");
+    case "legendaryChest":return "Uma carta lendária aleatória entre as liberadas na Arena "+
+      rw.arenaN+". Se já tiver a carta, vira cópia; carta nova já vem no nível "+
+      LEGENDARY_START_LEVEL+".";
+    default:return "Prêmio da sua progressão.";
+  }
+}
+function rewardIsBig(rw){
+  return !!rw&&(["legendaryChest","cardSpecific","equipment","shards"].indexOf(rw.kind)>=0||
+    (rw.kind==="chest"&&rw.chestId!=="poke")||
+    (rw.kind==="heroCopies"&&(rw.rarity==="epico"||rw.rarity==="lendario"))||
+    (rw.kind==="gems"&&rw.qty>=15));
+}
+var rewardModalClaim=null;
+function openRewardModal(opts){
+  var overlay=$("rewardOverlay"), body=$("rewardModalBody");
+  if(!overlay||!body)return;
+  rewardModalClaim=opts.onClaim||null;
+  var rewards=opts.rewards||[];
+  body.innerHTML='<h2>'+opts.title+'</h2>'+
+    '<div class="reward-modal-list">'+rewards.map(function(rw){
+      return '<div class="reward-modal-item r-'+rewardRarityClass(rw)+
+        (rewardIsBig(rw)?" big":"")+'">'+
+        '<span class="reward-modal-icon">'+rewardIcon(rw)+'</span><div>'+
+        '<b>'+rewardText(rw)+'</b><p>'+rewardDescription(rw)+'</p></div></div>';
+    }).join("")+'</div>'+
+    (opts.requirement?'<p class="reward-modal-req">🎯 '+opts.requirement+'</p>':"")+
+    (opts.state?'<p class="reward-modal-state" id="rewardModalState">'+opts.state+'</p>':"")+
+    '<p class="reward-modal-result hidden" id="rewardModalResult"></p>'+
+    '<div class="reward-modal-actions">'+
+    (opts.claimLabel&&opts.onClaim
+      ?'<button type="button" class="btn green" id="rewardModalClaimBtn">'+opts.claimLabel+'</button>'
+      :"")+
+    '<button type="button" class="btn secondary" id="rewardModalCloseBtn">Fechar</button></div>';
+  overlay.classList.add("show");
+  var close=function(){overlay.classList.remove("show");rewardModalClaim=null;};
+  $("closeRewardBtn").onclick=close;
+  $("rewardModalCloseBtn").onclick=close;
+  overlay.onclick=function(ev){if(ev.target===overlay)close();};
+  var claimBtn=$("rewardModalClaimBtn");
+  if(claimBtn)claimBtn.addEventListener("click",function(){
+    if(!rewardModalClaim)return;
+    var result=rewardModalClaim();
+    if(result==null)return;
+    rewardModalClaim=null;
+    claimBtn.disabled=true;claimBtn.textContent="✓ Resgatado";
+    var stateEl=$("rewardModalState");
+    if(stateEl)stateEl.textContent="✓ Prêmio resgatado!";
+    var resultEl=$("rewardModalResult");
+    if(resultEl){resultEl.textContent="🎁 "+result;resultEl.classList.remove("hidden");}
+    sfx("chest");
+    renderMeta();SaveManager.persistLocal();
+  });
+}
+
 /* ================= DATAS / PERÍODOS ================= */
 function pad2(n){return (n<10?"0":"")+n;}
 function localDateKey(d){
@@ -306,6 +406,7 @@ function missionDefs(period){
 }
 function trackMission(event,amount){
   ensureMissions();ensurePass();
+  if(window.trackCareer)trackCareer(event,amount);
   amount=amount===undefined?1:amount;
   if(!amount)return;
   ["daily","weekly"].forEach(function(period){
@@ -323,6 +424,7 @@ function claimMission(period,id){
   if(!m||state.claimed[id])return null;
   if((state.progress[id]||0)<m.target)return null;
   state.claimed[id]=true;
+  if(window.trackCareer)trackCareer("missionClaimed",1);
   var text=grantReward(m.reward);
   addPassXp(m.xp);
   return {mission:m,text:text,xp:m.xp};
@@ -540,6 +642,7 @@ function claimArenaReward(arenaN){
 function ensureProgression(now){
   ensureEquipment();ensureMissions(now);ensurePass(now);ensureArenaRewards();
   if(window.ensureTrophyRoad)ensureTrophyRoad();
+  if(window.ensureCareer)ensureCareer();
 }
 
 /* ================= TELAS: MISSÕES E PASSE ================= */
@@ -577,46 +680,96 @@ function renderMissions(){
     });
   });
 }
+function passTimeRemainingText(now){
+  now=now||new Date();
+  var next=new Date(now.getFullYear(),now.getMonth()+1,1);
+  var ms=Math.max(0,next-now);
+  var days=Math.floor(ms/86400000);
+  var hours=Math.floor(ms%86400000/3600000);
+  if(days>0)return "⏳ Termina em "+days+"d "+hours+"h";
+  var mins=Math.floor(ms%3600000/60000);
+  return "⏳ Termina em "+hours+"h "+mins+"min";
+}
+function passRewardModal(entry){
+  ensurePass();
+  var pass=META.battlePass;
+  var info=passLevelFromXp(pass.xp);
+  var unlocked=info.level>=entry.level;
+  var claimed=pass.claimed.indexOf(entry.level)>=0;
+  var adm=window.ADMIN&&ADMIN.enabled;
+  openRewardModal({
+    title:"🎟️ Passe · nível "+entry.level,
+    rewards:entry.rewards,
+    requirement:"Alcance o nível "+entry.level+" do Passe de "+passMonthLabel(pass.month)+
+      " (XP de missões e partidas)",
+    state:claimed?"✓ Já resgatado":unlocked?(adm?"Liberado — no teste, sem resgate":"Liberado — pronto para resgatar"):
+      "🔒 Você está no nível "+info.level+" — faltam "+(entry.level-info.level)+" nível(is)",
+    claimLabel:unlocked&&!claimed&&!adm?"Resgatar prêmio":null,
+    onClaim:unlocked&&!claimed&&!adm?function(){
+      var texts=claimPassLevel(entry.level);
+      return texts?texts.join(" · "):null;
+    }:null
+  });
+}
 function renderPass(){
   var el=$("passBody"); if(!el)return;
   ensureProgression();
   var pass=META.battlePass, theme=passTheme(pass.month);
   var info=passLevelFromXp(pass.xp);
   var pct=info.level>=PASS_MAX_LEVEL?100:Math.round(info.into/info.need*100);
+  var adm=window.ADMIN&&ADMIN.enabled;
+  var hue=seedFromString("pass-hue:"+pass.month)%360;
   var rows=passRewardsForMonth(pass.month).map(function(entry){
     var unlocked=info.level>=entry.level;
     var claimed=pass.claimed.indexOf(entry.level)>=0;
-    return '<div class="pass-row'+(claimed?" claimed":unlocked?" done":" locked")+'">'+
-      '<span class="pass-level">'+entry.level+'</span>'+
-      '<div class="pass-main"><b>'+entry.rewards.map(rewardText).join(" + ")+'</b>'+
-      '<span>'+(claimed?"✓ Resgatado":unlocked?"Liberado — resgate!":
-        "Faltam XP de missões/partidas")+'</span></div>'+
-      (!claimed&&unlocked
-        ?'<button type="button" class="btn small green pass-claim" data-claim-pass="'+entry.level+'">Resgatar</button>'
-        :'<span class="mission-state">'+(claimed?"✓":"🔒")+'</span>')+
-      '</div>';
+    var big=entry.rewards.some(rewardIsBig)||entry.level===PASS_MAX_LEVEL;
+    var main=entry.rewards[0];
+    return '<div class="pass-track-row'+(entry.level%2?" left":" right")+
+      (claimed?" claimed":unlocked?" done":" locked")+(big?" big":"")+
+      (entry.level===info.level+1?" next":"")+'"'+
+      (entry.level===Math.max(1,info.level)?' id="passCurrentLevel"':"")+'>'+
+      '<button type="button" class="pass-prize r-'+rewardRarityClass(main)+'" data-pass-prize="'+entry.level+'"'+
+      ' aria-label="Informações do prêmio do nível '+entry.level+' do passe">'+
+      '<span class="pass-prize-icon">'+rewardIcon(main)+'</span>'+
+      '<span class="pass-prize-text"><b>'+entry.rewards.map(rewardText).join(" + ")+'</b>'+
+      '<span>'+(claimed?"✓ Resgatado":unlocked?"Liberado — toque para resgatar":"🔒 Nível "+entry.level)+'</span></span>'+
+      (claimed?'<span class="pass-prize-check">✓</span>':unlocked?'<span class="pass-prize-check ready">!</span>':"")+
+      '</button>'+
+      '<span class="pass-node'+(unlocked?" unlocked":"")+(entry.level===PASS_MAX_LEVEL?" final":"")+'"><span>'+entry.level+'</span></span>'+
+      '<span class="pass-track-side">'+(big?"⭐ Prêmio grande":"")+'</span></div>';
   }).join("");
   el.innerHTML=
     (pass.notice?'<p class="prog-note pass-notice">'+pass.notice+'</p>':"")+
-    '<div class="pass-hero"><span class="pass-theme-icon">'+theme.icon+'</span><div>'+
+    '<div class="pass-hero" style="--pass-hue:'+hue+'">'+
+    '<span class="pass-theme-icon">'+theme.icon+'</span><div class="pass-hero-main">'+
+    '<span class="pass-hero-kicker">🎟️ Passe de Batalha · grátis, jogando</span>'+
     '<h2>Passe de '+passMonthLabel(pass.month)+'</h2>'+
-    '<p>Tema: <b>'+theme.name+'</b> · recompensas mudam todo mês · grátis, jogando</p></div></div>'+
-    '<div class="pass-progress"><b>Nível '+info.level+'/'+PASS_MAX_LEVEL+'</b>'+
-    '<span class="mission-track"><span class="mission-fill" style="width:'+pct+'%"></span></span>'+
+    '<p>Tema: <b>'+theme.name+'</b> · recompensas mudam todo mês</p>'+
+    '<span class="pass-time-left">'+passTimeRemainingText()+'</span></div></div>'+
+    '<div class="pass-progress"><div class="pass-progress-head"><b>Nível '+info.level+'/'+PASS_MAX_LEVEL+'</b>'+
     '<span>'+(info.level>=PASS_MAX_LEVEL?"⭐ Passe completo!":
       info.into+"/"+info.need+" XP p/ nível "+(info.level+1))+'</span></div>'+
-    '<p class="prog-note">XP vem das <b>missões</b> (principal) e um pouco de cada partida. Na virada do mês, o que estiver liberado e não resgatado é <b>coletado automaticamente</b> e a trilha nova começa do zero.</p>'+
-    rows;
-  el.querySelectorAll("[data-claim-pass]").forEach(function(b){
+    '<span class="mission-track"><span class="mission-fill" style="width:'+pct+'%"></span></span></div>'+
+    '<p class="prog-note">A trilha desce <b>de cima pra baixo</b>: nível 1 no topo, 30 embaixo. '+
+    'Toque num prêmio para ver as informações e resgatar. XP vem das <b>missões</b> (principal) e um pouco de cada partida. '+
+    'Na virada do mês, o liberado não resgatado é <b>coletado automaticamente</b>.</p>'+
+    '<div class="pass-track" aria-label="Trilha de prêmios do passe, do nível 1 ao 30">'+rows+'</div>';
+  el.querySelectorAll("[data-pass-prize]").forEach(function(b){
     b.addEventListener("click",function(){
-      var texts=claimPassLevel(+b.getAttribute("data-claim-pass"));
-      if(texts){toast("🎟️ "+texts.join(" · "));sfx("chest");}
-      renderMeta();SaveManager.persistLocal();
+      var level=+b.getAttribute("data-pass-prize");
+      passRewardModal(passRewardsForMonth(pass.month)[level-1]);
     });
   });
+}
+function scrollPassToCurrent(){
+  var el=$("passBody"), cur=$("passCurrentLevel");
+  if(!el||!cur)return;
+  var delta=cur.getBoundingClientRect().top-el.getBoundingClientRect().top;
+  el.scrollTop=Math.max(0,el.scrollTop+delta-Math.round(el.clientHeight*0.35));
 }
 function progressionBadges(){
   ensureProgression();
   return {missions:claimableMissions(),pass:claimablePassLevels(),
-    trophies:window.claimableTrophyMilestones?claimableTrophyMilestones().length:0};
+    trophies:window.claimableTrophyMilestones?claimableTrophyMilestones().length:0,
+    career:window.careerClaimable?careerClaimable():0};
 }

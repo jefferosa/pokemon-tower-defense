@@ -1,13 +1,14 @@
 /* Menu: abas, campanha, coleção/deck e heróis. */
 /* ================= ABAS / CARTEIRA ================= */
 function showTab(tab){
-  ["home","campaign","collection","heroes","chests","shop","missions","pass","trophies"].forEach(function(t){
+  ["home","campaign","collection","heroes","chests","shop","missions","pass","trophies","career"].forEach(function(t){
     $("tab-"+t).classList.toggle("hidden",t!==tab);
   });
   var btns=$("tabNav").querySelectorAll(".tab-btn");
   btns.forEach(function(b){b.classList.toggle("on",b.getAttribute("data-tab")===tab);});
   renderMeta();
   if(tab==="trophies")scrollTrophyRoadToCurrent();
+  if(tab==="pass"&&window.scrollPassToCurrent)scrollPassToCurrent();
 }
 $("tabNav").addEventListener("click",function(ev){
   var b=ev.target.closest(".tab-btn"); if(b)showTab(b.getAttribute("data-tab"));
@@ -28,7 +29,7 @@ document.querySelectorAll("[data-resource-goto]").forEach(function(btn){
   btn.addEventListener("click",function(){showTab(btn.getAttribute("data-resource-goto"));});
 });
 function renderMeta(){
-  ensureProgression(); renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop(); renderMissions(); renderPass(); renderTrophyRoad();
+  ensureProgression(); renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop(); renderMissions(); renderPass(); renderTrophyRoad(); if(window.renderCareer)renderCareer();
 }
 
 /* ================= CAMPANHA ================= */
@@ -224,6 +225,7 @@ function upgradeCard(idx){
   var st=META.cards[idx], need=copiesToNext(st.level,idx), cost=cardUpgradeCost(idx,st.level);
   if(st.level>=COLLECTION_MAX||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
+  if(window.trackCareer)trackCareer("coinsSpent",cost);
   toast("⬆ "+speciesDisplay(idx).name+" agora é coleção nível "+st.level+"! Dano +12%.");
   sfx("merge"); trackMission("cardUpgrade",1); renderMeta();
 }
@@ -232,6 +234,7 @@ function upgradeHero(heroId){
   var need=heroCopiesToNext(st.level,hero), cost=heroUpgradeCost(hero,st.level);
   if(st.level>=COLLECTION_MAX||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
+  if(window.trackCareer)trackCareer("coinsSpent",cost);
   toast("⬆ Herói "+heroDisplay(hero).name+" agora é nível "+st.level+"!");
   sfx("merge"); trackMission("cardUpgrade",1); renderMeta();
 }

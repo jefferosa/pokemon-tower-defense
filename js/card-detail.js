@@ -55,7 +55,7 @@ function abilityDetailText(idx){
     case "fighting": return (st.mastery?"40":"25")+"% de chance de crítico com 2,5× de dano.";
     case "poison": return "Veneno acumulável de "+fmt1(base*0.16*m)+" de dano/s e "+(st.mastery?"25":"10")+"% de chance de roubar +1 de mana.";
     case "steel": return "Cada acerto enfraquece a defesa: alvo recebe +"+(st.mastery?"12":"8")+"% de dano por acúmulo (até "+(st.mastery?"8":"5")+").";
-    case "ghost": return "Maldição: dano contínuo de até "+(st.mastery?"1,6":"1,0")+"% da vida máxima do alvo por segundo, e desacelera.";
+    case "ghost": return "Maldição: dano contínuo de até "+(st.mastery?"1,6":"1,0")+"% da vida máxima do alvo por segundo, desacelera e espalha para os monstros ao redor dele (área "+ghostCurseRadius(0,st.mastery)+", maior com fusão).";
     case "psychic": return (st.mastery?"30":"18")+"% de chance de atordoar por 1s e empurrar o inimigo para trás.";
     case "dragon": return "Dano em área (60% nos vizinhos) e "+(st.mastery?"30":"15")+"% de chance de crítico com 2× de dano.";
     case "normal": return (st.mastery?"35":"20")+"% de chance de crítico com dano quase dobrado.";

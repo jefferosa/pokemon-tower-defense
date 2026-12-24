@@ -83,6 +83,7 @@ function grantCard(idx,qty,rewards){
   /* Lendária nova já vem no Nv. 7; repetida só soma cópias para
      subir do 7 em diante (talentos seguem em 9/11/13/15). */
   applyLegendaryStartLevel(idx,st);
+  if(window.trackCareer)trackCareer("cardsObtained",qty);
   rewards.push({kind:"card",idx:idx,qty:qty,isNew:isNew,rarity:SPECIES[idx].rarity,level:st.level});
 }
 function grantHero(rewards,chest){
@@ -112,7 +113,7 @@ function openChest(ch){
     toast("🔒 "+ch.name+" libera na Arena "+ch.minArena+" — vença no PvP para subir!");
     return;
   }
-  if(ch.currency==="coins"){if(META.coins<ch.price)return;META.coins-=ch.price;}
+  if(ch.currency==="coins"){if(META.coins<ch.price)return;META.coins-=ch.price;if(window.trackCareer)trackCareer("coinsSpent",ch.price);}
   else{if(META.gems<ch.price)return;META.gems-=ch.price;}
   var rewards=[];
   var guaranteedEpico=currentArena().n>=2?(ch.id==="mestre"?2:(ch.id==="grande"||ch.id==="lendario")?1:0):0;
@@ -277,13 +278,14 @@ function renderShop(){
 }
 function buyOffer(off){
   if(off.sold)return;
-  if(off.currency==="coins"){if(META.coins<off.price)return;META.coins-=off.price;}
+  if(off.currency==="coins"){if(META.coins<off.price)return;META.coins-=off.price;if(window.trackCareer)trackCareer("coinsSpent",off.price);}
   else{if(META.gems<off.price)return;META.gems-=off.price;}
   off.sold=true;
   if(off.kind==="card"){
     var st=META.cards[off.idx], isNew=!st.unlocked;
     st.unlocked=true; st.copies+=off.qty;
     applyLegendaryStartLevel(off.idx,st);
+    if(window.trackCareer)trackCareer("cardsObtained",off.qty);
     toast(isNew?("🎉 "+SPECIES[off.idx].names[0]+" desbloqueado"+
       (isLegendaryCard(off.idx)?" já no Nv. "+LEGENDARY_START_LEVEL:"")+"! Veja na Coleção.")
       :("+"+off.qty+" cópias de "+SPECIES[off.idx].names[0]+"!"));

@@ -8,7 +8,7 @@ function exportSave(){
     endlessBest:META.endlessBest,pvp:META.pvp,
     equipment:META.equipment,missions:META.missions,
     battlePass:META.battlePass,arenaRewardsClaimed:META.arenaRewardsClaimed,
-    trophyRoad:META.trophyRoad};
+    trophyRoad:META.trophyRoad,career:META.career};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
 }
 function importSave(code){
@@ -103,6 +103,11 @@ function importSave(code){
      com recorde = best/troféus atuais (ensureTrophyRoad). */
   META.trophyRoad=state.trophyRoad&&Array.isArray(state.trophyRoad.claimed)
     ?{claimed:state.trophyRoad.claimed.slice()}:{claimed:[]};
+  /* Carreira: save antigo entra no capítulo 1, sem perder nada. */
+  META.career=state.career&&typeof state.career==="object"
+    ?{chapter:state.career.chapter,mission:state.career.mission,
+      progress:state.career.progress}
+    :{chapter:1,mission:0,progress:0};
   ensureProgression();
   selectedPhase=unlockedUpTo;
   genShop();
@@ -143,6 +148,8 @@ function progressScore(state){
   score+=Math.min(pv.trophies||0,10000)*2+(pv.wins||0)*30;
   if(state.trophyRoad&&Array.isArray(state.trophyRoad.claimed))
     score+=state.trophyRoad.claimed.length*10;
+  if(state.career)score+=((state.career.chapter||1)-1)*1000+
+    (state.career.mission||0)*100;
   return score;
 }
 

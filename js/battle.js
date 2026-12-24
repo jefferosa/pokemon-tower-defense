@@ -546,6 +546,16 @@ function applyHit(e,proj){
     var dps=Math.max(dmg*0.25*tb.abilityMul*Math.sqrt(fm), Math.min(e.maxHp*((mastery?0.016:0.01)*(1+fstage*0.08)), dmg*0.9*tb.abilityMul*Math.sqrt(fm)));
     addDot(e,"ghost",dps,3*fdur,false);
     applySlow(e,Math.max(0.55,0.8-fstage*0.04),1.2*fdur);
+    /* A maldição espalha: monstros ao redor do alvo também são
+       amaldiçoados (dano contínuo menor), pegando o grupo. */
+    var curseRadius=ghostCurseRadius(fstage,mastery);
+    burst(e.x,e.y,"#a78bfa",14);
+    G.enemies.slice().forEach(function(o){
+      if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<curseRadius){
+        addDot(o,"ghost",dps*0.45,3*fdur,false);
+        applySlow(o,0.85,1*fdur);
+      }
+    });
   }
   else if(ab==="psychic"){
     if(Math.random()<(mastery?0.30:0.18*m)&&!e.dead){
@@ -626,6 +636,11 @@ function applyHit(e,proj){
       G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();
     }
   }
+}
+/* Raio da área da Maldição (linha Gastly/Haunter/Gengar): cresce
+   com a fusão e com a maestria. */
+function ghostCurseRadius(stage,mastery){
+  return 100+(stage||0)*8+(mastery?30:0);
 }
 function addDot(e,kind,dps,dur,stacks,capMul){
   for(var i=0;i<e.dots.length;i++)if(e.dots[i].kind===kind){
@@ -906,6 +921,7 @@ function endBattle(won){
   }
   META.coins+=coins; META.gems+=gems; grantTalentShards(shards);
   trackMission("battlePlayed",1);
+  if(window.trackCareer){trackCareer("damage",Math.round(G.totalDamage));trackCareer("kills",G.kills);}
   if(won){trackMission("battleWon",1);trackMission("campaignWon",1);}
   addPassXp(won?15:6);
   $("resultStats").classList.add("hidden");

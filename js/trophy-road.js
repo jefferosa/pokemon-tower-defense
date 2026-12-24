@@ -57,17 +57,7 @@ function trophyRoadReward(trophies){
         name:tier>=4?"Grande Baú":"Poké Baú"};
   }
 }
-function trophyRewardIcon(rw){
-  if(!rw)return "🎁";
-  if(rw.kind==="legendaryChest")return "👑";
-  if(rw.kind==="coins")return "🪙";
-  if(rw.kind==="gems")return "💎";
-  if(rw.kind==="shards")return "🧩";
-  if(rw.kind==="equipment")return "🎒";
-  if(rw.kind==="chest")return "🧰";
-  if(rw.kind==="card")return rw.rarity==="epico"?"🔮":rw.rarity==="raro"?"💠":"🎴";
-  return "🎁";
-}
+function trophyRewardIcon(rw){return rewardIcon(rw);}
 /* Marcos: a cada 30 troféus + limiar de cada arena (200, 400...),
    até um pouco além do recorde para mostrar o caminho. */
 function trophyRoadMilestones(){
@@ -112,14 +102,35 @@ function arenaRecommendedPower(arenaN){
   return 90+60*(Math.max(1,arenaN)-1);
 }
 
+function trophyRewardModal(trophies){
+  ensureTrophyRoad();
+  var rw=trophyRoadReward(trophies);
+  var best=trophyBest(), current=pvpTrophies();
+  var claimed=trophyMilestoneClaimed(trophies);
+  var reached=trophies<=best;
+  var adm=window.ADMIN&&ADMIN.enabled;
+  openRewardModal({
+    title:"🏆 Marco de "+formatNumber(trophies)+" troféus",
+    rewards:[rw],
+    requirement:"Alcance "+formatNumber(trophies)+" troféus no PvP (vale o seu recorde: "+
+      formatNumber(best)+")",
+    state:claimed?"✓ Já resgatado":reached?(adm?"Liberado — no teste, sem resgate":"Liberado pelo seu recorde — pronto para resgatar"):
+      "🔒 Faltam "+formatNumber(Math.max(0,trophies-current))+" troféus",
+    claimLabel:reached&&!claimed&&!adm?"Resgatar prêmio":null,
+    onClaim:reached&&!claimed&&!adm?function(){
+      return claimTrophyMilestone(trophies);
+    }:null
+  });
+}
 function renderTrophyRoad(){
   var el=$("trophyRoadBody"); if(!el)return;
   ensureTrophyRoad();
   var best=trophyBest(), current=pvpTrophies(), arena=currentArena();
   var claimable=claimableTrophyMilestones();
-  var next=trophyRoadMilestones().filter(function(t){return t>best;})[0];
+  var milestones=trophyRoadMilestones();
+  var next=milestones.filter(function(t){return t>best;})[0];
   var adm=window.ADMIN&&ADMIN.enabled;
-  var html='<div class="trophy-road-head">'+
+  var head='<div class="trophy-road-head">'+
     '<div><b>🏆 '+formatNumber(current)+' troféus</b>'+
     '<span>Recorde: '+formatNumber(best)+' · Arena '+arena.n+' · '+arena.icon+' '+arena.name+'</span>'+
     (next?'<span>Próximo marco: '+formatNumber(next)+' troféus'+
@@ -129,57 +140,69 @@ function renderTrophyRoad(){
       ?'<button type="button" class="btn small green trophy-claim-all" id="trophyClaimAllBtn">Resgatar todos ('+claimable.length+')</button>'
       :adm?'<span class="mission-state">Teste: sem resgate</span>':"")+
     '</div>'+
-    '<p class="prog-note">Prêmio a cada <b>30 troféus</b> e na faixa de cada arena, resgatável <b>uma vez só pelo seu recorde</b> — descer de arena não libera de novo. A partir da <b>Arena 7</b>, o marco da arena traz um <b>👑 baú de carta lendária</b> com uma lendária aleatória entre as liberadas naquela arena.</p>';
+    '<p class="prog-note">A trilha sobe <b>de baixo pra cima</b> e abre na sua altura. '+
+    'Prêmio a cada <b>30 troféus</b> e na faixa de cada arena, resgatável <b>uma vez só pelo seu recorde</b> — '+
+    'descer de arena não libera de novo. Toque num prêmio para ver as informações. '+
+    'A partir da <b>Arena 7</b>, o marco da arena traz um <b>👑 baú de carta lendária</b>.</p>';
 
-  var lastArenaShown=0;
-  trophyRoadMilestones().forEach(function(t){
+  /* Monta de baixo (menor) para cima (maior) e inverte a exibição:
+     rolando para cima, o jogador sobe a trilha. */
+  var entries=[], lastArenaShown=0;
+  milestones.forEach(function(t){
     var band=arenaForTrophies(t);
-    /* Faixa da arena: uma por arena, antes do primeiro marco dela. */
     if(band.n>lastArenaShown){
-      for(var n=lastArenaShown+1;n<=band.n;n++){
-        var a=arenaByNumber(n);
-        var cards=speciesUnlockedAtArena(n);
-        html+='<div class="trophy-arena-band'+(n===arena.n?" current":"")+'"'+
-          (n===arena.n?' id="trophyRoadCurrent"':"")+'>'+
-          '<div class="trophy-arena-title"><span>'+a.icon+' Arena '+a.n+' · '+a.name+'</span>'+
-          '<b>🏆 '+formatNumber(a.trophies)+'</b></div>'+
-          '<div class="trophy-arena-meta">⚔️ Poder recomendado: '+arenaRecommendedPower(n)+
-          ' · '+epicLegendaryUnlockText(n)+'</div>'+
-          (cards.length
-            ?'<div class="trophy-arena-cards"><span>Desbloqueia:</span>'+
-              cards.map(function(idx){
-                var sp=SPECIES[idx];
-                return '<button type="button" class="trophy-card r-'+sp.rarity+'" data-road-card="'+idx+'"'+
-                  ' aria-label="Detalhes de '+sp.names[0]+' ('+RARITY_LABEL[sp.rarity]+')">'+
-                  '<img src="'+imgSrc(sp.dex[0])+'" alt=""><span>'+sp.names[0]+'</span></button>';
-              }).join("")+'</div>'
-            :'<div class="trophy-arena-cards"><span>Prestígio da Liga — sem carta nova, prêmios maiores na trilha.</span></div>')+
-          '</div>';
-      }
+      for(var n=lastArenaShown+1;n<=band.n;n++)entries.push({type:"arena",n:n});
       lastArenaShown=band.n;
     }
-    var rw=trophyRoadReward(t);
+    entries.push({type:"milestone",t:t});
+  });
+  var track=entries.slice().reverse().map(function(entry){
+    if(entry.type==="arena"){
+      var n=entry.n, a=arenaByNumber(n);
+      var cards=speciesUnlockedAtArena(n);
+      var hue=(n*47)%360;
+      return '<div class="trophy-arena-band'+(n===arena.n?" current":"")+'" style="--arena-hue:'+hue+'"'+
+        (n===arena.n&&!next?' id="trophyRoadCurrent"':"")+'>'+
+        '<div class="trophy-arena-title"><span>'+a.icon+' Arena '+a.n+' · '+a.name+'</span>'+
+        '<b>🏆 '+formatNumber(a.trophies)+'</b></div>'+
+        '<div class="trophy-arena-meta">⚔️ Poder recomendado: '+arenaRecommendedPower(n)+
+        ' · '+epicLegendaryUnlockText(n)+
+        (n===arena.n?' · <b>você está aqui</b>':"")+'</div>'+
+        (cards.length
+          ?'<div class="trophy-arena-cards"><span>Desbloqueia:</span>'+
+            cards.map(function(idx){
+              var sp=SPECIES[idx];
+              return '<button type="button" class="trophy-card r-'+sp.rarity+'" data-road-card="'+idx+'"'+
+                ' aria-label="Detalhes de '+sp.names[0]+' ('+RARITY_LABEL[sp.rarity]+')">'+
+                '<img src="'+imgSrc(sp.dex[0])+'" alt=""><span>'+sp.names[0]+'</span></button>';
+            }).join("")+'</div>'
+          :'<div class="trophy-arena-cards"><span>Prestígio da Liga — sem carta nova, prêmios maiores na trilha.</span></div>')+
+        '</div>';
+    }
+    var t=entry.t, rw=trophyRoadReward(t);
     var claimed=trophyMilestoneClaimed(t);
     var reached=t<=best;
     var isNext=t===next;
-    html+='<div class="trophy-milestone'+(claimed?" claimed":reached?" done":isNext?" next":" locked")+
-      (rw.kind==="legendaryChest"?" legendary":"")+'">'+
-      '<span class="trophy-milestone-t">🏆 '+formatNumber(t)+'</span>'+
-      '<span class="trophy-milestone-icon">'+trophyRewardIcon(rw)+'</span>'+
-      '<div class="trophy-milestone-main"><b>'+rewardText(rw)+'</b>'+
-      '<span>'+(claimed?"✓ Resgatado":reached?"Liberado pelo seu recorde — resgate!":
-        "Faltam "+formatNumber(Math.max(0,t-current))+" troféus")+'</span></div>'+
-      (!claimed&&reached&&!adm
-        ?'<button type="button" class="btn small green trophy-claim" data-claim-trophy="'+t+'">Resgatar</button>'
-        :'<span class="mission-state">'+(claimed?"✓":reached?"🏆":"🔒")+'</span>')+
-      '</div>';
-  });
-  el.innerHTML=html;
-  el.querySelectorAll("[data-claim-trophy]").forEach(function(b){
+    return '<button type="button" class="trophy-milestone'+
+      (claimed?" claimed":reached?" done":isNext?" next":" locked")+
+      (rw.kind==="legendaryChest"?" legendary":"")+
+      (rewardIsBig(rw)?" big":"")+'" data-trophy-prize="'+t+'"'+
+      (isNext?' id="trophyRoadCurrent"':"")+
+      ' aria-label="Informações do prêmio de '+formatNumber(t)+' troféus">'+
+      '<span class="trophy-milestone-t">🏆<b>'+formatNumber(t)+'</b></span>'+
+      '<span class="trophy-milestone-icon r-'+rewardRarityClass(rw)+'">'+trophyRewardIcon(rw)+'</span>'+
+      '<span class="trophy-milestone-main"><b>'+rewardText(rw)+'</b>'+
+      '<span>'+(claimed?"✓ Resgatado":reached?"Liberado pelo seu recorde — toque para resgatar":
+        isNext?"Próximo marco · faltam "+formatNumber(Math.max(0,t-current))+" troféus":
+        "🔒 Faltam "+formatNumber(Math.max(0,t-current))+" troféus")+'</span></span>'+
+      '<span class="trophy-milestone-state">'+(claimed?"✓":reached?"!":"🔒")+'</span>'+
+      '</button>';
+  }).join("");
+  el.innerHTML=head+'<div class="trophy-track" aria-label="Trilha de troféus, subindo de baixo para cima">'+track+'</div>'+
+    '<div class="trophy-road-start">🌱 Começo da trilha · Arena 1 · 0 troféus</div>';
+  el.querySelectorAll("[data-trophy-prize]").forEach(function(b){
     b.addEventListener("click",function(){
-      var text=claimTrophyMilestone(+b.getAttribute("data-claim-trophy"));
-      if(text){toast("🎁 "+text);sfx("chest");}
-      renderMeta();SaveManager.persistLocal();
+      trophyRewardModal(+b.getAttribute("data-trophy-prize"));
     });
   });
   var allBtn=$("trophyClaimAllBtn");
@@ -201,5 +224,7 @@ function renderTrophyRoad(){
 }
 function scrollTrophyRoadToCurrent(){
   var el=$("trophyRoadBody"), cur=$("trophyRoadCurrent");
-  if(el&&cur)el.scrollTop=Math.max(0,cur.offsetTop-el.offsetTop-8);
+  if(!el||!cur)return;
+  var delta=cur.getBoundingClientRect().top-el.getBoundingClientRect().top;
+  el.scrollTop=Math.max(0,el.scrollTop+delta-Math.round(el.clientHeight*0.42));
 }

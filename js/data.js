@@ -46,7 +46,7 @@ var TARGETING = {
   weak:  {icon:"🩸", label:"Finalizador",
           desc:"Prioriza o monstro com menos vida, para finalizar, em qualquer distância."},
   short: {icon:"👻", label:"Curto alcance",
-          desc:"Só ataca monstros próximos a ela (o círculo ao selecionar), mas bate muito mais forte."}
+          desc:"Só ataca monstros dentro do círculo ao redor dela (toque para ver o alcance real), mas bate muito mais forte."}
 };
 function targetingOf(card){return TARGETING[card&&card.target]||TARGETING.first;}
 function targetingText(card){
@@ -98,7 +98,7 @@ var SPECIES = [
   {arena:3, type:"fighting", rarity:"raro",  cat:"dano", target:"short", shortRange:165, dex:[66,67,68], names:["Machop","Machoke","Machamp"], dmg:21, rate:0.9, ability:"Soco Crítico", desc:"25% de chance de crítico com 2,5× de dano. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
   {arena:2, type:"poison",   rarity:"raro",  cat:"suporte", support:[{kind:"mana",value:1}], target:"near",   dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:8,  rate:1.7,  ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos."},
   {arena:4, type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:12, rate:1.2,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano."},
-  {arena:3, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:175, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:21, rate:1.05, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  {arena:3, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:255, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:21, rate:1.05, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo e a maldição espalha para os monstros ao redor dele. Alcance médio-curto: cobre uma faixa boa do caminho ao redor dela, mas não o tabuleiro todo."},
   {arena:2, type:"psychic",  rarity:"epico", cat:"controle", target:"boss", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:17, rate:0.8, ability:"Confusão + Teletransporte", desc:"Pode atordoar e empurrar o inimigo para trás. No tabuleiro, é a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de posição, por 10 de mana e recarga de 8s. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente."},
   {arena:5, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:18, rate:0.85, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
   /* ===== Cartas de Kanto liberadas por arena (PvP) =====

@@ -380,8 +380,7 @@ BotSim.prototype.think=function(){
     var self=this, hid=this.hero.def.id, type=this.hero.def.type;
     var push=function(e,amount){
       if(e.dead)return;
-      var mul=(e.kind==="boss"||e.kind==="miniboss")?0.45:1;
-      e.dist=Math.max(0,e.dist-amount*mul);
+      applyPushback(e,amount,self.time);
       var pos=posAtGeo(OPP_GEO,e.dist);e.x=pos.x;e.y=pos.y;
     };
     var dot=function(e,kind,dps,dur){
@@ -618,7 +617,7 @@ BotSim.prototype.step=function(dt){
       if(en!==target&&!en.dead&&Math.abs(en.dist-target.dist)<splashFx.radius)
         self.damage(en,dmg*splashFx.factor,type);
     });
-    if(tb.push)target.dist=Math.max(0,target.dist-tb.push*(target.kind==="boss"?0.4:1));
+    if(tb.push)applyPushback(target,tb.push,self.time);
     if(tb.slowOnHit){
       target.slowFactor=Math.min(target.slowFactor,tb.slowOnHit);
       target.slowUntil=self.time+1.6;
@@ -653,10 +652,10 @@ BotSim.prototype.step=function(dt){
     }else if(ab==="psychic"||ab==="fairy"){
       if(Math.random()<0.18*(1+fstage*0.18)){
         target.stunUntil=Math.max(target.stunUntil,self.time+0.9*fdur);
-        target.dist=Math.max(0,target.dist-27*(1+fstage*0.12));
+        applyPushback(target,27*(1+fstage*0.12),self.time);
       }
     }else if(ab==="flying"){
-      target.dist=Math.max(0,target.dist-21*(1+fstage*0.12));
+      applyPushback(target,21*(1+fstage*0.12),self.time);
     }
     return true;
   };

@@ -213,6 +213,43 @@ function spawnEnemy(spec){
 }
 
 /* ================= COMBATE ================= */
+/* Resistência a empurrão: monstros comuns recebem o empurrão cheio.
+   Tanques, mini-chefes e chefões recebem só uma fração e têm um
+   limite de recuo que se recupera aos poucos (retornos decrescentes):
+   empurrões repetidos em sequência curta valem cada vez menos, até
+   quase nada, então nenhum tabuleiro — nem cheio de Pidgey fundido —
+   trava um chefe no lugar ou faz ele andar para trás. O limite médio
+   de recuo fica bem abaixo da velocidade do chefe, que continua
+   avançando pelo caminho. Vale para cartas, talentos e heróis, nos
+   dois tabuleiros do PvP, campanha e Onda Infinita. */
+var PUSH_RESISTANCE={
+  tank:    {fraction:0.35,burst:18,regen:7},
+  miniboss:{fraction:0.10,burst:14,regen:5},
+  boss:    {fraction:0.06,burst:10,regen:3.5}
+};
+function applyPushback(e,amount,now){
+  if(!e||e.dead||!(amount>0))return 0;
+  var rule=PUSH_RESISTANCE[e.kind];
+  if(!rule){
+    var before=e.dist;
+    e.dist=Math.max(0,e.dist-amount);
+    return before-e.dist;
+  }
+  if(typeof now!=="number"||!isFinite(now))now=0;
+  if(typeof e.pushAllowance!=="number"||typeof e.pushAllowanceAt!=="number"||now<e.pushAllowanceAt){
+    e.pushAllowance=rule.burst;
+  }else{
+    e.pushAllowance=Math.min(rule.burst,
+      e.pushAllowance+(now-e.pushAllowanceAt)*rule.regen);
+  }
+  e.pushAllowanceAt=now;
+  var wanted=amount*rule.fraction;
+  var actual=Math.min(wanted,e.pushAllowance,e.dist);
+  e.pushAllowance-=actual;
+  e.dist-=actual;
+  return actual;
+}
+
 /* Balanceamento da mira nova: sem limite de alcance a unidade acerta
    o tempo todo, então o dano das cartas de alcance livre é 0,65x do
    valor da carta. Carta de CURTO alcance mantém o dano cheio (já
@@ -513,7 +550,7 @@ function applyHit(e,proj){
   else if(ab==="psychic"){
     if(Math.random()<(mastery?0.30:0.18*m)&&!e.dead){
       e.stunUntil=Math.max(e.stunUntil,G.time+1*fdur);
-      e.dist=Math.max(0,e.dist-(mastery?42:27)*(1+fstage*0.12));
+      applyPushback(e,(mastery?42:27)*(1+fstage*0.12),G.time);
       addFloat(e.x,e.y-e.size-16,"💫 Confuso!","#ffb3d9",13);
     }
   }
@@ -535,7 +572,7 @@ function applyHit(e,proj){
     }
   }
   else if(ab==="flying"){
-    if(!e.dead)e.dist=Math.max(0,e.dist-(mastery?36:24)*(1+fstage*0.12));
+    if(!e.dead)applyPushback(e,(mastery?36:24)*(1+fstage*0.12),G.time);
   }
   else if(ab==="ground"){
     burst(e.x,e.y,"#d9b06c",10);
@@ -579,7 +616,7 @@ function applyHit(e,proj){
     });
   }
   if(!e.dead){
-    if(tb.push)e.dist=Math.max(0,e.dist-tb.push);
+    if(tb.push)applyPushback(e,tb.push,G.time);
     if(tb.slowOnHit)applySlow(e,tb.slowOnHit.factor,tb.slowOnHit.dur);
     if(tb.stunChance&&Math.random()<tb.stunChance){
       e.stunUntil=Math.max(e.stunUntil,G.time+0.9);
@@ -647,8 +684,7 @@ function useAbility(){
   addFloat(G.hero.x+30,G.hero.y-70,h.ability+(crit?" CRÍTICO!":"!"),"#ffc93c",20);
   var pushBack=function(e,amount){
     if(e.dead)return;
-    var mul=(e.kind==="boss"||e.kind==="miniboss")?0.45:1;
-    e.dist=Math.max(0,e.dist-amount*mul);
+    applyPushback(e,amount,G.time);
     var pos=posAt(e.dist);e.x=pos.x;e.y=pos.y;
   };
   if(h.id==="pikachu"){

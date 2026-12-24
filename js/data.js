@@ -104,7 +104,7 @@ var SPECIES = [
   /* ===== Cartas de Kanto liberadas por arena (PvP) =====
      Só os 151 de Kanto nesta fase. Linhas de 1–2 estágios repetem a
      arte no estágio de fusão seguinte (nome "Alfa/Supremo"). */
-  {arena:1, type:"flying",   rarity:"comum", cat:"controle", target:"first",  dex:[16,17,18],    names:["Pidgey","Pidgeotto","Pidgeot"],        dmg:11, rate:1.25, ability:"Vendaval",         desc:"Rajadas empurram o inimigo para trás."},
+  {arena:1, type:"flying",   rarity:"comum", cat:"controle", target:"first",  dex:[16,17,18],    names:["Pidgey","Pidgeotto","Pidgeot"],        dmg:11, rate:1.25, ability:"Vendaval",         desc:"Rajadas empurram o inimigo para trás. Chefes resistem ao empurrão."},
   {arena:1, type:"bug",      rarity:"comum", cat:"suporte", support:[{kind:"rate",value:0.08}], target:"weak",   dex:[10,11,12],    names:["Caterpie","Metapod","Butterfree"],     dmg:10, rate:1.15, ability:"Pó do Sono",       desc:"Pode fazer o inimigo dormir por um instante."},
   {arena:2, type:"plant",    rarity:"comum", cat:"suporte", support:[{kind:"dmg",types:["plant"],value:0.12}], target:"first",  dex:[43,44,45],    names:["Oddish","Gloom","Vileplume"],          dmg:12, rate:1.0,  ability:"Dança das Pétalas",desc:"Envenena e pode prender com cipós."},
   {arena:2, type:"bug",      rarity:"comum", cat:"dano", target:"near",   dex:[13,14,15],    names:["Weedle","Kakuna","Beedrill"],          dmg:11, rate:1.35, ability:"Ferrão Venenoso",  desc:"Veneno que acumula a cada picada."},
@@ -118,7 +118,7 @@ var SPECIES = [
   {arena:6, type:"normal",   rarity:"raro",  cat:"suporte", support:[{kind:"dmg",value:0.07}], target:"weak",   dex:[133,134,135], names:["Eevee","Vaporeon","Jolteon"],          dmg:14, rate:1.2,  ability:"Adaptabilidade",   desc:"Críticos frequentes, evolui para tudo."},
   {arena:6, type:"ice",      rarity:"epico", cat:"controle", target:"boss",   dex:[131,131,131], names:["Lapras","Lapras Alfa","Lapras Supremo"],dmg:17, rate:0.9,  ability:"Canção de Gelo",   desc:"Desacelera muito e pode congelar de vez."},
   {arena:7, type:"normal",   rarity:"epico", cat:"tanque", target:"short", shortRange:180, dex:[143,143,143], names:["Snorlax","Snorlax Alfa","Snorlax Supremo"], dmg:30, rate:0.55, ability:"Impacto Corporal", desc:"Dano em área ao redor do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
-  {arena:8, type:"flying",   rarity:"epico", cat:"dano", target:"strong", dex:[142,142,142], names:["Aerodactyl","Aerodactyl Alfa","Aerodactyl Supremo"],dmg:19, rate:1.05, ability:"Presas Antigas", desc:"Rajadas empurram o inimigo para trás."},
+  {arena:8, type:"flying",   rarity:"epico", cat:"dano", target:"strong", dex:[142,142,142], names:["Aerodactyl","Aerodactyl Alfa","Aerodactyl Supremo"],dmg:19, rate:1.05, ability:"Presas Antigas", desc:"Rajadas empurram o inimigo para trás. Chefes resistem ao empurrão."},
   {arena:9, type:"water",    rarity:"epico", cat:"tanque", target:"group",  dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:18, rate:0.9,  ability:"Fúria do Lago",    desc:"Desacelera quem atinge."},
   /* ===== LENDÁRIOS: raridade acima de épico, liberando aos poucos =====
      A partir da Arena 2 já pode vir lendário: Articuno (2), Zapdos (4),

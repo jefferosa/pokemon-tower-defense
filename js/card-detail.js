@@ -59,7 +59,7 @@ function abilityDetailText(idx){
     case "psychic": return (st.mastery?"30":"18")+"% de chance de atordoar por 1s e empurrar o inimigo para trás.";
     case "dragon": return "Dano em área (60% nos vizinhos) e "+(st.mastery?"30":"15")+"% de chance de crítico com 2× de dano.";
     case "normal": return (st.mastery?"35":"20")+"% de chance de crítico com dano quase dobrado.";
-    case "flying": return "Cada acerto empurra o inimigo "+(st.mastery?"bem ":"")+"para trás.";
+    case "flying": return "Cada acerto empurra o inimigo "+(st.mastery?"bem ":"")+"para trás. Chefes resistem ao empurrão.";
     case "ground": return "Tremor em área: vizinhos do alvo recebem "+(st.mastery?"80":"60")+"% do dano.";
     case "bug": return "Veneno acumulável de "+fmt1(base*0.15*m)+" de dano/s e "+(st.mastery?"22":"12")+"% de chance de fazer dormir.";
     case "fairy": return (st.mastery?"32":"20")+"% de chance de encantar e atordoar o alvo.";

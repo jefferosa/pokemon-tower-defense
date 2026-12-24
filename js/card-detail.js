@@ -4,7 +4,8 @@
    Carta · Atributos · Talentos · Info.
    - Atributos em caixas, com valor atual + ganho do próximo nível.
    - Info (sobre a unidade): como ataca, prioridade de alvo,
-     habilidade completa, suporte, alinhamento e prévia no tabuleiro.
+     habilidade completa (só as seções da própria carta), suporte
+     e prévia no tabuleiro.
    - Talentos: dois caminhos × quatro fileiras (Nv. 9/11/13/15);
      tocar num nó mostra a descrição COMPLETA no painel do topo e o
      botão de liberar/alternar (alternar de lado é grátis). Só
@@ -219,6 +220,7 @@ var CardDetail={
     if(this.kind==="species"&&isSwapSpecies(this.idx))body+='<p>'+swapAbilityText()+'</p>';
     if(this.kind==="species"&&isAlignmentSpecies(this.idx))body+='<p>'+alignmentText()+'</p>';
     if(this.kind==="species"&&isFurySpecies(this.idx))body+='<p>'+furyText()+'</p>';
+    if(this.kind==="species"&&isBlessSpecies(this.idx))body+='<p>'+blessText()+'</p>';
     return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
   },
   cardTabHTML:function(d){
@@ -301,7 +303,7 @@ var CardDetail={
         tile("📖","Efeito completo",d.abilityDesc+" "+d.abilityNumbers,"wide")+
         (d.support?tile("💚","Suporte ao time",d.support,"wide"):"")+
         tile("🧩","Talentos",talentTxt,"wide")+
-        tile("🎴","Na partida","Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). "+fusionText()+" Fundir só arrastando uma carta para cima de outra IGUAL (mesma carta e mesma forma): o resultado é uma carta aleatória do deck no nível seguinte. Clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (10 de mana, recarga 8s).":"")+"","wide")+
+        tile("🎴","Na partida","Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). "+fusionText()+" Fundir só arrastando uma carta para cima de outra IGUAL (mesma carta e mesma forma): o resultado é uma carta aleatória do deck no nível seguinte. Clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (10 de mana, recarga 8s).":"")+(isBlessSpecies(this.idx)?" Esta carta sobe outra ao fundir: arraste o Celebi para cima de outra carta aliada e ela sobe +1 nível de fusão, com o Celebi consumido.":"")+"","wide")+
       '</div>'+
       this.actionsHTML(d);
   },
@@ -325,7 +327,7 @@ var CardDetail={
         "</b>, conforme o lado ativo. Veja na aba 🧩 Talentos."
       :(this.kind==="hero"
         ?"Heróis não têm talentos por enquanto — a força está na habilidade única, na raridade e nos equipamentos."
-        :"Sem talentos por enquanto — nesta fase só lendários e alguns épicos (Gastly/Gengar, Abra/Alakazam, Dratini/Dragonite, Lapras, Snorlax, Aerodactyl) têm árvore. A força dele está na habilidade, na categoria e nas sinergias do deck.");
+        :"Sem talentos por enquanto — nesta fase só cartas lendárias e alguns épicos têm árvore. A força dele está na habilidade, na categoria e nas sinergias do deck.");
     return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
         '<h2>ℹ️ Sobre a unidade</h2><p>'+d.name+" · "+d.rarityLabel+" · "+d.category+'</p></div></div>'+
       this.previewHTML(d)+
@@ -335,12 +337,18 @@ var CardDetail={
       expandBoxHTML("✨ Habilidade · "+d.ability,
         '<p>'+d.abilityDesc+'</p><p>'+d.abilityNumbers+'</p>',true)+
       (d.support?expandBoxHTML("💚 Suporte ao time",'<p>'+d.support+'</p>',true):"")+
-      expandBoxHTML("🧠 Sincronia Mental (alinhamento do Mewtwo)",
-        '<p>'+alignmentText()+'</p>',this.kind==="species"&&isAlignmentSpecies(this.idx))+
-      expandBoxHTML("🔥 Fúria Ígnea (cruz do Moltres)",
-        '<p>'+furyText()+'</p>',this.kind==="species"&&isFurySpecies(this.idx))+
-      expandBoxHTML("⏰ Bênção do Tempo (fusão do Celebi)",
-        '<p>'+blessText()+'</p>',this.kind==="species"&&isBlessSpecies(this.idx))+
+      (this.kind==="species"&&isAlignmentSpecies(this.idx)
+        ?expandBoxHTML("🧠 Sincronia Mental (alinhamento do Mewtwo)",
+          '<p>'+alignmentText()+'</p>',true):"")+
+      (this.kind==="species"&&isFurySpecies(this.idx)
+        ?expandBoxHTML("🔥 Fúria Ígnea (cruz do Moltres)",
+          '<p>'+furyText()+'</p>',true):"")+
+      (this.kind==="species"&&isBlessSpecies(this.idx)
+        ?expandBoxHTML("⏰ Bênção do Tempo (fusão do Celebi)",
+          '<p>'+blessText()+'</p>',true):"")+
+      (this.kind==="species"&&isSwapSpecies(this.idx)
+        ?expandBoxHTML("🔮 Teletransporte (troca de lugar do Abra)",
+          '<p>'+swapAbilityText()+'</p>',true):"")+
       (this.kind==="hero"
         ?expandBoxHTML(heroRarity(d.hero).icon+" Raridade e onde conseguir",
           '<p><b>'+heroRarityText(d.hero)+'</b> · poder da habilidade <b>'+d.stats.power+'</b>. '+
@@ -351,8 +359,7 @@ var CardDetail={
         :expandBoxHTML("🔀 Evolução / papel e fusão",
           '<p>'+d.evo+'</p>'+
           '<p>'+fusionText()+'</p>'+
-          '<p>Na batalha, fusão normal é <b>só entre cartas iguais</b>: arraste uma carta para cima de <b>outra igual, com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até estrela com estrela) e solte — o resultado é uma <b>carta aleatória do seu deck</b> no nível de fusão seguinte, na casa do alvo. <b>Carta diferente ou nível diferente não funde.</b> <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, carta/forma diferente, coroa (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana. Exceções só por habilidade: <b>Celebi</b> sobe outra carta ao fundir com ela e <b>Abra</b> troca de lugar.</p>'+
-          (isSwapSpecies(this.idx)?'<p>'+swapAbilityText()+'</p>':'<p>Exceções de fusão/reposicionamento: <b>Celebi</b> arrastado sobre outra carta faz ela subir +1 nível de fusão e é consumido; <b>Abra/Kadabra/Alakazam</b> troca de lugar com outra carta do mesmo nível de fusão/forma ao ser arrastado para cima dela (10 de mana, recarga de 8s).</p>')+
+          '<p>Na batalha, fusão normal é <b>só entre cartas iguais</b>: arraste uma carta para cima de <b>outra igual, com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até estrela com estrela) e solte — o resultado é uma <b>carta aleatória do seu deck</b> no nível de fusão seguinte, na casa do alvo. <b>Carta diferente ou nível diferente não funde.</b> <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, carta/forma diferente, coroa (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana. Exceções só por habilidade própria de fusão ou reposicionamento, descritas na seção da carta que a tem.</p>'+
           '<p>A carta do deck sobe até o <b>nível 5 de mana na partida</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível), separado do nível de coleção e do nível de fusão da unidade.</p>',false))+
       expandBoxHTML("🧩 Talentos",'<p>'+talentInfo+'</p>',false)+
       this.actionsHTML(d);
@@ -417,9 +424,7 @@ var CardDetail={
       var who=this.kind==="hero"
         ?"Heróis não têm árvore de talentos por enquanto: a força deles está na "+
           "habilidade única, na raridade e nos equipamentos 🎒."
-        :"Nesta fase, só os <b>lendários</b> (Articuno, Zapdos, Moltres, Celebi, Mewtwo, Mew e "+
-          "Charizard Lendário) e alguns <b>épicos</b> (Gastly/Gengar, Abra/Alakazam, "+
-          "Dratini/Dragonite, Lapras, Snorlax e Aerodactyl) têm talentos.";
+        :"Nesta fase, só as cartas <b>lendárias</b> e alguns <b>épicos</b> têm talentos.";
       return head+notice+
         '<div class="talent-empty">'+
           '<span class="talent-empty-icon">🌿</span>'+

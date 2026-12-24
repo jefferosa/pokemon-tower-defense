@@ -110,7 +110,9 @@ function deckSynergyHTML(deck){
     syn.hints.map(function(h){return "<p>"+h+"</p>";}).join("")+
     supports+
     (deck.some(function(idx){return isBlessSpecies(idx);})?"<p>"+blessText()+"</p>":"")+
-    "<p>"+alignmentText()+"</p>"+
+    (deck.some(function(idx){return isAlignmentSpecies(idx);})?"<p>"+alignmentText()+"</p>":"")+
+    (deck.some(function(idx){return isFurySpecies(idx);})?"<p>"+furyText()+"</p>":"")+
+    (deck.some(function(idx){return isSwapSpecies(idx);})?"<p>"+swapAbilityText()+"</p>":"")+
     "<p>✨ <b>Suporte</b> em campo buffa o time enquanto estiver no tabuleiro; "+
     "o buff cresce com o nível de fusão da unidade (até ×3,1 no nível 7, coroa).</p>"+
     "</div></details>";

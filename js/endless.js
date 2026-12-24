@@ -70,12 +70,10 @@ function startEndlessWave(){
         baseHp*16*(1+G.wave/60));
       spec2.leak=2; /* chefão tira 2 corações */
       spec2.reward=100;
-      toast("👑 Onda "+G.wave+": o chefão "+name+" está vindo! Se passar, tira 2 corações!");
     }else{
       spec2=makeEnemySpec(boss.type,{name:name,dex:boss.dex},"miniboss",
         baseHp*8*(1+G.wave/50));
       spec2.leak=1;
-      toast("⭐ Onda "+G.wave+": mini-chefe "+name+" a caminho!");
     }
     /* O chefe vem no meio da onda, com a horda ao redor. */
     G.spawnQueue.splice(Math.floor(G.spawnQueue.length/2),0,spec2);

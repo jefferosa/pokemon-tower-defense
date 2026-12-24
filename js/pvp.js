@@ -1407,19 +1407,12 @@ var PVP={
     delete this.pendingOppBossDone[n];
     var spec=pvpBossSpec(n,this.seed,this.matchArena,this.timeline,absorption);
     var boss=spawnEnemy(spec);
-    var tierTxt=spec.kind==="boss"?"👑 Chefão":"⭐ Mini-chefe";
-    toast(tierTxt+" "+spec.name+" "+spec.abilityIcon+" "+spec.abilityLabel+
-      " — "+spec.abilityDesc+
-      (spec.kind==="boss"?" Se passar, tira 2 corações!":""));
-    if(absorption.count>0)
-      toast("🌀 O chefe absorveu "+absorption.count+" monstro"+
-        (absorption.count>1?"s":"")+" do seu campo: +"+
-        Math.round(absorption.extraHp)+" HP! Só ele fica em campo "+
-        "até cair ou passar.");
-    else
-      toast("🌀 Campo limpo: o chefe não absorveu nenhum monstro. "+
-        "Só ele fica em campo até cair ou passar.");
-    addFloat(PORTAL_X+90,PORTAL_Y-70,tierTxt+" "+spec.name+"!","#ffc93c",18);
+    showBossAnnounce({kind:spec.kind,name:spec.name,dex:spec.dex,
+      detail:spec.abilityIcon+" "+spec.abilityLabel+" · "+
+        (absorption.count>0
+          ?"🌀 absorveu "+absorption.count+" · +"+Math.round(absorption.extraHp)+" HP"
+          :"🌀 campo limpo, sem absorção")+
+        (spec.kind==="boss"?" · tira 2 ❤️":"")});
     if(absorption.count>0)
       addFloat(PORTAL_X+90,PORTAL_Y-38,"🌀 absorveu "+absorption.count+
         " · +"+Math.round(absorption.extraHp)+" HP","#c4b5fd",15);

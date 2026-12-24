@@ -130,3 +130,31 @@ function toast(msg){
   var t=$("toast"); t.textContent=msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},2800);
 }
+/* Placa de chegada do chefe/mini-chefe: pequena, colorida, com a
+   imagem dele, entrando e saindo suave sobre a arena — sem faixa
+   preta, sem tampar o tabuleiro e sem travar a partida. */
+var bossAnnounceTimer=null;
+function hideBossAnnounce(){
+  var box=$("bossAnnounce");
+  clearTimeout(bossAnnounceTimer); bossAnnounceTimer=null;
+  if(box){box.classList.remove("show");box.setAttribute("aria-hidden","true");}
+}
+function showBossAnnounce(opts){
+  var box=$("bossAnnounce");
+  if(!box||!opts)return;
+  var isBoss=opts.kind==="boss";
+  box.classList.toggle("is-boss",isBoss);
+  box.classList.toggle("is-miniboss",!isBoss);
+  $("bossAnnounceTier").textContent=isBoss?"👑 CHEFÃO":"⭐ MINI-CHEFE";
+  $("bossAnnounceName").textContent=opts.name||"";
+  $("bossAnnounceDetail").textContent=opts.detail||"";
+  var img=$("bossAnnounceImg");
+  if(opts.dex){img.src=imgSrc(opts.dex);img.alt=opts.name||"";img.classList.remove("hidden");}
+  else{img.removeAttribute("src");img.alt="";img.classList.add("hidden");}
+  box.setAttribute("aria-hidden","false");
+  box.classList.remove("show");
+  void box.offsetWidth; /* reinicia a entrada suave se já estava visível */
+  box.classList.add("show");
+  clearTimeout(bossAnnounceTimer);
+  bossAnnounceTimer=setTimeout(hideBossAnnounce,2800);
+}

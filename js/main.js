@@ -9,6 +9,20 @@
   },{passive:false});
   document.addEventListener("dblclick",function(e){e.preventDefault();});
 })();
+/* Sem selecionar texto para copiar nem menu de copiar/compartilhar
+   ao segurar, em nenhuma tela do jogo. Campos de digitar (usuário,
+   e-mail, senha, nome) continuam editáveis e selecionáveis. */
+(function(){
+  function isEditable(el){
+    return !!(el&&el.closest&&el.closest(
+      "input,textarea,select,[contenteditable='true']"));
+  }
+  ["selectstart","contextmenu","copy","cut","dragstart"].forEach(function(type){
+    document.addEventListener(type,function(e){
+      if(!isEditable(e.target))e.preventDefault();
+    });
+  });
+})();
 /* Ponto de entrada: restaura a reserva local, desenha as telas,
    liga o autosave (só salva com conta conectada) e o portão de login
    (sem sessão, só a tela de entrar/criar conta aparece). */

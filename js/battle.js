@@ -6,6 +6,7 @@ function startBattle(phaseIdx,mode){
     showTab("collection"); return;
   }
   if(window.PhaseModal)PhaseModal.close();
+  hideBossAnnounce();
   mode=(mode==="endless"||mode==="pvp")?mode:"campaign";
   var p=PHASES[phaseIdx], hero=heroById(META.heroId);
   ensureProgression();
@@ -179,7 +180,6 @@ function startWave(){
   }
   if(isBossWave){
     G.spawnQueue.push(makeEnemySpec(p.bossType,{name:p.boss,dex:p.bossDex},"boss",baseHp*22));
-    toast("⚠️ O chefão "+p.boss+" está vindo!");
   }
   G.waveTotal=G.spawnQueue.length;
   G.waveStartedAt=G.time;
@@ -211,6 +211,12 @@ function spawnEnemy(spec){
   }
   var pos=posAt(e.dist);e.x=pos.x;e.y=pos.y;
   G.enemies.push(e);
+  /* Campanha/Onda Infinita: a placa aparece quando o chefe nasce de
+     verdade. No PvP quem anuncia é spawnBossForMe (com a absorção). */
+  if((e.kind==="boss"||e.kind==="miniboss")&&!spec.bossId&&G.mode!=="pvp"){
+    showBossAnnounce({kind:e.kind,name:e.name,dex:e.dex,
+      detail:e.kind==="boss"?"Se passar, tira 2 corações!":"Se passar, tira 1 coração."});
+  }
   return e;
 }
 

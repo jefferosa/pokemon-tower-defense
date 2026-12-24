@@ -772,20 +772,28 @@ function drawBoard(c,geo,view){
     if(e.kind==="boss"||e.kind==="miniboss"){
       /* Barra de HP do chefe SOBRE o próprio chefe (larga, com
          números) — nada de barra na frente do mapa tampando a vista. */
-      var bw=e.size*2.9, barY=Math.max(30,pos.y-e.size-30);
+      /* Nome curto (habilidade vai no selo do HUD) e tudo preso
+         dentro do canvas: nas bordas a placa desliza para dentro,
+         nunca corta na esquerda/topo. */
+      var bw=Math.min(230,e.size*2.9);
+      var barY=Math.max(42,Math.min(geo.H-30,pos.y-e.size-30));
+      var barX=Math.max(bw/2+8,Math.min(720-bw/2-8,pos.x));
       c.font="800 19px 'Baloo 2',sans-serif";c.textAlign="center";
       c.lineWidth=4;c.strokeStyle="rgba(0,0,0,.6)";
-      var bl=(e.kind==="boss"?"👑 ":"⭐ ")+e.name+
-        (e.abilityIcon?" "+e.abilityIcon+" "+(e.abilityShort||""):"");
-      c.strokeText(bl,pos.x,barY-16);c.fillStyle="#ffc93c";c.fillText(bl,pos.x,barY-16);
-      c.fillStyle="rgba(0,0,0,.55)";roundRectOn(c,pos.x-bw/2,barY-10,bw,13,6);c.fill();
+      var bl=(e.kind==="boss"?"👑 ":"⭐ ")+e.name+(e.abilityIcon?" "+e.abilityIcon:"");
+      var blHalf=Math.min(350,c.measureText(bl).width/2);
+      var blX=Math.max(blHalf+8,Math.min(720-blHalf-8,pos.x));
+      c.strokeText(bl,blX,barY-16);c.fillStyle="#ffc93c";c.fillText(bl,blX,barY-16);
+      c.fillStyle="rgba(0,0,0,.55)";roundRectOn(c,barX-bw/2,barY-10,bw,13,6);c.fill();
       c.fillStyle=pct>.5?"#43d17c":pct>.25?"#ffc93c":"#ff5d73";
-      if(pct>0){roundRectOn(c,pos.x-bw/2+1.5,barY-8.5,(bw-3)*pct,10,5);c.fill();}
+      if(pct>0){roundRectOn(c,barX-bw/2+1.5,barY-8.5,(bw-3)*pct,10,5);c.fill();}
       if(e.hp!==undefined&&e.maxHp){
         c.font="900 14px Nunito,sans-serif";
         var hpTxt=Math.ceil(e.hp)+" / "+Math.ceil(e.maxHp);
+        var hpHalf=c.measureText(hpTxt).width/2;
+        var hpX=Math.max(hpHalf+8,Math.min(720-hpHalf-8,pos.x));
         c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
-        c.strokeText(hpTxt,pos.x,barY+17);c.fillStyle="#fff";c.fillText(hpTxt,pos.x,barY+17);
+        c.strokeText(hpTxt,hpX,barY+17);c.fillStyle="#fff";c.fillText(hpTxt,hpX,barY+17);
       }
     }else{
       var bw2=e.size*1.8, barY2=Math.max(12,pos.y-e.size-24);
@@ -796,7 +804,7 @@ function drawBoard(c,geo,view){
     var icons=e.icons!==undefined?e.icons:enemyStatusIcons(e,time);
     if(icons){
       c.font="14px Nunito,sans-serif";c.textAlign="center";
-      c.fillText(icons,pos.x,Math.max(16,pos.y-e.size-34));
+      c.fillText(icons,Math.max(24,Math.min(696,pos.x)),Math.max(16,pos.y-e.size-34));
     }
   });
   /* Projéteis e impactos com forma própria por tipo/lendária. */
@@ -807,7 +815,10 @@ function drawBoard(c,geo,view){
     c.globalAlpha=Math.max(0,fl.life);
     c.font="900 "+fl.size+"px Nunito,sans-serif";c.textAlign="center";
     c.lineWidth=4;c.strokeStyle="rgba(0,0,0,.55)";
-    c.strokeText(fl.text,fl.x,fl.y);c.fillStyle=fl.color;c.fillText(fl.text,fl.x,fl.y);
+    var flHalf=Math.min(340,c.measureText(fl.text).width/2);
+    var flX=Math.max(flHalf+8,Math.min(720-flHalf-8,fl.x));
+    var flY=Math.max(22,Math.min(geo.H-12,fl.y));
+    c.strokeText(fl.text,flX,flY);c.fillStyle=fl.color;c.fillText(fl.text,flX,flY);
   });
   c.globalAlpha=1;
   if(view.paused&&!view.over){

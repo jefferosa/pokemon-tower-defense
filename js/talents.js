@@ -646,15 +646,14 @@ function unlockTalent(state,def,defs,displayName){
     state.talents={};
   if(st.state==="switchable"){
     state.talents[def.row]=def.side;
-    toast("🔀 "+displayName+": fileira "+def.row+" agora usa "+def.name+
-      " (alternar é grátis).");
+    toast("🔀 "+def.name+" ativo");
     sfx("merge");
     return true;
   }
   META.talentShards-=def.cost;
   state.talents[def.row]=def.side;
   toast(def.kind==="form"
-    ?"🌟 FORMA FINAL: "+def.name+"! Aparência, tipo e habilidade mudaram."
+    ?"🌟 FORMA FINAL: "+def.name+"!"
     :"🧩 Talento liberado: "+def.name+" ("+displayName+")!");
   sfx(def.kind==="form"?"win":"merge");
   return true;
@@ -669,7 +668,7 @@ function resetTalents(state,defs,displayName){
   if(!refund&&!talentUnlockedCount(state))return 0;
   state.talents={};
   META.talentShards=(META.talentShards||0)+refund;
-  toast("↩ Talentos de "+displayName+" resetados: +🧩 "+refund+" Fragmentos de volta.");
+  toast("↩ Talentos resetados: +🧩 "+refund);
   sfx("coin");
   return refund;
 }

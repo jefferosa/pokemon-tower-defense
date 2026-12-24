@@ -65,7 +65,7 @@ function maybeEnableAdmin(){
   ADMIN.enabled=true;
   adminApply();
   renderMeta();
-  toast("🛠️ Conta ADM: recursos infinitos para testes. Seu progresso real está guardado e não é sobrescrito.");
+  toast("🛠️ ADM de testes · progresso real guardado");
   return true;
 }
 /* Restaura o progresso real (sair da conta / portão de login). */

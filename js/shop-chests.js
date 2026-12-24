@@ -111,7 +111,7 @@ function pickSpecialLegendary(){
 }
 function openChest(ch){
   if(ch.minArena&&currentArena().n<ch.minArena){
-    toast("🔒 "+ch.name+" libera na Arena "+ch.minArena+" — vença no PvP para subir!");
+    toast("🔒 "+ch.name+" libera na Arena "+ch.minArena);
     return;
   }
   if(ch.currency==="coins"){if(META.coins<ch.price)return;META.coins-=ch.price;if(window.trackCareer)trackCareer("coinsSpent",ch.price);}
@@ -288,24 +288,24 @@ function buyOffer(off){
     applyLegendaryStartLevel(off.idx,st);
     if(window.trackCareer)trackCareer("cardsObtained",off.qty);
     toast(isNew?("🎉 "+SPECIES[off.idx].names[0]+" desbloqueado"+
-      (isLegendaryCard(off.idx)?" já no Nv. "+LEGENDARY_START_LEVEL:"")+"! Veja na Coleção.")
+      (isLegendaryCard(off.idx)?" já no Nv. "+LEGENDARY_START_LEVEL:"")+"!")
       :("+"+off.qty+" cópias de "+SPECIES[off.idx].names[0]+"!"));
   }else if(off.kind==="hero"){
     META.heroes[off.hero.id].unlocked=true; META.heroId=off.hero.id;
-    toast("🎉 "+heroRarityText(off.hero)+" "+off.hero.name+" desbloqueado e ativado!");
+    toast("🎉 "+off.hero.name+" desbloqueado!");
   }else if(off.kind==="herocopies"){
     META.heroes[off.hero.id].copies+=off.qty;
     toast("+"+off.qty+" cópias do herói "+off.hero.name+"!");
   }else if(off.kind==="equipment"){
     var granted=grantEquipment(off.item);
-    toast("🎒 "+equipmentLabel(granted)+" — equipe no detalhe do herói!");
+    toast("🎒 "+equipmentLabel(granted)+" no inventário!");
   }else if(off.kind==="shards"){grantTalentShards(off.qty);toast("+"+off.qty+" Fragmentos de Talento 🧩");}
   else if(off.kind==="coins"){META.coins+=off.qty;toast("+"+off.qty+" moedas 🪙");}
   else{META.gems+=off.qty;toast("+"+off.qty+" gemas 💎");}
   sfx("coin"); renderMeta();
 }
 $("refreshShopBtn").addEventListener("click",function(){
-  if(META.gems<5){toast("Você precisa de 💎 5 para trocar as ofertas.");return;}
+  if(META.gems<5){toast("Trocar ofertas custa 💎 5");return;}
   META.gems-=5; genShop(); sfx("coin"); renderMeta(); toast("🔄 Novas ofertas na loja!");
 });
 genShop();

@@ -2,7 +2,7 @@
 /* ================= BATALHA: INÍCIO ================= */
 function startBattle(phaseIdx,mode){
   if(META.deck.length<5){
-    toast("Deck "+(META.activeDeck+1)+" incompleto — monte 5 Pokémon na aba Coleção antes de batalhar!");
+    toast("🎴 Deck incompleto: monte 5 na Coleção");
     showTab("collection"); return;
   }
   if(window.PhaseModal)PhaseModal.close();
@@ -66,13 +66,12 @@ function summonCost(){return Math.min(60, 10 + G.summons*4);}
 function summon(){
   if(!G||G.over)return;
   if(G.mode==="pvp"&&G.time<(G.summonLockUntil||0)){
-    toast("🚫 Alakazam bloqueou Invocar por mais "+
-      Math.ceil(G.summonLockUntil-G.time)+"s — derrote o chefe!");
+    toast("🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s");
     return;
   }
   var empties=emptyCells(), cost=summonCost();
-  if(!empties.length){toast("Tabuleiro cheio! Funda Pokémon para liberar espaço.");return;}
-  if(G.mana<cost){toast("Mana insuficiente — derrote inimigos para ganhar mais.");return;}
+  if(!empties.length){toast("Tabuleiro cheio! Funda cartas iguais.");return;}
+  if(G.mana<cost){toast("🧪 Mana insuficiente");return;}
   G.mana-=cost; G.summons++;
   var cell=pick(empties), sp=pick(META.deck);
   placeUnit(cell[0],cell[1],sp,0);
@@ -131,14 +130,13 @@ function updateBattleCards(){
 function upgradeBattleCard(idx){
   if(!G||G.over||G.paused)return;
   if(G.mode==="pvp"&&G.time<(G.summonLockUntil||0)){
-    toast("🚫 Alakazam bloqueou subir cartas por mais "+
-      Math.ceil(G.summonLockUntil-G.time)+"s — derrote o chefe!");
+    toast("🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s");
     return;
   }
   var level=battleCardLevel(idx);
-  if(level>=BATTLE_CARD_MAX){toast("⭐ "+speciesDisplay(idx).name+" já está no nível 5, o máximo de mana na partida!");return;}
+  if(level>=BATTLE_CARD_MAX){toast("⭐ "+speciesDisplay(idx).name+" já está Nv. 5");return;}
   var cost=battleCardCost(level);
-  if(G.mana<cost){toast("🧪 Mana insuficiente — subir "+speciesDisplay(idx).name+" custa "+cost+".");return;}
+  if(G.mana<cost){toast("🧪 Faltam "+cost+" de mana");return;}
   G.mana-=cost;
   G.cardLevels[idx]=level+1;
   var b=$("battleCard-"+idx);
@@ -910,7 +908,7 @@ function useAbility(){
   if(!G||G.over||G.paused||G.hero.abilityCd>0)return;
   var h=G.hero.def, s=heroScale(), alive=G.enemies.filter(function(e){return !e.dead;});
   var hType=h.type;
-  if(!alive.length){toast("Nenhum inimigo em campo — guarde a habilidade!");return;}
+  if(!alive.length){toast("Sem inimigo em campo!");return;}
   var equip=G.hero.equip||heroEquipmentBonuses(h.id);
   var crit=(equip.crit||0)>0&&Math.random()<equip.crit;
   if(crit)s*=1.8;

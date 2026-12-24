@@ -891,7 +891,7 @@ var PVP={
   /* ----- busca de oponente ----- */
   startSearch:function(){
     if(META.deck.length<5){
-      toast("Deck "+(META.activeDeck+1)+" incompleto — monte 5 Pokémon na Coleção!");
+      toast("🎴 Deck incompleto: monte 5 na Coleção");
       showTab("collection"); return;
     }
     if(window.PhaseModal)PhaseModal.close();
@@ -1186,7 +1186,7 @@ var PVP={
       this.oppState.power=this.bot.power();
     }
     this.updateOppPanel();
-    toast("⚔️ PvP contra "+this.opponent.name+" — os monstros ficam mais fortes pelo TEMPO, igual dos dois lados: matar rápido não adianta a próxima leva. Chefe a cada 1 min absorve o campo!");
+    toast("⚔️ PvP por tempo · chefe a cada 1 min");
     var self2=this;
     clearInterval(this.heartbeatTimer);
     this.heartbeatTimer=setInterval(function(){
@@ -1378,9 +1378,20 @@ var PVP={
       spawnMinion:function(spec,dist){spec.dist=dist;spawnEnemy(spec);},
       onCardLevelsChanged:function(){updateBattleCards();},
       onEvent:function(text,boss){
-        toast(text);
+        /* Habilidade do chefe: nada de bolha sobre o tabuleiro.
+           O selo do HUD mostra a habilidade, o botão Invocar mostra
+           o bloqueio e aqui fica só um texto flutuante curto. */
+        var short=text.replace(/^\S+\s+/,"")
+          .replace("Alakazam bloqueou Invocar/subir cartas por ","🚫 Bloqueado ")
+          .replace("Mr. Mime embaralhou seu tabuleiro!","🎭 Embaralhou!")
+          .replace(/Mewtwo baixou o nível de mana de (.+) para o (L\.\d+)!/, "🧠 $1 $2")
+          .replace(/Mewtwo drenou (\d+) da sua mana!/, "🧠 −$1 🧪")
+          .replace(/Gengar fez (\d+) Pokémon seus? dormir!/, "💤 $1 dormindo")
+          .replace(/Electrode roubou (\d+) da sua mana!/, "🔋 −$1 🧪")
+          .replace(/Chansey se curou em (\d+) de HP!/, "💗 +$1 HP")
+          .replace(/Kangaskhan absorveu (\d+) Cubone: \+(\d+) HP!/, "🌀 +$2 HP");
         addFloat(Math.max(120,Math.min(600,boss.x||360)),
-          Math.max(90,(boss.y||BY+120)-70),text,"#fda4af",15);
+          Math.max(90,(boss.y||BY+120)-70),short,"#fda4af",15);
         updateHUD();
         PVP.notifyLocalChange();
       }
@@ -1408,11 +1419,8 @@ var PVP={
     var spec=pvpBossSpec(n,this.seed,this.matchArena,this.timeline,absorption);
     var boss=spawnEnemy(spec);
     showBossAnnounce({kind:spec.kind,name:spec.name,dex:spec.dex,
-      detail:spec.abilityIcon+" "+spec.abilityLabel+" · "+
-        (absorption.count>0
-          ?"🌀 absorveu "+absorption.count+" · +"+Math.round(absorption.extraHp)+" HP"
-          :"🌀 campo limpo, sem absorção")+
-        (spec.kind==="boss"?" · tira 2 ❤️":"")});
+      detail:spec.abilityIcon+" "+spec.abilityLabel+
+        (absorption.count>0?" · 🌀 +"+Math.round(absorption.extraHp)+" HP":"")});
     if(absorption.count>0)
       addFloat(PORTAL_X+90,PORTAL_Y-38,"🌀 absorveu "+absorption.count+
         " · +"+Math.round(absorption.extraHp)+" HP","#c4b5fd",15);
@@ -1434,7 +1442,7 @@ var PVP={
       return;
     }
     G.spawnQueue.unshift(spec);
-    toast("⚔️ "+this.opponent.name+" deixou um monstro passar — pressão no seu tabuleiro!");
+    toast("⚔️ Pressão no seu tabuleiro!");
     updateHUD();
   },
   /* Meu chefe caiu ou vazou: entro em espera (sem monstros, mas
@@ -1449,9 +1457,7 @@ var PVP={
           payload:{n:gate.n}});
       }catch(e){}
     }
-    if(!gate.oppDone)
-      toast("⏳ Chefe resolvido! Aguardando o oponente derrotar o chefe "+
-        "dele — o relógio da partida está congelado para os dois…");
+    /* Espera aparece só na faixa central: sem bolha no tabuleiro. */
     updateHUD(); this.updateOppPanel(); this.broadcastState();
     this.tryResumeAfterBoss();
   },
@@ -1494,8 +1500,7 @@ var PVP={
     }
     var pending=this.pendingPressure.splice(0);
     pending.forEach(function(spec){G.spawnQueue.unshift(spec);});
-    toast("⏱️ Os dois chefes caíram — o relógio voltou a andar! "+
-      "Próximo chefe em 1:00.");
+    toast("⏱️ Relógio andando · chefe em 1:00");
     updateHUD(); this.updateOppPanel(); this.broadcastState();
     return true;
   },
@@ -1661,11 +1666,11 @@ var PVP={
     $("oppHearts").textContent=heartsTxt;
     $("pvpMidOpp").textContent=heartsTxt;
     $("pvpMidInfo").textContent=this.bossWaiting()
-      ?"⏳ Aguardando o oponente derrotar o chefe…"
+      ?"⏳ Aguardando o oponente…"
       :this.oppBossWaiting()
-      ?"⏳ Oponente esperando — derrote seu chefe!"
+      ?"⏳ Oponente esperando você"
       :this.bossGate
-      ?"🌀 Só o chefe em campo — relógio congelado"
+      ?"🌀 Só o chefe em campo"
       :"⏱ "+formatCountdown(elapsed)+
         " · "+(nextBoss.tier==="boss"?"👑":"⭐")+formatCountdown(nextBoss.seconds);
     $("pvpMidMe").textContent="❤️".repeat(Math.max(0,myHearts))+

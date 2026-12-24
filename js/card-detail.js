@@ -571,7 +571,7 @@ var CardDetail={
           if(d.hero.rarity!=="raro"){self.close();showTab("chests");return;}
           if(META.gems<d.hero.price)return;
           META.gems-=d.hero.price; d.state.unlocked=true; META.heroId=d.hero.id;
-          toast("🎉 "+heroRarityText(d.hero)+" "+d.hero.name+" desbloqueado e ativado!"); sfx("chest");
+          toast("🎉 "+d.hero.name+" desbloqueado!"); sfx("chest");
           renderMeta();
         }else if(META.heroId!==d.hero.id){
           META.heroId=d.hero.id;
@@ -609,7 +609,7 @@ var CardDetail={
       b.addEventListener("click",function(){
         if(equipItem(d.hero.id,+b.getAttribute("data-equip"))){
           var it=equipmentByUid(+b.getAttribute("data-equip"));
-          toast("🎒 "+equipmentLabel(it)+" equipado em "+d.name+"!");
+          toast("🎒 Equipado em "+d.name+"!");
           sfx("coin");renderMeta();self.render();SaveManager.persistLocal();
         }
       });

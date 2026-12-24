@@ -210,8 +210,7 @@ function renderTrophyRoad(){
     var got=claimAllTrophyMilestones();
     if(got.length){
       var legendary=got.filter(function(r){return r.text.indexOf("👑")>=0;});
-      toast("🎁 "+got.length+" prêmio"+(got.length>1?"s":"")+" da trilha resgatado"+(got.length>1?"s":"")+"!"+
-        (legendary.length?" "+legendary.map(function(r){return r.text;}).join(" · "):""));
+      toast("🎁 "+got.length+" prêmio"+(got.length>1?"s":"")+" resgatado"+(got.length>1?"s":"")+"!");
       sfx("chest");
     }
     renderMeta();SaveManager.persistLocal();

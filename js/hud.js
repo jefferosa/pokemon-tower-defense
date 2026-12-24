@@ -36,11 +36,10 @@ function bossCountdownInfo(){
        o selo mostra o estado da espera sincronizada. */
     if(window.PVP&&PVP.bossGateActive()){
       return {
-        mini:PVP.bossWaiting()?"⏳ Aguardando o oponente…":
-          PVP.oppBossWaiting()?"⏳ Oponente esperando você":
-          "🌀 Só o chefe em campo",
-        boss:activeDef?(activeDef.icon+" "+activeDef.short+
-          (active.absorbedCount?" · absorveu "+active.absorbedCount:"")):"",
+        /* A faixa central já mostra espera/chefe em campo; aqui fica
+           um selo só, com a habilidade do chefe vivo. */
+        mini:"",
+        boss:activeDef?(activeDef.icon+" "+activeDef.short):"",
         miniImminent:false,
         bossImminent:!!activeDef
       };
@@ -120,11 +119,7 @@ function updateHUD(){
   /* Banner só entre ondas (contagem) — durante a onda, a arena fica limpa. */
   var banner=$("waveBanner");
   var bannerWasHidden=banner.classList.contains("hidden");
-  if(pvp&&window.PVP&&PVP.bossWaiting()&&!G.over){
-    /* Espera sincronizada: campo vazio, pode invocar/fundir/subir. */
-    banner.textContent="⏳ Aguardando o oponente derrotar o chefe — relógio congelado…";
-    banner.classList.remove("hidden");
-  }else if(pvp||G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
+  if(pvp||G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
     /* PvP não tem banner de onda: só relógio e espera do chefe. */
     banner.classList.add("hidden");
   }else{

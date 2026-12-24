@@ -217,13 +217,13 @@ function toggleDeck(idx){
   if(!META.cards[idx].unlocked){
     toast(cardArenaUnlocked(idx)
       ?"Capture "+SPECIES[idx].names[0]+" em baús/loja primeiro!"
-      :"🔒 "+SPECIES[idx].names[0]+" libera na Arena "+speciesArena(idx)+" — vença no PvP para subir!");
+      :"🔒 "+SPECIES[idx].names[0]+" · Arena "+speciesArena(idx));
     return;
   }
   var pos=META.deck.indexOf(idx), n=META.activeDeck+1;
   if(pos>=0){META.deck.splice(pos,1);toast(speciesDisplay(idx).name+" saiu do Deck "+n+".");}
   else{
-    if(META.deck.length>=5){toast("Deck "+n+" cheio! Remova um Pokémon antes de adicionar outro.");return;}
+    if(META.deck.length>=5){toast("Deck "+n+" cheio! Remova um antes.");return;}
     META.deck.push(idx);toast(speciesDisplay(idx).name+" entrou no Deck "+n+"! 🎴");sfx("coin");
   }
   renderMeta(); SaveManager.persistLocal();
@@ -233,7 +233,7 @@ function upgradeCard(idx){
   if(st.level>=COLLECTION_MAX||st.copies<need||META.coins<cost)return;
   st.copies-=need; META.coins-=cost; st.level++;
   if(window.trackCareer)trackCareer("coinsSpent",cost);
-  toast("⬆ "+speciesDisplay(idx).name+" agora é coleção nível "+st.level+"! Dano +12%.");
+  toast("⬆ "+speciesDisplay(idx).name+" · coleção Nv. "+st.level);
   sfx("merge"); trackMission("cardUpgrade",1); renderMeta();
 }
 function upgradeHero(heroId){

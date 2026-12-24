@@ -18,7 +18,7 @@ var ENDLESS_BOSSES=[
    A escolha do deck acontece no modal da Onda Infinita. */
 function startEndless(){
   if(META.deck.length<5){
-    toast("Deck "+(META.activeDeck+1)+" incompleto — monte 5 Pokémon na aba Coleção!");
+    toast("🎴 Deck incompleto: monte 5 na Coleção");
     showTab("collection"); return;
   }
   startBattle(0,"endless");

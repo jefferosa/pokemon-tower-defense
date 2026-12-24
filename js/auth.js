@@ -133,7 +133,7 @@ var Account = {
               SaveManager.lastCode = cloud.save_code;
               try{ localStorage.setItem(GAME_CONFIG.localSaveKey, cloud.save_code); }catch(e){}
               renderMeta();
-              toast("☁️ Progresso da conta carregado! Bem-vindo de volta, treinador!");
+              toast("☁️ Progresso carregado! Bem-vindo!");
             }catch(e){}
             self.setStatus("Progresso da conta carregado e sincronizado.");
             if(window.maybeEnableAdmin) maybeEnableAdmin();
@@ -314,7 +314,7 @@ var Account = {
     this.createProfile(key, typed, this.contactEmail(), function(ok, why){
       if(ok){
         self.closeNameChoice();
-        toast("🏷️ Nome da conta salvo: " + typed + "! Agora você entra com esse usuário ou com seu e-mail.");
+        toast("🏷️ Usuário salvo: " + typed);
         return;
       }
       if(why === "taken"){
@@ -479,7 +479,7 @@ var Account = {
     SaveManager.persistLocal();
     this.pushCloudSave(exportSave(), true);
     this.client.auth.signOut().then(function(){
-      toast("Você saiu da conta. Entre de novo para continuar jogando.");
+      toast("Você saiu da conta.");
       /* onAuthStateChange volta para a tela de login. */
     });
   },
@@ -560,7 +560,7 @@ var Account = {
     });
     $("nameChoiceSkipBtn").addEventListener("click", function(){
       self.closeNameChoice();
-      toast("Sem problema — escolha seu nome depois, na engrenagem ⚙️.");
+      toast("Escolha seu nome depois ⚙️");
     });
     $("accountOverlay").addEventListener("click", function(ev){
       if(ev.target === this) self.closeModal();

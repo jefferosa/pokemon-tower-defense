@@ -461,7 +461,10 @@ http://localhost:8000.
 - **Busca e bot:** a tela de busca mostra a contagem e permite cancelar;
   se nenhum treinador aparecer em ~18s, entra um **bot da sua arena**
   (deck só com cartas liberadas até a arena, níveis e ritmo de
-  invocação/fusão/upgrade compatíveis, sem mana infinita), valendo
+  invocação/fusão/upgrade compatíveis, sem mana infinita; nas arenas
+  baixas ele começa com menos mana, uma unidade só, cartas no nível 1
+  e decisões mais lentas, melhorando gradualmente até a Arena 10),
+  valendo
   troféus normalmente. O bot joga numa simulação do tabuleiro dele
   (invoca tentando alinhar Mewtwo se tiver, funde, sobe cartas, usa a
   habilidade, com a mesma mira/suporte/Sincronia do jogador; talentos

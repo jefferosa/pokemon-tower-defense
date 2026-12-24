@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Moltres de visual novo: maior, voando e com cores vivas na casa, e a Fúria Ígnea agora é brilho e brasas ao redor sem esconder o Pokémon. A tela do jogo também não aceita mais zoom de pinça ou toque duplo.",
-  "contentVersion": 17,
-  "contentVersionName": "1.16",
-  "mandatory": false,
+  "changelog": "Equilíbrio do PvP: os chefes de cada minuto ficaram mais resistentes e o bot das arenas baixas joga no ritmo da arena dele, sem segurar chefe como deck lendário. Atualize para continuar jogando.",
+  "contentVersion": 18,
+  "contentVersionName": "1.17",
+  "mandatory": true,
   "minShellVersion": 1
 }

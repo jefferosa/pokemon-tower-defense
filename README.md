@@ -65,7 +65,9 @@ http://localhost:8000.
   moedas), montar deck/ativar herói, setas anterior/próxima e abas
   **Carta · Atributos · Talentos · Info**. A aba **Info** (sobre a
   unidade) mostra prévia no tabuleiro, como ataca, prioridade de alvo,
-  habilidade completa, suporte, Sincronia Mental e fusão. A **Coleção** tem
+  habilidade completa (só as seções especiais da própria carta:
+  Sincronia só no Mewtwo, Fúria só no Moltres, Bênção só no Celebi,
+  Teletransporte só no Abra), suporte e fusão. A **Coleção** tem
   deck no topo (5 cartas com nome/nível), abas de deck 1–5, filtros
   por categoria/lendários e grade rolando por dentro.
 - **Descrições sem corte:** habilidade, suporte, categoria, mira e

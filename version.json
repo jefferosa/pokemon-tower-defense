@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Nova carta lendária Celebi (Arena 7, suporte): arraste o Celebi para cima de outra carta em campo e ela sobe +1 nível de fusão na hora, mesmo com formas diferentes — o Celebi é consumido e devolve +5 de mana. E a fusão normal agora é só entre cartas iguais (mesma carta e mesmo nível), com resultado aleatório do seu deck no nível seguinte. Exceções só por habilidade: Celebi sobe outra carta e Abra troca de lugar.",
-  "contentVersion": 14,
-  "contentVersionName": "1.13",
-  "mandatory": true,
+  "changelog": "Correção na aba Info do detalhe das cartas: agora ela mostra só as habilidades da própria carta aberta (antes apareciam também seções de outras cartas).",
+  "contentVersion": 15,
+  "contentVersionName": "1.14",
+  "mandatory": false,
   "minShellVersion": 1
 }

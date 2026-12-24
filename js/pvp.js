@@ -234,6 +234,7 @@ function BotSim(profile,seed,callbacks){
     equip:profile.equip||{abilityDmg:0,cd:0,crit:0,teamDmg:0,teamRate:0,startMana:0}};
   this.heroBuffUntil=0; this.heroBuffDmg=0;
   this.supportManaTimer=0;
+  this.fxProjectiles=[]; this.fxParticles=[]; /* só visual */
   this.thinkTimer=1;
   this.summonLockUntil=0; this.bossN=0;
   this.bossGate=false; this.bossResolved=false; this.pendingPressure=[];
@@ -391,6 +392,10 @@ BotSim.prototype.think=function(){
     var s=levelMul(this.hero.level)*(1+0.05*this.wave)*heroPowerMul(this.hero.def)*(1+(equip.abilityDmg||0));
     if((equip.crit||0)>0&&Math.random()<equip.crit)s*=1.8;
     var self=this, hid=this.hero.def.id, type=this.hero.def.type;
+    markAttackAnim(this.hero,OPP_GEO.heroX,OPP_GEO.heroY,
+      OPP_GEO.heroX-120,OPP_GEO.heroY-160,"hero",this.time);
+    ringFx(this.fxParticles,OPP_GEO.heroX,OPP_GEO.heroY-10,
+      attackStyleFor(null,type,type),64);
     var push=function(e,amount){
       if(e.dead)return;
       applyPushback(e,amount,self.time);
@@ -400,6 +405,10 @@ BotSim.prototype.think=function(){
       addDotAt(e,kind,dps,dur,false,0,self.time);
     };
     this.enemies.slice().forEach(function(e){
+      if(hid==="pikachu")
+        fxPushParticle(self.fxParticles,{bolt:true,x1:OPP_GEO.heroX,y1:OPP_GEO.heroY-20,
+          x2:e.x,y2:e.y,life:.18,max:.18,color:"#ffe94d",seed:rand(0,6.28)});
+      else heroImpactFx(self.fxParticles,e.x,e.y,hid);
       if(hid==="pikachu"){
         self.damage(e,self.hero.def.abilityBase*s,type);
         applyHardControl(e,self.hero.def.control||1.3,self.time);
@@ -606,10 +615,21 @@ BotSim.prototype.step=function(dt){
     var u=this.board[k];
     if(u.pop>0)u.pop=Math.max(0,u.pop-dt*3);
   },this);
+  stepVisualProjectiles(this.fxProjectiles,this.fxParticles,dt);
+  stepParticlesFx(this.fxParticles,dt);
   this.supportManaTimer+=dt;
   if(this.supportManaTimer>=5){
     this.supportManaTimer=0;
-    this.mana+=supportManaPerTick(this.board);
+    var botSupportMana=supportManaPerTick(this.board);
+    this.mana+=botSupportMana;
+    if(botSupportMana>0)Object.keys(this.board).forEach(function(k){
+      var su=this.board[k];
+      if(SPECIES[su.species].support&&
+         SPECIES[su.species].support.some(function(b){return b.kind==="mana";})){
+        var sctr=cellCenterGeo(OPP_GEO,su.c,su.r);
+        markAttackAnim(su,sctr.x,sctr.y,sctr.x,sctr.y-60,"support",this.time);
+      }
+    },this);
   }
   this.thinkTimer-=dt;
   if(this.thinkTimer<=0){
@@ -656,11 +676,39 @@ BotSim.prototype.step=function(dt){
      curto alcance só perto, prioridade por característica.
      O herói do bot NÃO ataca constantemente — só a habilidade. */
   var self=this;
-  var attack=function(st,stage,species,x,y){
+  var attack=function(st,stage,species,x,y,unit){
     var type=st.type,tb=st.tb||{};
     var targets=pickTargets(self.enemies,st.target||"first",x||360,y||OPP_GEO.BY+144,
       st.shortRange||0,1+(st.extraTargets||0));
     if(!targets.length)return false;
+    /* Visual igual ao do jogador: gesto + projétil por tipo voando
+       até o alvo. O dano do bot continua resolvido na simulação. */
+    var style=attackStyleFor(species,type,st.abilityKind||type);
+    var kind=st.fury?"fury":style==="celebi"?"celebi":style==="melee"?"melee"
+      :(SPECIES[species].cat==="suporte"?"support":"shot");
+    if(unit)markAttackAnim(unit,x,y,targets[0].x,targets[0].y,kind,self.time);
+    if(st.fury){
+      burstFx(self.fxParticles,x,y-8,"moltres",10,{rise:110,grav:-40,speed:120,size:6});
+      ringFx(self.fxParticles,x,y-8,"moltres",54);
+    }
+    targets.forEach(function(target){
+      var ang=Math.atan2((target.y-6)-(y-22),target.x-x);
+      muzzleFx(self.fxParticles,x+Math.cos(ang)*26,y-22+Math.sin(ang)*26,style,ang);
+      spawnVisualProjectile(self.fxProjectiles,x,y-22,target.x,target.y-6,
+        {type:type,ability:st.abilityKind||type,species:species,stage:stage,
+         style:style,fury:st.fury,harmony:st.harmony});
+      if((st.abilityKind||type)==="electric"){
+        var chain=self.enemies.filter(function(en){return en!==target&&!en.dead;})
+          .sort(function(a,b){return b.dist-a.dist;})
+          .slice(0,1+evoStageOf(Math.min(6,stage||0)));
+        var from=target;
+        chain.forEach(function(en){
+          fxPushParticle(self.fxParticles,{bolt:true,x1:from.x,y1:from.y,
+            x2:en.x,y2:en.y,life:.18,max:.18,color:"#ffe94d",seed:rand(0,6.28)});
+          from=en;
+        });
+      }
+    });
     var hitOne=function(target){
     var dmg=st.dmg;
     var critChance=Math.min(0.65,(tb.critChance||0)+(st.furyCritChance||0));
@@ -736,7 +784,7 @@ BotSim.prototype.step=function(dt){
     if(u.cool<=0&&self.enemies.length){
       var ctr=cellCenterGeo(OPP_GEO,u.c,u.r);
       if(!(u.frozenUntil>self.time)&&
-         attack(st,u.stage,u.species,ctr.x,ctr.y))
+         attack(st,u.stage,u.species,ctr.x,ctr.y,u))
         u.cool=1/st.rate;
     }
   });
@@ -1093,6 +1141,9 @@ var PVP={
           alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
           fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
           blessFx:(u.blessFxUntil||0)>G.time,
+          atkAgo:(u.atkAt!==undefined&&G.time-u.atkAt<FX_ATK_DUR)
+            ?Math.round((G.time-u.atkAt)*100)/100:null,
+          atkDx:u.atkDx||0,atkDy:u.atkDy||0,atkKind:u.atkKind||"shot",
           frozen:(u.frozenUntil||0)>G.time};
       }),
       enemies:G.enemies.map(function(e){
@@ -1106,9 +1157,21 @@ var PVP={
           abilityShort:e.abilityShort||null,
           icons:enemyStatusIcons(e,G.time),wob:e.wob};
       }),
+      /* Projéteis em voo para o espelho (só visual, teto de 40;
+         y relativo ao topo do tabuleiro, pois a altura da arena
+         muda de aparelho para aparelho). */
+      projectiles:G.projectiles.slice(-40).map(function(pr){
+        return {x:Math.round(pr.x),y:Math.round(pr.y-BY),
+          tx:pr.target?Math.round(pr.target.x):Math.round(pr.x),
+          ty:pr.target?Math.round(pr.target.y-6-BY):Math.round(pr.y-BY),
+          type:pr.type,ability:pr.ability,species:pr.species,
+          stage:pr.stage||0,style:pr.style,fury:!!pr.fury,harmony:!!pr.harmony};
+      }),
       cardLevels:META.deck.map(function(idx){return G.cardLevels[idx]||1;}),
       hero:{id:G.hero.def.id,level:G.hero.level,dex:heroDisp.dex,
         aura:heroDisp.form?heroDisp.form.fx.aura:null,
+        atkAgo:(G.hero.atkAt!==undefined&&G.time-G.hero.atkAt<FX_ATK_DUR)
+          ?Math.round((G.time-G.hero.atkAt)*100)/100:null,
         abilityCd:Math.ceil(G.hero.abilityCd),pop:G.hero.pop}
     };
   },
@@ -1493,19 +1556,50 @@ var PVP={
             buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
             alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
             fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
-            blessFx:(u.blessFxUntil||0)>bot.time,
+            blessFx:(u.blessFxUntil||0)>bot.time,atk:attackAnimState(u,bot.time),
             fallback:TYPES[SPECIES[u.species].type].icon};
         }),
         enemies:bot.enemies,lines:bonuses._lines,
         hero:{x:OPP_GEO.heroX,y:OPP_GEO.heroY,
           dex:this.opponent.heroDex||bot.hero.def.dex,aura:null,
+          atk:attackAnimState(bot.hero,bot.time),
           pop:bot.hero.pop||0,abilityReady:bot.hero.abilityCd<=0},
         selected:null,selectedInfo:null,
-        projectiles:[],particles:[],floats:[],
+        projectiles:bot.fxProjectiles,particles:bot.fxParticles,floats:[],
         shake:0,flash:0,paused:false,over:this.state==="finished"
       };
     }
     var st=this.oppState||{};
+    /* Espelho visual: a cada snapshot novo, os projéteis em voo são
+       reconstruídos e seguem voando até o próximo snapshot (800ms),
+       gerando impacto ao chegar. Gesto de ataque idem, pela idade
+       do disparo que veio no snapshot. */
+    if(!this.mirrorFx)this.mirrorFx={ref:null,projectiles:[],particles:[],
+      unitAtk:{},heroAtkAt:null,lastT:G?G.time:0};
+    var mf=this.mirrorFx, nowT=G?G.time:0;
+    if(mf.ref!==st){
+      mf.ref=st; mf.lastT=nowT;
+      mf.projectiles=(st.projectiles||[]).slice(-40).map(function(pr){
+        return {x:pr.x,y:pr.y+OPP_GEO.BY,tx:pr.tx,ty:pr.ty+OPP_GEO.BY,
+          type:pr.type,ability:pr.ability,species:pr.species,stage:pr.stage||0,
+          style:pr.style,fury:!!pr.fury,harmony:!!pr.harmony,speed:620,
+          ang:Math.atan2(pr.ty-pr.y,pr.tx-pr.x),seed:rand(0,6.28),visual:true};
+      });
+      mf.unitAtk={};
+      (st.units||[]).forEach(function(u){
+        if(u.atkAgo!==null&&u.atkAgo!==undefined)
+          mf.unitAtk[u.c+","+u.r]={at:nowT-u.atkAgo,dx:u.atkDx||0,
+            dy:u.atkDy||0,kind:u.atkKind||"shot"};
+      });
+      mf.heroAtkAt=(st.hero&&st.hero.atkAgo!==null&&st.hero.atkAgo!==undefined)
+        ?nowT-st.hero.atkAgo:null;
+    }else{
+      var mdt=Math.max(0,Math.min(0.1,nowT-mf.lastT)); mf.lastT=nowT;
+      if(mdt>0){
+        stepVisualProjectiles(mf.projectiles,mf.particles,mdt);
+        stepParticlesFx(mf.particles,mdt);
+      }
+    }
     var units=(st.units||[]).map(function(u){
       return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop||0,
         dex:u.dex,aura:u.aura||null,frozen:!!u.frozen,
@@ -1526,6 +1620,9 @@ var PVP={
       u.fury=raw.fury!=null?raw.fury:!!b.fury;
       u.furyNeighbors=raw.furyNeighbors!=null?raw.furyNeighbors:(b.furyNeighbors||0);
       u.blessFx=!!raw.blessFx;
+      var ma=mf.unitAtk[u.c+","+u.r];
+      u.atk=ma?attackAnimState({atkAt:ma.at,atkDx:ma.dx,atkDy:ma.dy,
+        atkKind:ma.kind},nowT):null;
     });
     return {
       phase:phase,time:G?G.time:0,units:units,lines:bonuses2._lines,
@@ -1539,10 +1636,12 @@ var PVP={
       hero:{x:OPP_GEO.heroX,y:OPP_GEO.heroY,
         dex:(st.hero&&st.hero.dex)||this.opponent.heroDex||oppHeroDef.dex,
         aura:(st.hero&&st.hero.aura)||null,
+        atk:mf.heroAtkAt!==null?attackAnimState({atkAt:mf.heroAtkAt,
+          atkDx:-0.6,atkDy:-0.8,atkKind:"hero"},nowT):null,
         pop:(st.hero&&st.hero.pop)||0,
         abilityReady:!st.hero||(st.hero.abilityCd||0)<=0},
       selected:null,selectedInfo:null,
-      projectiles:[],particles:[],floats:[],
+      projectiles:mf.projectiles,particles:mf.particles,floats:[],
       shake:0,flash:0,paused:false,over:this.state==="finished"
     };
   },

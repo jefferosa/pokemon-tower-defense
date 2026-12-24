@@ -626,7 +626,9 @@ function killEnemy(e){
   if(e.kind==="miniboss")G.minibossesKilled++;
   if(e.kind==="boss")G.bossesKilled++;
   if(e.kind==="boss"||e.kind==="miniboss")trackMission("bossKill",1);
-  burst(e.x,e.y,TYPES[e.type].color,(e.kind==="boss"||e.kind==="miniboss")?60:16);
+  burstFx(G.particles,e.x,e.y,attackStyleFor(null,e.type,e.type),
+    (e.kind==="boss"||e.kind==="miniboss")?34:12,{speed:220,size:6});
+  if(e.kind==="boss"||e.kind==="miniboss")ringFx(G.particles,e.x,e.y,attackStyleFor(null,e.type,e.type),58);
   addFloat(e.x,e.y-10,"+✨"+e.reward,"#ffe082",15);
   if(e.kind==="boss"||e.kind==="miniboss"){
     addFloat(e.x,e.y-34,(e.kind==="boss"?"👑 ":"⭐ ")+e.name+" derrotado!","#ffc93c",17);
@@ -648,11 +650,15 @@ function applyHit(e,proj){
   var m=tb.abilityMul*fm, mastery=tb.mastery;
   /* críticos: talento Golpe Certeiro (genérico) + críticos próprios */
   var genericCrit=Math.min(0.65,(proj.critChance||0)+(tb.critChance||0));
+  var critHit=false;
   if(genericCrit&&proj.ability!=="fighting"&&proj.ability!=="dragon"&&Math.random()<genericCrit){
-    dmg*=(tb.critDmgMul||2);addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ffd93c",16);
+    dmg*=(tb.critDmgMul||2);critHit=true;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ffd93c",16);
   }
-  if(proj.ability==="fighting"&&Math.random()<Math.min(0.5,(mastery?0.40:0.25)*m)){dmg*=2.5;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ff8fa3",16);}
-  if(proj.ability==="dragon"&&Math.random()<Math.min(0.5,(mastery?0.30:0.15)*m)){dmg*=2;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#c9b8ff",16);}
+  if(proj.ability==="fighting"&&Math.random()<Math.min(0.5,(mastery?0.40:0.25)*m)){dmg*=2.5;critHit=true;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ff8fa3",16);}
+  if(proj.ability==="dragon"&&Math.random()<Math.min(0.5,(mastery?0.30:0.15)*m)){dmg*=2;critHit=true;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#c9b8ff",16);}
+  /* Impacto com a forma do tipo/lendária (só visual). */
+  impactFx(G.particles,e.x,e.y-6,proj,{crit:critHit,
+    splash:!!(proj.harmonySplash||proj.furySplash||tb.splash)});
   damageEnemy(e,dmg,type);
   var ab=proj.ability;
   if(ab==="fire") addDot(e,"fire",dmg*0.22*tb.abilityMul*Math.sqrt(fm)*(mastery?1.6:1),(mastery?3.5:2.5)*fdur,false);
@@ -680,7 +686,7 @@ function applyHit(e,proj){
     }
   }
   else if(ab==="rock"||ab==="dragon"){
-    burst(e.x,e.y,ab==="rock"?"#c9a37e":"#9b8cff",10);
+    burstFx(G.particles,e.x,e.y,ab,8,{speed:200});ringFx(G.particles,e.x,e.y,ab,46);
     var radius=(ab==="rock"?78:70)+fstage*7+(mastery?30:0);
     var splash=Math.min(0.92,(mastery?0.8:0.6)*(1+fstage*0.06));
     G.enemies.slice().forEach(function(o){
@@ -697,7 +703,7 @@ function applyHit(e,proj){
     /* A maldição espalha: monstros ao redor do alvo também são
        amaldiçoados (dano contínuo menor), pegando o grupo. */
     var curseRadius=ghostCurseRadius(fstage,mastery);
-    burst(e.x,e.y,"#a78bfa",14);
+    burstFx(G.particles,e.x,e.y,"ghost",10,{speed:190});ringFx(G.particles,e.x,e.y,"ghost",52);
     G.enemies.slice().forEach(function(o){
       if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<curseRadius){
         addDot(o,"ghost",dps*0.45,3*fdur,false);
@@ -735,7 +741,7 @@ function applyHit(e,proj){
     if(!e.dead)applyPushback(e,(mastery?36:24)*(1+fstage*0.12),G.time);
   }
   else if(ab==="ground"){
-    burst(e.x,e.y,"#d9b06c",10);
+    burstFx(G.particles,e.x,e.y,"ground",8,{speed:200});ringFx(G.particles,e.x,e.y,"ground",46);
     var gradius=76+fstage*7+(mastery?30:0);
     var gsplash=Math.min(0.92,(mastery?0.8:0.6)*(1+fstage*0.06));
     G.enemies.slice().forEach(function(o){
@@ -762,7 +768,7 @@ function applyHit(e,proj){
       :extra;
   });
   if(splashFx&&ab!=="rock"&&ab!=="dragon"&&ab!=="ground"){
-    burst(e.x,e.y,proj.harmony?"#f0abfc":proj.fury?"#ff7b3c":TYPES[type].color,(proj.harmony||proj.fury)?18:12);
+    burstFx(G.particles,e.x,e.y,proj.style||attackStyleFor(proj.species,type,ab),(proj.harmony||proj.fury)?14:9,{speed:225});
     G.enemies.slice().forEach(function(o){
       if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<splashFx.radius){
         damageEnemy(o,dmg*splashFx.factor,type);
@@ -824,13 +830,14 @@ function applySlow(e,factor,dur,now){
   e.slowUntil=now+dur;
 }
 function burst(x,y,color,n){
-  for(var i=0;i<n;i++){
+  var count=Math.max(1,Math.round(n*fxScale()));
+  for(var i=0;i<count;i++){
     var a=rand(0,6.28),s=rand(40,190);
-    G.particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,life:rand(.35,.8),max:.8,color:color,size:rand(2.5,5.5)});
+    fxPushParticle(G.particles,{x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,life:rand(.35,.8),max:.8,color:color,size:rand(2.5,5.5),shape:"dot",rot:rand(0,6.28),vr:0,grav:260});
   }
 }
 function lightning(x1,y1,x2,y2){
-  G.particles.push({bolt:true,x1:x1,y1:y1,x2:x2,y2:y2,life:.16,max:.16,color:"#ffe94d"});
+  fxPushParticle(G.particles,{bolt:true,x1:x1,y1:y1,x2:x2,y2:y2,life:.18,max:.18,color:"#ffe94d",seed:rand(0,6.28)});
 }
 function addFloat(x,y,text,color,size){
   if(G.floats.length>24)return;
@@ -863,6 +870,8 @@ function useAbility(){
   var crit=(equip.crit||0)>0&&Math.random()<equip.crit;
   if(crit)s*=1.8;
   G.hero.abilityCd=heroAbilityCdTotal(); G.hero.pop=1; G.shake=Math.max(G.shake,5);
+  markAttackAnim(G.hero,G.hero.x,G.hero.y,G.hero.x-120,G.hero.y-160,"hero",G.time);
+  ringFx(G.particles,G.hero.x,G.hero.y-10,attackStyleFor(null,hType,hType),64);
   sfx("ability"); trackMission("heroAbility",1);
   addFloat(G.hero.x+30,G.hero.y-70,h.ability+(crit?" CRÍTICO!":"!"),"#ffc93c",20);
   var pushBack=function(e,amount){
@@ -879,14 +888,14 @@ function useAbility(){
     });
   }else if(h.id==="charizard"){
     alive.forEach(function(e){
-      burst(e.x,e.y,"#ff7b3c",14);
+      heroImpactFx(G.particles,e.x,e.y,"charizard");
       damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead)addDot(e,"fire",(h.dotBase||52)*s,4.5,false);
     });
   }else if(h.id==="blastoise"){
     /* Escorregão: empurra de volta, lentidão forte e dano. */
     alive.forEach(function(e){
-      burst(e.x,e.y,"#38b6e3",14);
+      heroImpactFx(G.particles,e.x,e.y,"blastoise");
       damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
         var slipped=pushBack(e,h.push||125);
@@ -896,7 +905,7 @@ function useAbility(){
     });
   }else if(h.id==="venusaur"){
     alive.forEach(function(e){
-      burst(e.x,e.y,"#4cc96f",14);
+      heroImpactFx(G.particles,e.x,e.y,"venusaur");
       damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
         var rooted=applyHardControl(e,h.control||2.3,G.time)>0;
@@ -910,7 +919,7 @@ function useAbility(){
     if(G.mode==="pvp"&&window.PVP)PVP.onLocalHeartsChanged();
   }else if(h.id==="gengar"){
     alive.forEach(function(e){
-      burst(e.x,e.y,"#9b7ede",12);
+      heroImpactFx(G.particles,e.x,e.y,"gengar");
       damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
         applyHardControl(e,h.control||3.8,G.time);
@@ -922,7 +931,7 @@ function useAbility(){
     });
   }else if(h.id==="dragonite"){
     alive.forEach(function(e){
-      burst(e.x,e.y,"#ffb03c",18);
+      heroImpactFx(G.particles,e.x,e.y,"dragonite");
       damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){pushBack(e,h.push||85);applySlow(e,h.slowFactor||0.55,h.slowDur||2.5,G.time);}
     });
@@ -966,6 +975,8 @@ function update(dt){
         if(SPECIES[su.species].support&&
            SPECIES[su.species].support.some(function(b){return b.kind==="mana";})){
           var sctr=cellCenter(su.c,su.r);
+          markAttackAnim(su,sctr.x,sctr.y,sctr.x,sctr.y-60,"support",G.time);
+          burstFx(G.particles,sctr.x,sctr.y-26,"fairy",5,{rise:80,grav:-40,speed:65});
           addFloat(sctr.x,sctr.y-54,"✨ +"+supportMana+" 🧪","#7bf0a8",14);
         }
       });
@@ -1016,9 +1027,22 @@ function update(dt){
       1+(st.extraTargets||0));
     if(targets.length&&u.cool<=0&&!(u.frozenUntil>G.time)){ /* Gengar: dormindo não ataca */
       u.cool=1/st.rate;
+      var style=attackStyleFor(u.species,st.type,st.abilityKind);
+      var kind=st.fury?"fury":style==="celebi"?"celebi":style==="melee"?"melee"
+        :(SPECIES[u.species].cat==="suporte"?"support":"shot");
+      markAttackAnim(u,ctr.x,ctr.y,targets[0].x,targets[0].y,kind,G.time);
+      if(st.fury){
+        /* Cercado em Fúria: ele se ergue e dispara para todos os
+           lados ao mesmo tempo, com clarão de chamas ao redor. */
+        burstFx(G.particles,ctr.x,ctr.y-8,"moltres",10,{rise:110,grav:-40,speed:120,size:6});
+        ringFx(G.particles,ctr.x,ctr.y-8,"moltres",54);
+      }
       targets.forEach(function(target){
+        var ang=Math.atan2((target.y-6)-(ctr.y-22),target.x-ctr.x);
+        muzzleFx(G.particles,ctr.x+Math.cos(ang)*26,ctr.y-22+Math.sin(ang)*26,style,ang);
         G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
           ability:st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,dmg:st.dmg,speed:620,species:u.species,
+          style:style,ang:ang,seed:rand(0,6.28),
           critChance:st.furyCritChance||0,
           harmony:st.harmony,harmonySplash:st.harmonySplash,
           fury:st.fury,furySplash:st.furySplash});
@@ -1031,13 +1055,15 @@ function update(dt){
     var dx=t.x-pr.x, dy=(t.y-6)-pr.y, dist=Math.hypot(dx,dy);
     var step=pr.speed*dt;
     if(dist<=step+6){applyHit(t,pr);G.projectiles.splice(p,1);}
-    else{pr.x+=dx/dist*step;pr.y+=dy/dist*step;}
+    else{pr.ang=Math.atan2(dy,dx);pr.x+=dx/dist*step;pr.y+=dy/dist*step;
+      if((pr.fury||pr.style==="moltres"||pr.style==="charizardL")&&
+         !fxReduced()&&Math.random()<0.75)
+        fxPushParticle(G.particles,{x:pr.x,y:pr.y,vx:rand(-25,25),vy:rand(-55,-15),
+          life:rand(.2,.4),max:.4,color:fxColors(pr.style)[1],size:rand(2.4,4.4),
+          shape:"ember",rot:pr.ang,vr:0,grav:-30});
+    }
   }
-  for(var q=G.particles.length-1;q>=0;q--){
-    var pa=G.particles[q]; pa.life-=dt;
-    if(pa.life<=0){G.particles.splice(q,1);continue;}
-    if(!pa.bolt){pa.x+=pa.vx*dt;pa.y+=pa.vy*dt;pa.vy+=260*dt;}
-  }
+  stepParticlesFx(G.particles,dt);
   for(var f=G.floats.length-1;f>=0;f--){
     var fl=G.floats[f]; fl.life-=dt*0.8; fl.y-=34*dt;
     if(fl.life<=0)G.floats.splice(f,1);

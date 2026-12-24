@@ -300,7 +300,9 @@ function drawBoard(c,geo,view){
       c.beginPath();c.ellipse(hero.x,hero.y+36,48,14,0,0,6.29);c.stroke();
     }
     var heroW=(hero.aura?118:104)*(1+(hero.pop||0)*0.25);
-    drawPokemonOn(c,hero.x,hero.y-6,heroW,hero.dex,{wob:time*3,tilt:true,fallback:"⭐"});
+    var hAnim=attackAnimTransform(hero.atk||null);
+    drawPokemonOn(c,hero.x+hAnim.x,hero.y-6+hAnim.y,heroW*hAnim.scale,hero.dex,
+      {wob:time*3,tilt:true,flash:hAnim.flash,fallback:"⭐"});
   }
   /* Sincronia Mental do Mewtwo: linha horizontal rosa (dano),
      vertical violeta (velocidade); cruzamento ganha selo Harmonia. */
@@ -379,8 +381,15 @@ function drawBoard(c,geo,view){
     }
     drawFusionFrame(c,ctr.x,ctr.y-2,u.stage,1,time);
     var w=((u.aura?86:76)+u.stage*3.5)*(u.fury?1.08:1)*(1+(u.pop||0)*0.35);
-    drawPokemonOn(c,ctr.x,ctr.y-4,w,u.dex,
-      {wob:time*3+u.c+u.r*2,tilt:true,fallback:u.fallback||"❓"});
+    var uAnim=attackAnimTransform(u.atk||null);
+    if(uAnim.flash>0.02){
+      c.save();c.globalAlpha=uAnim.flash*0.55;
+      c.fillStyle="#ffffff";
+      c.beginPath();c.arc(ctr.x+uAnim.x,ctr.y-10+uAnim.y,w*0.46,0,6.29);c.fill();
+      c.restore();
+    }
+    drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-4+uAnim.y,w*uAnim.scale,u.dex,
+      {wob:time*3+u.c+u.r*2+(uAnim.tilt||0)*8,tilt:true,fallback:u.fallback||"❓"});
     /* suporte em campo: anel dourado na base; buffado: ✨ discreto;
        alinhado: 🔗 com o tamanho da linha */
     if(u.isSupport){
@@ -521,25 +530,9 @@ function drawBoard(c,geo,view){
       c.fillText(icons,pos.x,Math.max(16,pos.y-e.size-34));
     }
   });
-  (view.projectiles||[]).forEach(function(pr){
-    var col=TYPES[pr.type].color;
-    c.fillStyle=col;
-    c.beginPath();c.arc(pr.x,pr.y,(pr.hero?9:6)+Math.min(pr.stage||0,6)*1.1,0,6.29);c.fill();
-    c.fillStyle="rgba(255,255,255,.9)";
-    c.beginPath();c.arc(pr.x-2,pr.y-2,2.6,0,6.29);c.fill();
-  });
-  (view.particles||[]).forEach(function(pa){
-    c.globalAlpha=Math.max(0,pa.life/pa.max);
-    if(pa.bolt){
-      c.strokeStyle=pa.color;c.lineWidth=3.5;c.lineCap="round";
-      c.beginPath();c.moveTo(pa.x1,pa.y1);
-      var mx=(pa.x1+pa.x2)/2+rand(-14,14),my=(pa.y1+pa.y2)/2+rand(-14,14);
-      c.lineTo(mx,my);c.lineTo(pa.x2,pa.y2);c.stroke();
-    }else{
-      c.fillStyle=pa.color;
-      c.beginPath();c.arc(pa.x,pa.y,pa.size,0,6.29);c.fill();
-    }
-  });
+  /* Projéteis e impactos com forma própria por tipo/lendária. */
+  (view.projectiles||[]).forEach(function(pr){drawProjectileFx(c,pr,time);});
+  (view.particles||[]).forEach(function(pa){drawParticleFx(c,pa,time);});
   c.globalAlpha=1;
   (view.floats||[]).forEach(function(fl){
     c.globalAlpha=Math.max(0,fl.life);
@@ -581,7 +574,7 @@ function draw(){
       buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
       alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
       fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
-      blessFx:(u.blessFxUntil||0)>G.time,
+      blessFx:(u.blessFxUntil||0)>G.time,atk:attackAnimState(u,G.time),
       frozen:(u.frozenUntil||0)>G.time,swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
   });
@@ -617,7 +610,7 @@ function draw(){
     phase:phase,
     time:G.time,units:units,enemies:G.enemies,
     hero:{x:G.hero.x,y:G.hero.y,dex:heroDisp.dex,
-      aura:heroDisp.form?heroDisp.form.fx.aura:null,
+      aura:heroDisp.form?heroDisp.form.fx.aura:null,atk:attackAnimState(G.hero,G.time),
       pop:G.hero.pop,abilityReady:G.hero.abilityCd<=0},
     selected:G.selected,selectedInfo:selectedInfo,lines:bonuses._lines,
     projectiles:G.projectiles,particles:G.particles,floats:G.floats,

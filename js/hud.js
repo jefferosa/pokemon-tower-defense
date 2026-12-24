@@ -32,6 +32,19 @@ function bossCountdownInfo(){
     var next=window.PVP?PVP.nextBossInfo():null;
     var active=pvpActiveBosses(G.enemies)[0];
     var activeDef=active?pvpBossById(active.bossId):null;
+    /* Durante o chefe/espera não há contagem de próximo chefe:
+       o selo mostra o estado da espera sincronizada. */
+    if(window.PVP&&PVP.bossGateActive()){
+      return {
+        mini:PVP.bossWaiting()?"⏳ Aguardando o oponente…":
+          PVP.oppBossWaiting()?"⏳ Oponente esperando você":
+          "🌀 Só o chefe em campo",
+        boss:activeDef?(activeDef.icon+" "+activeDef.short+
+          (active.absorbedCount?" · absorveu "+active.absorbedCount:"")):"",
+        miniImminent:false,
+        bossImminent:!!activeDef
+      };
+    }
     return {
       mini:next?((next.tier==="boss"?"👑 ":"⭐ ")+next.def.name+" "+
         formatCountdown(next.seconds)):"",
@@ -107,7 +120,11 @@ function updateHUD(){
   /* Banner só entre ondas (contagem) — durante a onda, a arena fica limpa. */
   var banner=$("waveBanner");
   var bannerWasHidden=banner.classList.contains("hidden");
-  if(G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
+  if(pvp&&window.PVP&&PVP.bossWaiting()&&!G.over){
+    /* Espera sincronizada: campo vazio, pode invocar/fundir/subir. */
+    banner.textContent="⏳ Aguardando o oponente derrotar o chefe…";
+    banner.classList.remove("hidden");
+  }else if(G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
     banner.classList.add("hidden");
   }else{
     var next=G.wave+1, secs=Math.max(1,Math.ceil(G.nextWaveTimer));

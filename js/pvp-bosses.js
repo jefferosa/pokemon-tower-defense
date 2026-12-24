@@ -4,16 +4,14 @@
    ela acaba só quando alguém perder os 3 corações — as ondas e os
    chefes escalam sem teto até isso acontecer.
 
-   HP conforme os monstros vivos de cada lado:
-   quem tem MAIS monstros vivos no tabuleiro recebe o chefe com MAIS
-   HP; quem tem menos, recebe um chefe mais fraco. Nas palavras do
-   oponente, o chefe dele terá mais HP que o meu".
-   Fórmula: multiplicador = 1 + 0,06 × (meus vivos − vivos do
-   oponente), limitado entre 0,60× e 1,75×. Contam só os monstros
-   comuns/rápidos/tanques em campo (chefes não contam, e a fila de
-   nascimento não conta). No online, o anfitrião calcula os dois
-   multiplicadores com a contagem dos dois lados e anuncia no canal
-   da partida, para os dois clientes concordarem no HP de cada chefe.
+   ABSORÇÃO: ao nascer, o chefe absorve TODOS os monstros do
+   tabuleiro (em campo e na fila de nascimento), que viram HP extra
+   dele. Quem tinha mais monstros vivos recebe o chefe com mais HP
+   porque ele absorveu mais; quem controlou o campo recebe um chefe
+   mais fraco. Enquanto o chefe vive, nenhum outro monstro nasce:
+   as ondas pausam e quem derrotar o chefe primeiro espera o outro
+   lado resolver (derrotar ou deixar vazar) para a próxima onda
+   começar para os dois juntos — ver js/pvp.js.
 
    Cada chefe tem UMA habilidade única que atrapalha o dono do
    tabuleiro enquanto estiver vivo (periódica ou aura). Efeito de
@@ -41,10 +39,10 @@ var PVP_BOSSES=[
    desc:"A cada 10s, rouba 12 da sua mana."},
   {id:"chansey", name:"Chansey", dex:113, type:"normal", icon:"💗",
    ability:"Cura em Massa", short:"Cura monstros", cooldown:8, firstDelay:6,
-   desc:"A cada 8s, cura os outros monstros do caminho em 10% da vida deles."},
+   desc:"A cada 8s, cura a si mesma em 2,5% da vida máxima (não há outros monstros em campo durante o chefe)."},
   {id:"kangaskhan", name:"Kangaskhan", dex:115, type:"normal", icon:"🦘",
-   ability:"Filhotes", short:"Invoca lacaios", cooldown:12, firstDelay:6,
-   desc:"A cada 12s, solta 3 Cubone lacaios no caminho."},
+   ability:"Filhotes", short:"Absorve filhotes", cooldown:12, firstDelay:6,
+   desc:"A cada 12s, absorve 3 Cubone filhotes e ganha HP (nenhum monstro além do chefe fica em campo)."},
   {id:"snorlax", name:"Snorlax", dex:143, type:"normal", icon:"😴",
    ability:"Ronco Sísmico", short:"Silencia suporte", aura:"silence",
    desc:"Enquanto estiver vivo, silencia seu suporte e a Sincronia Mental do Mewtwo."},
@@ -53,7 +51,7 @@ var PVP_BOSSES=[
    desc:"Enquanto estiver vivo, seus Pokémon causam 25% menos dano."},
   {id:"arcanine", name:"Arcanine", dex:59, type:"fire", icon:"💨",
    ability:"Fúria Veloz", short:"Monstros rápidos", aura:"haste",
-   desc:"Enquanto estiver vivo, os monstros do caminho andam 35% mais rápido."}
+   desc:"Enquanto estiver vivo, ele mesmo anda 15% mais rápido (não há outros monstros em campo durante o chefe)."}
 ];
 function pvpBossById(id){
   for(var i=0;i<PVP_BOSSES.length;i++)if(PVP_BOSSES[i].id===id)return PVP_BOSSES[i];
@@ -83,33 +81,67 @@ function countAliveMonsters(enemies){
   });
   return total;
 }
-/* Multiplicador de HP do MEU chefe: mais monstros vivos no meu lado
-   que no do oponente => chefe mais forte para mim (e vice-versa). */
-function pvpBossHpMul(myAlive,oppAlive){
-  var mul=1+0.06*((myAlive||0)-(oppAlive||0));
-  mul=Math.max(0.6,Math.min(1.75,mul));
-  return Math.round(mul*1000)/1000;
+/* ===== Absorção =====
+   HP final = HP base + extra absorvido, com teto no extra para o
+   chefe continuar derrotável mesmo com o campo lotado:
+   - monstro em campo: 30% do HP restante dele + 2% do HP base;
+   - monstro na fila: 15% do HP dele + 1% do HP base;
+   - extra total limitado a 90% do HP base. */
+var PVP_BOSS_ABSORB_FIELD=0.30;
+var PVP_BOSS_ABSORB_QUEUE=0.15;
+var PVP_BOSS_ABSORB_PER_FIELD=0.02;
+var PVP_BOSS_ABSORB_PER_QUEUE=0.01;
+var PVP_BOSS_ABSORB_CAP=0.90;
+function pvpBossAbsorption(enemies,queue,baseBossHp){
+  var field=0,queued=0,raw=0;
+  (enemies||[]).forEach(function(e){
+    if(e&&!e.dead&&e.hp>0&&e.kind!=="boss"&&e.kind!=="miniboss"){
+      field++;
+      raw+=Math.max(0,e.hp)*PVP_BOSS_ABSORB_FIELD+
+        baseBossHp*PVP_BOSS_ABSORB_PER_FIELD;
+    }
+  });
+  (queue||[]).forEach(function(spec){
+    if(spec&&spec.kind!=="boss"&&spec.kind!=="miniboss"){
+      queued++;
+      raw+=Math.max(0,spec.hp||0)*PVP_BOSS_ABSORB_QUEUE+
+        baseBossHp*PVP_BOSS_ABSORB_PER_QUEUE;
+    }
+  });
+  var cap=baseBossHp*PVP_BOSS_ABSORB_CAP;
+  return {count:field+queued,fieldCount:field,queueCount:queued,
+    extraHp:Math.min(raw,cap),rawExtraHp:raw,capped:raw>cap};
+}
+/* HP base do chefe nº n (sem absorção). Reduzido em relação à regra
+   antiga (7×/14× o HP base da onda) porque a absorção soma por
+   cima: com campo típico o total fica parecido com o de antes. */
+function pvpBossBaseHp(n,arenaN,wave){
+  var tier=pvpBossTier(n);
+  return pvpBaseHp(Math.max(1,wave||1),arenaN||1)*
+    (tier==="boss"?11:5.5)*(1+(n-1)*0.10);
 }
 /* Especificação do chefe nº n para um lado da partida. O HP base
    acompanha a onda atual (que escala sem teto) e cresce a cada
    chefe, para a partida sempre terminar nos corações. */
-function pvpBossSpec(n,seed,arenaN,wave,hpMul){
+function pvpBossSpec(n,seed,arenaN,wave,absorption){
   var def=pvpBossFor(seed,n), tier=pvpBossTier(n);
-  var base=pvpBaseHp(Math.max(1,wave||1),arenaN||1);
-  var hp=base*(tier==="boss"?14:7)*(1+(n-1)*0.10)*(hpMul||1);
+  var baseHp=pvpBossBaseHp(n,arenaN,wave);
+  var extraHp=absorption?Math.max(0,absorption.extraHp||0):0;
+  var hp=baseHp+extraHp;
   return {
     type:def.type,name:def.name,dex:def.dex,kind:tier,
     hp:hp,speed:tier==="boss"?29:35,
     reward:tier==="boss"?100:45,leak:tier==="boss"?2:1,
     size:tier==="boss"?46:38,
-    bossId:def.id,bossN:n,hpMul:hpMul||1,
+    bossId:def.id,bossN:n,baseHp:baseHp,
+    absorbedCount:absorption?absorption.count||0:0,absorbedHp:extraHp,
     abilityIcon:def.icon,abilityLabel:def.ability,abilityShort:def.short,
     abilityDesc:def.desc
   };
 }
 /* Auras ativas num tabuleiro (chefes vivos com habilidade de aura). */
 function pvpBossAura(enemies){
-  var aura={silenced:false,unitDmgMul:1,enemySpeedMul:1,active:[]};
+  var aura={silenced:false,unitDmgMul:1,enemySpeedMul:1,bossSpeedMul:1,active:[]};
   (enemies||[]).forEach(function(e){
     if(!e||e.dead||e.hp<=0||!e.bossId)return;
     var def=pvpBossById(e.bossId);
@@ -117,7 +149,7 @@ function pvpBossAura(enemies){
     aura.active.push(def);
     if(def.aura==="silence")aura.silenced=true;
     else if(def.aura==="weaken")aura.unitDmgMul*=0.75;
-    else if(def.aura==="haste")aura.enemySpeedMul*=1.35;
+    else if(def.aura==="haste"){aura.enemySpeedMul*=1.35;aura.bossSpeedMul*=1.15;}
   });
   return aura;
 }
@@ -207,25 +239,22 @@ function castPvpBossAbility(side,boss,def){
     side.setMana(side.getMana()-amount);
     text=def.icon+" Electrode roubou "+amount+" da sua mana!";
   }else if(def.id==="chansey"){
-    var healed=0;
-    side.enemies.forEach(function(e){
-      if(e!==boss&&!e.dead&&e.hp>0&&e.hp<e.maxHp){
-        e.hp=Math.min(e.maxHp,e.hp+e.maxHp*(strong?0.13:0.10));
-        healed++;
-      }
-    });
-    if(!healed)return;
-    text=def.icon+" Chansey curou "+healed+" monstro"+(healed>1?"s":"")+" do caminho!";
+    /* Só o chefe fica em campo: a cura vai para ela mesma. */
+    if(boss.hp>=boss.maxHp)return;
+    var heal=boss.maxHp*(strong?0.035:0.025);
+    boss.hp=Math.min(boss.maxHp,boss.hp+heal);
+    text=def.icon+" Chansey se curou em "+Math.round(heal)+" de HP!";
   }else if(def.id==="kangaskhan"){
+    /* Nenhum monstro além do chefe: os filhotes são absorvidos na
+       hora e viram HP, como na chegada do chefe. */
     var qty=strong?4:3;
-    for(var m=0;m<qty;m++){
-      side.spawnMinion({
-        type:"ground",name:"Cubone",dex:104,kind:"normal",
-        hp:pvpBaseHp(Math.max(1,side.wave||1),side.arena||1)*1.1,
-        speed:48,reward:3,leak:1,size:19
-      },Math.max(0,(boss.dist||0)-30-m*36));
-    }
-    text=def.icon+" Kangaskhan soltou "+qty+" Cubone no caminho!";
+    var cuboneHp=pvpBaseHp(Math.max(1,side.wave||1),side.arena||1)*1.1;
+    var gain=qty*cuboneHp*PVP_BOSS_ABSORB_FIELD;
+    boss.hp+=gain; boss.maxHp+=gain;
+    boss.absorbedCount=(boss.absorbedCount||0)+qty;
+    boss.absorbedHp=(boss.absorbedHp||0)+gain;
+    text=def.icon+" Kangaskhan absorveu "+qty+" Cubone: +"+
+      Math.round(gain)+" HP!";
   }
   if(text&&side.onEvent)side.onEvent(text,boss);
 }

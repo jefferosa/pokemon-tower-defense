@@ -200,7 +200,8 @@ function spawnEnemy(spec){
   /* Chefe do PvP: identidade/habilidade para a barra, o espelho do
      oponente e o motor de habilidades (js/pvp-bosses.js). */
   if(spec.bossId){
-    e.bossId=spec.bossId;e.bossN=spec.bossN;e.hpMul=spec.hpMul;
+    e.bossId=spec.bossId;e.bossN=spec.bossN;e.baseHp=spec.baseHp;
+    e.absorbedCount=spec.absorbedCount||0;e.absorbedHp=spec.absorbedHp||0;
     e.abilityIcon=spec.abilityIcon;e.abilityLabel=spec.abilityLabel;
     e.abilityShort=spec.abilityShort;e.abilityDesc=spec.abilityDesc;
     var def=pvpBossById(spec.bossId);
@@ -748,7 +749,9 @@ function update(dt){
       updateHUD();
     }
   }
-  if(G.spawnQueue.length){
+  /* PvP durante o chefe/espera: nenhum monstro novo nasce. */
+  var pvpBossGate=G.mode==="pvp"&&window.PVP&&PVP.bossGateActive();
+  if(G.spawnQueue.length&&!pvpBossGate){
     G.spawnTimer-=dt;
     if(G.spawnTimer<=0){spawnEnemy(G.spawnQueue.shift());G.spawnTimer=0.5;}
   }
@@ -767,7 +770,7 @@ function update(dt){
     if(e.dead){G.enemies.splice(i,1);continue;}
     var slow=G.time<e.slowUntil?e.slowFactor:1;
     if(G.time<e.stunUntil)slow=0;
-    e.dist+=e.speed*slow*(e.bossId?1:bossAura.enemySpeedMul)*dt;
+    e.dist+=e.speed*slow*(e.bossId?(bossAura.bossSpeedMul||1):bossAura.enemySpeedMul)*dt;
     var pos=posAt(e.dist); e.x=pos.x; e.y=pos.y;
     if(e.dist>=pathLen-4){
       G.enemies.splice(i,1);
@@ -811,7 +814,7 @@ function update(dt){
     var fl=G.floats[f]; fl.life-=dt*0.8; fl.y-=34*dt;
     if(fl.life<=0)G.floats.splice(f,1);
   }
-  if(G.waveActive&&!G.spawnQueue.length&&!G.enemies.length&&!G.over){
+  if(G.waveActive&&!G.spawnQueue.length&&!G.enemies.length&&!G.over&&!pvpBossGate){
     G.waveActive=false;
     G.wavesSurvived=G.wave;
     var duration=Math.max(4,G.time-G.waveStartedAt);
@@ -827,7 +830,7 @@ function update(dt){
     updateHUD();
   }
   /* Todas as ondas, inclusive a primeira, começam automaticamente. */
-  if(!G.waveActive&&!G.over&&(G.mode!=="campaign"||G.wave<PHASES[G.phase].waves)){
+  if(!G.waveActive&&!G.over&&!pvpBossGate&&(G.mode!=="campaign"||G.wave<PHASES[G.phase].waves)){
     G.nextWaveTimer-=dt;
     if(G.nextWaveTimer<=0)startWave();
   }

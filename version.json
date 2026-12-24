@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Equilíbrio do PvP: os chefes de cada minuto ficaram mais resistentes e o bot das arenas baixas joga no ritmo da arena dele, sem segurar chefe como deck lendário. Atualize para continuar jogando.",
-  "contentVersion": 18,
-  "contentVersionName": "1.17",
-  "mandatory": true,
+  "changelog": "Ataques com animação: cada Pokémon se mexe ao disparar e cada tipo tem projétil e impacto próprios — chama, raio, folha girando, estilhaço de gelo e mais. Lendárias com assinatura visual própria. Atualização visual, opcional.",
+  "contentVersion": 19,
+  "contentVersionName": "1.18",
+  "mandatory": false,
   "minShellVersion": 1
 }

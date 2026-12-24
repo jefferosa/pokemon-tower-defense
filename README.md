@@ -26,6 +26,7 @@ js/
   admin.js            Conta ADM separada (testes): infinita/desbloqueada, sem botão e sem gravar no save
   home.js             Tela inicial (hub): modos de jogo e atalhos
   shop-chests.js      Baús e loja
+  attack-fx.js        Visual dos ataques: gesto ao disparar, projéteis/impactos por tipo
   battle.js           Batalha: invocação, ondas, combate, habilidade
   endless.js          Modo Onda Infinita (só recompensas): ondas sem fim
   pvp-bosses.js       Chefes do PvP: agenda de 1 min, absorção do campo, habilidades
@@ -250,6 +251,21 @@ http://localhost:8000.
   mostra ondas sobrevividas, dano total causado, monstros derrotados e as
   recompensas (Gold/moedas, gemas, Fragmentos de Talento e cópias a partir da onda 10), além do
   recorde pessoal, que fica salvo na conta. Não dá troféus nem sobe arena.
+
+## Visual dos ataques
+
+Cada Pokémon reage ao disparar (avanço/recuo na direção do alvo, pulso e
+brilho; suporte e Celebi têm gesto próprio) e cada tipo tem projétil,
+rastro e impacto com forma própria — chama com línguas de fogo, raio em
+ziguezague, gota/jato, folha cortante girando, esfera psíquica com anéis,
+estilhaço de gelo, pedra girando, bolha de veneno, chama espectral,
+engrenagem de aço, rajada de vento e golpe de impacto no curto alcance.
+Lendárias têm assinatura própria (Moltres, Celebi com anel relógio,
+Mewtwo, Articuno, Zapdos, Mew e Charizard Lendário dourado) e a habilidade
+de cada herói tem efeito próprio no alvo. Vale no tabuleiro do jogador,
+no do bot e no espelho online (projéteis em voo vão no snapshot). É só
+visual: nenhuma regra de batalha muda. Há teto de partículas por
+tabuleiro e a configuração de efeitos visuais reduz as partículas.
 
 ## Heróis, equipamentos, missões e Passe de Batalha
 

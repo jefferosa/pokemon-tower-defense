@@ -2906,3 +2906,16 @@ button.home-arena{font:inherit;color:inherit;background:none;border:0;cursor:poi
 .pass-node>span{transform:rotate(-45deg);display:block}
 .trophy-road-head{backdrop-filter:none;
   background:linear-gradient(90deg,#4a3503,#2e1065)}
+
+/* =====================================================================
+   MOLTRES LEGÍVEL + SEM ZOOM NA TELA (24/12/2026)
+   A arte recortada do Moltres (assets/moltres.png) ganha um respiro
+   extra nas telas de cartas; a página não aceita zoom de pinça nem
+   toque duplo, sem travar a rolagem interna nem o arrasto no canvas.
+   ===================================================================== */
+html,body{touch-action:pan-x pan-y}
+button,a,input,select,textarea,label{touch-action:manipulation}
+img[src$="assets/moltres.png"]{transform:scale(1.14)}
+.detail-img[src$="assets/moltres.png"]{transform:scale(1.06)}
+.card.locked .art img[src$="assets/moltres.png"],
+.card-tile.locked .tile-art img[src$="assets/moltres.png"]{transform:scale(1.14)}

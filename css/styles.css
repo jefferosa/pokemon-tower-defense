@@ -1397,7 +1397,7 @@ body{position:relative}
 /* =====================================================================
    PVP DIVIDIDO + LENDÁRIOS + SINERGIAS (23/12/2026)
    Oponente em cima (deck com níveis + tabuleiro ao vivo), faixa
-   central com onda/tempo/corações, jogador embaixo. Mesmo sentido
+   central com relógio/corações/próximo chefe, jogador embaixo. Mesmo sentido
    do caminho nos dois lados. Barra do chefe fora do mapa: o HP do
    chefe vai sobre o próprio chefe, no canvas.
    ===================================================================== */
@@ -2440,7 +2440,7 @@ canvas#arena{touch-action:none}
   text-overflow:ellipsis;font-size:11.5px;padding:4px 7px;
 }
 .battle-status .battle-tools{display:flex;gap:4px;flex:0 0 auto}
-/* No PvP, onda/tempo e corações dos dois já estão na faixa central. */
+/* No PvP, relógio e corações dos dois já estão na faixa central. */
 #battleScreen.pvp-split .battle-status #hudWave,
 #battleScreen.pvp-split .battle-status #hudLivesPill{display:none}
 #battleScreen.pvp-split .battle-status .boss-chips{justify-content:flex-start}
@@ -2588,7 +2588,7 @@ canvas#arena{touch-action:none}
   #battleScreen.pvp-split .hero-ability-orb{width:52px;height:52px;min-height:52px}
 }
 
-/* No PvP a faixa central já mostra onda/tempo/próximo chefe; o banner
+/* No PvP a faixa central já mostra relógio/próximo chefe; o banner
    entre ondas não ocupa altura nem faz os tabuleiros pularem. */
 #battleScreen.pvp-split .wave-banner{display:none!important}
 @media (max-height:600px){

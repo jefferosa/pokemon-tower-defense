@@ -178,7 +178,8 @@ function updateBossBar(){
      coroa cancela.
    - Casa vazia, forma diferente, coroa (nível 7) ou soltar
      fora: cancela e a unidade volta ao lugar. Toque só seleciona
-     para ver mira/sinergia; nunca altera o tabuleiro.
+     (destaque visual, sem faixa de texto); nunca altera o
+     tabuleiro.
    O arrasto é só visual/local: o tabuleiro só muda ao soltar,
    então PvP online/bot/campanha/Onda Infinita e o espelho do
    oponente recebem apenas o resultado (snapshot). */
@@ -344,8 +345,8 @@ function endBoardDrag(ev,cancelled){
   var source=G.board[key(drag.fromC,drag.fromR)];
   if(!source)return;
   if(cancelled||!drag.active){
-    /* Toque simples: só seleciona/desseleciona para ver a mira.
-       Nunca funde, nunca troca, nunca move. */
+    /* Toque simples: só seleciona/desseleciona (sem texto na
+       tela). Nunca funde, nunca troca, nunca move. */
     G.selected=drag.wasSelected&&!cancelled?null:{c:drag.fromC,r:drag.fromR};
     return;
   }

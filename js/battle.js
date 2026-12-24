@@ -250,6 +250,68 @@ function applyPushback(e,amount,now){
   return actual;
 }
 
+/* ===== RESISTÊNCIA DE CHEFE A CONTROLE E EFEITOS =====
+   Regra única para mini-chefe e chefão (chefão mais resistente),
+   valendo para cartas, talentos e heróis, nos dois tabuleiros do
+   PvP, contra bot, campanha e Onda Infinita:
+   - Controle duro (atordoar, dormir, congelar, prender, confusão,
+     encantar, paralisar): duração muito reduzida, com teto por
+     aplicação, e depois o chefe fica IMUNE a controle duro por
+     alguns segundos — nenhum deck mantém o chefe parado em loop.
+     A confusão do Abra vira só uma breve pausa (com o empurrão já
+     resistido) e não vira o chefe contra o caminho.
+   - Lentidão: tem piso (mini-chefe anda no mínimo a 70% da
+     velocidade, chefão a 80%) e duração reduzida.
+   - Empurrão: resistência própria acima (fração + retornos
+     decrescentes).
+   - Dano contínuo (queimadura/veneno/maldição): reduzido, veneno
+     acumula menos pilhas e a parte percentual da maldição tem
+     teto baixo da vida máxima por segundo.
+   - Defesa enfraquecida (aço): bônus de dano recebido tem teto.
+   - Roubo de mana ao acertar: no máximo +1 a cada poucos segundos
+     vindo do mesmo chefe.
+   Dano direto, crítico, área, suporte e sinergias continuam
+   valendo normalmente — deck forte ainda derruba o chefe.
+   Monstros comuns e tanques não mudam (tanque só já resistia a
+   empurrão). */
+var BOSS_RESISTANCE={
+  miniboss:{hardMul:0.35,hardCap:0.45,immunity:3.0,
+    slowFloor:0.70,slowDurMul:0.55,dotMul:0.65,dotStackCap:4,
+    dotPctCap:0.008,vulnCap:0.40,manaStealCd:1.5},
+  boss:    {hardMul:0.25,hardCap:0.32,immunity:4.0,
+    slowFloor:0.80,slowDurMul:0.45,dotMul:0.50,dotStackCap:3,
+    dotPctCap:0.005,vulnCap:0.30,manaStealCd:2.0}
+};
+function bossResistance(e){
+  return e?BOSS_RESISTANCE[e.kind]||null:null;
+}
+/* Aplica controle duro e devolve a duração que realmente pegou
+   (0 = chefe imune na janela, nada aplicado). */
+function applyHardControl(e,dur,now){
+  if(!e||e.dead||!(dur>0))return 0;
+  if(typeof now!=="number"||!isFinite(now))now=0;
+  var rule=bossResistance(e);
+  if(!rule){
+    e.stunUntil=Math.max(e.stunUntil||0,now+dur);
+    return dur;
+  }
+  if(now<(e.controlImmuneUntil||0))return 0;
+  var eff=Math.min(dur*rule.hardMul,rule.hardCap);
+  e.stunUntil=Math.max(e.stunUntil||0,now+eff);
+  e.controlImmuneUntil=now+eff+rule.immunity;
+  return eff;
+}
+/* Roubo de mana ao acertar: chefe só rende +1 de vez em quando. */
+function tryStealMana(e,now){
+  if(!e||e.dead)return false;
+  var rule=bossResistance(e);
+  if(!rule)return true;
+  if(typeof now!=="number"||!isFinite(now))now=0;
+  if(now<(e.manaStealReadyAt||0))return false;
+  e.manaStealReadyAt=now+rule.manaStealCd;
+  return true;
+}
+
 /* Balanceamento da mira nova: sem limite de alcance a unidade acerta
    o tempo todo, então o dano das cartas de alcance livre é 0,65x do
    valor da carta. Carta de CURTO alcance mantém o dano cheio (já
@@ -548,7 +610,10 @@ function enemyStatusIcons(e,time){
 function damageEnemy(e,amount,atkType){
   if(e.hp<=0||e.dead)return;
   var eff=effectiveness(atkType,e.type);
-  var vuln=G.time<e.vulnUntil?1+(e.vulnRate||0.08)*e.vulnStacks:1;
+  var vulnBonus=G.time<e.vulnUntil?(e.vulnRate||0.08)*e.vulnStacks:0;
+  var vulnRule=bossResistance(e);
+  if(vulnRule)vulnBonus=Math.min(vulnBonus,vulnRule.vulnCap);
+  var vuln=1+vulnBonus;
   var dealt=amount*eff*vuln;
   G.totalDamage+=Math.min(e.hp,dealt); /* dano real, sem contar excesso */
   e.hp-=dealt; e.flash=0.12;
@@ -593,12 +658,12 @@ function applyHit(e,proj){
   if(ab==="fire") addDot(e,"fire",dmg*0.22*tb.abilityMul*Math.sqrt(fm)*(mastery?1.6:1),(mastery?3.5:2.5)*fdur,false);
   else if(ab==="plant"){
     addDot(e,"plant",dmg*0.18*tb.abilityMul*Math.sqrt(fm),3.5*fdur,false);
-    if(Math.random()<(mastery?0.25:0.12*m)&&!e.dead){e.stunUntil=Math.max(e.stunUntil,G.time+0.6*fdur);addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);}
+    if(Math.random()<(mastery?0.25:0.12*m)&&applyHardControl(e,0.6*fdur,G.time)>0)addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
   }
   else if(ab==="water") applySlow(e,Math.max(0.35,(mastery?0.5:0.65)-fstage*0.03),(mastery?2.4:1.6)*fdur);
   else if(ab==="ice"){
     applySlow(e,Math.max(0.28,0.45-fstage*0.025),1.8*fdur);
-    if(Math.random()<(mastery?0.25:0.14*m)&&!e.dead){e.stunUntil=Math.max(e.stunUntil,G.time+0.8*fdur);addFloat(e.x,e.y-e.size-16,"❄ Congelado!","#bdeaff",13);}
+    if(Math.random()<(mastery?0.25:0.14*m)&&applyHardControl(e,0.8*fdur,G.time)>0)addFloat(e.x,e.y-e.size-16,"❄ Congelado!","#bdeaff",13);
   }
   else if(ab==="electric"){
     var hit=[e], from=e, chains=1+evoStageOf(fstage)+(fstage>=6?1:0)+(mastery?1:0);
@@ -623,7 +688,10 @@ function applyHit(e,proj){
     });
   }
   else if(ab==="ghost"){
-    var dps=Math.max(dmg*0.25*tb.abilityMul*Math.sqrt(fm), Math.min(e.maxHp*((mastery?0.016:0.01)*(1+fstage*0.08)), dmg*0.9*tb.abilityMul*Math.sqrt(fm)));
+    var pctRate=(mastery?0.016:0.01)*(1+fstage*0.08);
+    var ghostRule=bossResistance(e);
+    if(ghostRule)pctRate=Math.min(pctRate,ghostRule.dotPctCap);
+    var dps=Math.max(dmg*0.25*tb.abilityMul*Math.sqrt(fm), Math.min(e.maxHp*pctRate, dmg*0.9*tb.abilityMul*Math.sqrt(fm)));
     addDot(e,"ghost",dps,3*fdur,false);
     applySlow(e,Math.max(0.55,0.8-fstage*0.04),1.2*fdur);
     /* A maldição espalha: monstros ao redor do alvo também são
@@ -639,9 +707,11 @@ function applyHit(e,proj){
   }
   else if(ab==="psychic"){
     if(Math.random()<(mastery?0.30:0.18*m)&&!e.dead){
-      e.stunUntil=Math.max(e.stunUntil,G.time+1*fdur);
+      /* Confusão em chefe: breve pausa resistida + empurrão
+         resistido; na janela de imunidade, não pausa de novo. */
+      var confused=applyHardControl(e,1*fdur,G.time)>0;
       applyPushback(e,(mastery?42:27)*(1+fstage*0.12),G.time);
-      addFloat(e.x,e.y-e.size-16,"💫 Confuso!","#ffb3d9",13);
+      if(confused)addFloat(e.x,e.y-e.size-16,"💫 Confuso!","#ffb3d9",13);
     }
   }
   else if(ab==="steel"){
@@ -653,7 +723,7 @@ function applyHit(e,proj){
   }
   else if(ab==="poison"){
     addDot(e,"poison",dmg*0.16*tb.abilityMul*Math.sqrt(fm)*(mastery?1.5:1),3.5*fdur,true,(mastery?8:5)+fstage);
-    if(Math.random()<(mastery?0.25:0.1)){G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();}
+    if(Math.random()<(mastery?0.25:0.1)&&tryStealMana(e,G.time)){G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();}
   }
   else if(ab==="normal"){
     if(Math.random()<Math.min(0.55,(mastery?0.35:0.2)*m)){
@@ -674,16 +744,12 @@ function applyHit(e,proj){
   }
   else if(ab==="bug"){
     addDot(e,"bug",dmg*0.15*tb.abilityMul*Math.sqrt(fm)*(mastery?1.5:1),3.5*fdur,true,(mastery?8:5)+fstage);
-    if(Math.random()<(mastery?0.22:0.12*m)&&!e.dead){
-      e.stunUntil=Math.max(e.stunUntil,G.time+0.7*fdur);
+    if(Math.random()<(mastery?0.22:0.12*m)&&applyHardControl(e,0.7*fdur,G.time)>0)
       addFloat(e.x,e.y-e.size-16,"💤 Dormiu!","#d9f99d",13);
-    }
   }
   else if(ab==="fairy"){
-    if(Math.random()<(mastery?0.32:0.2*m)&&!e.dead){
-      e.stunUntil=Math.max(e.stunUntil,G.time+0.9*fdur);
+    if(Math.random()<(mastery?0.32:0.2*m)&&applyHardControl(e,0.9*fdur,G.time)>0)
       addFloat(e.x,e.y-e.size-16,"🧚 Encantado!","#fbcfe8",13);
-    }
   }
   /* Extras de talento/forma + Harmonia do Mewtwo: vale a maior área
      (sem somar duas explosões no mesmo acerto). */
@@ -709,11 +775,10 @@ function applyHit(e,proj){
   if(!e.dead){
     if(tb.push)applyPushback(e,tb.push,G.time);
     if(tb.slowOnHit)applySlow(e,tb.slowOnHit.factor,tb.slowOnHit.dur);
-    if(tb.stunChance&&Math.random()<tb.stunChance){
-      e.stunUntil=Math.max(e.stunUntil,G.time+0.9);
+    if(tb.stunChance&&Math.random()<tb.stunChance&&
+       applyHardControl(e,0.9,G.time)>0)
       addFloat(e.x,e.y-e.size-16,"⚡ Paralisado!","#ffe94d",13);
-    }
-    if(tb.manaChance&&Math.random()<tb.manaChance){
+    if(tb.manaChance&&Math.random()<tb.manaChance&&tryStealMana(e,G.time)){
       G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();
     }
   }
@@ -723,18 +788,40 @@ function applyHit(e,proj){
 function ghostCurseRadius(stage,mastery){
   return 100+(stage||0)*8+(mastery?30:0);
 }
-function addDot(e,kind,dps,dur,stacks,capMul){
+/* Dano contínuo com relógio explícito (jogador usa G.time, bot usa
+   o relógio dele). Chefe: dano contínuo reduzido e veneno acumula
+   menos pilhas. */
+function addDotAt(e,kind,dps,dur,stacks,capMul,now){
+  if(!e||e.dead||!(dps>0))return;
+  if(typeof now!=="number"||!isFinite(now))now=0;
+  var rule=bossResistance(e);
+  if(rule){
+    dps*=rule.dotMul;
+    if(stacks)capMul=Math.min(capMul||5,rule.dotStackCap);
+  }
+  e.dots=e.dots||[];
   for(var i=0;i<e.dots.length;i++)if(e.dots[i].kind===kind){
     e.dots[i].dps=stacks?Math.min(e.dots[i].dps+dps,dps*(capMul||5)):Math.max(e.dots[i].dps,dps);
-    e.dots[i].until=G.time+dur;return;
+    e.dots[i].until=now+dur;return;
   }
-  e.dots.push({kind:kind,dps:dps,until:G.time+dur});
+  e.dots.push({kind:kind,dps:dps,until:now+dur});
 }
-function applySlow(e,factor,dur){
-  if(e.dead)return;
-  if(G.time<e.slowUntil) e.slowFactor=Math.min(e.slowFactor,factor);
+function addDot(e,kind,dps,dur,stacks,capMul){
+  addDotAt(e,kind,dps,dur,stacks,capMul,G?G.time:0);
+}
+/* Lentidão com piso/duração resistidos em chefe. now explícito
+   para o bot usar o relógio dele. */
+function applySlow(e,factor,dur,now){
+  if(!e||e.dead)return;
+  if(typeof now!=="number"||!isFinite(now))now=G?G.time:0;
+  var rule=bossResistance(e);
+  if(rule){
+    factor=Math.max(factor,rule.slowFloor);
+    dur*=rule.slowDurMul;
+  }
+  if(now<(e.slowUntil||0)) e.slowFactor=Math.min(e.slowFactor,factor);
   else e.slowFactor=factor;
-  e.slowUntil=G.time+dur;
+  e.slowUntil=now+dur;
 }
 function burst(x,y,color,n){
   for(var i=0;i<n;i++){
@@ -779,15 +866,16 @@ function useAbility(){
   sfx("ability"); trackMission("heroAbility",1);
   addFloat(G.hero.x+30,G.hero.y-70,h.ability+(crit?" CRÍTICO!":"!"),"#ffc93c",20);
   var pushBack=function(e,amount){
-    if(e.dead)return;
-    applyPushback(e,amount,G.time);
+    if(e.dead)return 0;
+    var actual=applyPushback(e,amount,G.time);
     var pos=posAt(e.dist);e.x=pos.x;e.y=pos.y;
+    return actual;
   };
   if(h.id==="pikachu"){
     alive.forEach(function(e){
       lightning(G.hero.x,G.hero.y-20,e.x,e.y);
       damageEnemy(e,h.abilityBase*s,hType);
-      if(!e.dead)e.stunUntil=Math.max(e.stunUntil,G.time+(h.control||1.3));
+      applyHardControl(e,h.control||1.3,G.time);
     });
   }else if(h.id==="charizard"){
     alive.forEach(function(e){
@@ -801,8 +889,9 @@ function useAbility(){
       burst(e.x,e.y,"#38b6e3",14);
       damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
-        pushBack(e,h.push||125);applySlow(e,h.slowFactor||0.35,h.slowDur||3.8);
-        addFloat(e.x,e.y-e.size-16,"💦 Escorregou!","#7dd8f7",13);
+        var slipped=pushBack(e,h.push||125);
+        applySlow(e,h.slowFactor||0.35,h.slowDur||3.8,G.time);
+        if(slipped>2)addFloat(e.x,e.y-e.size-16,"💦 Escorregou!","#7dd8f7",13);
       }
     });
   }else if(h.id==="venusaur"){
@@ -810,9 +899,9 @@ function useAbility(){
       burst(e.x,e.y,"#4cc96f",14);
       damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
-        e.stunUntil=Math.max(e.stunUntil,G.time+(h.control||2.3));
+        var rooted=applyHardControl(e,h.control||2.3,G.time)>0;
         addDot(e,"plant",(h.dotBase||38)*s,4,false);
-        addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
+        if(rooted)addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
       }
     });
     G.heroBuffUntil=G.time+(h.buffDur||6);G.heroBuffDmg=h.buff||0.25;
@@ -824,16 +913,18 @@ function useAbility(){
       burst(e.x,e.y,"#9b7ede",12);
       damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
-        e.stunUntil=Math.max(e.stunUntil,G.time+(h.control||3.8));
+        applyHardControl(e,h.control||3.8,G.time);
         pushBack(e,h.push||55);
-        addDot(e,"ghost",Math.max((h.dotBase||36)*s,Math.min(e.maxHp*0.014,72*s)),4,false);
+        var heroGhostRule=bossResistance(e);
+        var heroPct=heroGhostRule?Math.min(0.014,heroGhostRule.dotPctCap):0.014;
+        addDot(e,"ghost",Math.max((h.dotBase||36)*s,Math.min(e.maxHp*heroPct,72*s)),4,false);
       }
     });
   }else if(h.id==="dragonite"){
     alive.forEach(function(e){
       burst(e.x,e.y,"#ffb03c",18);
       damageEnemy(e,h.abilityBase*s,hType);
-      if(!e.dead){pushBack(e,h.push||85);applySlow(e,h.slowFactor||0.55,h.slowDur||2.5);}
+      if(!e.dead){pushBack(e,h.push||85);applySlow(e,h.slowFactor||0.55,h.slowDur||2.5,G.time);}
     });
   }
   updateHUD(); updateAbilityBtn();

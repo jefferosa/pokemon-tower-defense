@@ -47,23 +47,23 @@ function abilityDetailText(idx){
   if(form)return form.desc+" (habilidade da forma "+form.name+")";
   var m=st.abilityMul, base=st.dmg;
   switch(sp.type){
-    case "fire": return "Queimadura de "+fmt1(base*0.22*m*(st.mastery?1.6:1))+" de dano/s por "+(st.mastery?"3,5":"2,5")+"s.";
-    case "water": return "Desacelera o alvo em "+(st.mastery?"50":"35")+"% por "+(st.mastery?"2,4":"1,6")+"s.";
-    case "plant": return "Veneno de "+fmt1(base*0.18*m)+" de dano/s por 3,5s e "+(st.mastery?"25":"12")+"% de chance de prender com cipós.";
+    case "fire": return "Queimadura de "+fmt1(base*0.22*m*(st.mastery?1.6:1))+" de dano/s por "+(st.mastery?"3,5":"2,5")+"s."+" Chefes resistem a controle e efeitos.";
+    case "water": return "Desacelera o alvo em "+(st.mastery?"50":"35")+"% por "+(st.mastery?"2,4":"1,6")+"s."+" Chefes resistem a controle e efeitos.";
+    case "plant": return "Veneno de "+fmt1(base*0.18*m)+" de dano/s por 3,5s e "+(st.mastery?"25":"12")+"% de chance de prender com cipós."+" Chefes resistem a controle e efeitos.";
     case "electric": return "O raio salta para até "+(st.mastery?"4":"3")+" alvos vizinhos (forma final) com "+(st.mastery?"70":"55")+"% do dano"+(m>1?", reforçado pelos talentos":"")+".";
-    case "ice": return "Desacelera 55% por 1,8s e "+(st.mastery?"25":"14")+"% de chance de congelar de vez.";
+    case "ice": return "Desacelera 55% por 1,8s e "+(st.mastery?"25":"14")+"% de chance de congelar de vez."+" Chefes resistem a controle e efeitos.";
     case "rock": return "Dano em área: vizinhos do alvo recebem "+(st.mastery?"80":"60")+"% do dano"+(st.mastery?" numa área maior":"")+".";
     case "fighting": return (st.mastery?"40":"25")+"% de chance de crítico com 2,5× de dano.";
-    case "poison": return "Veneno acumulável de "+fmt1(base*0.16*m)+" de dano/s e "+(st.mastery?"25":"10")+"% de chance de roubar +1 de mana.";
-    case "steel": return "Cada acerto enfraquece a defesa: alvo recebe +"+(st.mastery?"12":"8")+"% de dano por acúmulo (até "+(st.mastery?"8":"5")+").";
-    case "ghost": return "Maldição: dano contínuo de até "+(st.mastery?"1,6":"1,0")+"% da vida máxima do alvo por segundo, desacelera e espalha para os monstros ao redor dele (área "+ghostCurseRadius(0,st.mastery)+", maior com fusão).";
-    case "psychic": return (st.mastery?"30":"18")+"% de chance de atordoar por 1s e empurrar o inimigo para trás.";
+    case "poison": return "Veneno acumulável de "+fmt1(base*0.16*m)+" de dano/s e "+(st.mastery?"25":"10")+"% de chance de roubar +1 de mana."+" Chefes resistem a controle e efeitos.";
+    case "steel": return "Cada acerto enfraquece a defesa: alvo recebe +"+(st.mastery?"12":"8")+"% de dano por acúmulo (até "+(st.mastery?"8":"5")+")."+" Chefes resistem a controle e efeitos.";
+    case "ghost": return "Maldição: dano contínuo de até "+(st.mastery?"1,6":"1,0")+"% da vida máxima do alvo por segundo, desacelera e espalha para os monstros ao redor dele (área "+ghostCurseRadius(0,st.mastery)+", maior com fusão)."+" Chefes resistem a controle e efeitos.";
+    case "psychic": return (st.mastery?"30":"18")+"% de chance de atordoar por 1s e empurrar o inimigo para trás."+" Chefes resistem a controle e efeitos.";
     case "dragon": return "Dano em área (60% nos vizinhos) e "+(st.mastery?"30":"15")+"% de chance de crítico com 2× de dano.";
     case "normal": return (st.mastery?"35":"20")+"% de chance de crítico com dano quase dobrado.";
     case "flying": return "Cada acerto empurra o inimigo "+(st.mastery?"bem ":"")+"para trás. Chefes resistem ao empurrão.";
     case "ground": return "Tremor em área: vizinhos do alvo recebem "+(st.mastery?"80":"60")+"% do dano.";
-    case "bug": return "Veneno acumulável de "+fmt1(base*0.15*m)+" de dano/s e "+(st.mastery?"22":"12")+"% de chance de fazer dormir.";
-    case "fairy": return (st.mastery?"32":"20")+"% de chance de encantar e atordoar o alvo.";
+    case "bug": return "Veneno acumulável de "+fmt1(base*0.15*m)+" de dano/s e "+(st.mastery?"22":"12")+"% de chance de fazer dormir."+" Chefes resistem a controle e efeitos.";
+    case "fairy": return (st.mastery?"32":"20")+"% de chance de encantar e atordoar o alvo."+" Chefes resistem a controle e efeitos.";
     default: return sp.desc;
   }
 }

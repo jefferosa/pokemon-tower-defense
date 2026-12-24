@@ -388,29 +388,30 @@ BotSim.prototype.think=function(){
       var pos=posAtGeo(OPP_GEO,e.dist);e.x=pos.x;e.y=pos.y;
     };
     var dot=function(e,kind,dps,dur){
-      var found=e.dots.filter(function(x){return x.kind===kind;})[0];
-      if(found){found.dps=Math.max(found.dps,dps);found.until=self.time+dur;}
-      else e.dots.push({kind:kind,dps:dps,until:self.time+dur});
+      addDotAt(e,kind,dps,dur,false,0,self.time);
     };
     this.enemies.slice().forEach(function(e){
       if(hid==="pikachu"){
         self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead)e.stunUntil=Math.max(e.stunUntil,self.time+(self.hero.def.control||1.3));
+        applyHardControl(e,self.hero.def.control||1.3,self.time);
       }else if(hid==="charizard"){
         self.damage(e,self.hero.def.abilityBase*s,type);
         if(!e.dead)dot(e,"fire",(self.hero.def.dotBase||52)*s,4.5);
       }else if(hid==="blastoise"){
         self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead){push(e,self.hero.def.push||125);e.slowFactor=Math.min(e.slowFactor,self.hero.def.slowFactor||0.35);e.slowUntil=self.time+(self.hero.def.slowDur||3.8);}
+        if(!e.dead){push(e,self.hero.def.push||125);applySlow(e,self.hero.def.slowFactor||0.35,self.hero.def.slowDur||3.8,self.time);}
       }else if(hid==="venusaur"){
         self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead){e.stunUntil=Math.max(e.stunUntil,self.time+(self.hero.def.control||2.3));dot(e,"poison",(self.hero.def.dotBase||38)*s,4);}
+        if(!e.dead){applyHardControl(e,self.hero.def.control||2.3,self.time);dot(e,"poison",(self.hero.def.dotBase||38)*s,4);}
       }else if(hid==="gengar"){
         self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead){e.stunUntil=Math.max(e.stunUntil,self.time+(self.hero.def.control||3.8));push(e,self.hero.def.push||55);dot(e,"ghost",(self.hero.def.dotBase||36)*s,4);}
+        if(!e.dead){applyHardControl(e,self.hero.def.control||3.8,self.time);push(e,self.hero.def.push||55);
+          var botGhostRule=bossResistance(e);
+          var botPct=botGhostRule?Math.min(0.014,botGhostRule.dotPctCap):0.014;
+          dot(e,"ghost",Math.max((self.hero.def.dotBase||36)*s,Math.min(e.maxHp*botPct,72*s)),4);}
       }else{ /* dragonite */
         self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead){push(e,self.hero.def.push||85);e.slowFactor=Math.min(e.slowFactor,self.hero.def.slowFactor||0.55);e.slowUntil=self.time+(self.hero.def.slowDur||2.5);}
+        if(!e.dead){push(e,self.hero.def.push||85);applySlow(e,self.hero.def.slowFactor||0.55,self.hero.def.slowDur||2.5,self.time);}
       }
     });
     if(hid==="venusaur"){
@@ -670,37 +671,32 @@ BotSim.prototype.step=function(dt){
     });
     if(tb.push)applyPushback(target,tb.push,self.time);
     if(tb.slowOnHit){
-      target.slowFactor=Math.min(target.slowFactor,tb.slowOnHit);
-      target.slowUntil=self.time+1.6;
+      var slowFx=typeof tb.slowOnHit==="object"?tb.slowOnHit:{factor:tb.slowOnHit,dur:1.6};
+      applySlow(target,slowFx.factor,slowFx.dur||1.6,self.time);
     }
     if(tb.stunChance&&Math.random()<tb.stunChance)
-      target.stunUntil=Math.max(target.stunUntil,self.time+0.9);
-    if(tb.manaChance&&Math.random()<tb.manaChance)self.mana+=1;
+      applyHardControl(target,0.9,self.time);
+    if(tb.manaChance&&Math.random()<tb.manaChance&&tryStealMana(target,self.time))self.mana+=1;
     if(target.dead)return true;
     var ab=st.abilityKind||type;
     var fstage=Math.max(0,Math.min(6,stage||0)), fdur=1+fstage*0.09;
     if(ab==="fire"||ab==="plant"||ab==="poison"||ab==="bug"||ab==="ghost"){
       var kind=ab==="fire"?"fire":ab==="ghost"?"ghost":"poison";
-      var found=target.dots.filter(function(x){return x.kind===kind;})[0];
-      if(found){found.dps=Math.max(found.dps,dmg*0.18);found.until=self.time+3*fdur;}
-      else target.dots.push({kind:kind,dps:dmg*0.18,until:self.time+3*fdur});
+      addDotAt(target,kind,dmg*0.18,3*fdur,false,0,self.time);
       if(ab==="ghost"){
         var curseR=ghostCurseRadius(fstage,false);
         self.enemies.slice().forEach(function(en){
           if(en!==target&&!en.dead&&
              Math.hypot((en.x||0)-(target.x||0),(en.y||0)-(target.y||0))<curseR){
-            var f2=en.dots.filter(function(x){return x.kind==="ghost";})[0];
-            if(f2){f2.dps=Math.max(f2.dps,dmg*0.08);f2.until=self.time+3*fdur;}
-            else en.dots.push({kind:"ghost",dps:dmg*0.08,until:self.time+3*fdur});
+            addDotAt(en,"ghost",dmg*0.08,3*fdur,false,0,self.time);
           }
         });
       }
     }else if(ab==="water"||ab==="ice"){
-      target.slowFactor=Math.min(target.slowFactor,
-        Math.max(0.28,(ab==="ice"?0.45:0.65)-fstage*0.03));
-      target.slowUntil=self.time+1.8*fdur;
+      applySlow(target,Math.max(0.28,(ab==="ice"?0.45:0.65)-fstage*0.03),
+        1.8*fdur,self.time);
       if(ab==="ice"&&Math.random()<0.12*(1+fstage*0.18))
-        target.stunUntil=Math.max(target.stunUntil,self.time+0.8*fdur);
+        applyHardControl(target,0.8*fdur,self.time);
     }else if(ab==="electric"){
       var others=self.enemies.filter(function(en){return en!==target&&!en.dead;})
         .sort(function(a,b){return b.dist-a.dist;})
@@ -713,7 +709,7 @@ BotSim.prototype.step=function(dt){
       });
     }else if(ab==="psychic"||ab==="fairy"){
       if(Math.random()<0.18*(1+fstage*0.18)){
-        target.stunUntil=Math.max(target.stunUntil,self.time+0.9*fdur);
+        applyHardControl(target,0.9*fdur,self.time);
         applyPushback(target,27*(1+fstage*0.12),self.time);
       }
     }else if(ab==="flying"){

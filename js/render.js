@@ -223,8 +223,11 @@ function drawBoard(c,geo,view){
     c.fillStyle="rgba(255,255,255,.72)";
     c.save();c.translate(x+geo.CW/2,y+geo.CH/2);c.rotate(Math.PI/4);c.fillRect(-3,-3,6,6);c.restore();
   }
-  /* seleção: círculo SÓ para carta de curto alcance (as demais têm
-     alcance livre — mostra a prioridade de alvo num selo) */
+  /* Seleção (toque/clique): SEM faixa nem texto descritivo — só o
+     destaque da casa, o círculo de curto alcance quando houver e
+     o contorno colorido dos alvos válidos de fusão/troca/bênção.
+     Texto de alvo só aparece ARRASTANDO (abaixo), que é quando o
+     jogador precisa confirmar onde vai soltar. */
   if(view.selected&&view.selectedInfo){
     var sctr=cellCenterGeo(geo,view.selected.c,view.selected.r);
     if(view.selectedInfo.shortRange>0){
@@ -244,24 +247,9 @@ function drawBoard(c,geo,view){
       var isMerge=!isBless&&!isSwap&&o.species===view.selectedInfo.species&&
         o.stage===view.selectedInfo.stage&&o.stage<FUSION_MAX-1;
       if(!isBless&&!isSwap&&!isMerge)return;
-      var oc=cellCenterGeo(geo,o.c,o.r);
       c.strokeStyle=isBless?"#4cc96f":isSwap?"#a78bfa":"#ffc93c";c.lineWidth=4;
       roundRectOn(c,geo.BX+o.c*geo.CW+5,geo.BY+o.r*geo.CH+5,geo.CW-10,geo.CH-10,15);c.stroke();
-      c.fillStyle=isBless?"#7bf0a8":isSwap?"#c4b5fd":"#ffc93c";
-      c.font="900 15px Nunito,sans-serif";c.textAlign="center";
-      c.fillText(isBless?"+1 NÍVEL ⏰":isSwap?"TROCAR":"FUNDIR",oc.x,geo.BY+o.r*geo.CH+22);
     });
-    var label=view.selectedInfo.label;
-    if(label){
-      c.font="900 17px Nunito,sans-serif";c.textAlign="center";
-      var tw=c.measureText(label).width+22;
-      var lx=Math.max(tw/2+4,Math.min(716-tw/2,sctr.x));
-      var ly=Math.max(24,sctr.y-geo.CH/2-16);
-      c.fillStyle="rgba(3,14,43,.78)";
-      roundRectOn(c,lx-tw/2,ly-19,tw,27,13);c.fill();
-      c.strokeStyle="rgba(255,255,255,.5)";c.lineWidth=1.5;c.stroke();
-      c.fillStyle="#fff";c.fillText(label,lx,ly);
-    }
   }
   /* Arrastar: fusão em dourado, troca do Abra em roxo, Bênção do
      Celebi em verde e qualquer outro destino (casa vazia inclusive)
@@ -574,22 +562,11 @@ function draw(){
   var selectedInfo=null;
   if(G.selected&&G.board[key(G.selected.c,G.selected.r)]){
     var su=G.board[key(G.selected.c,G.selected.r)], sst=unitStats(su);
-    var sb=bonuses[key(su.c,su.r)]||{};
-    var synergy=(isBlessSpecies(su.species)?" · ⏰ arraste p/ cima de outra carta: ela sobe +1 nível de fusão e o Celebi é consumido":"")+
-      (sb.fury?" · 🔥 FÚRIA ÍGNEA: "+(1+(sb.extraTargets||0))+
-        " alvos, +"+Math.round(FURY_DMG_BONUS*100)+"% dano e área":
-        sb.furyNeighbors?" · 🔥 "+sb.furyNeighbors+" Moltres ao lado = "+
-        (1+sb.furyNeighbors)+" alvos"+
-        (sb.furyCritChance?" · +"+Math.round(sb.furyCritChance*100)+"% crítico":""):"")+
-      (sb.harmony?" · ✦ HARMONIA +"+Math.round(sb.alignDmg*100)+
-        "% dano, +"+Math.round(sb.alignRate*100)+"% vel. e área":
-        sb.alignH?" · 🧠 linha ↔×"+sb.alignH+" +"+Math.round(sb.alignDmg*100)+"% dano":
-        sb.alignV?" · 🧠 coluna ↕ +"+Math.round(sb.alignRate*100)+"% velocidade":"")+
-      (sb.buffed?" · ✨ suporte +"+Math.round(sb.supportDmg*100)+"% dano"+
-        (sb.supportRate?" +"+Math.round(sb.supportRate*100)+"% vel.":""):"");
+    /* Sem texto de seleção: só o necessário para desenhar o
+       destaque, o círculo de curto alcance e os contornos de
+       fusão/troca/bênção. */
     selectedInfo={stage:su.stage,species:su.species,swap:isSwapSpecies(su.species),
-      bless:isBlessSpecies(su.species),shortRange:sst.shortRange,
-      label:fusionLabel(su.stage)+" · "+targetingText(SPECIES[su.species])+synergy};
+      bless:isBlessSpecies(su.species),shortRange:sst.shortRange};
   }
   var heroDisp=heroDisplay(G.hero.def);
   var dragView=null;

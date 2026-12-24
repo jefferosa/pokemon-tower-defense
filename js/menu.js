@@ -84,7 +84,7 @@ function deckSynergyHints(deck){
   if(deck.some(function(idx){return isAlignmentSpecies(idx);}))
     hints.push("🧠 Mewtwo no deck: alinhe Mewtwo na horizontal p/ dano, na vertical p/ velocidade e no cruzamento p/ Harmonia");
   if(deck.some(function(idx){return isFurySpecies(idx);}))
-    hints.push("🔥 Moltres no deck: Moltres ao lado de Moltres ganha +1 alvo por vizinho; cercado pelos quatro lados entra em Fúria Ígnea (+40% de dano, área e crítico p/ os vizinhos)");
+    hints.push("🔥 Moltres no deck: Moltres ao lado de Moltres ganha +1 alvo por vizinho; cercado pelos quatro lados MUDA DE FORMA e entra em Fúria Ígnea (+40% de dano, área e crítico p/ os vizinhos)");
   if(deck.some(function(idx){return isBlessSpecies(idx);}))
     hints.push("⏰ Celebi no deck: arraste o Celebi p/ cima de outra carta em campo e ela sobe +1 nível de fusão (mesmo com formas diferentes); o Celebi é consumido e devolve +5 de mana");
   if(deck.some(function(idx){return isSwapSpecies(idx);}))

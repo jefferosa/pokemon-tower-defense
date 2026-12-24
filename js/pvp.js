@@ -1137,7 +1137,8 @@ var PVP={
         var b=computeBoardBonuses(G.board,G.hero.def,{})[k]||{};
         return {c:u.c,r:u.r,species:u.species,stage:u.stage,
           dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
-          aura:disp.form?disp.form.fx.aura:null,pop:u.pop,
+          aura:disp.form?disp.form.fx.aura:null,
+          formId:disp.form?disp.form.id:null,pop:u.pop,
           alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
           fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
           blessFx:(u.blessFxUntil||0)>G.time,
@@ -1545,6 +1546,7 @@ var PVP={
          alignMul:alignIdx>=0?botTalentBonuses(bot.profile,alignIdx).alignMul:1,
          supportMulBySpecies:supportMulBySpecies});
       return {
+        boardId:"bot",
         phase:phase,time:bot.time,
         units:Object.keys(bot.board).map(function(k){
           var u=bot.board[k], b=bonuses[k]||{};
@@ -1552,6 +1554,7 @@ var PVP={
           return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop||0,
             dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
             aura:disp.form?disp.form.fx.aura:null,
+            formId:disp.form?disp.form.id:null,
             frozen:(u.frozenUntil||0)>bot.time,
             buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
             alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
@@ -1620,11 +1623,13 @@ var PVP={
       u.fury=raw.fury!=null?raw.fury:!!b.fury;
       u.furyNeighbors=raw.furyNeighbors!=null?raw.furyNeighbors:(b.furyNeighbors||0);
       u.blessFx=!!raw.blessFx;
+      u.formId=raw.formId||null;
       var ma=mf.unitAtk[u.c+","+u.r];
       u.atk=ma?attackAnimState({atkAt:ma.at,atkDx:ma.dx,atkDy:ma.dy,
         atkKind:ma.kind},nowT):null;
     });
     return {
+      boardId:"mirror",
       phase:phase,time:G?G.time:0,units:units,lines:bonuses2._lines,
       enemies:(st.enemies||[]).map(function(e){
         return {dex:e.dex,type:e.type,kind:e.kind,name:e.name,size:e.size,

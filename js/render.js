@@ -77,8 +77,11 @@ function drawPokemonOn(c,x,y,w,dex,opts){
        ocupar a casa; o resto desenha no tamanho pedido. */
     var dw=w*artScale(dex);
     var h=dw*im.naturalHeight/im.naturalWidth;
-    c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=6;c.shadowOffsetY=3;
+    c.shadowColor=opts.glow||"rgba(0,0,0,.45)";
+    c.shadowBlur=opts.glow?18:6;c.shadowOffsetY=opts.glow?0:3;
+    if(opts.filter&&"filter" in c)c.filter=opts.filter;
     c.drawImage(im,-dw/2,-h/2,dw,h);
+    if("filter" in c)c.filter="none";
     c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
     if(opts.flash>0){
       c.globalAlpha=Math.min(0.75,opts.flash*5);
@@ -144,6 +147,163 @@ function drawFusionFrame(c,x,y,stage,scale,time){
   c.lineWidth=2.5;c.strokeStyle="#fff";c.stroke();
   c.fillStyle="#fff";c.font="900 15px Nunito,sans-serif";c.textAlign="center";
   c.fillText(String(f.level),bx,by+5.5);
+  c.restore();
+}
+
+
+/* ===== FORMA DE FÚRIA DO MOLTRES (cercado pelos quatro lados) =====
+   O centro da cruz MUDA DE FORMA de verdade: asas de chama abertas
+   e erguidas atrás do corpo, crista/coroa de chamas, cauda em
+   pluma de fogo, corpo maior, erguido e dourado. Não é só brilho
+   nem selo. A transição é animada pelo relógio da batalha: cercou,
+   explosão curta de chamas e a forma cresce com overshoot; desfez
+   a cruz, asas/crista encolhem e ele volta ao Moltres normal.
+   Estado por tabuleiro+casa (jogador, bot e espelho separados). */
+var FURY_FORM_ANIM={};
+var FURY_FORM_BOARD_TIME={};
+function furyFormAnim(boardId,u,time){
+  boardId=boardId||"board";
+  /* Batalha nova (relógio voltou): limpa o estado daquele tabuleiro. */
+  if(FURY_FORM_BOARD_TIME[boardId]!==undefined&&
+     time<FURY_FORM_BOARD_TIME[boardId]-0.5){
+    Object.keys(FURY_FORM_ANIM).forEach(function(k){
+      if(k.indexOf(boardId+"|")===0)delete FURY_FORM_ANIM[k];
+    });
+  }
+  FURY_FORM_BOARD_TIME[boardId]=time;
+  var key2=boardId+"|"+u.c+","+u.r;
+  var isMoltres=u.species!==undefined&&isFurySpecies(u.species);
+  var fury=isMoltres&&!!u.fury;
+  var st=FURY_FORM_ANIM[key2];
+  function amountOf(s,t){
+    if(!s)return 0;
+    var dur=s.fury?0.45:0.30;
+    var p=Math.max(0,Math.min(1,(t-s.since)/dur));
+    var e=1-Math.pow(1-p,3); /* easeOutCubic */
+    return s.fury?s.from+(1-s.from)*e:s.from*(1-e);
+  }
+  if(!st){
+    st={fury:fury,since:time,from:0,species:u.species};
+    FURY_FORM_ANIM[key2]=st;
+  }else if(st.fury!==fury||st.species!==u.species){
+    st={fury:fury,since:time,from:amountOf(st,time),species:u.species};
+    FURY_FORM_ANIM[key2]=st;
+  }
+  var amount=isMoltres?amountOf(st,time):0;
+  var burst=0;
+  if(fury&&st.from<0.9){
+    var bp=(time-st.since)/0.5;
+    if(bp>=0&&bp<1)burst=bp;
+  }
+  return {amount:amount,burst:burst,fury:fury};
+}
+function pruneFuryFormAnim(boardId,units){
+  boardId=boardId||"board";
+  var alive={};
+  (units||[]).forEach(function(u){alive[boardId+"|"+u.c+","+u.r]=true;});
+  Object.keys(FURY_FORM_ANIM).forEach(function(k){
+    if(k.indexOf(boardId+"|")===0&&!alive[k])delete FURY_FORM_ANIM[k];
+  });
+}
+/* Uma pena de chama: lágrima alongada apontando para fora/cima. */
+function furyFeather(c,len,wid,wob){
+  c.beginPath();
+  c.moveTo(0,0);
+  c.quadraticCurveTo(len*0.35,-wid,len,0+wob);
+  c.quadraticCurveTo(len*0.55,wid*0.55,0,wid*0.35);
+  c.quadraticCurveTo(-len*0.08,wid*0.1,0,0);
+  c.closePath();
+}
+/* Asas + crista + cauda da forma de Fúria, atrás do sprite.
+   amount 0..1 = quanto da forma já apareceu (transição). */
+function drawFuryForm(c,ctr,u,time,amount){
+  if(amount<=0.01)return;
+  var reduced=fxReduced();
+  var flap=Math.sin(time*7+(u.c+u.r)*1.7)*0.06*(reduced?0.4:1);
+  var grow=0.55+0.45*amount;
+  c.save();
+  c.translate(ctr.x,ctr.y-6);
+  c.globalAlpha=Math.min(1,amount*1.6);
+  /* asas de chama: camadas de penas dos dois lados, erguidas */
+  var layers=reduced?
+    [["rgba(194,65,12,.92)",50,18],["rgba(255,176,60,.95)",38,12]]:
+    [["rgba(154,38,4,.92)",52,20],["rgba(234,88,12,.94)",45,15],
+     ["rgba(255,150,40,.96)",38,12],["rgba(255,217,60,.97)",29,8]];
+  [-1,1].forEach(function(side){
+    layers.forEach(function(L,li){
+      for(var fi=0;fi<3;fi++){
+        c.save();
+        c.scale(side*grow,grow);
+        c.translate(4,-2-fi*3);
+        c.rotate(-0.95+fi*0.42+flap*(fi+1)*0.7+li*0.05);
+        var fg=c.createLinearGradient(0,0,L[1],0);
+        fg.addColorStop(0,L[0]);
+        fg.addColorStop(1,li>=2?"rgba(255,243,176,.95)":"rgba(255,176,60,.9)");
+        c.fillStyle=fg;
+        furyFeather(c,L[1]-fi*5,L[2]-fi*2.5,Math.sin(time*9+fi*2+side)*2.5);
+        c.fill();
+        c.restore();
+      }
+    });
+  });
+  /* cauda em pluma de fogo, para baixo dos dois lados */
+  [-1,0,1].forEach(function(off){
+    c.save();
+    c.translate(off*13*grow,16*grow);
+    c.rotate(Math.PI/2+off*0.5+Math.sin(time*8+off*2)*0.08);
+    c.scale(grow,grow);
+    var tg=c.createLinearGradient(0,0,34,0);
+    tg.addColorStop(0,"rgba(234,88,12,.9)");
+    tg.addColorStop(1,"rgba(255,217,60,.85)");
+    c.fillStyle=tg;
+    furyFeather(c,off===0?34:27,9,Math.sin(time*10+off)*2);
+    c.fill();
+    c.restore();
+  });
+  /* crista/coroa de chamas sobre a cabeça */
+  for(var ci=-2;ci<=2;ci++){
+    var ch=(ci===0?24:ci%2?17:20)*grow*(1+Math.sin(time*11+ci*1.9)*0.10);
+    var cx=ci*11*grow, cy=-26*grow;
+    var cg2=c.createLinearGradient(cx,cy,cx,cy-ch);
+    cg2.addColorStop(0,"rgba(234,88,12,.95)");
+    cg2.addColorStop(0.55,"rgba(255,150,40,.97)");
+    cg2.addColorStop(1,"rgba(255,243,176,.98)");
+    c.fillStyle=cg2;
+    c.beginPath();
+    c.moveTo(cx-6*grow,cy);
+    c.quadraticCurveTo(cx-7*grow,cy-ch*0.5,cx+ci*2.5,cy-ch);
+    c.quadraticCurveTo(cx+7*grow,cy-ch*0.5,cx+6*grow,cy);
+    c.quadraticCurveTo(cx,cy+4*grow,cx-6*grow,cy);
+    c.fill();
+  }
+  c.restore();
+}
+/* Explosão curta ao cercar: anel + raios de chama expandindo. */
+function drawFuryBurst(c,ctr,time,burst){
+  if(burst<=0||burst>=1)return;
+  var reduced=fxReduced();
+  c.save();
+  c.globalAlpha=(1-burst)*0.95;
+  c.strokeStyle="#ffd93c";c.lineWidth=5*(1-burst)+1.5;
+  c.beginPath();c.ellipse(ctr.x,ctr.y-6,14+burst*46,12+burst*40,0,0,6.29);c.stroke();
+  c.strokeStyle="rgba(255,123,60,.9)";c.lineWidth=3*(1-burst)+1;
+  c.beginPath();c.ellipse(ctr.x,ctr.y-6,8+burst*34,7+burst*29,0,0,6.29);c.stroke();
+  if(!reduced){
+    for(var i=0;i<12;i++){
+      var a=i/12*6.283+0.26;
+      var r0=16+burst*30, r1=r0+16*(1-burst)+6;
+      c.strokeStyle=i%2?"#ffb03c":"#ffe066";
+      c.lineWidth=3.5*(1-burst)+1;
+      c.beginPath();
+      c.moveTo(ctr.x+Math.cos(a)*r0,ctr.y-6+Math.sin(a)*r0*0.88);
+      c.lineTo(ctr.x+Math.cos(a)*r1,ctr.y-6+Math.sin(a)*r1*0.88);
+      c.stroke();
+    }
+  }
+  /* clarão branco-dourado no instante da transformação */
+  c.globalAlpha=(1-burst)*(1-burst)*0.55;
+  c.fillStyle="#fff3b0";
+  c.beginPath();c.ellipse(ctr.x,ctr.y-6,40,34,0,0,6.29);c.fill();
   c.restore();
 }
 
@@ -337,20 +497,21 @@ function drawBoard(c,geo,view){
       c.strokeStyle=u.aura;c.lineWidth=4;
       c.beginPath();c.ellipse(ctr.x,ctr.y+40,42,11,0,0,6.29);c.stroke();
     }
-    if(u.fury){
-      /* Fúria Ígnea: brilho quente atrás da casa + brasas subindo nas
-         bordas. Nada de anel/bola sobre o Pokémon — ele fica inteiro
-         visível, só maior, com o selo pequeno no topo da casa. */
+    var furyAnim=furyFormAnim(view.boardId,u,time);
+    if(furyAnim.amount>0.01){
+      /* Forma de Fúria: brilho quente atrás da casa + brasas nas
+         bordas; asas/crista/cauda são desenhadas junto do sprite,
+         abaixo. A intensidade acompanha a transição da forma. */
       c.save();
       var glow=c.createRadialGradient(ctr.x,ctr.y-2,8,ctr.x,ctr.y-2,58);
-      var pulse=0.22+Math.sin(time*6)*0.05;
+      var pulse=(0.22+Math.sin(time*6)*0.05)*furyAnim.amount;
       glow.addColorStop(0,"rgba(255,150,40,"+pulse+")");
       glow.addColorStop(0.65,"rgba(255,90,20,"+(pulse*0.45)+")");
       glow.addColorStop(1,"rgba(255,90,20,0)");
       c.fillStyle=glow;
       c.beginPath();c.ellipse(ctr.x,ctr.y-2,58,50,0,0,6.29);c.fill();
       /* brasas: sobem pelas laterais e apagam no topo */
-      for(var ei=0;ei<10;ei++){
+      for(var ei=0;ei<(fxReduced()?4:10);ei++){
         var side=ei%2?1:-1;
         var rise=((time*0.55+ei*0.37)%1);
         var ex=ctr.x+side*(40+((ei*13)%9))+Math.sin(time*7+ei*2.1)*3;
@@ -380,7 +541,11 @@ function drawBoard(c,geo,view){
       c.restore();
     }
     drawFusionFrame(c,ctr.x,ctr.y-2,u.stage,1,time);
-    var w=((u.aura?86:76)+u.stage*3.5)*(u.fury?1.08:1)*(1+(u.pop||0)*0.35);
+    /* Forma transformada atrás do corpo (asas/crista/cauda), com a
+       explosão da transformação por cima do brilho da casa. */
+    drawFuryForm(c,ctr,u,time,furyAnim.amount);
+    drawFuryBurst(c,ctr,time,furyAnim.burst);
+    var w=((u.aura?86:76)+u.stage*3.5)*(1+0.16*furyAnim.amount)*(1+(u.pop||0)*0.35);
     var uAnim=attackAnimTransform(u.atk||null);
     if(uAnim.flash>0.02){
       c.save();c.globalAlpha=uAnim.flash*0.55;
@@ -388,8 +553,35 @@ function drawBoard(c,geo,view){
       c.beginPath();c.arc(ctr.x+uAnim.x,ctr.y-10+uAnim.y,w*0.46,0,6.29);c.fill();
       c.restore();
     }
-    drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-4+uAnim.y,w*uAnim.scale,u.dex,
-      {wob:time*3+u.c+u.r*2+(uAnim.tilt||0)*8,tilt:true,fallback:u.fallback||"❓"});
+    /* Corpo da forma: erguido, maior e dourado (cores quentes
+       intensas + brilho dourado), bem diferente do Moltres normal. */
+    drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-4-7*furyAnim.amount+uAnim.y,
+      w*uAnim.scale,u.dex,
+      {wob:time*3+u.c+u.r*2+(uAnim.tilt||0)*8,tilt:true,fallback:u.fallback||"❓",
+       filter:furyAnim.amount>0.35?
+         "saturate(1.75) brightness(1.14) contrast(1.08) hue-rotate(-8deg)":null,
+       glow:furyAnim.amount>0.1?"rgba(255,170,40,.95)":null});
+    if(furyAnim.amount>0.5&&(u.formId==="chama"||u.formId==="fenix")){
+      /* Forma de talento continua reconhecível DENTRO da Fúria:
+         anel da cor da aura na base + selo próprio no canto —
+         círculo laranja (Chama Eterna) ou losango vermelho-sol
+         (Fênix Solar). */
+      c.save();
+      c.strokeStyle=u.aura||"#ff7b3c";c.lineWidth=4;
+      c.beginPath();c.ellipse(ctr.x,ctr.y+40,46,12,0,0,6.29);c.stroke();
+      var tx2=ctr.x-geo.CW/2+15,ty2=ctr.y+geo.CH/2-15;
+      c.fillStyle=u.formId==="chama"?"#c2410c":"#9f1239";
+      c.strokeStyle="#fff";c.lineWidth=2;
+      c.beginPath();
+      if(u.formId==="chama")c.arc(tx2,ty2,10,0,6.29);
+      else{c.moveTo(tx2,ty2-11);c.lineTo(tx2+11,ty2);c.lineTo(tx2,ty2+11);
+        c.lineTo(tx2-11,ty2);c.closePath();}
+      c.fill();c.stroke();
+      c.font="900 11px Nunito,sans-serif";c.textAlign="center";
+      c.fillStyle="#fff";
+      c.fillText(u.formId==="chama"?"∞":"☀",tx2,ty2+4);
+      c.restore();
+    }
     /* suporte em campo: anel dourado na base; buffado: ✨ discreto;
        alinhado: 🔗 com o tamanho da linha */
     if(u.isSupport){
@@ -478,6 +670,7 @@ function drawBoard(c,geo,view){
     }
     if(isDragSource)c.globalAlpha=1;
   });
+  pruneFuryFormAnim(view.boardId,view.units||[]);
   /* unidade arrastada seguindo o dedo/mouse, acima de tudo no tabuleiro */
   if(view.drag&&view.drag.active){
     var du=view.drag;
@@ -571,6 +764,7 @@ function draw(){
     return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop,
       dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
       aura:disp.form?disp.form.fx.aura:null,
+      formId:disp.form?disp.form.id:null,
       buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
       alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
       fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
@@ -606,6 +800,7 @@ function draw(){
   var phase=PHASES[G.themePhase!=null?G.themePhase:G.phase];
   fitCanvas(canvas,ctx,ARENA_H,phase.bg[1]);
   drawBoard(ctx,arenaGeometry(ARENA_H),{
+    boardId:"player",
     drag:dragView,
     phase:phase,
     time:G.time,units:units,enemies:G.enemies,

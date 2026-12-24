@@ -74,7 +74,7 @@ http://localhost:8000.
   sinergias do deck (Coleção e modal da fase), no herói do hub/modal e
   na ajuda. Nada de ellipsis escondendo regra do jogo.
 - **Talentos: 2 caminhos × 4 fileiras 🧩:** nesta fase só têm árvore os
-  **lendários** (Articuno, Zapdos, Moltres, Mewtwo, Mew e o novo
+  **lendários** (Articuno, Zapdos, Moltres, Celebi, Mewtwo, Mew e o
   **Charizard Lendário**) e alguns **épicos** (Gastly/Gengar,
   Abra/Alakazam, Dratini/Dragonite, Lapras, Snorlax e Aerodactyl).
   Todas as outras cartas e **todos os heróis** ficam sem talentos por
@@ -138,23 +138,36 @@ http://localhost:8000.
   64 invocações fundidas — raro e forte. A **espécie evolui nos marcos**:
   fusão 1–2 forma base, 3–5 forma intermediária, 6–7 forma final (linhas
   de 1–2 estágios usam nome Alfa/Supremo na arte repetida).
-- **Fundir só arrastando + Teletransporte do Abra:** na batalha,
-  fusão acontece **apenas arrastando uma unidade para cima de outra
-  com o mesmo nível de fusão/forma** (círculo com círculo, triângulo com
-  triângulo, até coroa com coroa) e soltando — alvo válido em dourado
-  ("SOLTE P/ FUNDIR"), +5 de mana. **Clique/toque não funde** (só
-  seleciona para ver mira/sinergia) e **carta em campo não se move
-  livremente**: casa vazia, forma diferente, coroa (nível 7) ou
-  soltar fora cancela e a unidade volta. Única exceção: a carta
-  épica **Abra/Kadabra/Alakazam** (psíquica) tem **Teletransporte** —
-  arrastar ela para cima de outra carta **diferente** com o mesmo
-  nível de fusão/forma (inclusive coroa) faz as duas **trocarem de
-  lugar** (alvo roxo "SOLTE P/ TROCAR"), por **10 de mana** e
-  **recarga de 8s** naquela unidade. Abra arrastado sobre outro Abra
-  igual funde normalmente; outra carta arrastada sobre o Abra também
-  funde. O bot segue as mesmas regras (só troca se melhorar o
-  Sincronia Mental dele, se tiver Mewtwo) e o espelho do PvP recebe só o resultado. O
-  arrasto é local/visual — o tabuleiro só muda ao soltar.
+- **Fundir só arrastando, só cartas iguais + exceções de habilidade:**
+  na batalha, fusão normal acontece **apenas arrastando uma carta para
+  cima de outra IGUAL (mesma carta e mesmo nível de fusão/forma)** e
+  soltando — o resultado é uma **carta aleatória do deck** no nível
+  seguinte, na casa do alvo; alvo válido em dourado ("SOLTE P/
+  FUNDIR"), +5 de mana. **Carta diferente ou nível diferente não
+  funde** (aviso "só funde com a mesma carta"). **Clique/toque não
+  funde** (só seleciona para ver mira/sinergia) e **carta em campo
+  não se move livremente**: casa vazia, carta/forma diferente, coroa
+  (nível 7) ou soltar fora cancela e a unidade volta. Exceções só por
+  habilidade: **Celebi** (lendário de suporte, Arena 7) tem a
+  **Bênção do Tempo** — arrastar o Celebi sobre qualquer outra carta
+  abaixo da coroa faz **ela subir +1 nível de fusão** (formas
+  diferentes valem) e **consome o Celebi** (alvo verde "+1 NÍVEL",
+  +5 de mana; Celebi sobre Celebi idem; outra carta sobre o Celebi
+  segue a fusão normal; talentos dão chance de +2 níveis, mana extra
+  e de não ser consumido; aura de +6% de dano do time enquanto em
+  campo, silêncio do Snorlax apaga a aura mas não bloqueia a fusão);
+  e a carta épica **Abra/Kadabra/Alakazam** tem **Teletransporte** —
+  arrastar ela sobre outra carta **diferente** com o mesmo nível de
+  fusão/forma (inclusive coroa) faz as duas **trocarem de lugar**
+  (alvo roxo "SOLTE P/ TROCAR"), por **10 de mana** e **recarga de
+  8s**. Abra sobre Abra igual funde normalmente. O bot segue as
+  mesmas regras (só funde iguais com resultado aleatório do deck
+  dele; funde o Celebi numa carta forte abaixo da coroa; só troca o
+  Abra se melhorar a Sincronia dele; tabuleiro cheio sem par não
+  trava — ele sobe cartas de mana e segue atacando) e o espelho do
+  PvP recebe só o resultado. Missões de fusão contam fusões válidas,
+  incluindo a do Celebi. O arrasto é local/visual — o tabuleiro só
+  muda ao soltar.
 - **Caminho e chefe:** os monstros **nascem embaixo à esquerda**, sobem
   pela esquerda, atravessam o topo, descem pela direita e terminam
   **embaixo à direita**, no cristal/limite que tira coração (o herói
@@ -457,20 +470,21 @@ http://localhost:8000.
   recursos, decks, cartas e talentos; os troféus antigos derivados da
   campanha foram substituídos pelo PvP começando do zero na Arena 1,
   como pedido ("jogadores devem começar na arena 1").
-- **Cartas por arena (151 de Kanto):** o elenco novo é só de Kanto
-  (dex ≤ 151) e cada carta libera ao alcançar a arena dela — aparece
+- **Cartas por arena:** o elenco é de Kanto (dex ≤ 151), mais o
+  Celebi (dex 251, Arena 7), e cada carta libera ao alcançar a arena dela — aparece
   bloqueada com "🔒 Arena X" na coleção/detalhe e baús/loja/recompensas
   só entregam cartas já liberadas. Arena 1: iniciais, Geodude, Pidgey,
   Caterpie (sem épico/lendário) · Arena 2: Swinub, Zubat, Oddish,
   Weedle, **Abra 🔮, Articuno 👑** · Arena 3: Machop, Nidoran♂,
   Poliwag, **Gastly 🔮** · Arena 4: Magnemite, Bellsprout, Tentacool,
   **Scyther 🔮, Zapdos 👑** · Arena 5: Ponyta, Rhyhorn, **Dratini 🔮** ·
-  Arena 6: Eevee, **Lapras 🔮, Moltres 👑** · Arena 7: **Snorlax 🔮** ·
-  Arena 8: **Aerodactyl 🔮, Mew 👑** · Arena 9: **Magikarp 🔮,
-  Mewtwo 👑** · Arena 10: **Charizard Lendário 👑**. Ou seja: a partir
-  da Arena 2 já pode vir épico e lendário — +1 épico por arena até
-  todos na 9 e +1 lendário a cada duas arenas (1 na A2/A3, 2 na
-  A4/A5, 3 na A6/A7, 4 na A8, 5 na A9, 6 na A10).
+  Arena 6: Eevee, **Lapras 🔮, Moltres 👑** · Arena 7: **Snorlax 🔮,
+  Celebi 👑** · Arena 8: **Aerodactyl 🔮, Mew 👑** · Arena 9:
+  **Magikarp 🔮, Mewtwo 👑** · Arena 10: **Charizard Lendário 👑**.
+  Ou seja: a partir da Arena 2 já pode vir épico e lendário — +1
+  épico por arena até todos na 9 e lendários liberando aos poucos
+  (1 na A2/A3, 2 na A4/A5, 3 na A6, 4 na A7, 5 na A8, 6 na A9/A10,
+  + Charizard Lendário só em fontes difíceis na A10).
 - **Trilha de Troféus 🏆:** tela própria pelo hub (tocar na arena
   ou botão Trilha), subindo **de baixo pra cima** e abrindo na altura
   do jogador, com plataformas visuais de prêmio e modal de
@@ -482,14 +496,14 @@ http://localhost:8000.
   farma, quem já tem troféus resgata os atrasados. Nos marcos das
   **Arenas 7, 8, 9, 10 e prestígio**, o prêmio é um **baú de carta
   lendária**: uma lendária aleatória entre as liberadas naquela
-  arena (A7: 3 possíveis, A8: 4, A9: 5, A10+: 6 com Charizard
-  Lendário); repetida vira cópia, nova entra no Nv. 7.
-- **Lendários 👑:** Articuno, Zapdos, Moltres, Mewtwo, Mew e
+  arena (A7: 4 possíveis com o Celebi, A8: 5, A9: 6, A10+: 7 com
+  Charizard Lendário); repetida vira cópia, nova entra no Nv. 7.
+- **Lendários 👑:** Articuno, Zapdos, Moltres, Celebi, Mewtwo, Mew e
   **Charizard Lendário** são **raridade lendária**, acima de épico:
   moldura dourada, atributos reforçados, subir de nível custa 3×
   moedas e são raros de verdade, liberando aos poucos da Arena 2
   em diante. O elenco tem
-  **34 cartas**; carta nova sempre entra no fim da lista para não
+  **35 cartas**; carta nova sempre entra no fim da lista para não
   deslocar índices do save. O **Charizard Lendário** é carta separada,
   mais forte que a linha comum (dano 28, mira grupo maior, habilidade
   Chama do Campeão, talentos Mega Charizard X/Gigantamax) — o

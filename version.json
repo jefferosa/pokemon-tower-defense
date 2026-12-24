@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Nova habilidade do Moltres, Fúria Ígnea: cada Moltres ganha +1 alvo adicional para cada outro Moltres ao lado (cima, baixo, esquerda ou direita). Cercado pelos quatro lados, ele entra em Fúria, muda de forma com chamas ao redor, ganha +40% de dano, ataques explodem em área e os Moltres ao lado ganham +15% de chance de crítico.",
-  "contentVersion": 13,
-  "contentVersionName": "1.12",
+  "changelog": "Nova carta lendária Celebi (Arena 7, suporte): arraste o Celebi para cima de outra carta em campo e ela sobe +1 nível de fusão na hora, mesmo com formas diferentes — o Celebi é consumido e devolve +5 de mana. E a fusão normal agora é só entre cartas iguais (mesma carta e mesmo nível), com resultado aleatório do seu deck no nível seguinte. Exceções só por habilidade: Celebi sobe outra carta e Abra troca de lugar.",
+  "contentVersion": 14,
+  "contentVersionName": "1.13",
   "mandatory": true,
   "minShellVersion": 1
 }

@@ -97,9 +97,16 @@ http://localhost:8000.
   Efeitos são reais (dano, crítico, habilidade, controle, suporte,
   fusão, troca do Abra, Sincronia do Mewtwo). **Resetar** devolve os
   Fragmentos das fileiras liberadas. **Nível de coleção até 15** para
-  cartas e heróis (cópias por raridade: comum cheia, raro metade,
-  épico 1/4, lendário ~8% — cada cópia rara vale muito; moedas sobem
-  forte nos níveis 10+). **Migração:** talento antigo de carta que
+  cartas e heróis, com tabelas próprias de cópias e ouro por
+  raridade (`CARD_COPIES_TO_NEXT`/`HERO_COPIES_TO_NEXT`/
+  `UPGRADE_GOLD_COST` em `js/state.js`): quanto mais rara a carta,
+  menos cópias pede e um pouco mais de ouro. **Lendária nasce no
+  Nv. 7 e sobe com 1 cópia para o Nv. 8, 2 para o 9, 3 para o 10,
+  4/5/6/7/8 até o 15** (36 cópias do 7 ao 15; ouro de 700 a 4.500
+  por nível, total 17.200 — o gargalo é a cópia rara, não o ouro).
+  **Cada lendária repetida entrega exatamente 1 cópia**, de qualquer
+  fonte (baús, Baú Lendário, loja, passe, Trilha, Carreira):
+  `grantCard` trava a quantidade em 1 e a compra direta também. **Migração:** talento antigo de carta que
   ficou sem árvore (e de herói) devolve todos os Fragmentos; carta
   que mantém árvore converte o gasto antigo em fileiras equivalentes
   quando o nível permite e devolve o resto, com aviso na aba de
@@ -613,8 +620,10 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   PvP ou Onda Infinita. **Toda carta lendária já vem no nível de
   coleção 7 ao ser adquirida**, pela
   raridade de obtenção; quem já tinha uma abaixo do 7 sobe para o 7
-  ao carregar o save, mantendo cópias/talentos, e cópias repetidas
-  contam para subir do 7 em diante (talentos seguem em 9/11/13/15).
+  ao carregar o save, mantendo cópias/talentos. Repetida entrega
+  **exatamente 1 cópia** e subir pede 1 cópia p/ o Nv. 8, 2 p/ o 9,
+  3 p/ o 10 e assim por diante até 8 p/ o 15 (talentos em
+  9/11/13/15).
   Herói lendário não muda. Linhas antigas já
   desbloqueadas continuam utilizáveis mesmo acima da arena atual.
 

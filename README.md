@@ -99,11 +99,18 @@ http://localhost:8000.
   Fragmentos das fileiras liberadas. **Nível de coleção até 15** para
   cartas e heróis, com tabelas próprias de cópias e ouro por
   raridade (`CARD_COPIES_TO_NEXT`/`HERO_COPIES_TO_NEXT`/
-  `UPGRADE_GOLD_COST` em `js/state.js`): quanto mais rara a carta,
-  menos cópias pede e um pouco mais de ouro. **Lendária nasce no
-  Nv. 7 e sobe com 1 cópia para o Nv. 8, 2 para o 9, 3 para o 10,
-  4/5/6/7/8 até o 15** (36 cópias do 7 ao 15; ouro de 700 a 4.500
-  por nível, total 17.200 — o gargalo é a cópia rara, não o ouro).
+  `UPGRADE_GOLD_COST` em `js/state.js`): começo barato (até o
+  Nv. 6, no máximo 1.000 de ouro) e depois o ouro sobe forte —
+  do Nv. 11 para o 12 são 25.000 (comum), 30.000 (rara) e
+  40.000 (épica), seguindo até 70.000/85.000/110.000 no 14→15.
+  Cópias na mesma escala (Nv. 11→12: comum 2.000, rara 600,
+  épica 80), com baús/recompensas entregando cópias em quantidade
+  compatível e todas as fontes de ouro (campanha, PvP, Onda
+  Infinita, missões, passe, Trilha, Carreira, baús e loja)
+  pagando na nova escala. **Lendária nasce no Nv. 7 e sobe com
+  1 cópia para o Nv. 8, 2 para o 9, 3 para o 10, 4/5/6/7/8 até
+  o 15** (36 cópias do 7 ao 15; ouro de 5.000 a 130.000 por
+  nível, acima da épica).
   **Cada lendária repetida entrega exatamente 1 cópia**, de qualquer
   fonte (baús, Baú Lendário, loja, passe, Trilha, Carreira):
   `grantCard` trava a quantidade em 1 e a compra direta também. **Migração:** talento antigo de carta que

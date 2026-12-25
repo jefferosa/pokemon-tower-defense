@@ -1,6 +1,9 @@
 /* Modo Cooperativo 🤝: MAPA ÚNICO com dois lotes — parceiro em
    cima, jogador embaixo — em 5 CAPÍTULOS (100 andares) e depois
-   o ANDAR INFINITO. ONDAS POR ANDAR: Andar 1 = 15 ondas,
+   o ANDAR INFINITO. Dificuldade reforçada (1.38): mais HP,
+   mais monstros por onda, um pouco mais de velocidade e chefes
+   mais resistentes, subindo por capítulo; o ouro acompanha.
+   ONDAS POR ANDAR: Andar 1 = 15 ondas,
    Andares 2–4 = 20 ondas, Andar 5 em diante = 25 ondas.
    CHEFES POR ANDAR sobem com o capítulo: Cap. 1 (andares
    1–15) = 2, Cap. 2 (16–35) = 3, Cap. 3 (36–55) = 4,
@@ -66,15 +69,15 @@ function coopFloorCleared(f){return !!ensureCoop().cleared[f];}
 /* ===== Capítulos: andares 1–15/2 chefes → 16–35/3 → 36–55/4 → 56–75/5 → 76–100/5 ===== */
 var COOP_STAGES=[
   {stage:1,floors:15,bosses:2,name:"Bosque Inicial",icon:"🌲",
-   desc:"Andares 1–15 · 15/20/25 ondas · 2 chefes por andar",cls:"coop-theme-1",goldFrom:1500,goldTo:6000},
+   desc:"Andares 1–15 · 15/20/25 ondas · 2 chefes por andar",cls:"coop-theme-1",goldFrom:1900,goldTo:7600},
   {stage:2,floors:20,bosses:3,name:"Lago Cristal",icon:"💧",
-   desc:"Andares 16–35 · 25 ondas · 3 chefes por andar",cls:"coop-theme-2",goldFrom:6500,goldTo:14000},
+   desc:"Andares 16–35 · 25 ondas · 3 chefes por andar",cls:"coop-theme-2",goldFrom:8500,goldTo:18500},
   {stage:3,floors:20,bosses:4,name:"Montanha de Cinzas",icon:"🌋",
-   desc:"Andares 36–55 · 25 ondas · 4 chefes por andar",cls:"coop-theme-3",goldFrom:15000,goldTo:26000},
+   desc:"Andares 36–55 · 25 ondas · 4 chefes por andar",cls:"coop-theme-3",goldFrom:20500,goldTo:35500},
   {stage:4,floors:20,bosses:5,name:"Gruta Elétrica",icon:"⚡",
-   desc:"Andares 56–75 · 25 ondas · 5 chefes por andar",cls:"coop-theme-4",goldFrom:27000,goldTo:42000},
+   desc:"Andares 56–75 · 25 ondas · 5 chefes por andar",cls:"coop-theme-4",goldFrom:38000,goldTo:59000},
   {stage:5,floors:25,bosses:5,name:"Torre Psíquica",icon:"🔮",
-   desc:"Andares 76–100 · 25 ondas · 5 chefes por andar",cls:"coop-theme-5",goldFrom:44000,goldTo:70000}
+   desc:"Andares 76–100 · 25 ondas · 5 chefes por andar",cls:"coop-theme-5",goldFrom:64000,goldTo:102000}
 ];
 var COOP_TOTAL_FLOORS=100;
 var COOP_INFINITE_FLOOR=101; /* identificador interno do Andar Infinito */
@@ -223,9 +226,32 @@ function coopGoldRepeat(floor){
   var base=s.goldFrom+(s.goldTo-s.goldFrom)*frac;
   return Math.round(base*coopWavesForFloor(f)/15/50)*50;
 }
+/* Dificuldade reforçada (1.38): pressão combinada de HP, contagem,
+   velocidade e chefes. HP: +30% no começo do Cap. 1 subindo até
+   +100% no fim do Cap. 5; contagem: +1 monstro/onda por capítulo
+   (Cap. 1 +1 ... Cap. 5 +5); velocidade: +4% a +12%; chefes com
+   HP extra além do HP geral. Pressão total ≈ +55% nos andares
+   iniciais e ≈ 2,5× nos capítulos altos — sem exigir lendária
+   no Andar 1 (deck inicial + bot aliado continua vencendo). */
+function coopDifficulty(floor){
+  var f=coopIsInfinite(floor)?COOP_TOTAL_FLOORS
+    :Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0||1));
+  var stage=coopStageOfFloor(f);
+  var frac=stage.floors>1?(f-stage.firstFloor)/(stage.floors-1):0;
+  var st=stage.stage-1; /* 0..4 */
+  return {
+    hpMul:1.30+0.15*st+0.10*frac,
+    extraCount:1+st,
+    speedMul:1.04+0.02*st,
+    minibossMul:1.10+0.05*st,
+    bossMul:1.15+0.07*st,
+    /* fator extra do poder recomendado (contagem+velocidade) */
+    powerMul:1.10+0.05*st
+  };
+}
 function coopHpMul(floor){
   var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
-  return (1+0.25*(f-1))*Math.pow(1.045,f-1);
+  return (1+0.25*(f-1))*Math.pow(1.045,f-1)*coopDifficulty(f).hpMul;
 }
 function coopFloorDef(floor){
   if(coopIsInfinite(floor)){
@@ -237,9 +263,10 @@ function coopFloorDef(floor){
       name:"Andar Infinito",waves:Infinity,baseWaves:25,bossCount:5,bosses:[],
       miniWave:5,bossName:lastBoss.name,bossDex:lastBoss.dex,
       bossType:lastBoss.type,hpMul:coopHpMul(COOP_TOTAL_FLOORS),
-      goldRepeat:0,goldFirst:0,goldPerWave:900,
+      goldRepeat:0,goldFirst:0,goldPerWave:1300,
       powerLevel:COLLECTION_MAX,
-      recommendedDps:Math.round(900*coopHpMul(COOP_TOTAL_FLOORS))};
+      recommendedDps:Math.round(900*coopHpMul(COOP_TOTAL_FLOORS)*
+        coopDifficulty(COOP_TOTAL_FLOORS).powerMul)};
   }
   var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
   var stage=coopStageOfFloor(f);
@@ -272,8 +299,8 @@ function coopFloorDef(floor){
     bossName:finalBoss.name,bossDex:finalBoss.dex,bossType:finalBoss.type,
     hpMul:coopHpMul(f),
     goldRepeat:coopGoldRepeat(f),goldFirst:coopGoldRepeat(f)*2,
-    powerLevel:Math.min(COLLECTION_MAX,Math.round(2+f*0.14)),
-    recommendedDps:Math.round(900*coopHpMul(f))
+    powerLevel:Math.min(COLLECTION_MAX,Math.round(3+f*0.15)),
+    recommendedDps:Math.round(900*coopHpMul(f)*coopDifficulty(f).powerMul)
   };
 }
 function coopTypes(floor){
@@ -289,13 +316,14 @@ function coopWaveSpecs(floor,wave,seed){
     Math.imul(wave,2654435761))>>>0);
   var types=coopTypes(floor);
   var hpMul=def.infinite
-    ?def.hpMul*Math.pow(1.07,Math.max(0,wave-1)):def.hpMul;
+    ?def.hpMul*Math.pow(1.085,Math.max(0,wave-1)):def.hpMul;
   var baseHp=(416+312*Math.min(wave,14))*hpMul;
-  var count=Math.min(26,7+Math.min(wave,14)+
-    Math.floor(Math.min(floor,COOP_TOTAL_FLOORS)/8));
+  var diff=coopDifficulty(floor);
+  var count=Math.min(32,7+Math.min(wave,14)+
+    Math.floor(Math.min(floor,COOP_TOTAL_FLOORS)/8)+diff.extraCount);
   var specs=[];
-  var speedMul=1+Math.min(0.6,(Math.min(floor,COOP_TOTAL_FLOORS)-1)*0.01+
-    (def.infinite?Math.min(0.3,wave*0.01):0));
+  var speedMul=(1+Math.min(0.6,(Math.min(floor,COOP_TOTAL_FLOORS)-1)*0.01+
+    (def.infinite?Math.min(0.3,wave*0.01):0)))*diff.speedMul;
   var make=function(type,mon,kind,hp){
     var speed=(42+rng()*7)*speedMul, reward=3, leak=1, size=21;
     if(kind==="fast"){hp*=0.6;speed*=1.5;size=18;}
@@ -320,13 +348,13 @@ function coopWaveSpecs(floor,wave,seed){
       var ib=COOP_BOSSES[(wave/5-1)%COOP_BOSSES.length];
       var ikind=wave%10===0?"boss":"miniboss";
       specs.push(make(ib.type,{name:ib.name,dex:ib.dex},ikind,
-        baseHp*(ikind==="boss"?20:8)));
+        baseHp*(ikind==="boss"?20*diff.bossMul:8*diff.minibossMul)));
     }
   }else{
     def.bosses.forEach(function(b){
       if(b.wave!==wave)return;
       var spec=make(b.type,{name:b.name,dex:b.dex},b.kind,
-        baseHp*(b.kind==="boss"?20:8));
+        baseHp*(b.kind==="boss"?20*diff.bossMul:8*diff.minibossMul));
       if(b.kind==="boss")specs.push(spec);
       else specs.splice(Math.floor(specs.length/2),0,spec);
     });

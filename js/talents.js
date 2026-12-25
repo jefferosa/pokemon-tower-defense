@@ -549,20 +549,32 @@ function talentProgressText(state,defs){
   if(!defs||!defs.length)return "sem talentos";
   return "🧩 "+talentUnlockedCount(state)+"/4";
 }
-/* Pedrinhas de talento: 4 pedras, uma por fileira (Nv. 9/11/13/15);
-   acesas = fileiras liberadas. Só aparece em carta COM árvore de
-   talentos — no detalhe, na coleção/deck e na batalha. Aceita o
-   estado da carta ou só a quantidade de fileiras (bot/espelho). */
+/* Pedrinha de talento: UMA marca no canto superior da carta,
+   substituída a cada fileira liberada — 4 estágios crescentes:
+   Nv. 9 quadradinho azul · Nv. 11 triângulo índigo lapidado ·
+   Nv. 13 círculo roxo · Nv. 15 hexágono roxo brilhante.
+   Sem nenhuma fileira liberada não há marca (carta limpa); carta
+   sem árvore nunca tem. Aceita o estado da carta ou só a
+   quantidade de fileiras (bot/espelho). */
+var TALENT_GEM_STAGES=[
+  null,
+  {level:9, name:"quadradinho azul"},
+  {level:11,name:"triângulo índigo"},
+  {level:13,name:"círculo roxo"},
+  {level:15,name:"hexágono roxo brilhante"}
+];
+function talentGemStage(stateOrRows){
+  var rows=typeof stateOrRows==="number"?stateOrRows:talentUnlockedCount(stateOrRows);
+  return Math.max(0,Math.min(4,rows|0));
+}
 function talentStonesHTML(stateOrRows,idx,cls){
   if(idx!==undefined&&idx!==null&&!speciesHasTalents(idx))return "";
-  var rows=typeof stateOrRows==="number"?stateOrRows:talentUnlockedCount(stateOrRows);
-  rows=Math.max(0,Math.min(4,rows|0));
-  var stones="";
-  for(var i=1;i<=4;i++)
-    stones+='<i class="'+(i<=rows?"on":"")+'"></i>';
-  return '<span class="talent-stones '+(cls||"")+'" role="img" '+
-    'aria-label="Talentos: '+rows+' de 4 fileiras liberadas" '+
-    'title="🧩 Talentos '+rows+'/4 fileiras">'+stones+'</span>';
+  var stage=talentGemStage(stateOrRows);
+  if(!stage)return "";
+  var info=TALENT_GEM_STAGES[stage];
+  return '<span class="talent-gem stage-'+stage+' '+(cls||"")+'" role="img" '+
+    'aria-label="Talentos: '+stage+' de 4 fileiras liberadas, até o nível '+info.level+'" '+
+    'title="🧩 Talentos '+stage+'/4 · até o Nv. '+info.level+'"><i></i></span>';
 }
 
 /* Definições dos 8 nós (4 fileiras × esquerda/direita). */

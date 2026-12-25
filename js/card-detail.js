@@ -6,9 +6,10 @@
    - Info (sobre a unidade): como ataca, prioridade de alvo,
      habilidade completa (só as seções da própria carta), suporte
      e prévia no tabuleiro.
-   - Talentos: dois caminhos × quatro fileiras (Nv. 9/11/13/15);
-     tocar num nó mostra a descrição COMPLETA no painel do topo e o
-     botão de liberar/alternar (alternar de lado é grátis). Só
+   - Talentos: árvore vertical com eixo central e marcos
+     9/11/13/15, dois caminhos × quatro fileiras; tocar num nó
+     mostra a descrição COMPLETA no painel fixo do topo e o botão
+     de liberar/alternar (alternar de lado é grátis). Só
      lendários e alguns épicos têm árvore; os demais (e os heróis)
      mostram isso de forma limpa.
    - Nenhuma descrição corta: o corpo da aba rola por dentro e os
@@ -364,7 +365,7 @@ var CardDetail={
   infoTabHTML:function(d){
     var talentInfo=d.hasTalents
       ?"Tem <b>talentos</b> em dois caminhos e quatro fileiras (coleção Nv. 9/11/13/15). "+
-        "As <b>pedrinhas</b> na carta mostram as fileiras liberadas. "+
+        "A <b>pedrinha no canto da carta</b> muda a cada fileira liberada: quadradinho azul (Nv. 9), triângulo índigo (Nv. 11), círculo roxo (Nv. 13) e hexágono roxo brilhante (Nv. 15). "+
         "Em cada fileira liberada dá para <b>alternar de lado grátis</b>; a última fileira "+
         "muda a aparência para <b>"+d.paths.map(function(p){return p.name;}).join("</b> ou <b>")+
         "</b>, conforme o lado ativo. Veja na aba 🧩 Talentos."
@@ -422,17 +423,17 @@ var CardDetail={
     var stateTxt=status.state==="active"?"✓ ATIVO":
       status.state==="switchable"?"🔀 alternar grátis":
       status.state==="available"?"Liberar · 🧩 "+def.cost:
-      "🔒 "+status.reason;
-    var formImg=def.kind==="form"&&def.form
-      ?'<img class="talent-form-img" src="'+imgSrc(def.form.dex)+'" alt="">':"";
-    return '<button type="button" class="talent-node v2 '+def.kind+' '+def.side+' '+status.state+
+      "🔒 Nv. "+def.reqLevel;
+    var iconInner=def.kind==="form"&&def.form
+      ?'<img class="talent-form-img" src="'+imgSrc(def.form.dex)+'" alt="">'
+      :'<span class="talent-node-glyph">'+def.icon+'</span>';
+    var lock=status.state==="locked"
+      ?'<span class="talent-lock" aria-hidden="true">🔒</span>':"";
+    return '<button type="button" class="talent-node v3 '+def.kind+' '+def.side+' '+status.state+
       (selected?" selected":"")+'" data-talent="'+def.id+'" '+
       'aria-label="Talento '+def.name+'. '+def.desc+' '+stateTxt+'">'+
-      formImg+
-      '<span class="talent-node-icon">'+def.icon+'</span>'+
+      '<span class="talent-node-icon">'+iconInner+lock+'</span>'+
       '<b>'+def.name+'</b>'+
-      '<span class="talent-req">Fileira '+def.row+' · Coleção Nv. '+def.reqLevel+
-        ' · 🧩 '+def.cost+'</span>'+
       '<span class="talent-state">'+stateTxt+'</span>'+
     '</button>';
   },
@@ -500,32 +501,44 @@ var CardDetail={
       this.selectedTalentId=pick?pick.id:null;
     }
     var selectedDef=defs.filter(function(x){return x.id===self.selectedTalentId;})[0];
-    var rows=TALENT_ROWS.map(function(r){
+    var unlocked=talentUnlockedCount(st);
+    var branches=TALENT_ROWS.map(function(r){
       var left=defs.filter(function(def){return def.row===r.row&&def.side==="left";})[0];
       var right=defs.filter(function(def){return def.row===r.row&&def.side==="right";})[0];
       var active=talentActiveSide(st,r.row);
-      return '<div class="talent-row-v2'+(active?" lit-"+active:"")+'">'+
-        '<span class="talent-tier-label">Fileira '+r.row+' · Coleção Nv. '+r.reqLevel+
-          ' · 🧩 '+r.cost+(active?" · ✓ liberada":"")+'</span>'+
-        '<div class="talent-pair">'+
-          self.talentNodeHTML(d,left)+
-          '<span class="talent-spine" aria-hidden="true"></span>'+
-          self.talentNodeHTML(d,right)+
+      var milestone='<span class="talent-milestone m'+r.row+(active?" lit":"")+
+        '" aria-label="Fileira '+r.row+', nível de coleção '+r.reqLevel+
+        ', custo '+r.cost+' Fragmentos'+(active?", liberada":"")+'">'+
+        '<b>'+r.reqLevel+'</b><small>🧩 '+r.cost+'</small></span>';
+      if(r.row<4){
+        return '<div class="talent-branch'+(active?" lit-"+active:"")+'">'+
+          self.talentNodeHTML(d,left)+milestone+self.talentNodeHTML(d,right)+
+        '</div>';
+      }
+      /* Última fileira em destaque no fim: marco 15 no centro e as
+         duas formas finais logo abaixo, ligadas ao eixo. */
+      return '<div class="talent-final'+(active?" lit-"+active:"")+'">'+
+        '<div class="talent-final-head">'+milestone+
+        '<span class="talent-final-label">🌟 Forma final</span></div>'+
+        '<div class="talent-final-pair">'+
+          self.talentNodeHTML(d,left)+self.talentNodeHTML(d,right)+
         '</div></div>';
-    }).join('<span class="tree-link" aria-hidden="true"></span>');
+    }).join("");
     var spent=talentSpent(st,d.defs);
+    var nextRow=TALENT_ROWS[unlocked]||null;
+    var footer=unlocked>=4
+      ?"🏆 Todas as fileiras liberadas — alterne de lado grátis quando quiser."
+      :"Os talentos liberam nos níveis <b>9 · 11 · 13 · 15</b> da coleção. "+
+       "Próxima fileira: <b>Nv. "+nextRow.reqLevel+"</b> por 🧩 "+nextRow.cost+
+       " — toque num talento para ver a descrição no painel do topo.";
     return head+notice+
-      '<p class="path-note">Dois caminhos, quatro fileiras: <b>Nv. 9 · 11 · 13 · 15</b>. '+
-      'Toque num talento para ler a descrição completa no painel. '+
-      'Liberar a fileira custa Fragmentos; depois, <b>alternar entre esquerda e direita é grátis</b> '+
-      '— toque no outro lado e confirme no painel. A <b>última fileira muda a aparência</b> da carta.</p>'+
       this.talentDetailHTML(d,selectedDef)+
-      '<div class="talent-tree v2">'+
-        '<div class="talent-root"><img src="'+d.img+'" alt=""><b>'+d.baseName+'</b>'+
-        '<span>Coleção Nv. '+st.level+'/15</span></div>'+
-        '<span class="tree-link" aria-hidden="true"></span>'+
-        rows+
+      '<div class="talent-board" role="group" aria-label="Árvore de talentos de '+d.baseName+'">'+
+        '<div class="talent-board-root"><img src="'+d.img+'" alt="">'+
+          '<b>'+d.baseName+'</b><span>Coleção Nv. '+st.level+'/15</span></div>'+
+        branches+
       '</div>'+
+      '<p class="talent-board-foot">'+footer+'</p>'+
       (spent>0
         ?'<button class="btn secondary talent-reset" id="talentResetBtn">'+
            (this.resetArmed?"⚠️ Confirmar reset? Devolve 🧩 "+spent+" e fecha as fileiras":
@@ -653,8 +666,6 @@ var CardDetail={
         self.selectedTalentId=b.getAttribute("data-talent");
         self.resetArmed=false;
         self.render();
-        var panel=$("cardDetailBody").querySelector(".talent-detail");
-        if(panel&&panel.scrollIntoView)panel.scrollIntoView({block:"start",behavior:"smooth"});
       });
     });
     $("cardDetailBody").querySelectorAll("[data-equip]").forEach(function(b){

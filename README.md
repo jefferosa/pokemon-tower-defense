@@ -342,7 +342,7 @@ http://localhost:8000.
   desabilitado. Os decks persistem no save da conta; save antigo (um
   deck só) vira o **Deck 1** e os demais começam como cópia dele,
   prontos para editar — nada do progresso é apagado.
-- **Cooperativo 🤝🏰 — Masmorras em mapa único (1.35):** a tela do
+- **Cooperativo 🤝🏰 — Masmorras em mapa único (1.36):** a tela do
   modo abre direto nas Masmorras: cabeçalho de temporada com
   tempo restante, faixa do modificador e **capítulos em faixas
   coloridas fechadas** (um aberto por vez). Capítulo aberto
@@ -365,11 +365,16 @@ http://localhost:8000.
   cima, lote 5×3 do jogador embaixo e faixa do meio com o
   **🚪 portão**. Monstros do parceiro nascem em cima e **descem**;
   os do jogador nascem embaixo e **sobem**; no meio os fluxos se
-  encontram e seguem ao mesmo portão. **Ajuda mútua real:**
-  unidades de cada lado atacam monstros do outro ao alcance/no
-  meio (mira livre prioriza o próprio fluxo e quem já está no
-  meio; curto alcance continua por distância real), com os
-  monstros do parceiro marcados por anel roxo e 🤝. A dupla tem
+  encontram e seguem ao mesmo portão. **Ajuda mútua só no meio
+  (1.36):** unidade de um lado só mira/atinge monstro do outro
+  fluxo depois que ele entra na faixa do meio
+  (`dist >= COOP_MERGE_DIST`, bordas douradas no mapa); antes
+  disso cada um defende só o próprio fluxo. Vale para mira
+  livre e curto alcance, área/cadeia/maldição/splash, controle,
+  habilidade do herói, guardiões, pulso do Moltres e Articuno
+  (nevasca, Sinal, Rei do Gelo e caminho de gelo), dos dois
+  lados (jogador, bot aliado e parceiro online). Sem rótulos
+  sobre os lotes. Monstros do parceiro têm anel roxo e 🤝. A dupla tem
   **❤️❤️❤️ juntos, não cada um**: vazamento de qualquer fluxo
   tira do mesmo total, chefão tira 2 e, zerando, **os dois
   perdem juntos**. A faixa mostra **Onda X/Y** e **quantas ondas

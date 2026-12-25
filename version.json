@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Masmorras do Cooperativo refeitas: capítulos em faixas coloridas, cada andar como sala com botão Jogar grande — inclusive repetir andar já concluído para farmar ouro (baú só na 1ª vitória). Toque em Jogar para escolher o deck e buscar aleatório ou convidar amigo naquele andar.",
-  "contentVersion": 36,
-  "contentVersionName": "1.35",
+  "changelog": "Cooperativo mais limpo: sem textos sobre os lotes. E a ajuda agora é só no meio: seus Pokémon só acertam os monstros do parceiro quando eles chegam à faixa do meio, e os dele só acertam os seus no meio.",
+  "contentVersion": 37,
+  "contentVersionName": "1.36",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.35"
+  "version": "1.36"
 }

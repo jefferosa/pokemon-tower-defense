@@ -11,6 +11,7 @@ var Friends={
   results:[],       /* search_players() */
   online:{},        /* userId -> perfil de presença */
   channel:null,
+  channelReady:false,
   loaded:false,
   unavailable:false,/* SQL de amigos ainda não rodado no Supabase */
   inviteFloor:null, /* andar aguardando escolha de amigo */
@@ -63,6 +64,7 @@ var Friends={
       });
       ch.subscribe(function(status){
         if(status==="SUBSCRIBED"){
+          self.channelReady=true;
           ch.track({userId:me,
             name:Account.displayName(),
             username:Account.username()||"",
@@ -77,7 +79,7 @@ var Friends={
     if(this.channel&&window.Account&&Account.client){
       try{Account.client.removeChannel(this.channel);}catch(e){}
     }
-    this.channel=null;
+    this.channel=null; this.channelReady=false;
   },
   onPresenceSync:function(){
     if(!this.channel)return;
@@ -270,7 +272,7 @@ var Friends={
     });
   },
   sendCoopInvite:function(payload){
-    if(!this.channel)return false;
+    if(!this.channel||!this.channelReady)return false;
     try{
       this.channel.send({type:"broadcast",event:"coop-invite",payload:payload});
       return true;
@@ -287,6 +289,12 @@ var Friends={
   onCoopInvite:function(payload){
     if(!payload||payload.to!==this.me())return;
     if(payload.expiresAt&&Date.now()>payload.expiresAt)return;
+    /* Convite reenviado pelo anfitrião: não reabre nem duplica. */
+    if(this.pendingInvite&&payload.inviteId&&
+       this.pendingInvite.inviteId===payload.inviteId){
+      this.pendingInvite.expiresAt=payload.expiresAt;
+      return;
+    }
     if(window.G&&G.active)return; /* já em batalha: não interrompe */
     if(window.COOP&&COOP.state!=="idle"&&COOP.state!=="finished")return;
     this.pendingInvite=payload;

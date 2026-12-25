@@ -68,6 +68,7 @@ var Account = {
     if(window.G) G.active = false;
     if(window.adminRestoreIfNeeded) adminRestoreIfNeeded();
     if(window.PVP)PVP.cleanup();
+    if(window.COOP&&COOP.state!=="rejoining"){COOP.cleanup();COOP.state="idle";}
     ["resultOverlay","chestOverlay","helpOverlay","accountOverlay","cardDetailOverlay","phaseOverlay","pvpSearchOverlay","nameChoiceOverlay","friendInviteOverlay"]
       .forEach(function(id){ var el = $(id); if(el) el.classList.remove("show"); });
     game.classList.add("hidden");
@@ -86,6 +87,7 @@ var Account = {
     if(user){
       this.showAuthGate("game");
       if(changed&&window.Friends)Friends.onSession();
+      if(changed&&window.COOP)COOP.onSession();
       if(changed){
         this.cloudReady = false;
         this.profile = null;

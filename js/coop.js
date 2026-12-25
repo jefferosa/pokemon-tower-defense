@@ -23,12 +23,19 @@
      a próxima onda só começa quando o mapa limpar. Chefes por
      andar conforme o estágio (mini-chefes + chefão final).
    - Online pelo mesmo Realtime do PvP (presence + broadcast, sem
-     tabela nova): o anfitrião simula o mapa único e manda o estado
-     completo; o convidado vê o próprio lote embaixo (espelho) e
-     manda suas ações (invocar/fundir/subir/herói/sacrifício).
-     Procura parceiro no mesmo andar e amplia para ±1; sem parceiro
-     em ~18s, entra BOT ALIADO no lote de cima. Se o parceiro cair,
-     um bot aliado assume o lote dele e a dupla continua.
+     tabela nova): convite aceito = MESMA partida/sessão, com
+     handshake confirmado dos dois lados antes da contagem. O
+     anfitrião é a única fonte de verdade (simula o mapa único e
+     manda snapshots numerados); o convidado vê o próprio lote
+     embaixo (espelho), manda suas ações e um ping de presença a
+     cada 2s — ficar sem agir NÃO é queda. Procura parceiro no
+     mesmo andar e amplia para ±1; sem parceiro em ~18s na busca
+     aleatória, entra BOT ALIADO no lote de cima. Bot só assume o
+     lote de um parceiro humano se ele realmente sumir (sem ping/
+     snapshot e fora da presença por ~25s); se ele voltar antes,
+     a partida ressincroniza pelo snapshot do anfitrião. A sessão
+     fica guardada no aparelho por 30 min para reentrar na mesma
+     partida após recarregar.
    - Completar um andar libera o próximo e o estágio seguinte;
      completar o Andar 100 libera o Andar Infinito. Progresso
      salvo na conta (save antigo mantém andares/baús equivalentes).
@@ -38,6 +45,33 @@
 var COOP_SEARCH_MS=18000;      /* procurando parceiro antes do bot aliado */
 var COOP_MATCH_PHASE1_MS=8000; /* fase 1: mesmo andar; depois ±1 andar */
 var COOP_SHARED_HEARTS=3;      /* 3 corações JUNTOS da dupla */
+var COOP_SNAPSHOT_MS=500;      /* snapshot do anfitrião p/ o convidado */
+var COOP_PING_MS=2000;         /* ping de presença dos dois lados */
+var COOP_DISCONNECT_MS=25000;  /* silêncio + fora da presença = queda */
+var COOP_PRESENT_SILENCE_MS=45000; /* presente mas sem ping = queda */
+var COOP_WARN_MS=8000;         /* avisa conexão instável */
+var COOP_HANDSHAKE_MS=900;     /* reenvio de ready/start até confirmar */
+var COOP_SESSION_KEY="ptd-coop-session-v1";
+var COOP_SESSION_TTL_MS=30*60*1000;
+
+/* Mensagem da partida só vale se for desta sessão e do parceiro
+   esperado (convite antigo/outra partida nunca entra aqui). */
+function coopMessageValid(payload,matchId,partnerId,meId){
+  if(!payload||!matchId||payload.matchId!==matchId)return false;
+  if(payload.from&&meId&&payload.from===meId)return false;
+  if(partnerId&&payload.from&&payload.from!==partnerId)return false;
+  return true;
+}
+/* Queda de verdade: silêncio longo E fora da presença. Parceiro
+   presente na sala mas sem ping por muito tempo (aba congelada)
+   também conta, com prazo maior. Sem agir nunca é queda: o ping
+   de 2s mantém lastSeen fresco mesmo sem invocar nada. */
+function coopShouldTakeover(now,lastSeen,present){
+  var silence=now-(lastSeen||0);
+  if(silence<=COOP_DISCONNECT_MS)return false;
+  if(present)return silence>COOP_PRESENT_SILENCE_MS;
+  return true;
+}
 
 var COOP_FLOOR_NAMES=["Portão de Pedra","Salão das Brumas","Escadaria Verde",
   "Câmara do Lago","Corredor de Brasas","Torre dos Ventos","Galeria de Cristal",
@@ -425,9 +459,15 @@ var COOP={
   floor:1, matchFloor:1, partner:null, isBot:false, partnerSim:null,
   onlineGuest:false, lastSnapshot:null, actionSeq:0, lastActionAt:0,
   seed:0, matchId:null, isHost:false,
-  lobbyChannel:null, matchChannel:null,
+  lobbyChannel:null, matchChannel:null, matchChannelTopic:null,
   searchDeadline:0, searchStartedAt:0, searchPhase:1,
-  searchTimer:null, heartbeatTimer:null,
+  searchTimer:null, heartbeatTimer:null, handshakeTimer:null,
+  countdownTimer:null, countdownEnd:0, guestReady:false,
+  startAcked:false, startSentAt:0, handshakeDeadline:0,
+  inviteResendTimer:null, rejoinTimer:null, joinAttempts:0,
+  snapshotSeq:0, lastSnapshotSeq:0, lastActionSeq:0,
+  partnerPresent:false, partnerLeftAt:0, partnerWarned:false,
+  sessionDeck:null, pendingResumeSnapshot:null, resultResendTimer:null,
   lastPartnerSeen:0, oppState:null, resultApplied:false,
   oppDeckSig:"", oppPanelSig:"", mirrorFx:null,
   wave:0, waveActive:false, nextWaveTimer:3, wavesSurvived:0,
@@ -464,6 +504,117 @@ var COOP={
     };
   },
 
+  meId:function(){
+    return (window.Account&&Account.user)?Account.user.id:null;
+  },
+  partnerId:function(){
+    return this.partner&&this.partner.userId?this.partner.userId:null;
+  },
+  validMsg:function(payload){
+    return coopMessageValid(payload,this.matchId,this.partnerId(),this.meId());
+  },
+  sendMatch:function(event,payload){
+    if(!this.matchChannel)return false;
+    try{
+      var body=Object.assign({},payload||{},
+        {matchId:this.matchId,from:this.meId()});
+      this.matchChannel.send({type:"broadcast",event:event,payload:body});
+      return true;
+    }catch(e){return false;}
+  },
+  touchPartner:function(){
+    this.lastPartnerSeen=Date.now();
+    this.partnerPresent=true; this.partnerLeftAt=0;
+    if(this.partnerWarned&&this.state==="playing"){
+      this.partnerWarned=false;
+      toast("✅ Parceiro reconectou — partida sincronizada!");
+      if(this.isHost&&!this.isBot)this.broadcastState();
+    }
+  },
+  resetOnlineState:function(){
+    clearInterval(this.handshakeTimer); this.handshakeTimer=null;
+    clearInterval(this.countdownTimer); this.countdownTimer=null;
+    clearInterval(this.inviteResendTimer); this.inviteResendTimer=null;
+    clearTimeout(this.rejoinTimer); this.rejoinTimer=null;
+    clearInterval(this.resultResendTimer); this.resultResendTimer=null;
+    this.guestReady=false; this.startAcked=false; this.startSentAt=0;
+    this.countdownEnd=0; this.snapshotSeq=0; this.lastSnapshotSeq=0;
+    this.lastActionSeq=0; this.actionSeq=0;
+    this.partnerPresent=false; this.partnerLeftAt=0;
+    this.partnerWarned=false; this.pendingResumeSnapshot=null;
+    this.sessionDeck=null; this.joinAttempts=0;
+  },
+  /* Sessão guardada no aparelho p/ reentrar após recarregar. */
+  saveSession:function(){
+    if(this.isBot||!this.matchId||!this.meId())return;
+    try{
+      localStorage.setItem(COOP_SESSION_KEY,JSON.stringify({
+        matchId:this.matchId,seed:this.seed,floor:this.matchFloor,
+        isHost:!!this.isHost,partner:this.partner,meId:this.meId(),
+        myDeck:(this.sessionDeck||META.deck).slice(),
+        savedAt:Date.now()}));
+    }catch(e){}
+  },
+  clearSession:function(){
+    try{localStorage.removeItem(COOP_SESSION_KEY);}catch(e){}
+  },
+  readSession:function(){
+    try{
+      var raw=localStorage.getItem(COOP_SESSION_KEY);
+      if(!raw)return null;
+      var s=JSON.parse(raw);
+      if(!s||!s.matchId||s.meId!==this.meId()||
+         Date.now()-(s.savedAt||0)>COOP_SESSION_TTL_MS){
+        this.clearSession(); return null;
+      }
+      return s;
+    }catch(e){return null;}
+  },
+  onSession:function(){
+    if(!this.meId())return;
+    if(this.state!=="idle")return;
+    var self=this;
+    setTimeout(function(){
+      if(self.state==="idle")self.tryRejoin();
+    },1200);
+  },
+  tryRejoin:function(){
+    var s=this.readSession();
+    if(!s||this.state!=="idle")return false;
+    if(!window.Account||!Account.client||!Account.user)return false;
+    if(META.deck.length<5)return false;
+    ensureCoop();
+    this.floor=s.floor; this.matchFloor=s.floor;
+    this.cleanup();
+    this.resetOnlineState();
+    this.isBot=false; this.isHost=!!s.isHost;
+    this.partner=s.partner||null;
+    this.matchId=s.matchId; this.seed=s.seed>>>0;
+    this.sessionDeck=(s.myDeck&&s.myDeck.length===5)?s.myDeck.slice():null;
+    this.resultApplied=false; this.oppState=null; this.tookOver=false;
+    this.state="rejoining";
+    this.showSearch("🤝 Voltando para a partida com "+
+      ((this.partner&&this.partner.name)||"seu parceiro")+" · "+
+      coopFloorLabel(this.matchFloor)+" — reconectando…");
+    this.joinMatchChannel();
+    var self=this, matchId=this.matchId;
+    clearInterval(this.handshakeTimer);
+    this.handshakeTimer=setInterval(function(){
+      if(self.state==="rejoining"&&self.matchId===matchId)
+        self.sendMatch("rejoin",{profile:self.profile(),
+          role:self.isHost?"host":"guest"});
+    },COOP_HANDSHAKE_MS);
+    clearTimeout(this.rejoinTimer);
+    this.rejoinTimer=setTimeout(function(){
+      if(self.state==="rejoining"&&self.matchId===matchId){
+        self.clearSession();
+        self.state="idle"; self.cleanup(); self.hideSearch();
+        toast("⏳ Não consegui voltar à partida anterior.");
+      }
+    },15000);
+    return true;
+  },
+
   /* ----- busca de parceiro ----- */
   startSearch:function(floor){
     if(META.deck.length<5){
@@ -476,7 +627,7 @@ var COOP={
       :Math.max(1,Math.min(ensureCoop().unlocked,floor|0||1));
     this.matchFloor=this.floor;
     if(window.PhaseModal)PhaseModal.close();
-    this.cleanup();
+    this.cleanup(); this.resetOnlineState(); this.clearSession();
     this.state="searching"; this.isBot=false; this.partner=null;
     this.resultApplied=false; this.oppState=null; this.tookOver=false;
     this.searchStartedAt=Date.now();
@@ -574,6 +725,7 @@ var COOP={
     }
     if(!target)return;
     this.isHost=true;
+    this.sessionDeck=META.deck.slice();
     this.matchFloor=coopIsInfinite(me.floor)?COOP_INFINITE_FLOOR:Math.min(me.floor,target.floor||me.floor);
     this.partner=target;
     this.matchId="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -581,22 +733,39 @@ var COOP={
     this.state="matched";
     this.showSearch("Parceiro encontrado: "+target.name+
       " · "+coopFloorLabel(this.matchFloor)+" — conectando…");
-    this.lobbyChannel.send({type:"broadcast",event:"invite",payload:{
-      to:target.userId,matchId:this.matchId,seed:this.seed,host:me,
-      matchFloor:this.matchFloor
-    }});
-    this.joinMatchChannel();
+    var invitePayload={to:target.userId,matchId:this.matchId,
+      seed:this.seed,host:me,matchFloor:this.matchFloor};
+    var sendInvite=function(){
+      try{self.lobbyChannel&&self.lobbyChannel.send(
+        {type:"broadcast",event:"invite",payload:invitePayload});}catch(e){}
+    };
     var self=this, matchId=this.matchId;
+    sendInvite();
+    /* Convite reenviado até o parceiro confirmar (broadcast perdido
+       não pode virar bot nem partida separada). */
+    clearInterval(this.inviteResendTimer);
+    this.inviteResendTimer=setInterval(function(){
+      if(self.state==="matched"&&self.matchId===matchId&&!self.guestReady)
+        sendInvite();
+      else clearInterval(self.inviteResendTimer);
+    },2000);
+    this.joinMatchChannel();
     setTimeout(function(){
-      if(self.state==="matched"&&self.matchId===matchId){
+      if(self.state==="matched"&&self.matchId===matchId&&!self.guestReady){
+        clearInterval(self.inviteResendTimer);
+        self.inviteResendTimer=null;
         self.state="searching"; self.partner=null; self.matchId=null;
         self.leaveMatchChannel();
         self.onLobbySync();
       }
-    },6000);
+    },15000);
   },
   onInvite:function(payload){
-    if(this.state!=="searching"||!payload)return;
+    if(!payload)return;
+    if(this.state==="matched"&&payload.matchId===this.matchId){
+      this.sendReady(); return;
+    }
+    if(this.state!=="searching")return;
     var me=this.profile();
     if(payload.to!==me.userId||!payload.host)return;
     if(!coopMatchCompatible(me.floor,me.phase,
@@ -607,51 +776,236 @@ var COOP={
     this.matchId=payload.matchId;
     this.seed=payload.seed>>>0;
     this.state="matched";
+    this.sessionDeck=META.deck.slice();
     this.showSearch("Parceiro encontrado: "+payload.host.name+
       " · "+coopFloorLabel(this.matchFloor)+" — conectando…");
     this.joinMatchChannel();
   },
+  /* Handshake confirmado: convidado reenvia "ready" até receber o
+     "start"; anfitrião reenvia "start" até o convidado confirmar
+     ("start-ack"). A contagem só anda com os dois prontos — se o
+     ack não chegar, o início é adiado, nunca começa sozinho. */
+  sendReady:function(){
+    this.sendMatch("ready",{profile:this.profile()});
+  },
+  sendStart:function(){
+    this.startSentAt=Date.now();
+    this.sendMatch("start",{seed:this.seed,startAt:this.countdownEnd,
+      host:this.profile(),matchFloor:this.matchFloor});
+  },
+  startHandshakeResend:function(){
+    var self=this;
+    clearInterval(this.handshakeTimer);
+    this.handshakeTimer=setInterval(function(){
+      if(self.isHost){
+        if(self.guestReady&&!self.startAcked&&
+           (self.state==="countdown"||self.state==="matched"))
+          self.sendStart();
+      }else if(self.state==="matched"||self.state==="rejoining"||
+               self.state==="countdown"){
+        if(self.state==="rejoining")
+          self.sendMatch("rejoin",{profile:self.profile(),role:"guest"});
+        else if(self.state==="countdown")
+          self.sendMatch("start-ack",{});
+        else self.sendReady();
+      }
+    },COOP_HANDSHAKE_MS);
+  },
   joinMatchChannel:function(){
-    var client=Account.client, me=this.profile(), self=this;
+    var client=window.Account&&Account.client;
+    if(!client)return;
+    var topic="coop-match-"+this.matchId;
+    if(this.matchChannel&&this.matchChannelTopic===topic)return;
     this.leaveLobby();
-    var ch=client.channel("coop-match-"+this.matchId,
-      {config:{presence:{key:me.userId}}});
-    this.matchChannel=ch;
+    var me=this.profile(), self=this;
+    var ch=client.channel(topic,{config:{presence:{key:me.userId}}});
+    this.matchChannel=ch; this.matchChannelTopic=topic;
+    ch.on("presence",{event:"sync"},function(){
+      self.onMatchPresenceSync();
+    });
+    ch.on("presence",{event:"join"},function(msg){
+      var joined=(msg&&msg.newPresences)||[];
+      var isPartner=joined.some(function(e){
+        return e&&e.profile&&self.partnerId()&&
+          e.profile.userId===self.partnerId();});
+      if(isPartner){
+        self.touchPartner();
+        /* Parceiro entrou na sala: cutuca o handshake dele. */
+        if(self.isHost&&!self.guestReady&&
+           (self.state==="inviting"||self.state==="matched"))
+          self.sendMatch("hello",{});
+        if(self.isHost&&self.state==="playing"&&!self.isBot)
+          self.broadcastState();
+        if(!self.isHost&&(self.state==="matched"||self.state==="rejoining"))
+          self.sendReady();
+      }
+    });
+    ch.on("presence",{event:"leave"},function(msg){
+      var left=(msg&&msg.leftPresences)||[];
+      var isPartner=left.some(function(e){
+        return e&&e.profile&&self.partnerId()&&
+          e.profile.userId===self.partnerId();});
+      if(isPartner){
+        self.partnerPresent=false;
+        self.partnerLeftAt=Date.now();
+      }
+    });
+    ch.on("broadcast",{event:"hello"},function(msg){
+      if(!self.validMsg(msg&&msg.payload))return;
+      self.touchPartner();
+      if(!self.isHost&&self.state==="matched")self.sendReady();
+      if(!self.isHost&&self.state==="rejoining")
+        self.sendMatch("rejoin",{profile:self.profile(),role:"guest"});
+    });
     ch.on("broadcast",{event:"ready"},function(msg){
-      if(!self.isHost||(self.state!=="matched"&&self.state!=="inviting"))return;
+      var p=msg&&msg.payload;
+      if(!self.isHost||!self.validMsg(p))return;
+      if(self.state!=="matched"&&self.state!=="inviting"&&
+         self.state!=="countdown"&&self.state!=="playing")return;
+      self.touchPartner();
+      if(p.profile&&p.profile.userId&&
+         (!self.partnerId()||p.profile.userId===self.partnerId()))
+        self.partner=p.profile;
+      if(self.state==="playing"){
+        /* Convidado voltou/recarregou: manda o estado na hora. */
+        self.sendMatch("resume",{seed:self.seed,
+          matchFloor:self.matchFloor,host:self.profile()});
+        self.broadcastState();
+        return;
+      }
       clearTimeout(self.friendInviteTimer); self.friendInviteTimer=null;
-      var guest=msg&&msg.payload&&msg.payload.profile;
-      if(guest)self.partner=guest;
-      var startAt=Date.now()+3000;
-      ch.send({type:"broadcast",event:"start",payload:{
-        seed:self.seed,startAt:startAt,host:self.profile(),
-        matchFloor:self.matchFloor
-      }});
-      self.beginCountdown(startAt);
+      clearInterval(self.inviteResendTimer); self.inviteResendTimer=null;
+      if(!self.guestReady){
+        self.guestReady=true;
+        self.countdownEnd=Date.now()+3500;
+        self.handshakeDeadline=Date.now()+20000;
+        self.saveSession();
+        self.sendStart();
+        self.beginCountdown(self.countdownEnd);
+        self.startHandshakeResend();
+      }else if(!self.startAcked){
+        self.sendStart();
+      }
     });
     ch.on("broadcast",{event:"start"},function(msg){
-      if(self.isHost||self.state!=="matched")return;
-      var p=msg&&msg.payload; if(!p)return;
+      var p=msg&&msg.payload;
+      if(self.isHost||!self.validMsg(p))return;
+      if(self.state!=="matched"&&self.state!=="countdown"&&
+         self.state!=="rejoining"&&self.state!=="playing")return;
+      self.touchPartner();
+      self.sendMatch("start-ack",{});
+      if(self.state==="playing")return;
       self.seed=p.seed>>>0;
       if(p.host)self.partner=p.host;
-      if(p.matchFloor)self.matchFloor=p.matchFloor;
-      self.beginCountdown(p.startAt||Date.now()+3000);
+      if(p.matchFloor){self.matchFloor=p.matchFloor;self.floor=p.matchFloor;}
+      self.saveSession();
+      if(self.state==="matched"||self.state==="rejoining"){
+        clearTimeout(self.rejoinTimer); self.rejoinTimer=null;
+        self.beginCountdown(p.startAt||Date.now()+3000);
+      }else if(self.state==="countdown"&&p.startAt&&
+               Math.abs(p.startAt-self.countdownEnd)>400){
+        /* Anfitrião adiou o início esperando confirmação. */
+        self.countdownEnd=p.startAt;
+      }
+    });
+    ch.on("broadcast",{event:"start-ack"},function(msg){
+      if(!self.isHost||!self.validMsg(msg&&msg.payload))return;
+      self.touchPartner();
+      self.startAcked=true;
+    });
+    ch.on("broadcast",{event:"ping"},function(msg){
+      if(!self.validMsg(msg&&msg.payload))return;
+      self.touchPartner();
+      /* Convidado voltou e o anfitrião já terminou: reenvia o fim. */
+      if(self.isHost&&self.state==="finished"&&self.lastResult)
+        self.sendResult(self.lastResult);
+    });
+    ch.on("broadcast",{event:"rejoin"},function(msg){
+      var p=msg&&msg.payload;
+      if(!self.validMsg(p))return;
+      self.touchPartner();
+      if(p.profile&&p.profile.userId===self.partnerId())
+        self.partner=p.profile;
+      if(self.isHost&&self.state==="playing"&&!self.isBot){
+        /* Convidado recarregou: volta direto p/ a mesma partida. */
+        self.sendMatch("resume",{seed:self.seed,
+          matchFloor:self.matchFloor,host:self.profile()});
+        self.broadcastState();
+      }else if(!self.isHost&&self.onlineGuest&&
+               self.state==="playing"&&self.lastSnapshot){
+        /* Anfitrião recarregou: devolve o último estado p/ ele
+           reconstruir a simulação e continuar comandando. */
+        self.sendMatch("host-resume",{snapshot:self.lastSnapshot,
+          guest:self.profile()});
+      }else if(self.isHost&&(self.state==="inviting"||
+               self.state==="matched")){
+        self.sendMatch("hello",{});
+      }
+    });
+    ch.on("broadcast",{event:"resume"},function(msg){
+      var p=msg&&msg.payload;
+      if(self.isHost||!self.validMsg(p))return;
+      self.touchPartner();
+      if(p.host)self.partner=p.host;
+      if(p.matchFloor){self.matchFloor=p.matchFloor;self.floor=p.matchFloor;}
+      if(p.seed!=null)self.seed=p.seed>>>0;
+      if(self.state==="rejoining"||self.state==="matched"){
+        clearTimeout(self.rejoinTimer); self.rejoinTimer=null;
+        clearInterval(self.handshakeTimer); self.handshakeTimer=null;
+        self.startMatch();
+        if(self.pendingResumeSnapshot){
+          var snap=self.pendingResumeSnapshot;
+          self.pendingResumeSnapshot=null;
+          self.applySnapshot(snap);
+        }
+        toast("✅ Você voltou para a partida — sincronizado!");
+      }
+    });
+    ch.on("broadcast",{event:"host-resume"},function(msg){
+      var p=msg&&msg.payload;
+      if(!self.isHost||!self.validMsg(p))return;
+      self.touchPartner();
+      if(p.guest)self.partner=p.guest;
+      if(self.state==="rejoining"&&p.snapshot){
+        clearTimeout(self.rejoinTimer); self.rejoinTimer=null;
+        clearInterval(self.handshakeTimer); self.handshakeTimer=null;
+        self.resumeAsHost(p.snapshot);
+      }
     });
     ch.on("broadcast",{event:"state"},function(msg){
       /* Só o convidado recebe o estado do mapa único do anfitrião. */
       if(self.isHost||self.isBot)return;
-      self.lastPartnerSeen=Date.now();
-      self.applySnapshot(msg&&msg.payload);
+      var p=msg&&msg.payload;
+      if(!self.validMsg(p))return;
+      self.touchPartner();
+      if(self.state==="rejoining"||self.state==="matched"){
+        /* Snapshot chegou antes do "resume": guarda e entra. */
+        self.pendingResumeSnapshot=p;
+        if(self.state==="rejoining"){
+          clearTimeout(self.rejoinTimer); self.rejoinTimer=null;
+          clearInterval(self.handshakeTimer); self.handshakeTimer=null;
+          self.startMatch();
+          var snap=self.pendingResumeSnapshot;
+          self.pendingResumeSnapshot=null;
+          self.applySnapshot(snap);
+          toast("✅ Você voltou para a partida — sincronizado!");
+        }
+        return;
+      }
+      self.applySnapshot(p);
     });
     ch.on("broadcast",{event:"action"},function(msg){
       /* Só o anfitrião aplica as ações do convidado no lote dele. */
       if(!self.isHost||self.isBot)return;
-      self.lastPartnerSeen=Date.now();
-      self.applyPartnerAction(msg&&msg.payload);
+      var p=msg&&msg.payload;
+      if(!self.validMsg(p))return;
+      self.touchPartner();
+      self.applyPartnerAction(p);
     });
     ch.on("broadcast",{event:"wave"},function(msg){
-      var p=msg&&msg.payload; if(!p)return;
-      self.lastPartnerSeen=Date.now();
+      var p=msg&&msg.payload;
+      if(!self.validMsg(p))return;
+      self.touchPartner();
       if(self.state==="playing"&&G&&!G.over&&self.onlineGuest){
         self.wave=p.n; self.waveActive=true;
         G.wave=p.n; G.waveActive=true; G.nextWaveTimer=0;
@@ -659,36 +1013,125 @@ var COOP={
       }
     });
     ch.on("broadcast",{event:"mana"},function(msg){
-      self.onPartnerMana(msg&&msg.payload);
+      if(self.validMsg(msg&&msg.payload))
+        self.onPartnerMana(msg.payload);
     });
     ch.on("broadcast",{event:"victory"},function(msg){
-      if(self.state==="playing")
-        self.finish(true,"cleared",true,msg&&msg.payload);
+      var p=msg&&msg.payload;
+      if(!self.validMsg(p))return;
+      self.touchPartner();
+      self.sendMatch("result-ack",{});
+      if(self.state==="playing"||self.state==="rejoining")
+        self.finish(true,"cleared",true,p);
     });
     ch.on("broadcast",{event:"defeat"},function(msg){
       var p=msg&&msg.payload;
-      if(self.state==="playing")
+      if(!self.validMsg(p))return;
+      self.touchPartner();
+      self.sendMatch("result-ack",{});
+      if(self.state==="playing"||self.state==="rejoining")
         self.finish(false,(p&&p.reason)||"hearts",true,p);
     });
+    ch.on("broadcast",{event:"result-ack"},function(msg){
+      if(!self.validMsg(msg&&msg.payload))return;
+      self.touchPartner();
+      clearInterval(self.resultResendTimer);
+      self.resultResendTimer=null;
+    });
     ch.subscribe(function(status){
-      if(status!=="SUBSCRIBED")return;
-      ch.track({profile:me});
-      if(!self.isHost)
-        ch.send({type:"broadcast",event:"ready",payload:{profile:me}});
+      if(status==="SUBSCRIBED"){
+        self.joinAttempts=0;
+        ch.track({profile:self.profile(),matchId:self.matchId,
+          role:self.isHost?"host":"guest"});
+        self.onMatchPresenceSync();
+        if(!self.isHost&&self.state==="matched"){
+          self.sendReady();
+          self.startHandshakeResend();
+        }else if(self.state==="rejoining"){
+          self.sendMatch("rejoin",{profile:self.profile(),
+            role:self.isHost?"host":"guest"});
+        }else if(self.isHost&&self.guestReady&&!self.startAcked){
+          self.sendStart();
+        }
+      }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||
+               status==="CLOSED"){
+        if(self.state==="playing"||self.state==="countdown"||
+           self.state==="matched"||self.state==="inviting"||
+           self.state==="rejoining")
+          self.retryJoinMatchChannel();
+      }
     });
   },
+  onMatchPresenceSync:function(){
+    if(!this.matchChannel)return;
+    var state=this.matchChannel.presenceState()||{};
+    var pid=this.partnerId(), present=false;
+    Object.keys(state).forEach(function(key){
+      (state[key]||[]).forEach(function(entry){
+        if(entry&&entry.profile&&pid&&entry.profile.userId===pid)
+          present=true;
+      });
+    });
+    if(present)this.touchPartner();
+    else if(this.partnerPresent){
+      this.partnerPresent=false;
+      if(!this.partnerLeftAt)this.partnerLeftAt=Date.now();
+    }
+  },
+  retryJoinMatchChannel:function(){
+    if(this.joinAttempts>=3)return;
+    this.joinAttempts++;
+    var self=this, matchId=this.matchId;
+    var old=this.matchChannel;
+    this.matchChannel=null; this.matchChannelTopic=null;
+    var again=function(){
+      if(self.matchId!==matchId)return;
+      if(self.state==="playing"||self.state==="countdown"||
+         self.state==="matched"||self.state==="inviting"||
+         self.state==="rejoining")
+        self.joinMatchChannel();
+    };
+    if(old&&window.Account&&Account.client){
+      try{
+        var r=Account.client.removeChannel(old);
+        if(r&&r.then)r.then(again,again);
+        else setTimeout(again,600);
+      }catch(e){setTimeout(again,600);}
+    }else setTimeout(again,600);
+  },
   beginCountdown:function(startAt){
-    if(this.state==="countdown"||this.state==="playing")return;
+    if(this.state==="playing")return;
     this.state="countdown";
+    this.countdownEnd=startAt;
     clearInterval(this.searchTimer); this.searchTimer=null;
+    clearInterval(this.countdownTimer);
     var partner=this.partner, self=this;
     var tick=function(){
-      var left=Math.max(0,Math.ceil((startAt-Date.now())/1000));
+      var left=Math.max(0,Math.ceil((self.countdownEnd-Date.now())/1000));
       self.showSearch("🤝 "+partner.name+" · "+coopFloorLabel(self.matchFloor)+
         (left>0?" — a defesa começa em "+left+"s…":" — valendo!"));
-      if(left<=0){clearInterval(iv);self.startMatch();}
+      if(left>0)return;
+      /* Anfitrião só começa com o ack do convidado; sem ack, adia
+         e reenvia o start (convite aceito nunca vira partida solo). */
+      if(self.isHost&&!self.isBot&&self.guestReady&&!self.startAcked){
+        if(Date.now()>self.handshakeDeadline){
+          clearInterval(self.countdownTimer); self.countdownTimer=null;
+          clearInterval(self.handshakeTimer); self.handshakeTimer=null;
+          self.state="idle"; self.cleanup(); self.hideSearch();
+          self.clearSession();
+          toast("⏳ Seu parceiro não confirmou a partida — tente de novo.");
+          if(window.PhaseModal)PhaseModal.openCoop(self.floor);
+          return;
+        }
+        self.countdownEnd=Date.now()+2000;
+        self.sendStart();
+        return;
+      }
+      clearInterval(self.countdownTimer); self.countdownTimer=null;
+      clearInterval(self.handshakeTimer); self.handshakeTimer=null;
+      self.startMatch();
     };
-    var iv=setInterval(tick,200); tick();
+    this.countdownTimer=setInterval(tick,200); tick();
   },
   startBotMatch:function(note){
     if(this.state==="playing"||this.state==="countdown")return;
@@ -706,7 +1149,8 @@ var COOP={
   },
   cancelSearch:function(){
     if(this.state==="playing")return;
-    this.cleanup();
+    this.clearSession();
+    this.cleanup(); this.resetOnlineState();
     this.hideSearch();
     toast("Busca de parceiro cancelada.");
   },
@@ -731,8 +1175,11 @@ var COOP={
       :Math.max(1,Math.min(ensureCoop().unlocked,floor|0||1));
     this.matchFloor=this.floor;
     if(window.PhaseModal)PhaseModal.close();
-    this.cleanup();
-    this.isBot=false; this.isHost=true; this.partner=null;
+    this.cleanup(); this.resetOnlineState(); this.clearSession();
+    this.isBot=false; this.isHost=true;
+    this.partner={userId:friend.user_id,name:friend.display_name,
+      username:friend.username,deck:[],deckDisp:[]};
+    this.sessionDeck=META.deck.slice();
     this.resultApplied=false; this.oppState=null; this.tookOver=false;
     this.matchId="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
     this.seed=(Math.random()*4294967295)>>>0;
@@ -742,13 +1189,26 @@ var COOP={
       " · "+coopFloorLabel(this.matchFloor)+" — aguardando resposta…");
     this.joinMatchChannel();
     var me=this.profile();
-    var sent=window.Friends&&Friends.sendCoopInvite({
+    var invitePayload={
       inviteId:this.friendInviteId,
       to:friend.user_id,
       from:{userId:me.userId,name:me.name,username:Account.username()||""},
       floor:this.matchFloor,matchId:this.matchId,seed:this.seed,
       host:me,expiresAt:Date.now()+30000
-    });
+    };
+    var sent=window.Friends&&Friends.sendCoopInvite(invitePayload);
+    if(sent){
+      /* Reenvia até confirmar: broadcast perdido não vira bot. */
+      var self2=this, invId=this.friendInviteId;
+      clearInterval(this.inviteResendTimer);
+      this.inviteResendTimer=setInterval(function(){
+        if(self2.state==="inviting"&&self2.friendInviteId===invId&&
+           !self2.guestReady){
+          invitePayload.expiresAt=Date.now()+30000;
+          if(window.Friends)Friends.sendCoopInvite(invitePayload);
+        }else clearInterval(self2.inviteResendTimer);
+      },3000);
+    }
     if(!sent){
       this.state="idle"; this.cleanup(); this.hideSearch();
       toast("👥 Não consegui enviar o convite — use Buscar aleatório.");
@@ -775,8 +1235,9 @@ var COOP={
     ensureCoop();
     this.floor=payload.floor;
     this.matchFloor=payload.floor;
-    this.cleanup();
+    this.cleanup(); this.resetOnlineState();
     this.isBot=false; this.isHost=false;
+    this.sessionDeck=META.deck.slice();
     this.partner=payload.host;
     this.matchId=payload.matchId;
     this.seed=payload.seed>>>0;
@@ -792,7 +1253,7 @@ var COOP={
         toast("⏳ A partida do convite não respondeu — tente de novo.");
         PhaseModal.openCoop(self.floor);
       }
-    },10000);
+    },20000);
   },
   onFriendInviteDeclined:function(payload){
     if(this.state!=="inviting"||!payload||
@@ -843,15 +1304,28 @@ var COOP={
     toast("🤝 "+(def.infinite?"♾️ Andar Infinito"
         :"Estágio "+def.stage+" · Andar "+this.matchFloor)+
       " · mapa único: parceiro em cima, você embaixo · ❤️❤️❤️ da dupla");
-    var self=this;
+    if(!this.isBot)this.saveSession();
+    var self=this, tickN=0;
     clearInterval(this.heartbeatTimer);
     this.heartbeatTimer=setInterval(function(){
       if(self.state!=="playing")return;
-      self.broadcastState();
-      /* Parceiro online sumiu: bot aliado assume o lote dele. */
-      if(!self.isBot&&Date.now()-self.lastPartnerSeen>12000)
+      tickN++;
+      /* Anfitrião manda snapshot; convidado manda ping. Ficar sem
+         agir nunca conta como queda — só silêncio de verdade. */
+      if(self.isHost&&!self.isBot)self.broadcastState();
+      else if(self.onlineGuest&&tickN%(COOP_PING_MS/COOP_SNAPSHOT_MS)===0)
+        self.sendMatch("ping",{wave:self.wave});
+      if(self.isBot)return;
+      var silence=Date.now()-self.lastPartnerSeen;
+      if(silence>COOP_WARN_MS&&!self.partnerWarned){
+        self.partnerWarned=true;
+        toast("⏳ Conexão com "+((self.partner&&self.partner.name)||"o parceiro")+
+          " instável — aguardando reconexão…");
+      }
+      if(coopShouldTakeover(Date.now(),self.lastPartnerSeen,
+           self.partnerPresent))
         self.botTakeover();
-    },800);
+    },COOP_SNAPSHOT_MS);
     this.broadcastState();
   },
   makePartnerSim:function(profile,ai,modifier){
@@ -902,9 +1376,120 @@ var COOP={
     this.lastDisplayHearts=COOP_SHARED_HEARTS;
     return sim;
   },
+  /* Anfitrião recarregou: reconstrói a simulação a partir do
+     último snapshot que o convidado guardou e volta a comandar —
+     mesma partida, mesma onda, sem bot no lugar de ninguém. */
+  resumeAsHost:function(snap){
+    if(!snap||snap.v!==2)return;
+    this.isBot=false; this.isHost=true; this.onlineGuest=false;
+    this.startMatch();
+    if(this.state!=="playing"||!G||!this.partnerSim)return;
+    this.snapshotSeq=snap.seq||0;
+    this.lastSnapshot=snap;
+    this.wave=snap.wave||0; this.waveActive=!!snap.waveActive;
+    this.nextWaveTimer=snap.nextWaveTimer||0;
+    this.wavesSurvived=snap.wavesSurvived||0;
+    G.time=snap.time||0; G.wave=this.wave;
+    G.waveActive=this.waveActive; G.nextWaveTimer=this.nextWaveTimer;
+    G.wavesSurvived=this.wavesSurvived; G.waveTotal=snap.waveTotal||0;
+    if(snap.themePhase!=null)G.themePhase=snap.themePhase;
+    G.lives=snap.hearts; G.maxLives=COOP_SHARED_HEARTS;
+    this.lastDisplayHearts=snap.hearts;
+    var host=snap.host||{}, guest=snap.partner||{}, sim=this.partnerSim;
+    var fillBoard=function(units,profile){
+      var board={};
+      (units||[]).forEach(function(u){
+        var nu={c:u.c,r:u.r,species:u.species,stage:u.stage,cool:0.3,
+          pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+          blessFxUntil:u.blessFx?G.time+1:0,
+          frozenUntil:u.frozen?G.time+1:0,
+          swapCdUntil:G.time+(u.swapCdIn||0)};
+        initArticunoUnit(nu,profile
+          ?botTalentBonuses(profile,u.species)
+          :talentBonuses(u.species),G.time);
+        nu.iceSign=!!u.iceSign; nu.iceKing=!!u.iceKing;
+        board[nu.c+","+nu.r]=nu;
+      });
+      return board;
+    };
+    G.board=fillBoard(host.units,null);
+    sim.board=fillBoard(guest.units,this.partner);
+    G.mana=host.mana||0; G.summons=host.summons||0;
+    G.kills=host.kills||0; G.totalDamage=host.damage||0;
+    G.leaked=host.leaked||0; this.myHeals=host.heals||0;
+    (this.sessionDeck||META.deck).forEach(function(idx,i){
+      G.cardLevels[idx]=(host.cardLevels||[])[i]||1;
+    });
+    sim.mana=guest.mana||0; sim.summons=guest.summons||0;
+    sim.kills=guest.kills||0; sim.totalDamage=guest.damage||0;
+    this.partnerLeaked=guest.leaked||0;
+    this.partnerHeals=guest.heals||0;
+    ((this.partner&&this.partner.deck)||[]).forEach(function(idx,i){
+      sim.cardLevels[idx]=(guest.cardLevels||[])[i]||1;
+    });
+    sim.hearts=snap.hearts; sim.leaked=this.partnerLeaked;
+    sim.time=G.time; sim.timeline=G.time; sim.enemies=G.enemies;
+    if(host.hero){G.hero.abilityCd=host.hero.abilityCd||0;
+      G.hero.pop=host.hero.pop||0;}
+    if(guest.hero){sim.hero.abilityCd=guest.hero.abilityCd||0;
+      sim.hero.pop=guest.hero.pop||0;}
+    if(host.moltres&&G.moltres){
+      G.moltres.souls=host.moltres.souls||0;
+      G.moltres.cdUntil=G.time+(host.moltres.cdIn||0);
+      G.moltres.buffUntil=G.time+(host.moltres.buffIn||0);
+    }
+    if(guest.moltres&&sim.moltres){
+      sim.moltres.souls=guest.moltres.souls||0;
+      sim.moltres.cdUntil=G.time+(guest.moltres.cdIn||0);
+      sim.moltres.buffUntil=G.time+(guest.moltres.buffIn||0);
+    }
+    var fillGuardians=function(list){
+      return (list||[]).map(function(g){
+        return {until:G.time+(g.left||0),cool:0.2,swift:!!g.swift,
+          dmg:800,rate:g.swift?1.6:1.1,pop:g.pop||0,seed:g.seed||1};
+      });
+    };
+    G.guardians=fillGuardians(host.guardians);
+    sim.guardians=fillGuardians(guest.guardians);
+    G.enemies=(snap.enemies||[]).map(function(e){
+      var ne={side:e.side||"player",type:e.type,name:e.name,dex:e.dex,
+        kind:e.kind,hp:e.hp,maxHp:e.maxHp,speed:e.speed,
+        reward:e.reward,leak:e.leak,size:e.size,dist:e.dist,x:0,y:0,
+        slowUntil:0,slowFactor:1,stunUntil:0,vulnUntil:0,
+        vulnStacks:0,vulnRate:0.08,dots:[],wob:e.wob||0,
+        flash:e.flash||0,dead:false,icons:e.icons||""};
+      initFrostEnemy(ne);
+      ne.frostStacks=e.frostStacks||0;
+      ne.frostUntil=ne.frostStacks?G.time+2:0;
+      ne.iceShieldUntil=e.iceShield?G.time+2:0;
+      ne.iceArmorBreakUntil=e.iceArmorBreak?G.time+2:0;
+      var pos=enemyPos(ne); ne.x=pos.x; ne.y=pos.y;
+      return ne;
+    });
+    sim.enemies=G.enemies;
+    if(this.waveActive&&snap.spawnQueueCount>0){
+      var specs=coopWaveSpecs(this.matchFloor,this.wave,this.seed);
+      var queue=[];
+      specs.forEach(function(sp){
+        queue.push(Object.assign({},sp,{side:"player"}));
+        queue.push(Object.assign({},sp,{side:"partner"}));
+      });
+      G.spawnQueue=queue.slice(-snap.spawnQueueCount);
+    }else G.spawnQueue=[];
+    this.lastMyLeaked=G.leaked;
+    this.lastPartnerLeakedSync=this.partnerLeaked;
+    this.sharedManaToPartner=snap.sharedToPartner||0;
+    this.sharedManaFromPartner=snap.sharedFromPartner||0;
+    this.touchPartner();
+    this.saveSession();
+    this.broadcastState();
+    this.updatePanel(); updateHUD();
+    toast("✅ Você voltou para a partida — sincronizado!");
+  },
   botTakeover:function(){
     if(this.isBot||this.state!=="playing"||!G||G.over)return;
     this.tookOver=true;
+    this.clearSession();
     if(this.onlineGuest){
       /* Anfitrião caiu: o lote de cima vira bot aliado a partir do
          último estado recebido e você assume a simulação. */
@@ -1089,10 +1674,8 @@ var COOP={
     G.waveTotal=G.spawnQueue.length;
     G.waveStartedAt=G.time;
     if(!this.isBot&&this.isHost&&this.matchChannel){
-      try{
-        this.matchChannel.send({type:"broadcast",event:"wave",
-          payload:{n:n}});
-      }catch(e){}
+      this.sendMatch("wave",{n:n});
+      this.saveSession();
     }
     sfx("wave"); updateHUD(); this.updatePanel();
     this.broadcastState();
@@ -1173,17 +1756,18 @@ var COOP={
   sendAction:function(action){
     if(!this.onlineGuest||this.state!=="playing"||!G||G.over)return false;
     if(!this.matchChannel)return false;
-    try{
-      this.matchChannel.send({type:"broadcast",event:"action",
-        payload:Object.assign({},action,{seq:++this.actionSeq})});
-      return true;
-    }catch(e){return false;}
+    return this.sendMatch("action",
+      Object.assign({},action,{seq:++this.actionSeq}));
   },
   applyPartnerAction:function(action){
     if(this.state!=="playing"||!G||G.over||!this.partnerSim||
        this.partnerSim.manual!==true||!action)return false;
+    if(typeof action.seq==="number"){
+      if(action.seq<=this.lastActionSeq)return false;
+      this.lastActionSeq=action.seq;
+    }
     var now=Date.now();
-    if(now-this.lastActionAt<70)return false;
+    if(now-this.lastActionAt<40)return false;
     this.lastActionAt=now;
     var sim=this.partnerSim, profile=this.partner||{};
     var deck=profile.deck||[];
@@ -1361,7 +1945,9 @@ var COOP={
   snapshotState:function(){
     if(!G||!this.partnerSim)return null;
     return {
-      v:2,time:G.time,wave:this.wave,waveActive:this.waveActive,
+      v:2,matchId:this.matchId,from:this.meId(),
+      seq:++this.snapshotSeq,sentAt:Date.now(),
+      time:G.time,wave:this.wave,waveActive:this.waveActive,
       nextWaveTimer:this.nextWaveTimer,wavesSurvived:this.wavesSurvived,
       hearts:this.sharedHearts(),spawnQueueCount:G.spawnQueue.length,
       waveTotal:G.waveTotal,themePhase:G.themePhase,
@@ -1406,9 +1992,19 @@ var COOP={
       this.matchChannel.send({type:"broadcast",event:"state",payload:snap});
     }catch(e){}
   },
+  sendResult:function(result){
+    if(!result)return;
+    this.sendMatch(result.won?"victory":"defeat",result.payload);
+  },
   applySnapshot:function(st){
     if(!this.onlineGuest||!st||st.v!==2||!G||G.mode!=="coop")return;
+    if(st.matchId&&st.matchId!==this.matchId)return;
     if(this.state!=="playing"&&this.state!=="finished")return;
+    /* Snapshot atrasado/fora de ordem nunca volta a onda. */
+    if(typeof st.seq==="number"){
+      if(st.seq<=this.lastSnapshotSeq)return;
+      this.lastSnapshotSeq=st.seq;
+    }
     this.lastSnapshot=st;
     this.wave=st.wave||0;
     this.waveActive=!!st.waveActive;
@@ -1433,7 +2029,7 @@ var COOP={
     G.kills=mine.kills||0;
     G.totalDamage=mine.damage||0;
     G.leaked=mine.leaked||0;
-    META.deck.forEach(function(idx,i){
+    (this.sessionDeck||META.deck).forEach(function(idx,i){
       G.cardLevels[idx]=(mine.cardLevels||[])[i]||1;
     });
     G.board={};
@@ -1731,19 +2327,28 @@ var COOP={
     G.over=true; G.active=false;
     clearInterval(this.heartbeatTimer); this.heartbeatTimer=null;
     if(!fromRemote&&!this.isBot&&this.matchChannel){
-      try{
-        this.matchChannel.send({type:"broadcast",
-          event:won?"victory":"defeat",
-          payload:{reason:reason==="surrender"?"partner-surrender"
-              :(reason||(won?"cleared":"hearts")),
-            wavesSurvived:this.wavesSurvived,wave:this.wave,
-            hearts:this.onlineGuest?G.lives:this.sharedHearts(),
-            hostDamage:Math.round(G.totalDamage),
-            partnerDamage:this.partnerSim
-              ?Math.round(this.partnerSim.totalDamage):null,
-            sharedToPartner:this.sharedManaToPartner,
-            sharedFromPartner:this.sharedManaFromPartner}});
-      }catch(e){}
+      /* Fim de partida reenviado até o parceiro confirmar: os dois
+         terminam juntos, na mesma onda e com o mesmo resultado. */
+      this.lastResult={won:won,payload:{
+        reason:reason==="surrender"?"partner-surrender"
+          :(reason||(won?"cleared":"hearts")),
+        wavesSurvived:this.wavesSurvived,wave:this.wave,
+        hearts:this.onlineGuest?G.lives:this.sharedHearts(),
+        hostDamage:Math.round(G.totalDamage),
+        partnerDamage:this.partnerSim
+          ?Math.round(this.partnerSim.totalDamage):null,
+        sharedToPartner:this.sharedManaToPartner,
+        sharedFromPartner:this.sharedManaFromPartner}};
+      this.sendResult(this.lastResult);
+      var selfR=this, tries=0;
+      clearInterval(this.resultResendTimer);
+      this.resultResendTimer=setInterval(function(){
+        if(++tries>8||selfR.state!=="finished"){
+          clearInterval(selfR.resultResendTimer);
+          selfR.resultResendTimer=null; return;
+        }
+        selfR.sendResult(selfR.lastResult);
+      },1000);
     }
     var def=coopFloorDef(this.matchFloor);
     var coop=ensureCoop();
@@ -1895,7 +2500,8 @@ var COOP={
     setTimeout(function(){$("resultOverlay").classList.add("show");},650);
     updateHUD(); renderMeta(); SaveManager.persistLocal();
     var self=this;
-    setTimeout(function(){self.cleanup();},1500);
+    setTimeout(function(){self.cleanup();},
+      (!this.isBot&&this.matchChannel)?9000:1500);
   },
 
   /* ----- limpeza / overlay de busca ----- */
@@ -1908,13 +2514,19 @@ var COOP={
   leaveMatchChannel:function(){
     if(this.matchChannel){
       try{Account.client.removeChannel(this.matchChannel);}catch(e){}
-      this.matchChannel=null;
+      this.matchChannel=null; this.matchChannelTopic=null;
     }
   },
   cleanup:function(){
     clearInterval(this.searchTimer); this.searchTimer=null;
     clearInterval(this.heartbeatTimer); this.heartbeatTimer=null;
+    clearInterval(this.handshakeTimer); this.handshakeTimer=null;
+    clearInterval(this.countdownTimer); this.countdownTimer=null;
+    clearInterval(this.inviteResendTimer); this.inviteResendTimer=null;
+    clearInterval(this.resultResendTimer); this.resultResendTimer=null;
     clearTimeout(this.friendInviteTimer); this.friendInviteTimer=null;
+    clearTimeout(this.rejoinTimer); this.rejoinTimer=null;
+    if(this.state==="finished")this.clearSession();
     this.leaveLobby(); this.leaveMatchChannel();
     this.partnerSim=null;
     this.onlineGuest=false; this.lastSnapshot=null;

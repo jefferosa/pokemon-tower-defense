@@ -342,7 +342,7 @@ http://localhost:8000.
   desabilitado. Os decks persistem no save da conta; save antigo (um
   deck só) vira o **Deck 1** e os demais começam como cópia dele,
   prontos para editar — nada do progresso é apagado.
-- **Cooperativo 🤝🏰 — Masmorras em mapa único (1.36):** a tela do
+- **Cooperativo 🤝🏰 — Masmorras em mapa único (1.37):** a tela do
   modo abre direto nas Masmorras: cabeçalho de temporada com
   tempo restante, faixa do modificador e **capítulos em faixas
   coloridas fechadas** (um aberto por vez). Capítulo aberto
@@ -357,10 +357,23 @@ http://localhost:8000.
   cabeçalho/chips/deck/time e as salas só tinham Buscar/
   Convidar direto, sem Jogar — ele não achava como escolher
   nem repetir andar.)
-  Progressão preservada: **5 capítulos** — 15 andares/2 chefes →
-  20/3 → 20/4 → 20/5 → 25/5 (100 andares) — e depois o **♾️
-  Andar Infinito**; baú lendário no Andar 6 e múltiplos de 6 uma
-  vez por marco, ouro de farm e save antigo legível.
+  Progressão preservada: **5 capítulos** (100 andares) e depois
+  o **♾️ Andar Infinito**; baú lendário no Andar 6 e múltiplos
+  de 6 uma vez por marco, ouro de farm e save antigo legível.
+  **Ondas por andar (1.37): Andar 1 = 15 ondas, Andares 2–4 =
+  20 ondas, Andar 5 em diante = 25 ondas** (Infinito: base de
+  25 e continua sem fim, chefe a cada 5 ondas). **Chefes por
+  andar sobem com o capítulo: Cap. 1 (andares 1–15) = 2,
+  Cap. 2 (16–35) = 3, Cap. 3 (36–55) = 4, Cap. 4 (56–75) e
+  Cap. 5 (76–100) = 5**, distribuídos ao longo das ondas
+  (mini-chefes + chefão final na última onda, nunca na
+  primeira). A sala do andar e a tela de preparação mostram
+  ondas/chefes; a faixa da batalha mostra **Onda X/Y** com o
+  novo total. Ouro de farm é proporcional às ondas do andar
+  (base 15 ondas; 20 = 4/3, 25 = 5/3 do valor-base do
+  capítulo) e a derrota paga parcial pelas ondas vencidas.
+  HP/contagem por onda mantêm os tetos atuais (escala até a
+  onda 14), sem salto de dificuldade pelo aumento de ondas.
   A batalha é **um só mapa vertical**: lote 5×3 do parceiro em
   cima, lote 5×3 do jogador embaixo e faixa do meio com o
   **🚪 portão**. Monstros do parceiro nascem em cima e **descem**;

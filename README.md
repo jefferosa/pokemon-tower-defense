@@ -258,15 +258,17 @@ http://localhost:8000.
   fortes/forma superior com 15, sacrifício que acorda e buffa +30%,
   guardião que ao morrer reduz fusão e chance de guardião veloz ao
   abater, e forma Fênix Solar com guardião mais forte/veloz.
-  **Pedrinha de talento (1.40):** UMA marca no canto superior
-  direito da carta, substituída a cada fileira liberada — Nv. 9
-  quadradinho azul, Nv. 11 triângulo índigo, Nv. 13 círculo roxo,
-  Nv. 15 hexágono roxo brilhante (`talentStonesHTML` em
-  `js/talents.js`, desenho no canvas em `js/render.js`). Sem
-  nenhuma fileira liberada não há marca; carta sem árvore nunca
-  tem. Vale no detalhe, na coleção/deck (hub, modal e faixa do
-  oponente/parceiro) e na batalha (dock e unidade no tabuleiro,
-  incluindo espelhos). A aba **Talentos** virou árvore vertical
+  **Símbolo de talento (1.40, redesenhado na 1.42):** UMA marca
+  no canto superior direito da carta, substituída a cada fileira
+  liberada, nos formatos dos marcos da árvore — Nv. 9 triângulo
+  cinza-azulado, Nv. 11 quadrado, Nv. 13 hexágono, Nv. 15
+  emblema com asas e coroa (`talentSymbolSVG`/`talentStonesHTML`
+  em `js/talents.js`; os marcos centrais da aba Talentos usam o
+  mesmo desenho com o número do nível). Sem nenhuma fileira
+  liberada não há marca; carta sem árvore nunca tem. Vale só
+  fora da batalha: detalhe, coleção/deck, hub e modal de
+  preparação — em campo (unidade no tabuleiro, dock e faixa do
+  oponente/parceiro) não aparece. A aba **Talentos** virou árvore vertical
   clara: descrição do talento selecionado fixa no topo, nós dos
   dois caminhos ligados por linhas a um eixo central com os
   marcos 9/11/13/15 no meio, cadeado nos bloqueados, caminho
@@ -301,7 +303,7 @@ http://localhost:8000.
   passa de cerca de −20% só pela nevasca. O acerto básico aplica
   a desaceleração da coleção ao primeiro alvo. **Talentos
   refeitos** nos dois caminhos 9/11/13/15 (fileiras já pagas
-  mantidas, alternar grátis, pedrinha de talento continua): os dois lados
+  mantidas, alternar grátis, símbolo de talento continua): os dois lados
   dão **50% de chance de surgir com o Sinal de Gelo ❄️** (marca
   visual na unidade, no arrastar e no espelho); fundir Articuno
   com Sinal com outro Articuno igual — ou Celebi sobre Articuno

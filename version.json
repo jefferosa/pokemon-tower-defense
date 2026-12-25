@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Cooperativo online corrigido: convite aceito entra na mesma partida dos dois, as ondas ficam sincronizadas e o bot só assume se o parceiro realmente cair. Se recarregar, você volta para a partida.",
-  "contentVersion": 42,
-  "contentVersionName": "1.41",
+  "changelog": "Símbolo de talento novo no canto da carta: triângulo (Nv. 9), quadrado (Nv. 11), hexágono (Nv. 13) e emblema com asas e coroa (Nv. 15), igual aos marcos da árvore. Ele aparece só na coleção, no deck e no detalhe — em campo não mostra mais.",
+  "contentVersion": 43,
+  "contentVersionName": "1.42",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.41"
+  "version": "1.42"
 }

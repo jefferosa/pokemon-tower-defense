@@ -1,8 +1,9 @@
-/* Modo Cooperativo 🤝: dois treinadores defendem juntos, cada um
-   no seu tabuleiro, subindo CAPÍTULOS de 3 andares sem teto
-   (Capítulo 1 = Andares 1–3, Capítulo 2 = Andares 4–6, ...).
-   Cada andar paga recompensa, completar o capítulo paga o baú do
-   capítulo uma vez e o Andar 6 (e cada múltiplo de 6) paga BAÚ
+/* Modo Cooperativo 🤝: dois treinadores defendem juntos o mesmo
+   PORTÃO, cada um no seu tabuleiro, em 5 ESTÁGIOS: 15 andares
+   com 2 chefes, 20 com 3, 20 com 4, 20 com 5 e 25 com 5 chefes
+   (100 andares), e depois o ANDAR INFINITO. A mana das
+   eliminações é DIVIDIDA entre a dupla. Marcos a cada 3 andares
+   pagam baú uma vez e o Andar 6 (e cada múltiplo de 6) paga BAÚ
    LENDÁRIO na primeira conclusão. É o modo de FARMAR
    OURO: a recompensa principal é ouro na escala atual, crescendo
    por andar, com bônus na primeira conclusão e valor menor (mas
@@ -20,11 +21,9 @@
      ALIADO com deck/níveis adequados ao andar — o modo sempre
      funciona. Se o parceiro online cair no meio, um bot aliado
      assume o tabuleiro dele para a dupla não perder a partida.
-   - Completar um andar libera o próximo; completar o capítulo
-     libera o próximo capítulo. Progresso salvo na conta (save
-     antigo entra no Andar 1 sem perder nada; quem já tinha
-     concluído andares antes dos baús existirem resgata os baús
-     dos capítulos concluídos uma vez, na tela do modo).
+   - Completar um andar libera o próximo e o estágio seguinte;
+     completar o Andar 100 libera o Andar Infinito. Progresso
+     salvo na conta (save antigo mantém andares/baús equivalentes).
    - Modificador do mês: um bônus simples rotativo (mana inicial
      ou dano de um tipo) mostrado no topo da tela do modo. */
 
@@ -41,7 +40,7 @@ var COOP_FLOOR_NAMES=["Portão de Pedra","Salão das Brumas","Escadaria Verde",
    baú de capítulo é uma vez por capítulo, nunca farma repetindo. */
 function ensureCoop(){
   if(!META.coop||typeof META.coop!=="object")
-    META.coop={unlocked:1,cleared:{},wins:0,plays:0,chapterChests:{}};
+    META.coop={unlocked:1,cleared:{},wins:0,plays:0,chapterChests:{},infiniteBest:0,infinitePlays:0};
   META.coop.unlocked=Math.max(1,META.coop.unlocked|0||1);
   if(!META.coop.cleared||typeof META.coop.cleared!=="object")
     META.coop.cleared={};
@@ -49,83 +48,97 @@ function ensureCoop(){
     META.coop.chapterChests={};
   META.coop.wins=Math.max(0,META.coop.wins|0);
   META.coop.plays=Math.max(0,META.coop.plays|0);
+  META.coop.infiniteBest=Math.max(0,META.coop.infiniteBest|0);
+  META.coop.infinitePlays=Math.max(0,META.coop.infinitePlays|0);
+  /* Migração: capítulos sem teto viram os 100 andares dos estágios;
+     quem já tinha passado do 100 mantém o Andar Infinito liberado. */
+  if(META.coop.unlocked>COOP_TOTAL_FLOORS||META.coop.cleared[COOP_TOTAL_FLOORS])
+    META.coop.infiniteUnlocked=true;
+  META.coop.unlocked=Math.min(COOP_TOTAL_FLOORS,META.coop.unlocked);
   return META.coop;
 }
 function coopFloorCleared(f){return !!ensureCoop().cleared[f];}
 
-/* ===== Capítulos: 3 andares cada, sem teto ===== */
-var COOP_FLOORS_PER_CHAPTER=3;
-var COOP_CHAPTER_THEMES=[
-  {name:"Bosque Inicial",icon:"🌲",desc:"Trilha verde entre árvores antigas.",cls:"coop-theme-1"},
-  {name:"Lago Cristal",icon:"💧",desc:"Águas claras e pedras brilhantes.",cls:"coop-theme-2"},
-  {name:"Montanha de Cinzas",icon:"🌋",desc:"Encostas quentes e fumaça no alto.",cls:"coop-theme-3"},
-  {name:"Gruta Elétrica",icon:"⚡",desc:"Cristais que estalam faíscas.",cls:"coop-theme-4"},
-  {name:"Torre Psíquica",icon:"🔮",desc:"Salões silenciosos de energia mental.",cls:"coop-theme-5"},
-  {name:"Jardim Lunar",icon:"🌙",desc:"Flores que só abrem à noite.",cls:"coop-theme-6"},
-  {name:"Ilha de Gelo",icon:"❄️",desc:"Vento frio sobre o mar congelado.",cls:"coop-theme-7"},
-  {name:"Vale dos Dragões",icon:"🐉",desc:"Território antigo de asas enormes.",cls:"coop-theme-8"}
+/* ===== Estágios: 15/2 → 20/3 → 20/4 → 20/5 → 25/5 ===== */
+var COOP_STAGES=[
+  {stage:1,floors:15,bosses:2,name:"Bosque Inicial",icon:"🌲",
+   desc:"15 andares · 2 chefes por andar",cls:"coop-theme-1",goldFrom:1500,goldTo:6000},
+  {stage:2,floors:20,bosses:3,name:"Lago Cristal",icon:"💧",
+   desc:"20 andares · 3 chefes por andar",cls:"coop-theme-2",goldFrom:6500,goldTo:14000},
+  {stage:3,floors:20,bosses:4,name:"Montanha de Cinzas",icon:"🌋",
+   desc:"20 andares · 4 chefes por andar",cls:"coop-theme-3",goldFrom:15000,goldTo:26000},
+  {stage:4,floors:20,bosses:5,name:"Gruta Elétrica",icon:"⚡",
+   desc:"20 andares · 5 chefes por andar",cls:"coop-theme-4",goldFrom:27000,goldTo:42000},
+  {stage:5,floors:25,bosses:5,name:"Torre Psíquica",icon:"🔮",
+   desc:"25 andares · 5 chefes por andar",cls:"coop-theme-5",goldFrom:44000,goldTo:70000}
 ];
+var COOP_TOTAL_FLOORS=100;
+var COOP_INFINITE_FLOOR=101; /* identificador interno do Andar Infinito */
+(function(){var start=1;COOP_STAGES.forEach(function(s){
+  s.firstFloor=start;s.lastFloor=start+s.floors-1;start=s.lastFloor+1;});})();
+function coopIsInfinite(floor){return (floor|0)===COOP_INFINITE_FLOOR;}
+function coopInfiniteUnlocked(){
+  var c=ensureCoop();return !!c.infiniteUnlocked||!!c.cleared[COOP_TOTAL_FLOORS];
+}
+function coopStageOfFloor(floor){
+  var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0||1));
+  for(var i=0;i<COOP_STAGES.length;i++)
+    if(f<=COOP_STAGES[i].lastFloor)return COOP_STAGES[i];
+  return COOP_STAGES[COOP_STAGES.length-1];
+}
+function coopStageDef(stage){
+  var s=COOP_STAGES[Math.max(1,Math.min(COOP_STAGES.length,stage|0||1))-1];
+  var floors=[];for(var f=s.firstFloor;f<=s.lastFloor;f++)floors.push(f);
+  return {stage:s.stage,floors:floors,firstFloor:s.firstFloor,
+    lastFloor:s.lastFloor,bosses:s.bosses,name:s.name,icon:s.icon,
+    desc:s.desc,cls:s.cls};
+}
+function coopStageComplete(stage){
+  return coopStageDef(stage).floors.every(coopFloorCleared);
+}
+function coopStageUnlocked(stage){
+  var s=coopStageDef(stage);
+  return s.stage===1||ensureCoop().unlocked>=s.firstFloor;
+}
+/* Compatibilidade com o save/telas antigas: "capítulo" virou marco
+   de 3 andares (chave do baú = andar/3, igual ao save da 1.30). */
 function coopChapterOfFloor(floor){
-  return Math.floor((Math.max(1,floor|0)-1)/COOP_FLOORS_PER_CHAPTER)+1;
+  return Math.ceil(Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0||1))/3);
 }
-function coopChapterFloors(chapter){
-  var first=(Math.max(1,chapter|0)-1)*COOP_FLOORS_PER_CHAPTER+1;
-  return [first,first+1,first+2];
-}
-function coopChapterDef(chapter){
-  var ch=Math.max(1,chapter|0);
-  var theme=COOP_CHAPTER_THEMES[(ch-1)%COOP_CHAPTER_THEMES.length];
-  var cycle=Math.floor((ch-1)/COOP_CHAPTER_THEMES.length);
-  var floors=coopChapterFloors(ch);
-  return {chapter:ch,floors:floors,firstFloor:floors[0],
-    lastFloor:floors[floors.length-1],
-    name:theme.name+(cycle>0?" "+(cycle+1):""),
-    icon:theme.icon,desc:theme.desc,cls:theme.cls,
-    chest:coopChapterChestDef(ch)};
-}
-/* Baú do capítulo (uma vez, ao completar os 3 andares):
-   capítulo par termina em múltiplo de 6 → BAÚ LENDÁRIO (Andar 6,
-   12, 18...); capítulo ímpar → Grande Baú, e do Capítulo 5 em
-   diante Baú Mestre. Repetir andar paga só ouro de farm. */
-function coopChapterChestDef(chapter){
-  var ch=Math.max(1,chapter|0);
-  if(ch%2===0)return {kind:"legendary",icon:"👑",name:"Baú Lendário",
+function coopMilestoneChestDef(floor){
+  var f=Math.max(3,floor|0);
+  if(f%6===0)return {kind:"legendary",icon:"👑",name:"Baú Lendário",
     desc:"Uma carta lendária aleatória entre as liberadas na sua arena (1 cópia; nova entra no Nv. 7)."};
-  if(ch>=5)return {kind:"mestre",icon:"🎁",name:"Baú Mestre",
+  if(f>=15)return {kind:"mestre",icon:"🎁",name:"Baú Mestre",
     desc:"Cartas, equipamento provável e moedas."};
   return {kind:"grande",icon:"🧰",name:"Grande Baú",
     desc:"Cartas, chance de equipamento e moedas."};
 }
-function coopChapterComplete(chapter){
-  return coopChapterFloors(chapter).every(coopFloorCleared);
+function coopChapterChestDef(chapter){return coopMilestoneChestDef(chapter*3);}
+function coopMilestoneChestPending(floor){
+  var f=floor|0;
+  return f>=3&&f<=COOP_TOTAL_FLOORS&&f%3===0&&coopFloorCleared(f)&&
+    !ensureCoop().chapterChests[f/3];
 }
-function coopChapterUnlocked(chapter){
-  var ch=Math.max(1,chapter|0);
-  return ch===1||coopChapterComplete(ch-1)||
-    ensureCoop().unlocked>=coopChapterFloors(ch)[0];
-}
-/* Baú de capítulo pronto para resgate: capítulo completo e baú
-   ainda não entregue. Vale para quem concluiu antes dos baús
-   existirem (migração) e para conclusão nova fora da partida. */
 function coopChapterChestPending(chapter){
-  return coopChapterComplete(chapter)&&
-    !ensureCoop().chapterChests[chapter];
+  return coopMilestoneChestPending(chapter*3);
 }
-function coopPendingChapterChests(){
-  var out=[], maxChapter=coopChapterOfFloor(ensureCoop().unlocked)+1;
-  for(var ch=1;ch<=maxChapter;ch++)
-    if(coopChapterChestPending(ch))out.push(ch);
+function coopPendingMilestoneChests(){
+  var out=[];
+  for(var f=3;f<=COOP_TOTAL_FLOORS;f+=3)
+    if(coopMilestoneChestPending(f))out.push(f);
   return out;
 }
-/* Entrega o baú do capítulo uma única vez. Retorna o texto do
-   prêmio ou "" se não houver baú pendente. */
-function claimCoopChapterChest(chapter){
-  var ch=Math.max(1,chapter|0);
-  if(!coopChapterChestPending(ch))return "";
-  ensureCoop().chapterChests[ch]=true;
-  var chest=coopChapterChestDef(ch), text;
+function coopPendingChapterChests(){
+  return coopPendingMilestoneChests().map(function(f){return f/3;});
+}
+/* Entrega o baú do marco uma única vez (Andar 6/12/18... = lendário). */
+function claimCoopMilestoneChest(floor){
+  var f=floor|0;
+  if(!coopMilestoneChestPending(f))return "";
+  ensureCoop().chapterChests[f/3]=true;
+  var chest=coopMilestoneChestDef(f), text;
   if(chest.kind==="legendary"){
-    /* Arena 1 usa o elenco da Arena 2 para o baú nunca travar. */
     var arenaN=Math.max(2,currentArena().n);
     text=grantReward({kind:"legendaryChest",arenaN:arenaN,qty:1});
   }else{
@@ -134,6 +147,17 @@ function claimCoopChapterChest(chapter){
   if(window.SaveManager)SaveManager.persistLocal();
   if(window.renderHome)renderHome();
   return text;
+}
+function claimCoopChapterChest(chapter){
+  return claimCoopMilestoneChest(chapter*3);
+}
+/* Mana dividida: a recompensa da eliminação é repartida entre a
+   dupla sem duplicar — quem matou fica com a metade arredondada
+   para cima e o parceiro com a outra metade (3 → 2 + 1). */
+function coopSplitMana(reward){
+  var total=Math.max(0,Math.round(reward||0));
+  var killer=Math.ceil(total/2);
+  return {killer:killer,partner:total-killer,total:total};
 }
 
 /* ===== Modificador do mês (rotativo, simples) ===== */
@@ -165,55 +189,88 @@ function coopMonthlyModifier(date){
     monthLabel:monthName.charAt(0).toUpperCase()+monthName.slice(1)};
 }
 
-/* Ouro de repetir o andar (farm): cresce ~42% por andar até o
-   Andar 10 e depois em ritmo menor (+12% por andar), sem teto. Primeira conclusão
-   paga o dobro (bônus de primeira vez = outro tanto igual). */
+/* Ouro de repetir (farm): sobe dentro de cada estágio, do valor
+   inicial ao final do estágio. Primeira conclusão paga o dobro. */
 function coopGoldRepeat(floor){
-  var f=Math.max(1,floor|0);
-  var gold=1500*Math.pow(1.42,Math.min(f-1,9))*
-    (1+Math.max(0,f-10)*0.12);
-  return Math.round(gold/50)*50;
+  if(coopIsInfinite(floor))return 0;
+  var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
+  var s=coopStageOfFloor(f);
+  var frac=s.floors>1?(f-s.firstFloor)/(s.floors-1):0;
+  return Math.round((s.goldFrom+(s.goldTo-s.goldFrom)*frac)/50)*50;
+}
+function coopHpMul(floor){
+  var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
+  return (1+0.25*(f-1))*Math.pow(1.045,f-1);
 }
 function coopFloorDef(floor){
-  var f=Math.max(1,floor|0);
-  var boss=COOP_BOSSES[(f-1)%COOP_BOSSES.length];
-  var cycle=Math.floor((f-1)/COOP_BOSSES.length);
-  var waves=Math.min(12,7+Math.ceil(f/2));
-  var chapter=coopChapterOfFloor(f);
+  if(coopIsInfinite(floor)){
+    var lastBoss=COOP_BOSSES[COOP_BOSSES.length-1];
+    return {floor:COOP_INFINITE_FLOOR,infinite:true,stage:6,
+      stageDef:{stage:6,name:"Andar Infinito",icon:"♾️",bosses:0,
+        firstFloor:COOP_INFINITE_FLOOR,lastFloor:COOP_INFINITE_FLOOR,cls:"coop-theme-6"},
+      chapter:0,isChapterEnd:false,isMilestone:false,
+      name:"Andar Infinito",waves:Infinity,bossCount:0,bosses:[],
+      miniWave:5,bossName:lastBoss.name,bossDex:lastBoss.dex,
+      bossType:lastBoss.type,hpMul:coopHpMul(COOP_TOTAL_FLOORS),
+      goldRepeat:0,goldFirst:0,goldPerWave:900,
+      powerLevel:COLLECTION_MAX,
+      recommendedDps:Math.round(900*coopHpMul(COOP_TOTAL_FLOORS))};
+  }
+  var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
+  var stage=coopStageOfFloor(f);
+  var waves=7+stage.bosses;
+  /* Chefes distribuídos nas ondas: os anteriores são mini-chefes
+     (⭐, tiram 1 coração do portão) e o último é o chefão final
+     (👑, tira 2), sempre na última onda. */
+  var bosses=[];
+  for(var i=1;i<=stage.bosses;i++){
+    var wave=i===stage.bosses?waves:Math.max(2,Math.round(i*waves/stage.bosses));
+    if(bosses.length&&wave<=bosses[bosses.length-1].wave)
+      wave=bosses[bosses.length-1].wave+1;
+    var b=COOP_BOSSES[(f-1+i*3)%COOP_BOSSES.length];
+    var cycle=Math.floor((f-1+i*3)/COOP_BOSSES.length);
+    bosses.push({wave:wave,kind:i===stage.bosses?"boss":"miniboss",
+      name:b.name+(cycle>0?" +"+cycle:""),dex:b.dex,type:b.type});
+  }
+  var finalBoss=bosses[bosses.length-1];
+  var nameCycle=Math.floor((f-1)/COOP_FLOOR_NAMES.length);
   return {
-    floor:f,chapter:chapter,chapterDef:coopChapterDef(chapter),
-    isChapterEnd:f===coopChapterFloors(chapter)[2],
+    floor:f,infinite:false,stage:stage.stage,stageDef:coopStageDef(stage.stage),
+    localFloor:f-stage.firstFloor+1,
+    chapter:coopChapterOfFloor(f),
+    isChapterEnd:f%3===0,isMilestone:f%3===0,
+    milestoneChest:f%3===0?coopMilestoneChestDef(f):null,
     name:COOP_FLOOR_NAMES[(f-1)%COOP_FLOOR_NAMES.length]+
-      (cycle>0?" "+(cycle+1):""),
-    waves:waves,
-    miniWave:Math.max(2,Math.floor(waves/2)),
-    bossName:boss.name+(cycle>0?" +"+cycle:""),
-    bossDex:boss.dex,bossType:boss.type,
-    /* Força dos monstros: +38% de HP por andar, sem teto. */
-    hpMul:Math.pow(1.38,f-1),
-    goldRepeat:coopGoldRepeat(f),
-    goldFirst:coopGoldRepeat(f)*2,
-    /* Poder recomendado: nível médio de coleção do deck e DPS
-       aproximado do deck na escala nova de atributos. */
-    powerLevel:Math.min(COLLECTION_MAX,Math.round(1+f*1.1)),
-    recommendedDps:Math.round(900*Math.pow(1.38,f-1))
+      (nameCycle>0?" "+(nameCycle+1):""),
+    waves:waves,bossCount:stage.bosses,bosses:bosses,
+    miniWave:bosses[0].wave,
+    bossName:finalBoss.name,bossDex:finalBoss.dex,bossType:finalBoss.type,
+    hpMul:coopHpMul(f),
+    goldRepeat:coopGoldRepeat(f),goldFirst:coopGoldRepeat(f)*2,
+    powerLevel:Math.min(COLLECTION_MAX,Math.round(2+f*0.14)),
+    recommendedDps:Math.round(900*coopHpMul(f))
   };
 }
-/* Tipos do andar: liberam conforme o andar sobe (só Kanto). */
 function coopTypes(floor){
-  return coopEnemyTypes(Math.min(11,floor+2));
+  var f=coopIsInfinite(floor)?COOP_TOTAL_FLOORS:floor;
+  return coopEnemyTypes(Math.min(11,f+2));
 }
-/* Onda do andar com seed: especificações idênticas nos dois
-   tabuleiros (jogador, parceiro online e bot aliado). */
+/* Onda com seed: idêntica nos dois tabuleiros. No Andar Infinito
+   as ondas escalam sem fim, com mini-chefe a cada 5 ondas e
+   chefão a cada 10. */
 function coopWaveSpecs(floor,wave,seed){
   var def=coopFloorDef(floor);
   var rng=mulberry32((seed^Math.imul(floor,2246822519)^
     Math.imul(wave,2654435761))>>>0);
   var types=coopTypes(floor);
-  var baseHp=(416+312*wave)*def.hpMul; /* escala nova ×26 */
-  var count=Math.min(26,7+wave+Math.floor(floor/2));
+  var hpMul=def.infinite
+    ?def.hpMul*Math.pow(1.07,Math.max(0,wave-1)):def.hpMul;
+  var baseHp=(416+312*Math.min(wave,14))*hpMul;
+  var count=Math.min(26,7+Math.min(wave,14)+
+    Math.floor(Math.min(floor,COOP_TOTAL_FLOORS)/8));
   var specs=[];
-  var speedMul=1+Math.min(0.6,(floor-1)*0.04);
+  var speedMul=1+Math.min(0.6,(Math.min(floor,COOP_TOTAL_FLOORS)-1)*0.01+
+    (def.infinite?Math.min(0.3,wave*0.01):0));
   var make=function(type,mon,kind,hp){
     var speed=(42+rng()*7)*speedMul, reward=3, leak=1, size=21;
     if(kind==="fast"){hp*=0.6;speed*=1.5;size=18;}
@@ -233,14 +290,21 @@ function coopWaveSpecs(floor,wave,seed){
     var pool=ENEMIES[type];
     specs.push(make(type,pool[Math.floor(rng()*pool.length)],kind,baseHp));
   }
-  if(wave===def.miniWave&&wave<def.waves){
-    var mini=COOP_BOSSES[(floor+2)%COOP_BOSSES.length];
-    specs.splice(Math.floor(specs.length/2),0,
-      make(mini.type,{name:mini.name,dex:mini.dex},"miniboss",baseHp*8));
-  }
-  if(wave>=def.waves){
-    specs.push(make(def.bossType,{name:def.bossName,dex:def.bossDex},
-      "boss",baseHp*20));
+  if(def.infinite){
+    if(wave%10===0||wave%5===0){
+      var ib=COOP_BOSSES[(wave/5-1)%COOP_BOSSES.length];
+      var ikind=wave%10===0?"boss":"miniboss";
+      specs.push(make(ib.type,{name:ib.name,dex:ib.dex},ikind,
+        baseHp*(ikind==="boss"?20:8)));
+    }
+  }else{
+    def.bosses.forEach(function(b){
+      if(b.wave!==wave)return;
+      var spec=make(b.type,{name:b.name,dex:b.dex},b.kind,
+        baseHp*(b.kind==="boss"?20:8));
+      if(b.kind==="boss")specs.push(spec);
+      else specs.splice(Math.floor(specs.length/2),0,spec);
+    });
   }
   return specs;
 }
@@ -248,7 +312,7 @@ function coopWaveSpecs(floor,wave,seed){
    PvP numa arena equivalente ao andar (deck/níveis/herói sobem
    junto), só trocando o rótulo para aliado. */
 function coopBotProfile(floor){
-  var arenaN=Math.min(10,Math.max(1,floor|0));
+  var arenaN=Math.min(10,Math.max(1,coopIsInfinite(floor)?10:coopStageOfFloor(floor).stage*2));
   var profile=botProfileFor(arenaByNumber(arenaN).trophies);
   profile.arena=arenaN;
   /* O aliado acompanha o andar, mas NÃO carrega a dupla sozinho:
@@ -277,12 +341,17 @@ function coopBotProfile(floor){
    mesmo andar sempre pode; um andar de diferença só quando os
    dois já ampliaram a busca; dois ou mais, nunca. */
 function coopMatchCompatible(myFloor,myPhase,oppFloor,oppPhase){
+  if(coopIsInfinite(myFloor)||coopIsInfinite(oppFloor))
+    return coopIsInfinite(myFloor)&&coopIsInfinite(oppFloor);
   var diff=Math.abs((myFloor||1)-(oppFloor||1));
   if(diff===0)return true;
   if(diff>1)return false;
   return (myPhase||1)>=2&&(oppPhase||1)>=2;
 }
 
+function coopFloorLabel(floor){
+  return coopIsInfinite(floor)?"♾️ Andar Infinito":"Andar "+floor;
+}
 var COOP={
   state:"idle", /* idle|searching|matched|countdown|playing|finished */
   floor:1, matchFloor:1, partner:null, isBot:false, bot:null,
@@ -294,6 +363,7 @@ var COOP={
   oppDeckSig:"", oppPanelSig:"", mirrorFx:null,
   wave:0, waveActive:false, nextWaveTimer:3, wavesSurvived:0,
   myHeals:0, partnerHeals:0, partnerLeaked:0, tookOver:false,
+  manaSeq:0, seenMana:{}, sharedManaFromPartner:0, sharedManaToPartner:0,
 
   profile:function(){
     var displayName=(window.Account&&Account.user)?Account.displayName():"Treinador";
@@ -332,7 +402,9 @@ var COOP={
       showTab("collection"); return;
     }
     ensureCoop();
-    this.floor=Math.max(1,Math.min(ensureCoop().unlocked,floor|0||1));
+    this.floor=coopIsInfinite(floor)&&coopInfiniteUnlocked()
+      ?COOP_INFINITE_FLOOR
+      :Math.max(1,Math.min(ensureCoop().unlocked,floor|0||1));
     this.matchFloor=this.floor;
     if(window.PhaseModal)PhaseModal.close();
     this.cleanup();
@@ -341,7 +413,7 @@ var COOP={
     this.searchStartedAt=Date.now();
     this.searchDeadline=this.searchStartedAt+COOP_SEARCH_MS;
     this.searchPhase=1;
-    this.showSearch("Procurando parceiro no Andar "+this.floor+"…");
+    this.showSearch("Procurando parceiro no "+coopFloorLabel(this.floor)+"…");
     var self=this;
     this.searchTimer=setInterval(function(){
       if(self.state!=="searching")return;
@@ -355,8 +427,8 @@ var COOP={
             looking:true,phase:phase,ts:now});}catch(e){}
         }
       }
-      self.showSearch(phase===1
-        ?"Procurando parceiro no Andar "+self.floor+"…"
+      self.showSearch(phase===1||coopIsInfinite(self.floor)
+        ?"Procurando parceiro no "+coopFloorLabel(self.floor)+"…"
         :"Ampliando a busca… (um andar acima ou abaixo)");
       if(left<=0){
         self.startBotMatch("Ninguém online agora — bot aliado entra com você!");
@@ -433,13 +505,13 @@ var COOP={
     }
     if(!target)return;
     this.isHost=true;
-    this.matchFloor=Math.min(me.floor,target.floor||me.floor);
+    this.matchFloor=coopIsInfinite(me.floor)?COOP_INFINITE_FLOOR:Math.min(me.floor,target.floor||me.floor);
     this.partner=target;
     this.matchId="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
     this.seed=(Math.random()*4294967295)>>>0;
     this.state="matched";
     this.showSearch("Parceiro encontrado: "+target.name+
-      " · Andar "+this.matchFloor+" — conectando…");
+      " · "+coopFloorLabel(this.matchFloor)+" — conectando…");
     this.lobbyChannel.send({type:"broadcast",event:"invite",payload:{
       to:target.userId,matchId:this.matchId,seed:this.seed,host:me,
       matchFloor:this.matchFloor
@@ -461,13 +533,13 @@ var COOP={
     if(!coopMatchCompatible(me.floor,me.phase,
         payload.host.floor,payload.host.phase||1))return;
     this.isHost=false;
-    this.matchFloor=Math.min(me.floor,payload.host.floor||me.floor);
+    this.matchFloor=coopIsInfinite(me.floor)?COOP_INFINITE_FLOOR:Math.min(me.floor,payload.host.floor||me.floor);
     this.partner=payload.host;
     this.matchId=payload.matchId;
     this.seed=payload.seed>>>0;
     this.state="matched";
     this.showSearch("Parceiro encontrado: "+payload.host.name+
-      " · Andar "+this.matchFloor+" — conectando…");
+      " · "+coopFloorLabel(this.matchFloor)+" — conectando…");
     this.joinMatchChannel();
   },
   joinMatchChannel:function(){
@@ -510,6 +582,9 @@ var COOP={
       if(self.state==="playing"&&G&&!G.over&&!self.isHost&&!self.isBot)
         self.startWave(p.n);
     });
+    ch.on("broadcast",{event:"mana"},function(msg){
+      self.onPartnerMana(msg&&msg.payload);
+    });
     ch.on("broadcast",{event:"victory"},function(){
       if(self.state==="playing")self.finish(true,"partner-victory",true);
     });
@@ -531,7 +606,7 @@ var COOP={
     var partner=this.partner, self=this;
     var tick=function(){
       var left=Math.max(0,Math.ceil((startAt-Date.now())/1000));
-      self.showSearch("🤝 "+partner.name+" · Andar "+self.matchFloor+
+      self.showSearch("🤝 "+partner.name+" · "+coopFloorLabel(self.matchFloor)+
         (left>0?" — a defesa começa em "+left+"s…":" — valendo!"));
       if(left<=0){clearInterval(iv);self.startMatch();}
     };
@@ -547,7 +622,7 @@ var COOP={
     this.seed=(Math.random()*4294967295)>>>0;
     this.state="countdown";
     this.showSearch((note?note+" ":"")+"🤝 "+this.partner.name+
-      " · Andar "+this.matchFloor);
+      " · "+coopFloorLabel(this.matchFloor));
     var self=this;
     setTimeout(function(){if(self.state==="countdown")self.startMatch();},1400);
   },
@@ -569,6 +644,8 @@ var COOP={
     this.wave=0; this.waveActive=false; this.nextWaveTimer=3;
     this.wavesSurvived=0; this.myHeals=0;
     this.partnerHeals=0; this.partnerLeaked=0;
+    this.manaSeq=0; this.seenMana={};
+    this.sharedManaFromPartner=0; this.sharedManaToPartner=0;
     this.lastDisplayHearts=COOP_SHARED_HEARTS;
     this.lastMyLeaked=0; this.lastPartnerLeakedSync=0;
     var def=coopFloorDef(this.matchFloor);
@@ -587,8 +664,9 @@ var COOP={
     G.hero.x=HERO_X; G.hero.y=HERO_Y;
     if(this.isBot)this.makeBot(this.partner);
     this.updatePanel(); updateHUD();
-    toast("🤝 Capítulo "+def.chapter+" · Andar "+this.matchFloor+
-      " · "+def.waves+" ondas · ❤️ compartilhados");
+    toast("🤝 "+(def.infinite?"♾️ Andar Infinito"
+        :"Estágio "+def.stage+" · Andar "+this.matchFloor)+
+      " · 🚪 defendam o portão compartilhado · ✨ mana dividida");
     var self=this;
     clearInterval(this.heartbeatTimer);
     this.heartbeatTimer=setInterval(function(){
@@ -609,12 +687,24 @@ var COOP={
         self.syncSharedHearts();
         updateHUD(); self.updatePanel();
       },
+      onKillReward:function(reward){
+        /* Bot matou: metade (arredondada p/ baixo) vem para o
+           jogador, o bot fica com o resto — total sem duplicar. */
+        var split=coopSplitMana(reward);
+        if(self.state==="playing"&&G&&!G.over&&split.partner>0){
+          gainMana(split.partner);
+          self.sharedManaFromPartner+=split.partner;
+          addFloat(360,BY+120,"🤝 +✨"+split.partner+" do parceiro","#7bf0a8",14);
+          updateHUD();
+        }
+        return split.killer;
+      },
       onDefeat:function(){
         if(self.state==="playing"&&G&&!G.over&&self.sharedHearts()<=0)
           self.finish(false,"hearts");
       }
     });
-    this.bot.arena=profile.arena||Math.min(10,Math.max(1,this.matchFloor));
+    this.bot.arena=profile.arena||10;
     this.bot.guardianMode="coop"; /* guardião do bot luta ao lado dele */
     this.bot.hearts=this.sharedHearts();
     this.lastPartnerLeakedSync=this.bot.leaked||0;
@@ -627,7 +717,7 @@ var COOP={
     if(!profile.talents)profile.talents={};
     if(!profile.equip)profile.equip={abilityDmg:0,cd:0,crit:0,
       teamDmg:0,teamRate:0,startMana:0};
-    profile.arena=Math.min(10,Math.max(1,this.matchFloor));
+    profile.arena=coopIsInfinite(this.matchFloor)?10:coopStageOfFloor(this.matchFloor).stage*2;
     profile.name=profile.name+" (Bot aliado)";
     this.partner=profile;
     this.makeBot(profile);
@@ -668,6 +758,34 @@ var COOP={
     if(this.isBot&&this.bot)this.bot.hearts=shared;
     this.lastDisplayHearts=shared;
   },
+  /* Jogador matou: fica com metade (p/ cima) e manda a outra
+     metade ao parceiro (bot direto, online por broadcast). */
+  onLocalKill:function(reward){
+    var split=coopSplitMana(reward);
+    gainMana(split.killer);
+    if(split.partner>0){
+      this.sharedManaToPartner+=split.partner;
+      if(this.isBot&&this.bot)this.bot.gainMana(split.partner);
+      else if(this.matchChannel){
+        try{this.matchChannel.send({type:"broadcast",event:"mana",
+          payload:{id:(Account.user?Account.user.id:"me")+"-"+(++this.manaSeq),
+            amount:split.partner}});}catch(e){}
+      }
+    }
+    return split;
+  },
+  onPartnerMana:function(payload){
+    if(!payload||this.state!=="playing"||!G||G.over)return;
+    if(payload.id&&this.seenMana[payload.id])return;
+    if(payload.id)this.seenMana[payload.id]=true;
+    var amount=Math.max(0,Math.min(200,payload.amount|0));
+    if(!amount)return;
+    gainMana(amount);
+    this.sharedManaFromPartner+=amount;
+    this.lastPartnerSeen=Date.now();
+    addFloat(360,BY+120,"🤝 +✨"+amount+" do parceiro","#7bf0a8",14);
+    updateHUD();
+  },
   onLocalLeak:function(){
     this.syncSharedHearts();
     this.broadcastState();
@@ -684,7 +802,7 @@ var COOP={
   startWave:function(n){
     if(this.state!=="playing"||!G||G.over||this.waveActive)return;
     var def=coopFloorDef(this.matchFloor);
-    if(n<1||n>def.waves||n<=this.wave)return;
+    if(n<1||(!def.infinite&&n>def.waves)||n<=this.wave)return;
     this.wave=n; this.waveActive=true;
     G.wave=n; G.waveActive=true; G.spawnTimer=0;
     G.themePhase=(this.matchFloor-1+Math.floor((n-1)/4))%PHASES.length;
@@ -717,18 +835,20 @@ var COOP={
       G.waveActive=false;
       this.wavesSurvived=this.wave;
       G.wavesSurvived=this.wave;
-      if(this.wave>=def.waves){this.finish(true,"cleared");return;}
+      if(!def.infinite&&this.wave>=def.waves){this.finish(true,"cleared");return;}
       var bonus=14+this.wave*2;
-      gainMana(bonus);
+      /* Bônus de onda também é da dupla: metade para cada um. */
+      gainMana(Math.ceil(bonus/2));
+      if(this.isBot&&this.bot)this.bot.gainMana(Math.floor(bonus/2));
       this.nextWaveTimer=2.5;
-      addFloat(360,BY+150,"✅ Onda "+this.wave+" vencida! +✨"+bonus,
+      addFloat(360,BY+150,"✅ Onda "+this.wave+" vencida! +✨"+Math.ceil(bonus/2)+" p/ cada um",
         "#7bf0a8",17);
       sfx("coin");
       updateHUD(); this.updatePanel(); this.broadcastState();
     }
     /* Próxima onda: contra bot e como anfitrião eu disparo; como
        convidado online espero o evento do anfitrião. */
-    if(!this.waveActive&&this.wave<def.waves&&(this.isBot||this.isHost)){
+    if(!this.waveActive&&(def.infinite||this.wave<def.waves)&&(this.isBot||this.isHost)){
       this.nextWaveTimer-=dt;
       G.nextWaveTimer=Math.max(0,this.nextWaveTimer);
       if(this.nextWaveTimer<=0)this.startWave(this.wave+1);
@@ -879,13 +999,15 @@ var COOP={
       this.myCleared()+"|"+this.partnerCleared();
     if(sig===this.oppPanelSig)return;
     this.oppPanelSig=sig;
-    $("oppHearts").textContent=heartsTxt;
+    $("oppHearts").textContent="🚪 "+heartsTxt;
+    $("oppHearts").title="Portão compartilhado da dupla";
     $("pvpMidOpp").textContent="🤝 "+partner.name.split(" ")[0];
-    $("pvpMidInfo").textContent="🏰 Andar "+this.matchFloor+
-      " · 🌊 "+Math.max(1,this.wave)+"/"+def.waves+
+    $("pvpMidInfo").textContent="🚪 Portão compartilhado · "+
+      (def.infinite?"♾️ Infinito":"🏰 Andar "+this.matchFloor)+
+      " · 🌊 "+Math.max(1,this.wave)+(def.infinite?"":"/"+def.waves)+
       (this.waveActive&&this.myCleared()&&!this.partnerCleared()
         ?" · ⏳ parceiro limpando":"");
-    $("pvpMidMe").textContent=heartsTxt;
+    $("pvpMidMe").textContent="🚪 "+heartsTxt;
   },
   oppView:function(){
     if(!this.partner||(this.state!=="playing"&&this.state!=="finished"))
@@ -1043,41 +1165,50 @@ var COOP={
     }
     var def=coopFloorDef(this.matchFloor);
     var coop=ensureCoop();
+    var infinite=!!def.infinite;
+    if(infinite)won=false; /* Andar Infinito só termina caindo */
     var firstClear=won&&!coop.cleared[this.matchFloor];
-    var gold=won
-      ?def.goldRepeat+(firstClear?def.goldRepeat:0)
+    var newRecord=false;
+    var gold=infinite
+      ?this.wavesSurvived*(def.goldPerWave+40*this.wavesSurvived)
+      :won?def.goldRepeat+(firstClear?def.goldRepeat:0)
       :Math.round(def.goldRepeat*(this.wavesSurvived/def.waves)*0.5/10)*10;
     coop.plays++;
+    if(infinite){
+      coop.infinitePlays++;
+      if(this.wavesSurvived>coop.infiniteBest){
+        coop.infiniteBest=this.wavesSurvived;newRecord=true;
+      }
+    }
     if(won){
       coop.wins++;
       coop.cleared[this.matchFloor]=true;
-      if(coop.unlocked<this.matchFloor+1)
+      if(this.matchFloor>=COOP_TOTAL_FLOORS)coop.infiniteUnlocked=true;
+      else if(coop.unlocked<this.matchFloor+1)
         coop.unlocked=this.matchFloor+1;
     }
     META.coins+=gold;
-    /* Cópias comuns/raras de quebra; lendária só do baú do
-       capítulo par (Andar 6, 12, 18...), uma vez por marco. */
+    /* Cópias comuns/raras de quebra; lendária só do baú de marco
+       (Andar 6, 12, 18...), uma vez por marco. */
     var copiesTxt="";
-    if(won){
+    if(won||(infinite&&this.wavesSurvived>=10)){
       var rarity=Math.random()<0.35?"raro":"comum";
       var pool=poolForRarity(rarity);
       if(pool.length){
         var rewards=[];
-        var qty=rarity==="raro"?40+this.matchFloor*20
-          :100+this.matchFloor*50;
+        var qtyBase=infinite?COOP_TOTAL_FLOORS:this.matchFloor;
+        var qty=rarity==="raro"?40+qtyBase*20:100+qtyBase*50;
         grantCard(pick(pool),qty,rewards);
         if(rewards[0])copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+
           " ×"+formatNumber(rewards[0].qty)+
           (rewards[0].isNew?" (NOVO!)":"");
       }
     }
-    /* Baú do capítulo: pago na hora em que a vitória completa o
-       capítulo (Andar 6/12/18... = baú lendário), uma vez só.
-       Quem já tinha concluído antes resgata na tela do modo. */
+    /* Baú de marco a cada 3 andares (6/12/18... = lendário),
+       pago na vitória que alcança o marco, uma vez só. */
     var chapterChestTxt="";
-    if(won&&firstClear&&def.isChapterEnd&&
-       coopChapterChestPending(def.chapter))
-      chapterChestTxt=claimCoopChapterChest(def.chapter);
+    if(won&&def.isMilestone&&coopMilestoneChestPending(this.matchFloor))
+      chapterChestTxt=claimCoopMilestoneChest(this.matchFloor);
     trackMission("battlePlayed",1);
     trackMission("coopWaves",this.wavesSurvived);
     if(window.trackCareer){
@@ -1085,8 +1216,8 @@ var COOP={
       trackCareer("kills",G.kills);
       trackCareer("coopWaves",this.wavesSurvived);
     }
-    if(won){
-      trackMission("battleWon",1);
+    if(won||(infinite&&this.wavesSurvived>=10)){
+      if(won)trackMission("battleWon",1);
       trackMission("coopFloor",1);
       if(window.trackCareer)trackCareer("coopFloor",1);
     }
@@ -1107,28 +1238,44 @@ var COOP={
         '<span class="versus-hero">'+esc(o.heroTxt)+"</span>"+
         '<span class="versus-damage">💥 '+esc(o.damageTxt)+"</span></div>";
     };
-    $("resultTitle").textContent=won
-      ?"🤝 Andar "+this.matchFloor+" vencido!"
-      :"💔 A dupla caiu no Andar "+this.matchFloor;
-    $("resultStars").textContent=won?"🏰":"";
-    $("resultText").innerHTML=(won
-      ?"Vocês limparam as <b>"+def.waves+" ondas</b> do Andar "+
-        this.matchFloor+" · "+esc(def.name)+" com <b>"+
-        "❤️".repeat(Math.max(0,this.sharedHearts()))+"</b> da dupla."+
+    $("resultTitle").textContent=infinite
+      ?"♾️ Andar Infinito: "+this.wavesSurvived+" ondas!"
+      :won?"🤝 Andar "+this.matchFloor+" vencido!"
+      :"💔 O portão caiu no Andar "+this.matchFloor;
+    $("resultStars").textContent=won?"🏰":infinite?"♾️":"";
+    var stageEnd=won&&firstClear&&this.matchFloor===def.stageDef.lastFloor;
+    $("resultText").innerHTML=(infinite
+      ?"Vocês defenderam o <b>🚪 portão compartilhado</b> por <b>"+
+        this.wavesSurvived+" ondas</b> no Andar Infinito."+
+        (newRecord?"<br><b>🏆 Novo recorde da dupla!</b>"
+          :"<br>Recorde: <b>"+coop.infiniteBest+" ondas</b>.")+
+        "<br>Ouro pelas ondas sobrevividas."
+      :won
+      ?"Vocês defenderam o <b>🚪 portão compartilhado</b> e limparam as <b>"+
+        def.waves+" ondas</b> do Andar "+this.matchFloor+" · "+
+        esc(def.name)+" com <b>"+"❤️".repeat(Math.max(0,this.sharedHearts()))+
+        "</b> do portão."+
         (firstClear?"<br><b>🎉 Primeira conclusão — bônus de ouro incluído!</b>":"")+
-        (def.isChapterEnd&&firstClear
-          ?"<br><b>"+def.chapterDef.icon+" Capítulo "+def.chapter+
-           " completo! Capítulo "+(def.chapter+1)+" liberado!</b>":"")+
-        (chapterChestTxt?"<br><b>"+def.chapterDef.chest.icon+" "+
-          def.chapterDef.chest.name+" do capítulo: "+
+        (stageEnd&&def.stage<5
+          ?"<br><b>"+def.stageDef.icon+" Estágio "+def.stage+
+           " completo! Estágio "+(def.stage+1)+" liberado ("+
+           COOP_STAGES[def.stage].floors+" andares · "+
+           COOP_STAGES[def.stage].bosses+" chefes)!</b>":"")+
+        (stageEnd&&def.stage===5
+          ?"<br><b>♾️ Todos os estágios completos — Andar Infinito liberado!</b>":"")+
+        (chapterChestTxt?"<br><b>"+def.milestoneChest.icon+" "+
+          def.milestoneChest.name+" do Andar "+this.matchFloor+": "+
           esc(chapterChestTxt)+"</b>":"")+
-        "<br>🔓 Andar "+(this.matchFloor+1)+" liberado!"
+        (this.matchFloor<COOP_TOTAL_FLOORS
+          ?"<br>🔓 Andar "+(this.matchFloor+1)+" liberado!":"")
       :(reason==="surrender"
-        ?"Você encerrou a defesa na onda <b>"+Math.max(1,this.wave)+
-          " de "+def.waves+"</b>."
-        :"Os corações compartilhados acabaram na onda <b>"+
+        ?"Você encerrou a defesa do portão na onda <b>"+
+          Math.max(1,this.wave)+" de "+def.waves+"</b>."
+        :"O <b>🚪 portão compartilhado</b> caiu na onda <b>"+
           Math.max(1,this.wave)+" de "+def.waves+"</b>.")+
         " Ouro parcial pelas ondas vencidas.")+
+      "<br>✨ Mana dividida: você recebeu <b>"+this.sharedManaFromPartner+
+      "</b> do parceiro e mandou <b>"+this.sharedManaToPartner+"</b> para ele."+
       " · ⏱ "+formatCountdown(G.time);
     $("resultStats").innerHTML='<div class="versus-grid">'+
       card({dex:myHero.dex,name:myName,
@@ -1140,15 +1287,18 @@ var COOP={
         damageTxt:partnerDamage==null?"dano não reportado"
           :formatNumber(partnerDamage)+" de dano"})+
       "</div>"+
-      '<div class="versus-record">🌊 Ondas vencidas: '+this.wavesSurvived+
-      "/"+def.waves+" · "+def.chapterDef.icon+" Capítulo "+def.chapter+
-      " · 🏰 Andares liberados até o "+coop.unlocked+"</div>";
+      '<div class="versus-record">🚪 Portão compartilhado · 🌊 Ondas vencidas: '+
+      this.wavesSurvived+(infinite?" · 🏆 recorde "+coop.infiniteBest
+        :"/"+def.waves+" · "+def.stageDef.icon+" Estágio "+def.stage+
+         " · 👑 "+def.bossCount+" chefes")+
+      " · 🏰 Liberado até o Andar "+coop.unlocked+
+      (coopInfiniteUnlocked()?" + ♾️ Infinito":"")+"</div>";
     $("resultStats").classList.remove("hidden");
     $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+
       formatNumber(gold)+" Gold</b>"+copiesTxt+
-      (chapterChestTxt?" · <b>"+def.chapterDef.chest.icon+" "+
-        def.chapterDef.chest.name+"</b>":"");
-    $("nextBtn").style.display=won?"":"none";
+      (chapterChestTxt?" · <b>"+def.milestoneChest.icon+" "+
+        def.milestoneChest.name+"</b>":"");
+    $("nextBtn").style.display=won&&this.matchFloor<COOP_TOTAL_FLOORS?"":"none";
     $("nextBtn").textContent="🏰 Andar "+(this.matchFloor+1)+" ▶";
     $("retryBtn").textContent="🤝 Jogar cooperativo de novo";
     $("menuBtn").textContent="Voltar ao início";
@@ -1189,10 +1339,14 @@ var COOP={
     if(icon)icon.textContent="🏰";
     $("pvpSearchText").textContent=text;
     var def=coopFloorDef(this.floor);
-    $("pvpSearchMeta").textContent="Andar "+this.floor+" · "+def.name+
-      " · "+def.waves+" ondas · 🪙 "+formatNumber(def.goldRepeat)+
-      (coopFloorCleared(this.floor)?" ao repetir":" na 1ª conclusão: "+
-        formatNumber(def.goldFirst));
+    $("pvpSearchMeta").textContent=def.infinite
+      ?"♾️ Andar Infinito · 🚪 portão compartilhado · ✨ mana dividida · recorde "+
+        ensureCoop().infiniteBest+" ondas"
+      :"Estágio "+def.stage+" · Andar "+this.floor+" · "+def.name+
+       " · "+def.waves+" ondas · 👑 "+def.bossCount+" chefes · 🪙 "+
+       formatNumber(def.goldRepeat)+
+       (coopFloorCleared(this.floor)?" ao repetir":" na 1ª conclusão: "+
+         formatNumber(def.goldFirst));
   },
   hideSearch:function(){
     var ov=$("pvpSearchOverlay");

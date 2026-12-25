@@ -1284,7 +1284,11 @@ function damageEnemy(e,amount,atkType,opts){
 }
 function killEnemy(e){
   if(e.dead)return; e.dead=true;
-  G.kills++; gainMana(e.reward);
+  G.kills++;
+  var manaSplit=null;
+  if(G.mode==="coop"&&window.COOP&&COOP.state==="playing")
+    manaSplit=COOP.onLocalKill(e.reward); /* mana dividida com o parceiro */
+  else gainMana(e.reward);
   if(e.guardian&&e.guardianDemote){
     var demoted=demoteRandomUnit(G.board);
     if(demoted){
@@ -1299,7 +1303,9 @@ function killEnemy(e){
   burstFx(G.particles,e.x,e.y,attackStyleFor(null,e.type,e.type),
     (e.kind==="boss"||e.kind==="miniboss")?34:12,{speed:220,size:6});
   if(e.kind==="boss"||e.kind==="miniboss")ringFx(G.particles,e.x,e.y,attackStyleFor(null,e.type,e.type),58);
-  addFloat(e.x,e.y-10,"+✨"+e.reward,"#ffe082",15);
+  addFloat(e.x,e.y-10,manaSplit
+    ?"+✨"+manaSplit.killer+" (🤝 +"+manaSplit.partner+" parceiro)"
+    :"+✨"+e.reward,"#ffe082",15);
   if(e.kind==="boss"||e.kind==="miniboss"){
     addFloat(e.x,e.y-34,(e.kind==="boss"?"👑 ":"⭐ ")+e.name+" derrotado!","#ffc93c",17);
     G.shake=e.kind==="boss"?8:5;

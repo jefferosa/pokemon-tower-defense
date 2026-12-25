@@ -56,13 +56,20 @@ function bossCountdownInfo(){
     var def=coopFloorDef(COOP.matchFloor);
     var bossInFieldC=G.enemies.some(function(e){return e.kind==="boss";});
     var miniInFieldC=G.enemies.some(function(e){return e.kind==="miniboss";});
+    var nextBoss=def.infinite
+      ?{wave:(Math.floor(G.wave/5)+1)*5,kind:((Math.floor(G.wave/5)+1)*5)%10===0?"boss":"miniboss",name:"chefe"}
+      :def.bosses.filter(function(x){return x.wave>G.wave;})[0];
     return {
-      mini:miniInFieldC?"⭐ em campo!":
-        (G.wave<def.miniWave?"⭐ onda "+def.miniWave:""),
-      boss:bossInFieldC?"👑 em campo!":
-        "👑 "+def.bossName+" · onda "+def.waves,
+      mini:miniInFieldC?"⭐ chefe em campo!":
+        (nextBoss&&nextBoss.kind==="miniboss"
+          ?"⭐ "+nextBoss.name+" · onda "+nextBoss.wave:""),
+      boss:bossInFieldC?"👑 chefão em campo!":
+        (nextBoss&&nextBoss.kind==="boss"
+          ?"👑 "+nextBoss.name+" · onda "+nextBoss.wave
+          :def.infinite?"👑 chefão a cada 10 ondas"
+          :"👑 "+def.bossCount+" chefes neste andar"),
       miniImminent:miniInFieldC,
-      bossImminent:bossInFieldC||G.wave>=def.waves-1
+      bossImminent:bossInFieldC
     };
   }
   if(G.mode==="campaign"){
@@ -115,10 +122,12 @@ function updateHUD(){
   $("hudWave").textContent=pvp
     ?("⏱ "+formatCountdown(window.PVP?PVP.timeline:G.time))
     :coop
-    ?("🏰 "+COOP.matchFloor+" · 🌊 "+Math.max(1,G.wave)+"/"+coopFloorDef(COOP.matchFloor).waves)
+    ?(coopIsInfinite(COOP.matchFloor)
+      ?"♾️ Infinito · 🌊 "+Math.max(1,G.wave)
+      :"🏰 "+COOP.matchFloor+" · 🌊 "+Math.max(1,G.wave)+"/"+coopFloorDef(COOP.matchFloor).waves)
     :("🌊 "+G.wave+"/"+phase.waves);
   $("hudWave").title=pvp?"Relógio da partida (monstros ficam mais fortes pelo tempo, igual dos dois lados)":
-    coop?"Andar e onda do cooperativo — corações compartilhados com o parceiro":
+    coop?"Andar e onda do cooperativo — portão compartilhado e mana dividida com o parceiro":
     "Onda atual da fase";
   var cost=summonCost(), empties=emptyCells().length;
   var summonLocked=pvp&&G.time<(G.summonLockUntil||0);
@@ -135,13 +144,16 @@ function updateHUD(){
   var banner=$("waveBanner");
   var bannerWasHidden=banner.classList.contains("hidden");
   if(pvp||G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)||
-     (coop&&G.wave>=coopFloorDef(COOP.matchFloor).waves)){
+     (coop&&!coopIsInfinite(COOP.matchFloor)&&G.wave>=coopFloorDef(COOP.matchFloor).waves)){
     /* PvP não tem banner de onda: só relógio e espera do chefe. */
     banner.classList.add("hidden");
   }else{
     var next=G.wave+1, secs=Math.max(1,Math.ceil(G.nextWaveTimer));
     var coopDef=coop?coopFloorDef(COOP.matchFloor):null;
-    var label=coop&&next>=coopDef.waves?"👑 Onda do chefão":coop&&next===coopDef.miniWave?"⭐ Onda do mini-chefe":
+    var coopBossNext=coop?(coopDef.infinite
+      ?(next%10===0?"boss":next%5===0?"miniboss":null)
+      :(coopDef.bosses.filter(function(x){return x.wave===next;})[0]||{}).kind):null;
+    var label=coopBossNext==="boss"?"👑 Onda do chefão":coopBossNext==="miniboss"?"⭐ Onda do chefe":
       G.mode==="campaign"&&next===phase.waves?"👑 Onda do chefão":"🌊 Onda";
     banner.textContent=label+" "+next+" em "+secs+"s";
     banner.classList.remove("hidden");
@@ -488,7 +500,7 @@ $("quitBtn").addEventListener("click",function(){
 $("nextBtn").addEventListener("click",function(){
   $("resultOverlay").classList.remove("show");
   if(G&&G.mode==="coop"){
-    var nextFloor=COOP.matchFloor+1;
+    var nextFloor=Math.min(100,COOP.matchFloor+1);
     backToMenu("home"); PhaseModal.openCoop(nextFloor); return;
   }
   startBattle(Math.min(PHASES.length-1,G.phase+1));

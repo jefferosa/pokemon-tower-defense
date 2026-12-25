@@ -59,12 +59,14 @@ function renderHome(){
   var nextPhase=PHASES[Math.min(unlockedUpTo,PHASES.length-1)];
   $("homeCampaignInfo").textContent="Fase "+(Math.min(unlockedUpTo,PHASES.length-1)+1)+" · "+nextPhase.name;
   var coop=ensureCoop();
-  var coopChapter=coopChapterDef(coopChapterOfFloor(coop.unlocked));
-  var pendingChests=coopPendingChapterChests();
+  var coopStage=coopStageOfFloor(coop.unlocked);
+  var pendingChests=coopPendingMilestoneChests();
   $("homeCoopInfo").textContent=pendingChests.length
-    ?"🎁 Baú do Capítulo "+pendingChests[0]+" pronto p/ resgatar!"
-    :coopChapter.icon+" Capítulo "+coopChapter.chapter+" · Andar "+
-     coop.unlocked+" liberado · farm de ouro 🪙";
+    ?"🎁 Baú do Andar "+pendingChests[0]+" pronto p/ resgatar!"
+    :coopInfiniteUnlocked()
+    ?"♾️ Andar Infinito liberado · recorde "+coop.infiniteBest+" ondas"
+    :coopStage.icon+" Estágio "+coopStage.stage+" · Andar "+
+     coop.unlocked+" de 100 · farm de ouro 🪙";
 }
 function formatNumber(n){
   return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");

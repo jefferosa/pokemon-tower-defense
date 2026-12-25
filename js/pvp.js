@@ -786,7 +786,9 @@ BotSim.prototype.damage=function(e,amount,atkType,opts){
   this.totalDamage+=Math.min(e.hp,dealt);
   e.hp-=dealt;
   if(e.hp<=0){
-    e.dead=true; this.kills++; this.gainMana(e.reward);
+    e.dead=true; this.kills++;
+    this.gainMana(this.cb&&this.cb.onKillReward
+      ?this.cb.onKillReward(e.reward):e.reward);
     if(e.guardian&&e.guardianDemote)demoteRandomUnit(this.board);
   }
 };

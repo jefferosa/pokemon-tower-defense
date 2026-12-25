@@ -12,9 +12,12 @@ var PhaseModal={
   openCoop:function(floor){
     this.mode="coop";
     var unlocked=ensureCoop().unlocked;
-    this.coopFloor=Math.max(1,Math.min(unlocked,floor|0||unlocked));
+    this.coopFloor=coopIsInfinite(floor)&&coopInfiniteUnlocked()
+      ?COOP_INFINITE_FLOOR
+      :Math.max(1,Math.min(unlocked,floor|0||unlocked));
     this.coopExpanded={};
-    this.coopExpanded[coopChapterOfFloor(this.coopFloor)]=true;
+    this.coopExpanded[coopIsInfinite(this.coopFloor)?6
+      :coopStageOfFloor(this.coopFloor).stage]=true;
     this.coopClaimMsg="";
     this.show();
   },
@@ -75,88 +78,128 @@ var PhaseModal={
       mod.icon+'</span><div><b>Temporada de '+mod.monthLabel+' · '+
       mod.title+'</b><p>'+mod.desc+'</p></div></div>';
   },
-  coopChaptersHTML:function(){
+  coopStagesHTML:function(){
     var coop=ensureCoop();
-    var currentChapter=coopChapterOfFloor(Math.min(coop.unlocked,
-      Math.max(this.coopFloor,1)));
-    var lastShown=Math.max(currentChapter,
-      coopChapterOfFloor(coop.unlocked))+1;
-    var html='<div class="phase-deck-head"><b>🏰 Capítulos e andares</b>'+
-      '<span>liberado até o Andar '+coop.unlocked+'</span></div>';
+    var currentStage=coopIsInfinite(this.coopFloor)?6
+      :coopStageOfFloor(Math.min(coop.unlocked,Math.max(this.coopFloor,1))).stage;
+    var lastShown=6; /* todos os estágios + Infinito, bloqueados como prévia */
+    var html='<div class="phase-deck-head"><b>🏰 Estágios e andares</b>'+
+      '<span>🚪 portão compartilhado · ✨ mana dividida · liberado até o Andar '+
+      coop.unlocked+(coopInfiniteUnlocked()?" + ♾️ Infinito":"")+'</span></div>';
     if(this.coopClaimMsg)
       html+='<p class="coop-claim-msg">🎁 '+this.coopClaimMsg+'</p>';
-    for(var ch=1;ch<=lastShown;ch++){
-      var cdef=coopChapterDef(ch);
-      var complete=coopChapterComplete(ch);
-      var chapterLocked=!coopChapterUnlocked(ch);
-      var doneCount=cdef.floors.filter(coopFloorCleared).length;
-      var chestPending=coopChapterChestPending(ch);
-      var chestClaimed=!!coop.chapterChests[ch];
-      var expanded=!!this.coopExpanded[ch];
-      html+='<section class="coop-chapter '+cdef.cls+
-        (complete?" complete":"")+(chapterLocked?" locked":"")+'">'+
-        '<button type="button" class="coop-chapter-head" data-coop-chapter="'+ch+
-        '" aria-expanded="'+expanded+'" aria-label="Capítulo '+ch+" · "+cdef.name+
-        (complete?" (completo)":chapterLocked?" (bloqueado)":"")+'">'+
-          '<span class="coop-chapter-icon">'+cdef.icon+'</span>'+
-          '<span class="coop-chapter-main"><b>Capítulo '+ch+" · "+cdef.name+'</b>'+
-          '<small>Andares '+cdef.firstFloor+"–"+cdef.lastFloor+" · "+cdef.desc+'</small></span>'+
+    for(var st=1;st<=lastShown;st++){
+      if(st===6){html+=this.coopInfiniteHTML();break;}
+      var sdef=coopStageDef(st);
+      var complete=coopStageComplete(st);
+      var stageLocked=!coopStageUnlocked(st);
+      var doneCount=sdef.floors.filter(coopFloorCleared).length;
+      var expanded=!!this.coopExpanded[st];
+      html+='<section class="coop-chapter '+sdef.cls+
+        (complete?" complete":"")+(stageLocked?" locked":"")+'">'+
+        '<button type="button" class="coop-chapter-head" data-coop-stage="'+st+
+        '" aria-expanded="'+expanded+'" aria-label="Estágio '+st+" · "+sdef.name+
+        (complete?" (completo)":stageLocked?" (bloqueado)":"")+'">'+
+          '<span class="coop-chapter-icon">'+sdef.icon+'</span>'+
+          '<span class="coop-chapter-main"><b>Estágio '+st+" · "+sdef.name+'</b>'+
+          '<small>Andares '+sdef.firstFloor+"–"+sdef.lastFloor+" · "+
+            sdef.floors.length+" andares · 👑 "+sdef.bosses+
+            " chefes por andar</small></span>"+
           '<span class="coop-chapter-state">'+
-            (complete?"✓ Completo":chapterLocked?"🔒 Bloqueado"
-              :doneCount+"/3 andares")+
-            '<small>'+cdef.chest.icon+" "+cdef.chest.name+
-            (chestClaimed?" ✓":chestPending?" · resgatar!":"")+'</small></span>'+
+            (complete?"✓ Completo":stageLocked?"🔒 Bloqueado"
+              :doneCount+"/"+sdef.floors.length+" andares")+
+            '<small>⭐ chefes + 👑 chefão final</small></span>'+
           '<span class="coop-chapter-chevron">'+(expanded?"▾":"▸")+'</span>'+
         '</button>';
       if(expanded){
         html+='<div class="coop-chapter-body">';
-        cdef.floors.forEach(function(f){
+        sdef.floors.forEach(function(f){
           var def=coopFloorDef(f);
           var cleared=coopFloorCleared(f);
           var locked=f>coop.unlocked;
           var selected=f===this.coopFloor;
-          var typeIcons=coopTypes(f).map(function(t){
-            return TYPES[t].icon;}).join(" ");
+          var typeIcons=coopTypes(f).map(function(ty){
+            return TYPES[ty].icon;}).join(" ");
+          var bossTxt=def.bosses.map(function(b){
+            return (b.kind==="boss"?"👑 ":"⭐ ")+b.name+" (onda "+b.wave+")";
+          }).join(" · ");
+          var chestPending=def.isMilestone&&coopMilestoneChestPending(f);
+          var chestClaimed=def.isMilestone&&!!coop.chapterChests[f/3];
           html+='<div class="coop-floor'+(selected?" selected":"")+
             (locked?" locked":"")+(cleared?" cleared":"")+'">'+
             '<img class="coop-floor-boss" src="'+imgSrc(def.bossDex)+
-              '" alt="Chefão: '+def.bossName+'">'+
+              '" alt="Chefão final: '+def.bossName+'">'+
             '<div class="coop-floor-main"><b>Andar '+f+" · "+def.name+
               (cleared?' <span class="coop-floor-check">✓</span>':"")+'</b>'+
-              '<small>'+def.waves+" ondas · ⭐ mini-chefe na "+def.miniWave+
-              " · 👑 "+def.bossName+'</small>'+
+              '<small>'+def.waves+" ondas · 👑 "+def.bossCount+" chefes: "+
+              bossTxt+'</small>'+
               '<small>'+typeIcons+" · 💪 Poder recomendado: nível médio ~"+
               def.powerLevel+" · DPS ~"+formatNumber(def.recommendedDps)+'</small>'+
               '<small class="coop-floor-gold">🪙 '+
               (cleared?formatNumber(def.goldRepeat)+" ao repetir"
                 :formatNumber(def.goldFirst)+" na 1ª conclusão · "+
-                 formatNumber(def.goldRepeat)+" ao repetir")+'</small>'+
+                 formatNumber(def.goldRepeat)+" ao repetir")+
+              (def.isMilestone?" · "+def.milestoneChest.icon+" "+
+                def.milestoneChest.name+
+                (chestClaimed?" ✓":chestPending?" · resgatar!":" na 1ª conclusão")
+                :"")+'</small>'+
               (locked?'<small class="coop-floor-lock">🔒 Vença o Andar '+
                 (f-1)+" para liberar</small>":"")+
             '</div>'+
-            (locked
+            (chestPending
+              ?'<button type="button" class="btn green coop-floor-play" '+
+               'data-coop-claim="'+f+'">Resgatar baú</button>'
+              :locked
               ?'<button type="button" class="btn secondary coop-floor-play" disabled>🔒</button>'
               :'<button type="button" class="btn '+(selected?"secondary":"green")+
                ' coop-floor-play" data-coop-floor="'+f+'">'+
                (selected?"Selecionado ✓":"▶ Jogar")+'</button>')+
           '</div>';
         },this);
-        html+='<div class="coop-chapter-chest'+(chestPending?" pending":"")+'">'+
-          '<span class="coop-chest-icon">'+cdef.chest.icon+'</span>'+
-          '<div class="coop-floor-main"><b>'+cdef.chest.name+
-          " do Capítulo "+ch+'</b><small>'+cdef.chest.desc+'</small>'+
-          '<small>'+(chestClaimed?"✓ Baú já resgatado"
-            :chestPending?"Capítulo completo — resgate seu baú!"
-            :"Complete os 3 andares do capítulo para ganhar")+'</small></div>'+
-          (chestPending
-            ?'<button type="button" class="btn green coop-floor-play" '+
-             'data-coop-claim="'+ch+'">Resgatar</button>'
-            :"")+
-        '</div></div>';
+        html+='</div>';
       }
       html+='</section>';
     }
     return html;
+  },
+  coopInfiniteHTML:function(){
+    var coop=ensureCoop(), unlocked=coopInfiniteUnlocked();
+    var selected=coopIsInfinite(this.coopFloor);
+    var expanded=!!this.coopExpanded[6];
+    var html='<section class="coop-chapter coop-theme-6'+
+      (unlocked?"":" locked")+'">'+
+      '<button type="button" class="coop-chapter-head" data-coop-stage="6"'+
+      ' aria-expanded="'+expanded+'" aria-label="Andar Infinito'+
+      (unlocked?"":" (bloqueado)")+'">'+
+        '<span class="coop-chapter-icon">♾️</span>'+
+        '<span class="coop-chapter-main"><b>Andar Infinito</b>'+
+        '<small>Ondas sem fim · ⭐ chefe a cada 5 · 👑 chefão a cada 10</small></span>'+
+        '<span class="coop-chapter-state">'+
+          (unlocked?"🏆 Recorde: "+coop.infiniteBest+" ondas":"🔒 Bloqueado")+
+          '<small>🪙 ouro por onda sobrevivida</small></span>'+
+        '<span class="coop-chapter-chevron">'+(expanded?"▾":"▸")+'</span>'+
+      '</button>';
+    if(expanded){
+      html+='<div class="coop-chapter-body"><div class="coop-floor'+
+        (selected?" selected":"")+(unlocked?"":" locked")+'">'+
+        '<span class="coop-floor-boss coop-infinite-icon">♾️</span>'+
+        '<div class="coop-floor-main"><b>Andar Infinito</b>'+
+        '<small>Defendam o 🚪 portão compartilhado o máximo que der: '+
+        'ondas cada vez mais fortes, ✨ mana dividida e 🪙 ouro por '+
+        'onda sobrevivida.</small>'+
+        '<small>🏆 Recorde da dupla: '+coop.infiniteBest+' ondas'+
+        (coop.infinitePlays?" · "+coop.infinitePlays+" partidas":"")+'</small>'+
+        (unlocked?"":'<small class="coop-floor-lock">🔒 Complete os 5 estágios '+
+          '(Andar 100) para liberar</small>')+
+        '</div>'+
+        (unlocked
+          ?'<button type="button" class="btn '+(selected?"secondary":"green")+
+           ' coop-floor-play" data-coop-floor="'+COOP_INFINITE_FLOOR+'">'+
+           (selected?"Selecionado ✓":"▶ Jogar")+'</button>'
+          :'<button type="button" class="btn secondary coop-floor-play" disabled>🔒</button>')+
+      '</div></div>';
+    }
+    return html+'</section>';
   },
   render:function(){
     var pvp=this.mode==="pvp", coop=this.mode==="coop";
@@ -191,18 +234,34 @@ var PhaseModal={
           :"🎴 Cartas liberadas por arena (151 de Kanto)"];
     }else if(coop){
       var cdef=coopFloorDef(this.coopFloor);
-      var cleared=coopFloorCleared(this.coopFloor);
+      var cleared=!cdef.infinite&&coopFloorCleared(this.coopFloor);
       title="🤝 Cooperativo";
-      desc="Capítulos de 3 andares para defender em dupla (parceiro online "+
-        "ou bot aliado) e farmar ouro. Complete o capítulo para ganhar o baú — "+
-        "no Andar 6, o baú é lendário! Sem troféus: subir de arena é no PvP.";
-      bossImg=imgSrc(cdef.bossDex); bossAlt="Chefão do Andar "+cdef.floor+": "+cdef.bossName;
-      chips=[cdef.chapterDef.icon+" Capítulo "+cdef.chapter+" · "+cdef.chapterDef.name+
-          " · Andar "+cdef.floor+" · "+cdef.name,
-        "❤️❤️❤️❤️❤️❤️ 6 corações compartilhados com o parceiro",
-        "⭐ Mini-chefe na onda "+cdef.miniWave+" · 👑 Chefão final: "+cdef.bossName,
+      desc="Dois treinadores defendendo juntos o mesmo portão, em 5 "+
+        "estágios (15 andares/2 chefes → 20/3 → 20/4 → 20/5 → 25/5) "+
+        "e depois o Andar Infinito. Parceiro online ou bot aliado, "+
+        "mana das eliminações dividida e farm de ouro. Sem troféus: "+
+        "subir de arena é no PvP.";
+      bossImg=imgSrc(cdef.bossDex);
+      bossAlt=cdef.infinite?"Andar Infinito":"Chefão final do Andar "+cdef.floor+": "+cdef.bossName;
+      chips=cdef.infinite?[
+        "♾️ Andar Infinito · ondas sem fim",
+        "🚪 Portão compartilhado: ❤️❤️❤️❤️❤️❤️ da dupla",
+        "✨ Mana das eliminações dividida entre os dois",
+        "⭐ Chefe a cada 5 ondas · 👑 chefão a cada 10 (tira 2 ❤️ do portão)",
+        "🪙 Ouro por onda sobrevivida · 🏆 recorde: "+ensureCoop().infiniteBest+" ondas",
+        "🔎 Parceiro no Andar Infinito; se ninguém aparecer, entra bot aliado"
+      ]:[
+        cdef.stageDef.icon+" Estágio "+cdef.stage+" · "+cdef.stageDef.name+
+          " · Andar "+cdef.floor+" de 100 · "+cdef.name,
+        "🚪 Portão compartilhado: ❤️❤️❤️❤️❤️❤️ da dupla — monstro que passa em qualquer tabuleiro tira do mesmo portão (chefão tira 2)",
+        "✨ Mana das eliminações dividida: quem mata fica com metade (arredondada p/ cima) e o parceiro recebe a outra metade",
+        "👑 "+cdef.bossCount+" chefes neste andar: "+
+          cdef.bosses.map(function(b){
+            return (b.kind==="boss"?"👑 ":"⭐ ")+b.name+" (onda "+b.wave+")";
+          }).join(" · "),
         "🪙 Ouro do Andar "+cdef.floor+": "+formatNumber(cdef.goldRepeat)+" por vitória"+
-          (cleared?" (repetir)":" · 1ª conclusão paga "+formatNumber(cdef.goldFirst)+"!"),
+          (cleared?" (repetir)":" · 1ª conclusão paga "+formatNumber(cdef.goldFirst)+"!")+
+          (cdef.isMilestone?" · "+cdef.milestoneChest.icon+" "+cdef.milestoneChest.name+" na 1ª conclusão":""),
         "💪 Poder recomendado: deck com nível médio ~"+cdef.powerLevel+" · DPS ~"+formatNumber(cdef.recommendedDps),
         "🔎 Parceiro no mesmo andar; se ninguém aparecer, amplia ±1 andar e depois entra bot aliado",
         cleared?"✓ Andar vencido — repita para farmar ouro"
@@ -225,7 +284,7 @@ var PhaseModal={
       ?'<p class="phase-locked-note">🔒 Vença a <b>Fase '+this.phase+" · "+PHASES[this.phase-1].name+
         '</b> para liberar esta fase.</p>'
       :'<button class="btn green phase-start-btn" id="phaseStartBtn" '+(deckValid?"":"disabled")+'>'+
-        (pvp?"🏆 Procurar oponente":coop?"🤝 Procurar parceiro · Andar "+this.coopFloor:"⚔️ Iniciar batalha")+'</button>'+
+        (pvp?"🏆 Procurar oponente":coop?"🤝 Procurar parceiro · "+coopFloorLabel(this.coopFloor):"⚔️ Iniciar batalha")+'</button>'+
         (deckValid?"":'<p class="phase-locked-note">⚠️ Deck '+(META.activeDeck+1)+' incompleto ('+
           META.deck.length+'/5) — complete na Coleção ou escolha outro deck.</p>');
     $("phaseModalBody").innerHTML=
@@ -235,12 +294,12 @@ var PhaseModal={
           (this.mode==="campaign"?'<span class="phase-modal-stars">'+starTxt+'</span>':"")+
           '<p>'+desc+'</p></div>'+
         '<figure class="phase-boss-fig"><img src="'+bossImg+'" alt="'+bossAlt+'">'+
-          '<figcaption>'+(pvp?"🏆 Suba de arena!":coop?"👑 "+coopFloorDef(this.coopFloor).bossName:"👑 "+p.boss)+'</figcaption></figure>'+
+          '<figcaption>'+(pvp?"🏆 Suba de arena!":coop?(coopIsInfinite(this.coopFloor)?"♾️ Infinito":"👑 "+coopFloorDef(this.coopFloor).bossName):"👑 "+p.boss)+'</figcaption></figure>'+
       '</div>'+
       '<div class="chips phase-chips">'+chips.map(function(txt){
         return '<span class="chip">'+txt+'</span>';
       }).join("")+'</div>'+
-      (coop?this.coopModifierHTML()+this.coopChaptersHTML():"")+
+      (coop?this.coopModifierHTML()+this.coopStagesHTML():"")+
       this.deckTabsHTML()+
       this.teamHTML()+
       '</div>'+
@@ -279,9 +338,9 @@ var PhaseModal={
         keepScroll(function(){self.render();});
       });
     });
-    $("phaseModalBody").querySelectorAll("[data-coop-chapter]").forEach(function(b){
+    $("phaseModalBody").querySelectorAll("[data-coop-stage]").forEach(function(b){
       b.addEventListener("click",function(){
-        var ch=+b.getAttribute("data-coop-chapter");
+        var ch=+b.getAttribute("data-coop-stage");
         self.coopExpanded[ch]=!self.coopExpanded[ch];
         beep(880,.08,"sine",.05);
         keepScroll(function(){self.render();});
@@ -290,7 +349,7 @@ var PhaseModal={
     $("phaseModalBody").querySelectorAll("[data-coop-claim]").forEach(function(b){
       b.addEventListener("click",function(){
         var ch=+b.getAttribute("data-coop-claim");
-        var text=claimCoopChapterChest(ch);
+        var text=claimCoopMilestoneChest(ch);
         if(text){
           self.coopClaimMsg=text;
           beep(1320,.12,"sine",.06);

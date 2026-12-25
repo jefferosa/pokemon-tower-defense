@@ -519,8 +519,12 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   validação no servidor), adequado para uso próprio entre conhecidos;
   o plano gratuito do Realtime tem limites de conexões/mensagens que só
   pesariam com muitos jogadores simultâneos.
-- **Busca e bot:** a tela de busca mostra a contagem e permite cancelar;
-  se nenhum treinador aparecer em ~18s, entra um **bot da sua arena**
+- **Busca e bot:** pareamento em fases — nos primeiros 8s só
+  oponente da **mesma arena**; depois a busca amplia para **uma arena
+  acima ou abaixo** (nunca mais, e só pareia se os dois lados já
+  tiverem ampliado; Arena 1 só abre para cima). A tela de busca mostra
+  a fase e permite cancelar em qualquer uma. Se nenhum treinador
+  aparecer em ~18s, entra um **bot da sua arena**
   (deck só com cartas liberadas até a arena, níveis e ritmo de
   invocação/fusão/upgrade compatíveis, sem mana infinita; nas arenas
   baixas ele começa com menos mana, uma unidade só, cartas no nível 1

@@ -1,9 +1,9 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Sem alertas pretos sobre o tabuleiro: avisos de chefe e espera agora ficam nas faixas do topo, curtos e sem tampar as casas.",
-  "contentVersion": 25,
-  "contentVersionName": "1.24",
+  "changelog": "PvP com pareamento justo: busca primeiro na sua arena e só amplia para uma arena acima ou abaixo se ninguém aparecer.",
+  "contentVersion": 26,
+  "contentVersionName": "1.25",
   "mandatory": true,
   "minShellVersion": 1
 }

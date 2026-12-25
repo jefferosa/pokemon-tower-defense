@@ -5,9 +5,10 @@
    mais resistentes, subindo por capítulo; o ouro acompanha.
    ONDAS POR ANDAR: Andar 1 = 15 ondas,
    Andares 2–4 = 20 ondas, Andar 5 em diante = 25 ondas.
-   CHEFES POR ANDAR sobem com o capítulo: Cap. 1 (andares
-   1–15) = 2, Cap. 2 (16–35) = 3, Cap. 3 (36–55) = 4,
-   Cap. 4 (56–75) e Cap. 5 (76–100) = 5. Monstros do parceiro nascem em cima
+   CHEFES FIXOS POR ANDAR (1.39): Andar 1 = 2 chefes, Andar 2
+   = 3, Andar 3 = 4, Andar 4 em diante = 5 — conjunto fixo e
+   determinístico de cada andar, o mesmo mostrado na sala do
+   andar. Monstros do parceiro nascem em cima
    e descem; os do jogador nascem embaixo e sobem; no meio os dois
    fluxos se encontram antes do portão compartilhado, e cada lote
    pode ajudar a matar os monstros do outro. A mana das
@@ -66,14 +67,15 @@ function ensureCoop(){
 }
 function coopFloorCleared(f){return !!ensureCoop().cleared[f];}
 
-/* ===== Capítulos: andares 1–15/2 chefes → 16–35/3 → 36–55/4 → 56–75/5 → 76–100/5 ===== */
+/* ===== Capítulos: andares 1–15 → 16–35 → 36–55 → 56–75 → 76–100 =====
+   Chefes por andar: 1 = 2, 2 = 3, 3 = 4, 4 em diante = 5. */
 var COOP_STAGES=[
-  {stage:1,floors:15,bosses:2,name:"Bosque Inicial",icon:"🌲",
-   desc:"Andares 1–15 · 15/20/25 ondas · 2 chefes por andar",cls:"coop-theme-1",goldFrom:1900,goldTo:7600},
-  {stage:2,floors:20,bosses:3,name:"Lago Cristal",icon:"💧",
-   desc:"Andares 16–35 · 25 ondas · 3 chefes por andar",cls:"coop-theme-2",goldFrom:8500,goldTo:18500},
-  {stage:3,floors:20,bosses:4,name:"Montanha de Cinzas",icon:"🌋",
-   desc:"Andares 36–55 · 25 ondas · 4 chefes por andar",cls:"coop-theme-3",goldFrom:20500,goldTo:35500},
+  {stage:1,floors:15,bosses:5,name:"Bosque Inicial",icon:"🌲",
+   desc:"Andares 1–15 · 15/20/25 ondas · 2→5 chefes por andar",cls:"coop-theme-1",goldFrom:1900,goldTo:7600},
+  {stage:2,floors:20,bosses:5,name:"Lago Cristal",icon:"💧",
+   desc:"Andares 16–35 · 25 ondas · 5 chefes por andar",cls:"coop-theme-2",goldFrom:8500,goldTo:18500},
+  {stage:3,floors:20,bosses:5,name:"Montanha de Cinzas",icon:"🌋",
+   desc:"Andares 36–55 · 25 ondas · 5 chefes por andar",cls:"coop-theme-3",goldFrom:20500,goldTo:35500},
   {stage:4,floors:20,bosses:5,name:"Gruta Elétrica",icon:"⚡",
    desc:"Andares 56–75 · 25 ondas · 5 chefes por andar",cls:"coop-theme-4",goldFrom:38000,goldTo:59000},
   {stage:5,floors:25,bosses:5,name:"Torre Psíquica",icon:"🔮",
@@ -102,7 +104,20 @@ function coopWavesForFloor(floor){
 }
 function coopBossesForFloor(floor){
   if(coopIsInfinite(floor))return 5;
-  return coopStageOfFloor(floor).bosses;
+  var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0||1));
+  return f===1?2:f===2?3:f===3?4:5;
+}
+/* Chefes FIXOS do andar: conjunto determinístico (sem sorteio por
+   partida) tirado do elenco com passo coprimo ao tamanho dele —
+   sem repetir chefe no mesmo andar e com conjunto diferente do
+   andar vizinho. É este conjunto que a sala mostra e que a
+   partida enfrenta, com o último como chefão final. */
+function coopFixedBosses(floor){
+  var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0||1));
+  var count=coopBossesForFloor(f), n=COOP_BOSSES.length;
+  var start=(f*5)%n, out=[];
+  for(var i=0;i<count;i++)out.push(COOP_BOSSES[(start+i*4)%n]);
+  return out;
 }
 function coopStageWavesLabel(stage){
   var s=coopStageDef(stage), seen={};
@@ -271,18 +286,18 @@ function coopFloorDef(floor){
   var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
   var stage=coopStageOfFloor(f);
   var waves=coopWavesForFloor(f);
-  /* Chefes distribuídos nas ondas: os anteriores são mini-chefes
-     (⭐, tiram 1 coração do portão) e o último é o chefão final
-     (👑, tira 2), sempre na última onda. */
-  var bosses=[];
-  for(var i=1;i<=stage.bosses;i++){
-    var wave=i===stage.bosses?waves:Math.max(2,Math.round(i*waves/stage.bosses));
+  /* Chefes FIXOS deste andar, distribuídos nas ondas: os
+     anteriores são mini-chefes (⭐, tiram 1 coração do portão) e
+     o último é o chefão final (👑, tira 2), sempre na última
+     onda e nunca na primeira. */
+  var fixed=coopFixedBosses(f), bosses=[];
+  for(var i=1;i<=fixed.length;i++){
+    var wave=i===fixed.length?waves:Math.max(2,Math.round(i*waves/fixed.length));
     if(bosses.length&&wave<=bosses[bosses.length-1].wave)
       wave=bosses[bosses.length-1].wave+1;
-    var b=COOP_BOSSES[(f-1+i*3)%COOP_BOSSES.length];
-    var cycle=Math.floor((f-1+i*3)/COOP_BOSSES.length);
-    bosses.push({wave:wave,kind:i===stage.bosses?"boss":"miniboss",
-      name:b.name+(cycle>0?" +"+cycle:""),dex:b.dex,type:b.type});
+    var b=fixed[i-1];
+    bosses.push({wave:wave,kind:i===fixed.length?"boss":"miniboss",
+      name:b.name,dex:b.dex,type:b.type});
   }
   var finalBoss=bosses[bosses.length-1];
   var nameCycle=Math.floor((f-1)/COOP_FLOOR_NAMES.length);
@@ -294,7 +309,7 @@ function coopFloorDef(floor){
     milestoneChest:f%3===0?coopMilestoneChestDef(f):null,
     name:COOP_FLOOR_NAMES[(f-1)%COOP_FLOOR_NAMES.length]+
       (nameCycle>0?" "+(nameCycle+1):""),
-    waves:waves,bossCount:stage.bosses,bosses:bosses,
+    waves:waves,bossCount:bosses.length,bosses:bosses,
     miniWave:bosses[0].wave,
     bossName:finalBoss.name,bossDex:finalBoss.dex,bossType:finalBoss.type,
     hpMul:coopHpMul(f),
@@ -1827,7 +1842,7 @@ var COOP={
           ?"<br><b>"+def.stageDef.icon+" Estágio "+def.stage+
            " completo! Estágio "+(def.stage+1)+" liberado ("+
            COOP_STAGES[def.stage].floors+" andares · 25 ondas/andar · "+
-           COOP_STAGES[def.stage].bosses+" chefes/andar)!</b>":"")+
+           "5 chefes/andar)!</b>":"")+
         (stageEnd&&def.stage===5
           ?"<br><b>♾️ Todos os estágios completos — Andar Infinito liberado!</b>":"")+
         (chapterChestTxt?"<br><b>"+def.milestoneChest.icon+" "+

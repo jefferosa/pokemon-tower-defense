@@ -108,16 +108,21 @@ var PhaseModal={
     var cleared=!infinite&&coopFloorCleared(f);
     var locked=infinite?!coopInfiniteUnlocked():f>coop.unlocked;
     var selected=f===this.coopFloor;
-    var types=coopTypes(f);
-    var monsters=types.slice(0,3).map(function(ty){
-      var mon=ENEMIES[ty][0];
-      return '<img src="'+imgSrc(mon.dex)+'" alt="'+mon.name+'" title="'+mon.name+'">';
-    }).join("");
-    var bossImgs=infinite?"":def.bosses.map(function(b){
-      return '<img class="coop-room-boss" src="'+imgSrc(b.dex)+'" alt="'+
-        (b.kind==="boss"?"👑 ":"⭐ ")+b.name+'" title="'+
-        (b.kind==="boss"?"👑 ":"⭐ ")+b.name+' · onda '+b.wave+'">';
-    }).join("");
+    /* A sala mostra SÓ os chefes fixos daquele andar (imagem,
+       nome e onda; o chefão final com 👑) — nada de monstros
+       comuns. No Infinito os chefes rotacionam sem fim. */
+    var bossImgs=infinite
+      ?'<span class="coop-room-infinite-bosses">⭐👑<small>chefes<br>rotativos ♾️</small></span>'
+      :def.bosses.map(function(b){
+        var final=b.kind==="boss";
+        return '<figure class="coop-room-boss-fig'+(final?" final":"")+'">'+
+          (final?'<span class="coop-room-boss-crown" aria-hidden="true">👑</span>':"")+
+          '<img class="coop-room-boss" src="'+imgSrc(b.dex)+'" alt="'+
+          (final?"👑 Chefão final: ":"⭐ Mini-chefe: ")+b.name+
+          '" title="'+(final?"👑 ":"⭐ ")+b.name+' · onda '+b.wave+'">'+
+          '<figcaption>'+b.name.split(" ")[0]+
+          '<small>onda '+b.wave+'</small></figcaption></figure>';
+      }).join("");
     var chestPending=!infinite&&def.isMilestone&&coopMilestoneChestPending(f);
     var play=locked
       ?'<button type="button" class="btn secondary coop-room-play" disabled>'+
@@ -131,7 +136,7 @@ var PhaseModal={
         '<span class="coop-room-name">'+(infinite?"♾️ Andar Infinito":"Andar "+f)+
           (cleared?' <span class="coop-floor-check">✓</span>':"")+'</span>'+
         '<span class="coop-room-sub">'+(infinite?"ondas sem fim":def.name)+'</span>'+
-        '<div class="coop-room-monsters">'+monsters+bossImgs+'</div>'+
+        '<div class="coop-room-monsters">'+bossImgs+'</div>'+
         this.coopChestHTML(def,cleared)+
       '</div>'+
       '<div class="coop-room-meta">'+
@@ -174,7 +179,7 @@ var PhaseModal={
           '<small>'+(infinite?"Ondas sem fim · ouro por onda"
             :sdef.name+" · Andares "+sdef.firstFloor+"–"+sdef.lastFloor+
              " · 🌊 "+coopStageWavesLabel(st)+
-             " · 👑 "+sdef.bosses+" chefes/andar")+'</small></span>'+
+             " · 👑 "+(st===1?"2→5":"5")+" chefes/andar")+'</small></span>'+
           '<span class="coop-chapter-state">'+
             (infinite?(locked?"🔒":"🏆 "+coop.infiniteBest+" ondas")
               :complete?"✓ Completo":locked?"🔒":done+"/"+sdef.floors.length)+
@@ -303,7 +308,7 @@ var PhaseModal={
       title="🏰 Masmorras · Cooperativo";
       desc="Um mapa único para a dupla: parceiro em cima, você embaixo, "+
         "monstros se encontrando no meio e ajuda mútua até o portão. "+
-        "Ondas por andar: Andar 1 = 15, Andares 2–4 = 20, Andar 5 em diante = 25. Chefes por andar: capítulo 1 = 2, 2 = 3, 3 = 4, 4 e 5 = 5. "+
+        "Ondas por andar: Andar 1 = 15, Andares 2–4 = 20, Andar 5 em diante = 25. Chefes fixos por andar: Andar 1 = 2, Andar 2 = 3, Andar 3 = 4, Andar 4 em diante = 5 — os mesmos da sala do andar. "+
         "e depois o Andar Infinito. Parceiro online ou bot aliado, "+
         "mana dividida e farm de ouro. Sem troféus: subir de arena é no PvP.";
       bossImg=imgSrc(cdef.bossDex);

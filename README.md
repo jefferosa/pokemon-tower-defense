@@ -268,6 +268,59 @@ http://localhost:8000.
   função, velocidade e alcance; HP de monstros/chefes, habilidade
   dos heróis, bot por arena, poder recomendado da campanha e dos
   andares do cooperativo recalibrados na mesma ordem (×26).
+  **Articuno — Tempestade de Neve, Sinal e Rei do Gelo (1.31):**
+  lendário de **controle** da Arena 2, de dano baixo e **alvo
+  Primeiro**, com escala própria de coleção: nível 7 = **160 de
+  dano**, nível 8 = **192 (+38 para o 9)**, intervalo de ataque
+  **1,2s**, **intervalo de ativação 7s**, **desaceleração do alvo
+  4,5% no nível 8 (+0,5% por nível)**, **dano de geladura 12 no
+  nível 8 (+3 por nível)** e **recarga do herói 4,5% (+0,5%)**;
+  detalhe mostra dano/ganho, intervalo, alvo, ativação,
+  desaceleração, geladura e recarga sem corte. Cada Articuno em
+  campo conjura a **Tempestade de Neve a cada 7s em todos os
+  monstros do tabuleiro do dono** (neve/gelo translúcido sobre
+  caminho e tabuleiro, sem tampar o campo), aplicando **1 acúmulo
+  de Congelamento**; aplicações de vários Articuno **acumulam**
+  (teto 12, duração 6s): dano a cada **0,4s**, cada acúmulo
+  adicional **+100%** desse dano, **armadura destruída** (+4% de
+  dano recebido por acúmulo, teto 50% comum/45% rápido/40%
+  tanque e mini-chefe/30% chefão) e **lentidão acumulável até
+  50% conforme a fusão** (teto 12% na fusão 1 até 50% na fusão
+  7), com resistência de tanque/mini-chefe/chefão — o chefão não
+  passa de cerca de −20% só pela nevasca. O acerto básico aplica
+  a desaceleração da coleção ao primeiro alvo. **Talentos
+  refeitos** nos dois caminhos 9/11/13/15 (fileiras já pagas
+  mantidas, alternar grátis, pedrinhas continuam): os dois lados
+  dão **50% de chance de surgir com o Sinal de Gelo ❄️** (marca
+  visual na unidade, no arrastar e no espelho); fundir Articuno
+  com Sinal com outro Articuno igual — ou Celebi sobre Articuno
+  com Sinal — dispara os efeitos ativos. Esquerda: ganho de mana
+  do oponente **−60% por 4s** no PvP (campanha/cooperativo:
+  **seu ganho +60%**); Sinal em fusão 4+ tem **15%** de disparar
+  os efeitos de fusão quando a nevasca aparece; caminho do
+  oponente coberto de gelo por 5s com monstros **+35% de
+  velocidade** no PvP (sem armadilhas neste jogo; fora do PvP o
+  gelo cobre o seu caminho e os monstros andam até 35% mais
+  devagar, com resistência). Direita: congela todos os monstros
+  do caminho por **3s** e aplica **8 acúmulos** (controle duro
+  com as resistências/imunidade atuais; enquanto o Congelamento
+  dura, chefe/mini-chefe **não usa habilidade nem aura**);
+  **+33% de duração** dos efeitos de fusão; monstros do caminho
+  do oponente **protegidos de 40% do dano por 5s** e −15% contra
+  Fantasma no PvP (campanha/cooperativo: **armadura dos monstros
+  do seu caminho −40% por 5s**, com teto de chefes). Fileira 4
+  dos dois lados: **👑 Rei do Gelo** — após **10s** um Articuno
+  recebe a Marca de Gelo (coroa/anel/selo, maior no tabuleiro) e
+  pulsa a cada **10s**, com alvos = fusão+1 (2 na fusão 1 até 8
+  na fusão 7): no PvP congela até esse número de unidades
+  inimigas por 5s, destrói monstros comuns/invocados do próprio
+  caminho (sem recompensa), causa **30% da vida máxima** a um
+  mini-chefe uma vez e congela chefe/mini-chefe uma vez por 1s
+  nominal (resistências reduzem); em campanha/cooperativo
+  congela monstros do caminho, exceto o chefão. Bot usa a carta
+  (prioriza fusão com Sinal e Celebi sobre Articuno com Sinal),
+  efeitos cruzados do PvP vão por broadcast e o espelho online/
+  cooperativo mostra Sinal, nevasca, acúmulos e Rei do Gelo.
 - **Ondas automáticas:** na Campanha e no Cooperativo, a primeira onda e
   todas as seguintes começam sozinhas após uma contagem curta. Os selos no
   topo da arena mostram o tempo estimado até o próximo mini-chefe e chefão.

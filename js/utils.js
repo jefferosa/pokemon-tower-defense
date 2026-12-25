@@ -1,6 +1,6 @@
 /* Utilidades: caminho, DOM, aleatoriedade, imagens. */
 /* Posição no caminho de uma geometria qualquer (jogador ou oponente:
-   mesmo sentido nos dois tabuleiros). */
+   no PvP o desenho do oponente é espelhado na vertical). */
 function posAtGeo(geo,d){
   d=Math.max(0,Math.min(geo.pathLen,d));
   for(var i=0;i<geo.segs.length;i++){var s=geo.segs[i];

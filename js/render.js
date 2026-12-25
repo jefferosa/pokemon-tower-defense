@@ -1,12 +1,104 @@
 /* Desenho das arenas no canvas (jogador e, no PvP, oponente).
-   Um único desenhista de tabuleiro (drawBoard) serve aos dois lados,
-   com a MESMA orientação: monstros nascem embaixo-esquerda e terminam
-   embaixo-direita, onde fica o cristal que tira coração.
+   Um único desenhista de tabuleiro (drawBoard) serve aos dois lados.
+   No PvP o tabuleiro do OPONENTE (canvas de cima) é ESPELHADO na
+   vertical na visão do jogador: os monstros dele nascem em cima e
+   descem pelo caminho dele (portal e cristal em cima); os do jogador
+   continuam nascendo embaixo e subindo. É só apresentação — a
+   simulação dos dois lados não muda.
    No Cooperativo é UM mapa só: lote do parceiro em cima, lote do
    jogador embaixo, fluxos se encontrando no meio e portão único. */
 var canvas=$("arena"), ctx=canvas.getContext("2d");
 var oppCanvas=$("oppArena"), oppCtx=oppCanvas?oppCanvas.getContext("2d"):null;
 var OPP_GEO=arenaGeometry(440);
+/* Geometria do oponente espelhada na vertical (y' = H − y): caminho,
+   portal, cristal, herói e casas viram de cabeça para baixo sem
+   deformar nada — as casas mantêm a mesma proporção. */
+function mirroredGeometry(geo){
+  var H=geo.H;
+  var path=geo.path.map(function(pt){return [pt[0],H-pt[1]];});
+  var segs=[], len=0;
+  for(var i=0;i<path.length-1;i++){
+    var dx=path[i+1][0]-path[i][0], dy=path[i+1][1]-path[i][1];
+    var segLen=Math.hypot(dx,dy);
+    segs.push({x1:path[i][0],y1:path[i][1],x2:path[i+1][0],y2:path[i+1][1],
+      len:segLen,start:len});
+    len+=segLen;
+  }
+  return {W:geo.W,H:H,BX:geo.BX,BY:H-(geo.BY+ROWS*geo.CH),CW:geo.CW,CH:geo.CH,
+    topY:H-geo.bottomY,bottomY:H-geo.topY,path:path,segs:segs,pathLen:len,
+    portalX:geo.portalX,portalY:H-geo.portalY,
+    crystalX:geo.crystalX,crystalY:H-geo.crystalY,
+    heroX:geo.heroX,heroY:H-geo.heroY,mirrored:true};
+}
+var OPP_GEO_MIRRORED=mirroredGeometry(OPP_GEO);
+function mirrorY(y){return OPP_GEO.H-y;}
+/* Transforma a visão do oponente para o desenho espelhado: linhas
+   das unidades viram (r → 2−r), monstros/herói/projéteis/partículas
+   têm o y invertido e o gesto de ataque aponta para o lado certo.
+   Devolve cópias — o estado da simulação não é tocado. */
+function mirrorOppView(view){
+  if(!view)return view;
+  var out={};
+  for(var k in view)out[k]=view[k];
+  var flipAtk=function(atk){
+    if(!atk)return atk;
+    var a={}; for(var kk in atk)a[kk]=atk[kk];
+    a.dy=-(atk.dy||0);
+    return a;
+  };
+  out.units=(view.units||[]).map(function(u){
+    var m={}; for(var kk in u)m[kk]=u[kk];
+    m.r=ROWS-1-u.r;
+    m.atk=flipAtk(u.atk);
+    return m;
+  });
+  out.lines=(view.lines||[]).map(function(line){
+    var m={}; for(var kk in line)m[kk]=line[kk];
+    m.cells=(line.cells||[]).map(function(cell){
+      return {c:cell.c,r:ROWS-1-cell.r};
+    });
+    return m;
+  });
+  out.enemies=(view.enemies||[]).map(function(e){
+    var m={}; for(var kk in e)m[kk]=e[kk];
+    if(e.y!==undefined)m.y=mirrorY(e.y);
+    /* sem x/y (snapshot online), o dist cai no caminho espelhado */
+    return m;
+  });
+  if(view.hero){
+    var hero={}; for(var hk in view.hero)hero[hk]=view.hero[hk];
+    hero.y=mirrorY(view.hero.y);
+    hero.atk=flipAtk(view.hero.atk);
+    out.hero=hero;
+  }
+  out.projectiles=(view.projectiles||[]).map(function(pr){
+    var m={}; for(var kk in pr)m[kk]=pr[kk];
+    m.y=mirrorY(pr.y);
+    if(pr.ty!==undefined)m.ty=mirrorY(pr.ty);
+    if(pr.target)m.target={x:pr.target.x,y:mirrorY(pr.target.y)};
+    if(m.tx!==undefined&&m.ty!==undefined)
+      m.ang=Math.atan2(m.ty-m.y,m.tx-m.x);
+    else if(pr.ang!==undefined)m.ang=-pr.ang;
+    return m;
+  });
+  out.particles=(view.particles||[]).map(function(pa){
+    var m={}; for(var kk in pa)m[kk]=pa[kk];
+    if(pa.y!==undefined)m.y=mirrorY(pa.y);
+    if(pa.vy!==undefined)m.vy=-pa.vy;
+    if(pa.grav!==undefined)m.grav=-pa.grav;
+    if(pa.y1!==undefined)m.y1=mirrorY(pa.y1);
+    if(pa.y2!==undefined)m.y2=mirrorY(pa.y2);
+    if(pa.rot!==undefined)m.rot=-pa.rot;
+    if(pa.vr!==undefined&&pa.shape!=="ring")m.vr=-pa.vr;
+    return m;
+  });
+  out.floats=(view.floats||[]).map(function(fl){
+    var m={}; for(var kk in fl)m[kk]=fl[kk];
+    m.y=mirrorY(fl.y);
+    return m;
+  });
+  return out;
+}
 
 /* Canvas na resolução real do aparelho (devicePixelRatio, teto 3):
    o desenho lógico continua 720×H, mas a escala é UNIFORME nos dois
@@ -1110,7 +1202,10 @@ function drawBoard(c,geo,view){
          dentro do canvas: nas bordas a placa desliza para dentro,
          nunca corta na esquerda/topo. */
       var bw=Math.min(230,e.size*2.9);
-      var barY=Math.max(42,Math.min(geo.H-30,pos.y-e.size-30));
+      /* Chefe perto do topo (spawn espelhado do oponente): a placa
+         desce para baixo dele em vez de tampar/cortar no topo. */
+      var barY=pos.y<120?Math.min(geo.H-30,pos.y+e.size+40)
+        :Math.max(42,Math.min(geo.H-30,pos.y-e.size-30));
       var barX=Math.max(bw/2+8,Math.min(720-bw/2-8,pos.x));
       c.font="800 19px 'Baloo 2',sans-serif";c.textAlign="center";
       c.lineWidth=4;c.strokeStyle="rgba(0,0,0,.6)";
@@ -1277,12 +1372,13 @@ function draw(){
     shake:G.shake,flash:G.flash,paused:G.paused,over:G.over
   });
 }
-/* Tabuleiro do oponente no PvP (espelho vivo: bot simulado ou
-   snapshot recebido pelo Realtime), mesmo sentido do caminho. */
+/* Tabuleiro do oponente no PvP (bot simulado ou snapshot do
+   Realtime), ESPELHADO na vertical: monstros dele nascem em cima
+   e descem; os do jogador, embaixo, sobem. */
 function drawOpponentBoard(){
   if(!oppCtx||!G||G.mode==="coop")return; /* coop é mapa único */
   var view=window.PVP?PVP.oppView():null;
   if(!view)return;
-  fitCanvas(oppCanvas,oppCtx,OPP_GEO.H,view.phase?view.phase.bg[1]:null);
-  drawBoard(oppCtx,OPP_GEO,view);
+  fitCanvas(oppCanvas,oppCtx,OPP_GEO_MIRRORED.H,view.phase?view.phase.bg[1]:null);
+  drawBoard(oppCtx,OPP_GEO_MIRRORED,mirrorOppView(view));
 }

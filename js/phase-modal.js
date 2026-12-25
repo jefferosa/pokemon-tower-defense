@@ -168,8 +168,11 @@ var PhaseModal={
               :"")+
             (locked
               ?'<button type="button" class="btn secondary coop-floor-play" disabled>🔒 Bloqueado</button>'
-              :'<button type="button" class="btn green coop-floor-play" '+
-               'data-coop-play="'+f+'">▶ Jogar Andar '+f+'</button>')+
+              :'<span class="coop-floor-actions">'+
+               '<button type="button" class="btn green coop-floor-play" '+
+               'data-coop-play="'+f+'">🔎 Buscar aleatório</button>'+
+               '<button type="button" class="btn coop-floor-invite" '+
+               'data-coop-invite="'+f+'">👥 Convidar amigo</button></span>')+
           '</div>';
         },this);
         html+='</div>';
@@ -213,8 +216,11 @@ var PhaseModal={
           '(Andar 100) para liberar</small>')+
         '</div>'+
         (unlocked
-          ?'<button type="button" class="btn green coop-floor-play" '+
-           'data-coop-play="'+COOP_INFINITE_FLOOR+'">▶ Jogar Andar Infinito</button>'
+          ?'<span class="coop-floor-actions">'+
+           '<button type="button" class="btn green coop-floor-play" '+
+           'data-coop-play="'+COOP_INFINITE_FLOOR+'">🔎 Buscar aleatório</button>'+
+           '<button type="button" class="btn coop-floor-invite" '+
+           'data-coop-invite="'+COOP_INFINITE_FLOOR+'">👥 Convidar amigo</button></span>'
           :'<button type="button" class="btn secondary coop-floor-play" disabled>🔒 Bloqueado</button>')+
       '</div></div>';
     }
@@ -268,7 +274,7 @@ var PhaseModal={
         "✨ Mana das eliminações dividida entre os dois",
         "⭐ Chefe a cada 5 ondas · 👑 chefão a cada 10 (tira 2 ❤️ do portão)",
         "🪙 Ouro por onda sobrevivida · 🏆 recorde: "+ensureCoop().infiniteBest+" ondas",
-        "🔎 Parceiro no Andar Infinito; se ninguém aparecer, entra bot aliado"
+        "🔎 Buscar aleatório acha parceiro no Andar Infinito (bot aliado se ninguém aparecer) · 👥 ou convide um amigo da sua lista"
       ]:[
         cdef.stageDef.icon+" Estágio "+cdef.stage+" · "+cdef.stageDef.name+
           " · Andar "+cdef.floor+" de 100 · "+cdef.name,
@@ -282,8 +288,8 @@ var PhaseModal={
           (cleared?" (repetir)":" · 1ª conclusão paga "+formatNumber(cdef.goldFirst)+"!")+
           (cdef.isMilestone?" · "+cdef.milestoneChest.icon+" "+cdef.milestoneChest.name+" na 1ª conclusão":""),
         "💪 Poder recomendado: deck com nível médio ~"+cdef.powerLevel+" · DPS ~"+formatNumber(cdef.recommendedDps),
-        "🔎 Parceiro no mesmo andar; se ninguém aparecer, amplia ±1 andar e depois entra bot aliado",
-        cleared?"✓ Andar vencido — repita para farmar ouro"
+        "🔎 Buscar aleatório: parceiro no mesmo andar, amplia ±1 e depois bot aliado · 👥 Convidar amigo: chama alguém da sua lista para este andar",
+        cleared?"✓ Andar vencido — repita para farmar ouro (baú de marco só na 1ª vitória)"
           :"🔓 Vença para liberar o Andar "+(cdef.floor+1)];
     }else{
       title="Fase "+(this.phase+1)+" · "+p.emoji+" "+p.name;
@@ -303,7 +309,9 @@ var PhaseModal={
       ?'<p class="phase-locked-note">🔒 Vença a <b>Fase '+this.phase+" · "+PHASES[this.phase-1].name+
         '</b> para liberar esta fase.</p>'
       :'<button class="btn green phase-start-btn" id="phaseStartBtn" '+(deckValid?"":"disabled")+'>'+
-        (pvp?"🏆 Procurar oponente":coop?"▶ Jogar · "+coopFloorLabel(this.coopFloor)+" · procurar parceiro":"⚔️ Iniciar batalha")+'</button>'+
+        (pvp?"🏆 Procurar oponente":coop?"🔎 Buscar aleatório · "+coopFloorLabel(this.coopFloor):"⚔️ Iniciar batalha")+'</button>'+
+        (coop&&deckValid?'<button class="btn phase-invite-btn" id="phaseInviteBtn" type="button">👥 Convidar amigo · '+
+          coopFloorLabel(this.coopFloor)+'</button>':"")+
         (deckValid?"":'<p class="phase-locked-note">⚠️ Deck '+(META.activeDeck+1)+' incompleto ('+
           META.deck.length+'/5) — complete na Coleção ou escolha outro deck.</p>');
     $("phaseModalBody").innerHTML=
@@ -362,6 +370,23 @@ var PhaseModal={
         self.close();
         COOP.startSearch(self.coopFloor);
       });
+    });
+    $("phaseModalBody").querySelectorAll("[data-coop-invite]").forEach(function(b){
+      b.addEventListener("click",function(){
+        self.coopFloor=+b.getAttribute("data-coop-invite");
+        beep(880,.08,"sine",.05);
+        if(META.deck.length<5){
+          keepScroll(function(){self.render();});
+          toast("🎴 Deck incompleto: monte 5 na Coleção");
+          return;
+        }
+        if(window.Friends)Friends.openInvitePicker(self.coopFloor);
+      });
+    });
+    var inviteBtn=$("phaseInviteBtn");
+    if(inviteBtn)inviteBtn.addEventListener("click",function(){
+      beep(880,.08,"sine",.05);
+      if(window.Friends)Friends.openInvitePicker(self.coopFloor);
     });
     $("phaseModalBody").querySelectorAll("[data-coop-stage]").forEach(function(b){
       b.addEventListener("click",function(){

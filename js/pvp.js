@@ -2030,7 +2030,8 @@ var PVP={
   },
   updateOppChip:function(){this.updateOppPanel();},
   /* Visão do tabuleiro do oponente para o canvas de cima: bot
-     simulado ou snapshot do Realtime, mesmo sentido do caminho. */
+     simulado ou snapshot do Realtime; o desenho espelha na
+     vertical (monstros dele descendo) em render.js. */
   oppView:function(){
     if(!this.opponent||(this.state!=="playing"&&this.state!=="finished"))
       return null;
@@ -2189,6 +2190,7 @@ var PVP={
     }
     var arenaBefore=currentArena();
     var res=applyPvpTrophies(won,opp.trophies);
+    if(window.Account&&Account.syncPublicStats)Account.syncPublicStats();
     var arenaN=arenaPowerLevel(arenaBefore.n);
     var coins=won?700+arenaN*250:250+arenaN*50;
     /* Vitória comum não farma gema/Fragmento: prêmio grande é

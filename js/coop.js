@@ -551,7 +551,8 @@ var COOP={
       {config:{presence:{key:me.userId}}});
     this.matchChannel=ch;
     ch.on("broadcast",{event:"ready"},function(msg){
-      if(!self.isHost||self.state!=="matched")return;
+      if(!self.isHost||(self.state!=="matched"&&self.state!=="inviting"))return;
+      clearTimeout(self.friendInviteTimer); self.friendInviteTimer=null;
       var guest=msg&&msg.payload&&msg.payload.profile;
       if(guest)self.partner=guest;
       var startAt=Date.now()+3000;
@@ -641,6 +642,100 @@ var COOP={
     this.cleanup();
     this.hideSearch();
     toast("Busca de parceiro cancelada.");
+  },
+
+  /* ----- convite de amigo (Cooperativo) -----
+     Anfitrião cria a partida e espera no canal dela; o convite vai
+     pelo canal de amigos e vale 30s. Aceitar entra direto na mesma
+     partida (sem busca aleatória); recusar/expirar volta para a
+     tela de andares sem travar. */
+  startFriendInvite:function(floor,friend){
+    if(META.deck.length<5){
+      toast("🎴 Deck incompleto: monte 5 na Coleção");
+      showTab("collection"); return;
+    }
+    if(!window.Account||!Account.client||!Account.user||!friend){
+      toast("👥 Convite precisa de conexão — use Buscar aleatório.");
+      return;
+    }
+    ensureCoop();
+    this.floor=coopIsInfinite(floor)&&coopInfiniteUnlocked()
+      ?COOP_INFINITE_FLOOR
+      :Math.max(1,Math.min(ensureCoop().unlocked,floor|0||1));
+    this.matchFloor=this.floor;
+    if(window.PhaseModal)PhaseModal.close();
+    this.cleanup();
+    this.isBot=false; this.isHost=true; this.partner=null;
+    this.resultApplied=false; this.oppState=null; this.tookOver=false;
+    this.matchId="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    this.seed=(Math.random()*4294967295)>>>0;
+    this.friendInviteId=this.matchId;
+    this.state="inviting";
+    this.showSearch("👥 Convite enviado para "+friend.display_name+
+      " · "+coopFloorLabel(this.matchFloor)+" — aguardando resposta…");
+    this.joinMatchChannel();
+    var me=this.profile();
+    var sent=window.Friends&&Friends.sendCoopInvite({
+      inviteId:this.friendInviteId,
+      to:friend.user_id,
+      from:{userId:me.userId,name:me.name,username:Account.username()||""},
+      floor:this.matchFloor,matchId:this.matchId,seed:this.seed,
+      host:me,expiresAt:Date.now()+30000
+    });
+    if(!sent){
+      this.state="idle"; this.cleanup(); this.hideSearch();
+      toast("👥 Não consegui enviar o convite — use Buscar aleatório.");
+      PhaseModal.openCoop(this.floor);
+      return;
+    }
+    var self=this, inviteId=this.friendInviteId;
+    clearTimeout(this.friendInviteTimer);
+    this.friendInviteTimer=setTimeout(function(){
+      if(self.state==="inviting"&&self.friendInviteId===inviteId){
+        self.state="idle"; self.cleanup(); self.hideSearch();
+        toast("⏳ "+friend.display_name+" não respondeu ao convite.");
+        PhaseModal.openCoop(self.floor);
+      }
+    },35000);
+  },
+  acceptFriendInvite:function(payload){
+    if(!payload||!payload.host)return;
+    if(META.deck.length<5){
+      toast("🎴 Deck incompleto: monte 5 na Coleção");
+      if(window.Friends)Friends.declineCoopInvite(payload,"deck");
+      showTab("collection"); return;
+    }
+    ensureCoop();
+    this.floor=payload.floor;
+    this.matchFloor=payload.floor;
+    this.cleanup();
+    this.isBot=false; this.isHost=false;
+    this.partner=payload.host;
+    this.matchId=payload.matchId;
+    this.seed=payload.seed>>>0;
+    this.resultApplied=false; this.oppState=null; this.tookOver=false;
+    this.state="matched";
+    this.showSearch("🤝 "+payload.host.name+" · "+
+      coopFloorLabel(this.matchFloor)+" — conectando…");
+    this.joinMatchChannel();
+    var self=this, matchId=this.matchId;
+    setTimeout(function(){
+      if(self.state==="matched"&&self.matchId===matchId){
+        self.state="idle"; self.cleanup(); self.hideSearch();
+        toast("⏳ A partida do convite não respondeu — tente de novo.");
+        PhaseModal.openCoop(self.floor);
+      }
+    },10000);
+  },
+  onFriendInviteDeclined:function(payload){
+    if(this.state!=="inviting"||!payload||
+       payload.inviteId!==this.friendInviteId)return;
+    clearTimeout(this.friendInviteTimer); this.friendInviteTimer=null;
+    this.state="idle"; this.cleanup(); this.hideSearch();
+    toast(payload.reason==="expired"
+      ?"⏳ O convite expirou sem resposta."
+      :"👥 Seu amigo não pôde jogar agora.");
+    PhaseModal.openCoop(this.floor);
   },
 
   /* ----- partida ----- */
@@ -1685,8 +1780,12 @@ var COOP={
           ?"<br><b>♾️ Todos os estágios completos — Andar Infinito liberado!</b>":"")+
         (chapterChestTxt?"<br><b>"+def.milestoneChest.icon+" "+
           def.milestoneChest.name+" do Andar "+this.matchFloor+": "+
-          esc(chapterChestTxt)+"</b>":"")+
-        (this.matchFloor<COOP_TOTAL_FLOORS
+          esc(chapterChestTxt)+"</b>"
+          :def.isMilestone&&coop.chapterChests[this.matchFloor/3]
+          ?"<br>"+def.milestoneChest.icon+" Baú deste marco já ganho "+
+           "na primeira vitória ✓ — repetir paga ouro de farm."
+          :"")+
+        (firstClear&&this.matchFloor<COOP_TOTAL_FLOORS
           ?"<br>🔓 Andar "+(this.matchFloor+1)+" liberado!":"")
       :(reason==="surrender"
         ?"Você encerrou a defesa do portão na onda <b>"+
@@ -1748,6 +1847,7 @@ var COOP={
   cleanup:function(){
     clearInterval(this.searchTimer); this.searchTimer=null;
     clearInterval(this.heartbeatTimer); this.heartbeatTimer=null;
+    clearTimeout(this.friendInviteTimer); this.friendInviteTimer=null;
     this.leaveLobby(); this.leaveMatchChannel();
     this.partnerSim=null;
     this.onlineGuest=false; this.lastSnapshot=null;

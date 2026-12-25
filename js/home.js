@@ -80,6 +80,7 @@ $("modeMissionsBtn").addEventListener("click",function(){beep(880,.08,"sine",.05
 $("modePassBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("pass");});
 $("modeTrophyBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("trophies");});
 $("modeCareerBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("career");});
+$("modeFriendsBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("friends");});
 $("homeArenaBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("trophies");});
 /* Selos de resgate pendente nos botões do hub. */
 (function(){

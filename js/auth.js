@@ -68,7 +68,7 @@ var Account = {
     if(window.G) G.active = false;
     if(window.adminRestoreIfNeeded) adminRestoreIfNeeded();
     if(window.PVP)PVP.cleanup();
-    ["resultOverlay","chestOverlay","helpOverlay","accountOverlay","cardDetailOverlay","phaseOverlay","pvpSearchOverlay","nameChoiceOverlay"]
+    ["resultOverlay","chestOverlay","helpOverlay","accountOverlay","cardDetailOverlay","phaseOverlay","pvpSearchOverlay","nameChoiceOverlay","friendInviteOverlay"]
       .forEach(function(id){ var el = $(id); if(el) el.classList.remove("show"); });
     game.classList.add("hidden");
     auth.classList.remove("hidden");
@@ -85,6 +85,7 @@ var Account = {
     this.renderAccountBar();
     if(user){
       this.showAuthGate("game");
+      if(changed&&window.Friends)Friends.onSession();
       if(changed){
         this.cloudReady = false;
         this.profile = null;
@@ -97,6 +98,7 @@ var Account = {
         this.renderAccountBar();
       }
     }else{
+      if(changed&&window.Friends)Friends.onSession();
       this.cloudReady = false;
       this.profile = null;
       this.profileChecked = false;
@@ -240,6 +242,7 @@ var Account = {
         }
         if(res.data){
           self.profile = res.data;
+          self.syncPublicStats();
           self.renderAccountBar(); renderMeta();
           if(window.maybeEnableAdmin) maybeEnableAdmin();
           return;
@@ -261,6 +264,20 @@ var Account = {
         self.profileChecked = true;
         self.profilesUnavailable = true;
       });
+  },
+
+  /* Troféus/arena públicos no perfil (busca e lista de amigos).
+     Só o próprio jogador atualiza os seus (RLS); se as colunas
+     ainda não existirem no Supabase, ignora sem travar nada. */
+  syncPublicStats: function(){
+    if(!this.client||!this.user||!this.profile)return;
+    if(window.ADMIN&&ADMIN.enabled)return;
+    try{
+      this.client.from("profiles").update({
+        pvp_trophies:(typeof pvpTrophies==="function")?pvpTrophies():0,
+        arena:(typeof currentArena==="function")?currentArena().n:1
+      }).eq("user_id",this.user.id).then(function(){},function(){});
+    }catch(e){}
   },
 
   createProfile: function(usernameKey, displayName, contactEmail, done){

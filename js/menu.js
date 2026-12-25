@@ -1,7 +1,7 @@
 /* Menu: abas, campanha, coleção/deck e heróis. */
 /* ================= ABAS / CARTEIRA ================= */
 function showTab(tab){
-  ["home","campaign","collection","heroes","chests","shop","missions","pass","trophies","career"].forEach(function(t){
+  ["home","campaign","collection","heroes","chests","shop","missions","pass","trophies","career","friends"].forEach(function(t){
     $("tab-"+t).classList.toggle("hidden",t!==tab);
   });
   var btns=$("tabNav").querySelectorAll(".tab-btn");
@@ -9,6 +9,7 @@ function showTab(tab){
   renderMeta();
   if(tab==="trophies")scrollTrophyRoadToCurrent();
   if(tab==="pass"&&window.scrollPassToCurrent)scrollPassToCurrent();
+  if(tab==="friends"&&window.Friends){Friends.refresh();Friends.render();}
 }
 $("tabNav").addEventListener("click",function(ev){
   var b=ev.target.closest(".tab-btn"); if(b)showTab(b.getAttribute("data-tab"));

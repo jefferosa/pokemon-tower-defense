@@ -342,7 +342,7 @@ http://localhost:8000.
   desabilitado. Os decks persistem no save da conta; save antigo (um
   deck só) vira o **Deck 1** e os demais começam como cópia dele,
   prontos para editar — nada do progresso é apagado.
-- **Cooperativo 🤝🏰 — Masmorras em mapa único (1.37):** a tela do
+- **Cooperativo 🤝🏰 — Masmorras em mapa único (1.38):** a tela do
   modo abre direto nas Masmorras: cabeçalho de temporada com
   tempo restante, faixa do modificador e **capítulos em faixas
   coloridas fechadas** (um aberto por vez). Capítulo aberto
@@ -372,8 +372,17 @@ http://localhost:8000.
   novo total. Ouro de farm é proporcional às ondas do andar
   (base 15 ondas; 20 = 4/3, 25 = 5/3 do valor-base do
   capítulo) e a derrota paga parcial pelas ondas vencidas.
-  HP/contagem por onda mantêm os tetos atuais (escala até a
-  onda 14), sem salto de dificuldade pelo aumento de ondas.
+  **Dificuldade reforçada (1.38, pedido dele: estava fácil):**
+  pressão combinada de HP (+30% no começo do Cap. 1 até +100%
+  no fim do Cap. 5), contagem (+1 monstro/onda por capítulo,
+  teto 32), velocidade (+4% a +12%) e chefes com HP extra
+  (chefão +15% a +43% além do HP geral; mini-chefe +10% a
+  +30%) — pressão total ≈ +55% nos andares iniciais e ≈ 2,5×
+  nos capítulos altos, sem exigir lendária no Andar 1. Ouro de
+  farm acompanha (+27% no Cap. 1 até +46% no Cap. 5; Infinito
+  900 → 1.300 de ouro/onda e HP/onda 7% → 8,5%); poder
+  recomendado das salas recalculado. Ajuda só no meio e
+  controle fraco contra chefes continuam valendo.
   A batalha é **um só mapa vertical**: lote 5×3 do parceiro em
   cima, lote 5×3 do jogador embaixo e faixa do meio com o
   **🚪 portão**. Monstros do parceiro nascem em cima e **descem**;

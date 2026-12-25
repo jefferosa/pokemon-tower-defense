@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Cooperativo com as ondas certas: Andar 1 tem 15 ondas, Andares 2 a 4 têm 20 e do Andar 5 em diante são 25 ondas. Os chefes por andar sobem com o capítulo: 2, depois 3, 4 e 5.",
-  "contentVersion": 38,
-  "contentVersionName": "1.37",
+  "changelog": "Cooperativo mais difícil: monstros com mais vida e em maior número, um pouco mais rápidos e chefes mais resistentes, apertando mais nos capítulos altos. O ouro de farm aumentou junto e o poder recomendado de cada andar foi atualizado.",
+  "contentVersion": 39,
+  "contentVersionName": "1.38",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.37"
+  "version": "1.38"
 }

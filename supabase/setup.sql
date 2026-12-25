@@ -115,3 +115,139 @@ revoke all on function public.username_available(text) from public;
 revoke all on function public.username_for_email(text) from public;
 grant execute on function public.username_available(text) to anon, authenticated;
 grant execute on function public.username_for_email(text) to anon, authenticated;
+
+-- =====================================================================
+-- Amigos: lista, busca por nome e pedidos (25/12/2026)
+-- Rodar de novo no SQL Editor (é idempotente). Necessário para:
+-- tela de Amigos, adicionar pesquisando pelo nome escolhido
+-- (display_name) ou pelo usuário, aceitar/recusar pedidos, remover
+-- amigo e convidar amigo para o Cooperativo.
+-- Privacidade: as funções abaixo devolvem SÓ nome de exibição,
+-- usuário, troféus e arena — NUNCA o e-mail de outro jogador.
+-- A tabela profiles continua com RLS (cada um só lê a própria
+-- linha); a busca passa pela função search_players, que expõe
+-- apenas os campos públicos acima.
+-- =====================================================================
+
+-- Troféus/arena públicos do perfil (o próprio jogador atualiza os
+-- seus; aparecem na busca e na lista de amigos).
+alter table public.profiles
+  add column if not exists pvp_trophies integer not null default 0;
+alter table public.profiles
+  add column if not exists arena integer not null default 1;
+
+create table if not exists public.friendships (
+  requester_id uuid not null references auth.users (id) on delete cascade,
+  addressee_id uuid not null references auth.users (id) on delete cascade,
+  status       text not null default 'pending'
+               check (status in ('pending','accepted')),
+  created_at   timestamptz not null default now(),
+  primary key (requester_id, addressee_id),
+  check (requester_id <> addressee_id)
+);
+
+create index if not exists friendships_addressee_idx
+  on public.friendships (addressee_id);
+
+alter table public.friendships enable row level security;
+
+-- Só os dois envolvidos veem a relação.
+drop policy if exists "friendships_select_involved" on public.friendships;
+create policy "friendships_select_involved"
+  on public.friendships for select
+  to authenticated
+  using (auth.uid() = requester_id or auth.uid() = addressee_id);
+
+-- Pedido nasce de quem pede, sempre como 'pending'.
+drop policy if exists "friendships_insert_requester" on public.friendships;
+create policy "friendships_insert_requester"
+  on public.friendships for insert
+  to authenticated
+  with check (auth.uid() = requester_id and status = 'pending');
+
+-- Só quem RECEBEU o pedido pode aceitar (virar 'accepted').
+drop policy if exists "friendships_update_addressee" on public.friendships;
+create policy "friendships_update_addressee"
+  on public.friendships for update
+  to authenticated
+  using (auth.uid() = addressee_id)
+  with check (auth.uid() = addressee_id and status = 'accepted');
+
+-- Qualquer um dos dois pode apagar: recusar, cancelar ou remover.
+drop policy if exists "friendships_delete_involved" on public.friendships;
+create policy "friendships_delete_involved"
+  on public.friendships for delete
+  to authenticated
+  using (auth.uid() = requester_id or auth.uid() = addressee_id);
+
+-- Busca de jogadores pelo nome escolhido ou pelo usuário.
+-- Devolve só campos públicos (sem e-mail), no máximo 20.
+create or replace function public.search_players(p_query text)
+returns table (
+  user_id uuid,
+  username text,
+  display_name text,
+  pvp_trophies integer,
+  arena integer
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select p.user_id, p.username, p.display_name, p.pvp_trophies, p.arena
+  from public.profiles p
+  where auth.uid() is not null
+    and p.user_id <> auth.uid()
+    and length(trim(coalesce(p_query, ''))) >= 2
+    and (
+      lower(p.display_name) like '%' || lower(trim(p_query)) || '%'
+      or lower(p.username) like '%' || lower(trim(p_query)) || '%'
+    )
+  order by
+    case when lower(p.username) = lower(trim(p_query)) then 0
+         when lower(p.display_name) = lower(trim(p_query)) then 1
+         else 2 end,
+    p.pvp_trophies desc
+  limit 20;
+$$;
+
+-- Minha lista: amigos aceitos + pedidos enviados/recebidos, com o
+-- nome público do outro lado (sem e-mail).
+create or replace function public.my_friends()
+returns table (
+  user_id uuid,
+  username text,
+  display_name text,
+  pvp_trophies integer,
+  arena integer,
+  status text,
+  direction text
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select
+    p.user_id, p.username, p.display_name, p.pvp_trophies, p.arena,
+    f.status,
+    case when f.status = 'accepted' then 'friend'
+         when f.requester_id = auth.uid() then 'outgoing'
+         else 'incoming' end
+  from public.friendships f
+  join public.profiles p
+    on p.user_id = case when f.requester_id = auth.uid()
+                        then f.addressee_id else f.requester_id end
+  where auth.uid() is not null
+    and (f.requester_id = auth.uid() or f.addressee_id = auth.uid())
+  order by
+    case when f.status = 'pending'
+          and f.addressee_id = auth.uid() then 0
+         when f.status = 'accepted' then 1
+         else 2 end,
+    lower(p.display_name);
+$$;
+
+revoke all on function public.search_players(text) from public;
+revoke all on function public.my_friends() from public;
+grant execute on function public.search_players(text) to authenticated;
+grant execute on function public.my_friends() to authenticated;

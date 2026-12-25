@@ -2173,7 +2173,6 @@ var COOP={
         return '<span class="opp-card r-'+d.rarity+'" title="'+d.name+
           (isMoltres?" · sem nível de mana":" · carta nível de mana "+(levels[i]||1)+" de 5")+'">'+
           '<img src="'+imgSrc(d.dex)+'" alt="">'+
-          talentStonesHTML(d.talentRows,d.idx,"opp-stones")+
           '<b>'+(isMoltres?"🔥":"L."+(levels[i]||1))+"</b></span>";
       }).join("");
       $("oppAvatar").src=imgSrc(partner.heroDex||

@@ -1008,7 +1008,7 @@ function drawBoard(c,geo,view){
     }
     if(u.buffed){
       c.font="16px Nunito,sans-serif";c.textAlign="center";
-      c.fillText("✨",ctr.x+geo.CW/2-16,ctr.y-geo.CH/2+((u.talentRows>0)?42:20));
+      c.fillText("✨",ctr.x+geo.CW/2-16,ctr.y-geo.CH/2+20);
     }
     if(u.blessFx){
       /* Bênção do Tempo: anel verde/rosa + folhas/relógio girando. */
@@ -1065,7 +1065,7 @@ function drawBoard(c,geo,view){
       c.strokeStyle="rgba(125,211,252,"+(0.65+Math.sin(time*6)*0.3)+")";
       c.lineWidth=3.5;
       c.beginPath();c.ellipse(ctr.x,ctr.y-2,50,45,0,0,6.29);c.stroke();
-      var signX=ctr.x+geo.CW/2-17, signY=ctr.y-geo.CH/2+((u.talentRows>0)?44:18);
+      var signX=ctr.x+geo.CW/2-17, signY=ctr.y-geo.CH/2+18;
       c.fillStyle="#0369a1";c.strokeStyle="#e0f2fe";c.lineWidth=2.5;
       c.beginPath();c.arc(signX,signY,14,0,6.29);c.fill();c.stroke();
       c.font="17px Nunito,sans-serif";c.textAlign="center";
@@ -1076,8 +1076,8 @@ function drawBoard(c,geo,view){
       c.font="900 14px Nunito,sans-serif";c.textAlign="center";
       c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.6)";
       var swapTxt="🔮"+Math.ceil(u.swapCd)+"s";
-      c.strokeText(swapTxt,ctr.x+geo.CW/2-((u.talentRows>0)?52:24),ctr.y-geo.CH/2+20);
-      c.fillStyle="#c4b5fd";c.fillText(swapTxt,ctr.x+geo.CW/2-((u.talentRows>0)?52:24),ctr.y-geo.CH/2+20);
+      c.strokeText(swapTxt,ctr.x+geo.CW/2-24,ctr.y-geo.CH/2+20);
+      c.fillStyle="#c4b5fd";c.fillText(swapTxt,ctr.x+geo.CW/2-24,ctr.y-geo.CH/2+20);
     }
     if(u.fury){
       /* selo pequeno em pílula no topo da casa, sem tampar o Moltres */
@@ -1097,43 +1097,6 @@ function drawBoard(c,geo,view){
       var furyTxt="🔥+"+u.furyNeighbors;
       c.strokeText(furyTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
       c.fillStyle="#ffb03c";c.fillText(furyTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
-    }
-    if(u.talentRows>0&&u.species!==undefined&&speciesHasTalents(u.species)){
-      /* Pedrinha de talento na batalha: UMA marca no canto
-         superior direito da casa, substituída a cada fileira
-         liberada (9 quadrado azul · 11 triângulo índigo ·
-         13 círculo roxo · 15 hexágono roxo brilhante). */
-      c.save();
-      var gx=ctr.x+geo.CW/2-13, gy=ctr.y-geo.CH/2+13, gr=9;
-      var gemFill=["","#38bdf8","#6366f1","#a855f7","#d946ef"][u.talentRows];
-      c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=4;c.shadowOffsetY=2;
-      c.beginPath();
-      if(u.talentRows===1){
-        roundRectOn(c,gx-gr,gy-gr,gr*2,gr*2,4);
-      }else if(u.talentRows===2){
-        c.moveTo(gx,gy-gr-1);c.lineTo(gx+gr+1,gy+gr);c.lineTo(gx-gr-1,gy+gr);
-        c.closePath();
-      }else if(u.talentRows===3){
-        c.arc(gx,gy,gr,0,6.29);
-      }else{
-        for(var gi=0;gi<6;gi++){
-          var ga=Math.PI/3*gi-Math.PI/2;
-          var gpx=gx+Math.cos(ga)*(gr+1.5), gpy=gy+Math.sin(ga)*(gr+1.5);
-          if(gi===0)c.moveTo(gpx,gpy);else c.lineTo(gpx,gpy);
-        }
-        c.closePath();
-      }
-      c.fillStyle=gemFill;c.fill();
-      c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
-      c.lineWidth=2.2;c.strokeStyle="#fff";c.stroke();
-      /* brilho da lapidação */
-      c.beginPath();c.arc(gx-3,gy-3.5,2.4,0,6.29);
-      c.fillStyle="rgba(255,255,255,.95)";c.fill();
-      if(u.talentRows===4){
-        c.font="900 10px Nunito,sans-serif";c.textAlign="center";
-        c.fillStyle="#fff";c.fillText("✦",gx,gy+3.5);
-      }
-      c.restore();
     }
     if(u.harmony){
       /* Harmonia: anel duplo pulsante + selo próprio. */

@@ -365,7 +365,7 @@ var CardDetail={
   infoTabHTML:function(d){
     var talentInfo=d.hasTalents
       ?"Tem <b>talentos</b> em dois caminhos e quatro fileiras (coleção Nv. 9/11/13/15). "+
-        "A <b>pedrinha no canto da carta</b> muda a cada fileira liberada: quadradinho azul (Nv. 9), triângulo índigo (Nv. 11), círculo roxo (Nv. 13) e hexágono roxo brilhante (Nv. 15). "+
+        "O <b>símbolo no canto da carta</b> muda a cada fileira liberada: triângulo (Nv. 9), quadrado (Nv. 11), hexágono (Nv. 13) e emblema com asas e coroa (Nv. 15) — na coleção, no deck e no detalhe; em campo ele não aparece. "+
         "Em cada fileira liberada dá para <b>alternar de lado grátis</b>; a última fileira "+
         "muda a aparência para <b>"+d.paths.map(function(p){return p.name;}).join("</b> ou <b>")+
         "</b>, conforme o lado ativo. Veja na aba 🧩 Talentos."
@@ -509,7 +509,8 @@ var CardDetail={
       var milestone='<span class="talent-milestone m'+r.row+(active?" lit":"")+
         '" aria-label="Fileira '+r.row+', nível de coleção '+r.reqLevel+
         ', custo '+r.cost+' Fragmentos'+(active?", liberada":"")+'">'+
-        '<b>'+r.reqLevel+'</b><small>🧩 '+r.cost+'</small></span>';
+        talentSymbolSVG(r.row,r.reqLevel)+
+        '<small>🧩 '+r.cost+'</small></span>';
       if(r.row<4){
         return '<div class="talent-branch'+(active?" lit-"+active:"")+'">'+
           self.talentNodeHTML(d,left)+milestone+self.talentNodeHTML(d,right)+

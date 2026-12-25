@@ -549,23 +549,67 @@ function talentProgressText(state,defs){
   if(!defs||!defs.length)return "sem talentos";
   return "🧩 "+talentUnlockedCount(state)+"/4";
 }
-/* Pedrinha de talento: UMA marca no canto superior da carta,
-   substituída a cada fileira liberada — 4 estágios crescentes:
-   Nv. 9 quadradinho azul · Nv. 11 triângulo índigo lapidado ·
-   Nv. 13 círculo roxo · Nv. 15 hexágono roxo brilhante.
-   Sem nenhuma fileira liberada não há marca (carta limpa); carta
-   sem árvore nunca tem. Aceita o estado da carta ou só a
-   quantidade de fileiras (bot/espelho). */
+/* Símbolo de talento: UMA marca no canto superior da carta,
+   substituída a cada fileira liberada, nos mesmos formatos dos
+   marcos da árvore — Nv. 9 triângulo cinza-azulado · Nv. 11
+   quadrado de cantos arredondados · Nv. 13 hexágono · Nv. 15
+   emblema final com asas e coroa. Sem nenhuma fileira liberada
+   não há marca (carta limpa); carta sem árvore nunca tem.
+   A marca aparece só fora da batalha (coleção, deck, hub,
+   detalhe e preparação); em campo não é desenhada.
+   Aceita o estado da carta ou só a quantidade de fileiras. */
 var TALENT_GEM_STAGES=[
   null,
-  {level:9, name:"quadradinho azul"},
-  {level:11,name:"triângulo índigo"},
-  {level:13,name:"círculo roxo"},
-  {level:15,name:"hexágono roxo brilhante"}
+  {level:9, name:"triângulo cinza-azulado"},
+  {level:11,name:"quadrado cinza-azulado"},
+  {level:13,name:"hexágono cinza-azulado"},
+  {level:15,name:"emblema com asas e coroa"}
 ];
 function talentGemStage(stateOrRows){
   var rows=typeof stateOrRows==="number"?stateOrRows:talentUnlockedCount(stateOrRows);
   return Math.max(0,Math.min(4,rows|0));
+}
+/* Desenho do símbolo em SVG próprio (formas/cores dos marcos).
+   Com `label`, o número do nível entra no meio — é o uso nos
+   marcos centrais da aba Talentos; na carta vai sem número,
+   para continuar legível em tamanho pequeno. */
+function talentSymbolSVG(stage,label){
+  var stroke='stroke="#101827" stroke-width="6" stroke-linejoin="round"';
+  var main='style="fill:var(--ts-main,#52657c)"';
+  var inner='style="fill:var(--ts-inner,#93a7bd)"';
+  var shine='fill="rgba(255,255,255,.38)"';
+  var txt=label?'<text x="'+(stage===4?70:50)+'" y="'+
+    (stage===1?76:stage===4?76:63)+'" text-anchor="middle" '+
+    'font-family="Baloo 2,Nunito,sans-serif" font-weight="800" '+
+    'font-size="'+(stage===4?30:34)+'" fill="#fff" stroke="#101827" '+
+    'stroke-width="5" paint-order="stroke">'+label+'</text>':"";
+  if(stage===1)
+    return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
+      '<path d="M50 7 L91 82 Q96 93 84 93 H16 Q4 93 9 82 Z" '+main+' '+stroke+'/>'+
+      '<path d="M50 27 L76 80 H24 Z" '+inner+' opacity=".85"/>'+
+      '<path d="M50 14 L66 44 L50 38 L34 44 Z" '+shine+'/>'+txt+'</svg>';
+  if(stage===2)
+    return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
+      '<rect x="9" y="9" width="82" height="82" rx="17" '+main+' '+stroke+'/>'+
+      '<rect x="24" y="24" width="52" height="52" rx="11" '+inner+' opacity=".85"/>'+
+      '<path d="M18 26 Q50 12 82 26 L82 40 Q50 28 18 40 Z" '+shine+'/>'+txt+'</svg>';
+  if(stage===3)
+    return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
+      '<path d="M28 7 H72 L94 50 L72 93 H28 L6 50 Z" '+main+' '+stroke+'/>'+
+      '<path d="M35 24 H65 L79 50 L65 76 H35 L21 50 Z" '+inner+' opacity=".85"/>'+
+      '<path d="M30 14 H70 L80 34 Q50 24 20 34 Z" '+shine+'/>'+txt+'</svg>';
+  if(stage===4)
+    return '<svg viewBox="0 0 140 100" aria-hidden="true" focusable="false">'+
+      '<path d="M45 34 L10 18 L19 45 L5 52 L35 76 L48 60 Z" '+
+        'style="fill:var(--ts-wing,#c3cedb)" '+stroke+'/>'+
+      '<path d="M95 34 L130 18 L121 45 L135 52 L105 76 L92 60 Z" '+
+        'style="fill:var(--ts-wing,#c3cedb)" '+stroke+'/>'+
+      '<path d="M70 6 L99 20 V55 Q99 83 70 96 Q41 83 41 55 V20 Z" '+main+' '+stroke+'/>'+
+      '<path d="M70 20 L87 29 V54 Q87 72 70 82 Q53 72 53 54 V29 Z" '+inner+' opacity=".8"/>'+
+      '<path d="M53 36 L59 20 L70 32 L81 20 L87 36 L83 45 H57 Z" '+
+        'fill="#f6c945" stroke="#101827" stroke-width="4" stroke-linejoin="round"/>'+
+      txt+'</svg>';
+  return "";
 }
 function talentStonesHTML(stateOrRows,idx,cls){
   if(idx!==undefined&&idx!==null&&!speciesHasTalents(idx))return "";
@@ -574,9 +618,9 @@ function talentStonesHTML(stateOrRows,idx,cls){
   var info=TALENT_GEM_STAGES[stage];
   return '<span class="talent-gem stage-'+stage+' '+(cls||"")+'" role="img" '+
     'aria-label="Talentos: '+stage+' de 4 fileiras liberadas, até o nível '+info.level+'" '+
-    'title="🧩 Talentos '+stage+'/4 · até o Nv. '+info.level+'"><i></i></span>';
+    'title="🧩 Talentos '+stage+'/4 · até o Nv. '+info.level+'">'+
+    talentSymbolSVG(stage)+'</span>';
 }
-
 /* Definições dos 8 nós (4 fileiras × esquerda/direita). */
 function talentDefsForSpecies(idx){
   var tree=talentTreeForSpecies(idx);

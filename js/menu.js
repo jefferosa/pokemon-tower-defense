@@ -269,7 +269,7 @@ function renderHeroes(){
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
       '<span class="tile-rarity">'+heroRarityText(h)+" · "+categoryText(h)+'</span>'+
       '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
-      /* Herói não tem árvore de talentos: sem pedrinhas no tile. */
+      /* Herói não tem árvore de talentos: sem símbolo de talento no tile. */
       '<span class="tile-name">'+heroRarity(h).icon+" "+disp.name+'</span>'+
       '<span class="tile-ability">'+disp.ability+'</span>'+
       '<span class="tile-target">⭐ só habilidade · recarga '+h.cd+'s</span>'+

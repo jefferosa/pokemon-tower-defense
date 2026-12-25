@@ -201,9 +201,9 @@ http://localhost:8000.
   maior (7), 🩸 finalizador (3). Só as cartas de **curto alcance 👻**
   (Gastly/Gengar, Machop/Machamp, Scyther, Snorlax — de curto alcance)
   só acertam monstros próximos (círculo ao selecionar; raio cresce com
-  fusão e nível da carta), em troca de dano cheio e reforçado; cartas
-  de alcance livre batem a 0,65× do valor da carta, para a partida
-  continuar justa. **Herói não ataca constantemente** (ver abaixo).
+  fusão e nível da carta), em troca de dano maior nos dados. O dano
+  mostrado na carta é o dano do acerto, sem penalidade oculta de
+  alcance. **Herói não ataca constantemente** (ver abaixo).
   Bônus antigos de "+alcance" dos talentos viraram dano.
 - **Categorias, suporte e alinhamento (sinergias de deck):** cada carta
   e herói tem categoria — ⚔️ Dano (11), ✨ Suporte (9), 🌀 Controle (9),
@@ -227,22 +227,47 @@ http://localhost:8000.
   bônus. Vale em PvP, bot, campanha e Onda Infinita; o bot só busca
   alinhar se tiver Mewtwo (e o Abra dele só troca para melhorar a
   Sincronia/Harmonia). Chefe Snorlax silencia suporte e Sincronia.
-  **Fúria Ígnea (cruz de UMA lendária):** só o **Moltres** (dano,
-  Arena 6) ganha **+1 alvo adicional** por outro Moltres adjacente em
-  cruz (cima/baixo/esquerda/direita, sem diagonais), alvos distintos
-  pela prioridade de mira. Cercado pelos **quatro lados**, o Moltres
-  do meio **muda de forma** e entra em **🔥 Fúria**: asas de chama
-  abertas/erguidas, crista de fogo, cauda em pluma, corpo maior,
-  erguido e dourado, com explosão curta ao cercar e volta animada
-  à forma normal ao desfazer a cruz (forma de talento reconhecível
-  pelo anel/selo na base, sem esconder fusão), **+40% de dano**,
-  ataques **em área** (raio 88, vizinhos do alvo com 45% do dano) e
-  **+15 pontos percentuais de crítico** para os Moltres adjacentes.
-  Recalculado a cada mudança do tabuleiro; vale jogador, bot (que
-  prefere invocar Moltres ao lado de Moltres e evita desfazer a cruz
-  fundindo) e espelho online (snapshot carrega fúria/vizinhos/forma
-  de talento; a transição da forma é animada no espelho também).
-  Sem habilidade ativa nova.
+  **Moltres — Sacrifício Ígneo, almas e Fúria (1.29):** o Moltres
+  (lendário de dano, Arena 6, alvo Primeiro) **não tem nível de mana
+  na partida**: não sobe com mana nem recebe esse bônus (as outras
+  cartas continuam até o nível 5; o chefe Mewtwo também não mexe
+  nele). Com Moltres no deck, os **quatro cantos do tabuleiro**
+  (0,0), (4,0), (0,2) e (4,2) ficam marcados com chamas. O botão
+  **🔥 Sacrifício** (recarga 15s, ao lado de Invocar, com contador de
+  almas) absorve os Moltres dos cantos: devolve **100% do custo
+  atual de Invocar por Moltres sacrificado**, os restantes ganham
+  **+20% de dano por 10s** e cada **2 sacrificados** invocam um
+  **Guardião Ígneo** — no PvP ele nasce no campo do oponente (bot ou
+  online, por broadcast); em campanha/Onda Infinita/Cooperativo luta
+  **ao lado do dono por 12s**. Sem Moltres nos cantos, o botão avisa
+  e não consome recarga. Fundir ou sacrificar Moltres gera **almas**
+  (contador no botão e sobre o tabuleiro): cada alma **+2,5% de dano**
+  de todos os Moltres, teto de 40; com **20 almas**, a forma cercada
+  vira **forma superior** (maior, dourada, selo próprio, +30% de dano
+  e +30% de velocidade além da Fúria). Cada Moltres ganha **+1 alvo**
+  por Moltres adjacente em cruz; cercado pelos **quatro lados** muda
+  de forma (asas/crista/cauda de chama, corpo dourado, transição
+  animada) e entra em **🔥 Fúria: +350% de dano**, área (raio 88,
+  45% nos vizinhos) e **+15 pontos de crítico** para os adjacentes.
+  Talentos do Moltres refeitos nos dois caminhos (fileiras já pagas
+  são mantidas, sem cobrar de novo): esquerda = Fúria com 3
+  vizinhos/velocidade com 5 em campo/almas por fusão, recarga −5s,
+  +7% de dano da Fúria por Moltres em campo e forma Chama Eterna com
+  pulso de fogo em área que reduz defesa; direita = almas mais
+  fortes/forma superior com 15, sacrifício que acorda e buffa +30%,
+  guardião que ao morrer reduz fusão e chance de guardião veloz ao
+  abater, e forma Fênix Solar com guardião mais forte/veloz.
+  **Pedrinhas de talento:** carta com árvore mostra 4 pedras (uma por
+  fileira 9/11/13/15, acesas = liberadas) no detalhe, na
+  coleção/deck (hub, modal e faixa do oponente/parceiro) e na
+  batalha (dock e unidade no tabuleiro) — só em carta com talento.
+  **Rebalanceamento 1.29:** dano/intervalo/crítico/dano bônus contra
+  chefes/recarga do herói de todas as cartas na nova escala (comum
+  de referência ~195 de dano; Moltres 522 de dano e 0,8s no nível de
+  coleção 7 em que a lendária nasce), com variação acima/abaixo por
+  função, velocidade e alcance; HP de monstros/chefes, habilidade
+  dos heróis, bot por arena, poder recomendado da campanha e dos
+  andares do cooperativo recalibrados na mesma ordem (×26).
 - **Ondas automáticas:** na Campanha e na Onda Infinita, a primeira onda e
   todas as seguintes começam sozinhas após uma contagem curta. Os selos no
   topo da arena mostram o tempo estimado até o próximo mini-chefe e chefão.

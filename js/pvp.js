@@ -1900,7 +1900,7 @@ var PVP={
         var rewards=[];
         var qty=rarity==="lendario"?1:3;
         grantCard(pick(pool),qty,rewards);
-        copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+qty+
+        copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+rewards[0].qty+
           (rarity==="lendario"?" 👑 LENDÁRIO!":"")+
           (rewards[0].isNew?(rewards[0].rarity==="lendario"?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
       }

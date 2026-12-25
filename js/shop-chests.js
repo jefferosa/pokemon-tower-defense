@@ -79,6 +79,10 @@ function rollRarity(ch,arenaN){
   return "comum";
 }
 function grantCard(idx,qty,rewards){
+  /* Lendária repetida sempre entrega exatamente 1 cópia, venha de
+     onde vier (baú, passe, trilha, carreira, recompensa) — o
+     multiplicador de quantidade do baú não vale para ela. */
+  if(isLegendaryCard(idx))qty=1;
   var st=META.cards[idx], isNew=!st.unlocked;
   st.unlocked=true; st.copies+=qty;
   /* Lendária nova já vem no Nv. 7; repetida só soma cópias para
@@ -283,13 +287,15 @@ function buyOffer(off){
   else{if(META.gems<off.price)return;META.gems-=off.price;}
   off.sold=true;
   if(off.kind==="card"){
+    /* Comprar lendária repetida também é 1 cópia só. */
+    var qty=isLegendaryCard(off.idx)?1:off.qty;
     var st=META.cards[off.idx], isNew=!st.unlocked;
-    st.unlocked=true; st.copies+=off.qty;
+    st.unlocked=true; st.copies+=qty;
     applyLegendaryStartLevel(off.idx,st);
-    if(window.trackCareer)trackCareer("cardsObtained",off.qty);
+    if(window.trackCareer)trackCareer("cardsObtained",qty);
     toast(isNew?("🎉 "+SPECIES[off.idx].names[0]+" desbloqueado"+
       (isLegendaryCard(off.idx)?" já no Nv. "+LEGENDARY_START_LEVEL:"")+"!")
-      :("+"+off.qty+" cópias de "+SPECIES[off.idx].names[0]+"!"));
+      :("+"+qty+(qty===1?" cópia":" cópias")+" de "+SPECIES[off.idx].names[0]+"!"));
   }else if(off.kind==="hero"){
     META.heroes[off.hero.id].unlocked=true; META.heroId=off.hero.id;
     toast("🎉 "+off.hero.name+" desbloqueado!");

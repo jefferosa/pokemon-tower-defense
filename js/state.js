@@ -59,38 +59,57 @@ function applyLegendaryStartLevel(idx,st){
     st.level=LEGENDARY_START_LEVEL;
   return st;
 }
-var COPIES_BASE=[0,2,4,8,15,25,40,60,90,130,180,240,320,430,570];
-/* Cópia de épico/lendário é rara de encontrar, então a quantidade
-   pedida cai conforme a raridade — o esforço continua alto porque
-   cada cópia custa a aparecer. Moedas sobem com raridade e nível. */
-var COPIES_RARITY_MUL={comum:1,raro:0.5,epico:0.25,lendario:0.08};
+/* Tabelas de subida de nível de coleção (índice = nível atual,
+   valor = custo para o próximo). Cópias pedidas caem conforme a
+   raridade, porque cópia rara custa a aparecer; o ouro sobe com
+   raridade e nível, sem virar o gargalo.
+   Lendária já nasce no Nv. 7 e sobe com poucas cópias:
+   Nv. 8 pede 1, Nv. 9 pede 2, e assim por diante até o Nv. 15
+   pedir 8 (36 cópias do 7 ao 15). Cada lendária repetida que o
+   jogador ganha/comprar entrega exatamente 1 cópia (grantCard). */
+var CARD_COPIES_TO_NEXT={
+  comum:   [0,2,4,8,15,25,40,60,80,110,150,200,260,340,440],
+  raro:    [0,1,2,4,8,13,20,30,40,55,75,100,130,170,220],
+  epico:   [0,1,1,2,4,6,10,15,20,28,38,50,65,85,110],
+  lendario:[0,1,1,1,1,1,1,1,2,3,4,5,6,7,8]
+};
+var UPGRADE_GOLD_COST={
+  comum:   [0,20,40,70,110,160,220,300,400,520,680,880,1150,1500,2000],
+  raro:    [0,30,60,100,160,240,330,450,600,780,1020,1320,1700,2250,3000],
+  epico:   [0,45,90,160,250,360,500,675,900,1170,1530,1980,2600,3400,4500],
+  lendario:[0,60,120,200,300,420,550,700,900,1200,1600,2100,2700,3500,4500]
+};
 function copiesToNext(level,idx){
   if(level>=COLLECTION_MAX)return 0;
   var rarity=(idx!==undefined&&SPECIES[idx])?SPECIES[idx].rarity:"comum";
-  var base=COPIES_BASE[level]||999;
-  return Math.max(1,Math.round(base*(COPIES_RARITY_MUL[rarity]||1)));
+  var table=CARD_COPIES_TO_NEXT[rarity]||CARD_COPIES_TO_NEXT.comum;
+  return table[level]||999;
 }
-function upgradeCoinCost(level){
-  /* Níveis altos (10+) custam bem mais: é o caminho dos talentos. */
-  var high=level>=10?(level-8):1;
-  return 40*level*high;
-}
-/* Subir carta rara custa mais moedas: lendário é o topo da raridade. */
 function cardUpgradeCost(idx,level){
+  if(level>=COLLECTION_MAX)return 0;
   var rarity=SPECIES[idx]?SPECIES[idx].rarity:"comum";
-  var mul=rarity==="lendario"?3:rarity==="epico"?1.5:1;
-  return Math.round(upgradeCoinCost(level)*mul);
+  var table=UPGRADE_GOLD_COST[rarity]||UPGRADE_GOLD_COST.comum;
+  return table[level]||9999;
 }
+/* Herói: cópias também caem com a raridade (cópia de herói lendário
+   vem de 1 em 1) e o ouro segue a mesma tabela das cartas. */
+var HERO_COPIES_TO_NEXT={
+  comum:   [0,1,2,4,6,10,15,22,30,42,56,74,96,125,160],
+  raro:    [0,1,1,2,4,6,9,13,18,25,34,45,58,76,98],
+  epico:   [0,1,1,1,2,3,5,7,10,14,19,25,33,43,55],
+  lendario:[0,1,1,1,1,2,2,3,4,5,7,9,12,15,20]
+};
 function heroCopiesToNext(level,hero){
   if(level>=COLLECTION_MAX)return 0;
   var rarity=hero?(typeof hero==="string"?heroById(hero).rarity:hero.rarity):"comum";
-  var table=rarity==="lendario"?[0,1,1,1,2,2,3,4,6,8,11,15,20,27,36]
-    :rarity==="epico"?[0,1,1,2,3,4,6,8,12,16,22,30,40,54,72]
-    :[0,1,2,3,5,8,12,18,26,36,48,64,86,115,154];
+  var table=HERO_COPIES_TO_NEXT[rarity]||HERO_COPIES_TO_NEXT.comum;
   return table[level]||999;
 }
 function heroUpgradeCost(hero,level){
-  return Math.round(upgradeCoinCost(level)*heroRarity(hero).upgradeMul);
+  if(level>=COLLECTION_MAX)return 0;
+  var rarity=hero?(typeof hero==="string"?heroById(hero).rarity:hero.rarity):"comum";
+  var table=UPGRADE_GOLD_COST[rarity]||UPGRADE_GOLD_COST.comum;
+  return table[level]||9999;
 }
 function levelMul(level){return 1+0.12*(level-1);}
 

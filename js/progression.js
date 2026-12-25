@@ -183,13 +183,13 @@ function grantReward(rw){
   }
   if(rw.kind==="cardSpecific"){
     var rewards2=[];grantCard(rw.idx,rw.qty||1,rewards2);
-    return "👑 "+SPECIES[rw.idx].names[0]+" ×"+(rw.qty||1)+
+    return "👑 "+SPECIES[rw.idx].names[0]+" ×"+rewards2[0].qty+
       (rewards2[0].isNew?" (NOVO! Carta lendária desbloqueada já no Nv. "+LEGENDARY_START_LEVEL+"!)":"");
   }
   if(rw.kind==="card"){
     var pool=poolForRarity(rw.rarity||"comum",rw.source);
     var rewards=[];grantCard(pick(pool),rw.qty,rewards);
-    return "🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+rw.qty+
+    return "🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+rewards[0].qty+
       (rewards[0].isNew?(rewards[0].rarity==="lendario"
         ?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
   }

@@ -8,8 +8,10 @@
      e prévia no tabuleiro.
    - Talentos: árvore vertical com eixo central e marcos
      9/11/13/15, dois caminhos × quatro fileiras; tocar num nó
-     mostra a descrição COMPLETA no painel fixo do topo e o botão
-     de liberar/alternar (alternar de lado é grátis). Só
+     mostra a descrição no painel do topo e, numa fileira já
+     liberada, tocar no talento do outro lado alterna na hora,
+     sem confirmar. Liberar fileira nova continua pelo botão
+     (custa Fragmentos). Só
      lendários e alguns épicos têm árvore; os demais (e os heróis)
      mostram isso de forma limpa.
    - Nenhuma descrição corta: o corpo da aba rola por dentro e os
@@ -267,7 +269,7 @@ var CardDetail={
           (this.kind==="hero"?d.rarityLabel:"Carta "+d.rarityLabel.toLowerCase())+
           " · "+d.category+" · "+typesLabel(d.types)+
           (this.kind==="species"?' · ⚔️ Arena '+speciesArena(this.idx):'')+
-          (d.form?' · 🌟 forma de talento':'')+'</p>'+
+          (d.form?' · forma de talento':'')+'</p>'+
         '<img class="detail-img" src="'+d.img+'" alt="'+d.name+'">'+
         (this.kind==="species"?talentStonesHTML(st,this.idx,"detail-stones"):"")+
         '<div class="detail-level-row">'+
@@ -299,7 +301,7 @@ var CardDetail={
     };
     var talentTxt=d.hasTalents
       ?talentStonesHTML(st,this.kind==="species"?this.idx:null,"attr-stones")+" "+
-       talentUnlockedCount(st)+"/4 fileiras · "+(d.form?"🌟 "+d.form.name:"sem forma final ainda")
+       talentUnlockedCount(st)+"/4 fileiras · "+(d.form?d.form.name:"sem forma final ainda")
       :(this.kind==="hero"?"heróis sem talentos por enquanto":"sem talentos por enquanto");
     if(this.kind==="hero"){
       var eq=d.stats.equip;
@@ -366,7 +368,7 @@ var CardDetail={
     var talentInfo=d.hasTalents
       ?"Tem <b>talentos</b> em dois caminhos e quatro fileiras (coleção Nv. 9/11/13/15). "+
         "O <b>símbolo no canto da carta</b> muda a cada fileira liberada: triângulo (Nv. 9), quadrado (Nv. 11), hexágono (Nv. 13) e emblema com asas e coroa (Nv. 15) — na coleção, no deck e no detalhe; em campo ele não aparece. "+
-        "Em cada fileira liberada dá para <b>alternar de lado grátis</b>; a última fileira "+
+        "Em cada fileira liberada, <b>toque no talento do outro lado para alternar na hora</b>; a última fileira "+
         "muda a aparência para <b>"+d.paths.map(function(p){return p.name;}).join("</b> ou <b>")+
         "</b>, conforme o lado ativo. Veja na aba 🧩 Talentos."
       :(this.kind==="hero"
@@ -421,7 +423,7 @@ var CardDetail={
     var status=talentStatus(d.state,def,d.defs);
     var selected=this.selectedTalentId===def.id;
     var stateTxt=status.state==="active"?"✓ ATIVO":
-      status.state==="switchable"?"🔀 alternar grátis":
+      status.state==="switchable"?"": /* tocar alterna na hora, sem texto */
       status.state==="available"?"Liberar · 🧩 "+def.cost:
       "🔒 Nv. "+def.reqLevel;
     var iconInner=def.kind==="form"&&def.form
@@ -434,7 +436,7 @@ var CardDetail={
       'aria-label="Talento '+def.name+'. '+def.desc+' '+stateTxt+'">'+
       '<span class="talent-node-icon">'+iconInner+lock+'</span>'+
       '<b>'+def.name+'</b>'+
-      '<span class="talent-state">'+stateTxt+'</span>'+
+      (stateTxt?'<span class="talent-state">'+stateTxt+'</span>':"")+
     '</button>';
   },
   talentDetailHTML:function(d,def){
@@ -445,11 +447,8 @@ var CardDetail={
     if(status.state==="available")
       action='<button type="button" class="btn green talent-unlock-btn" id="talentUnlockBtn">'+
         'Liberar · 🧩 '+def.cost+'</button>';
-    else if(status.state==="switchable")
-      action='<button type="button" class="btn green talent-unlock-btn" id="talentUnlockBtn">'+
-        'Alternar grátis</button>';
     var stateTxt=status.state==="active"?"✓ ativo na batalha":
-      status.state==="switchable"?"fileira liberada":
+      status.state==="switchable"?"toque nele para ativar":
       status.state==="available"?"pronto para liberar":"🔒 "+status.reason;
     return '<div class="talent-detail" aria-live="polite">'+
       '<div class="talent-detail-head"><span class="talent-node-icon big">'+def.icon+'</span>'+
@@ -514,9 +513,10 @@ var CardDetail={
     var spent=talentSpent(st,d.defs);
     var nextRow=TALENT_ROWS[unlocked]||null;
     var footer=META.talentNotice?META.talentNotice:(unlocked>=4
-      ?"🏆 Todas as fileiras liberadas — alterne de lado grátis."
+      ?"🏆 Todas as fileiras liberadas — toque num talento para alternar."
       :"Próxima fileira: <b>Nv. "+nextRow.reqLevel+"</b> por 🧩 "+nextRow.cost+
-       " · "+unlocked+"/4 liberadas");
+       " · "+unlocked+"/4 liberadas"+
+       (unlocked>0?" · toque num talento para alternar":""));
     return '<div class="talent-screen">'+
       '<div class="talent-panel">'+
         this.talentDetailHTML(d,selectedDef)+
@@ -652,6 +652,15 @@ var CardDetail={
         $("cardDetailBody").scrollTop=0;
         self.selectedTalentId=b.getAttribute("data-talent");
         self.resetArmed=false;
+        /* Fileira já liberada: tocar no outro lado alterna na hora,
+           sem confirmar. Ativo/bloqueado só mostra a descrição;
+           liberar fileira nova continua pelo botão do topo. */
+        var def=d.defs.filter(function(x){return x.id===self.selectedTalentId;})[0];
+        if(def&&talentStatus(d.state,def,d.defs).state==="switchable"&&
+           unlockTalent(d.state,def,d.defs,d.baseName)){
+          renderMeta();
+          SaveManager.persistLocal();
+        }
         self.render();
       });
     });

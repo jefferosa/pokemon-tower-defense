@@ -129,7 +129,6 @@ function buildBattleCards(){
     var isMoltres=isFurySpecies(idx);
     b.innerHTML='<span class="dm-level">'+(isMoltres?"🔥":"L.1")+'</span>'+
       '<img src="'+imgSrc(disp.dex)+'" alt="">'+
-      (disp.form?'<span class="dm-form">🌟</span>':"")+
       (isMoltres?"":'<span class="dm-up" aria-hidden="true">⬆</span>')+
       '<span class="dm-cost">'+(isMoltres?"sem mana":"🧪 "+battleCardCost(1))+'</span>';
     b.addEventListener("click",function(){upgradeBattleCard(idx);});

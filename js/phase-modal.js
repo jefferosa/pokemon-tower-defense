@@ -47,7 +47,6 @@ var PhaseModal={
         var idx=META.deck[i], dd=speciesDisplay(idx);
         slots+='<button type="button" class="deck-slot r-'+SPECIES[idx].rarity+'" data-phase-card="'+idx+
           '" aria-label="Detalhes de '+dd.name+'">'+
-          (dd.form?'<span class="deck-form-star">🌟</span>':"")+
           '<img src="'+imgSrc(dd.dex)+'" alt="">'+
           talentStonesHTML(META.cards[idx],idx,"slot-stones")+
           '<span class="slot-name">'+dd.name+'</span>'+
@@ -58,7 +57,6 @@ var PhaseModal={
     }
     return '<div class="phase-team">'+
       '<button type="button" class="phase-hero-slot r-'+hero.rarity+'" id="phaseHeroSlot" aria-label="'+heroRarityText(hero)+" "+heroDisp.name+' — toque para detalhes">'+
-        (heroDisp.form?'<span class="deck-form-star">🌟</span>':"")+
         '<img src="'+imgSrc(heroDisp.dex)+'" alt=""><span class="slot-name">'+heroRarity(hero).icon+" "+heroDisp.name+'</span>'+
         '<span class="slot-level">'+heroRarity(hero).label+" · Nv."+META.heroes[hero.id].level+
         '</span></button>'+

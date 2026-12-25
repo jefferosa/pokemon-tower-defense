@@ -196,7 +196,6 @@ function renderCollection(){
       arenaLocked?" — libera na Arena "+speciesArena(idx):" — bloqueado")+". Toque para detalhes.");
     card.innerHTML=
       (inDecks.length?'<span class="tile-badge deck-badge">✓ DECK '+inDecks.join("·")+'</span>':"")+
-      (disp.form?'<span class="tile-badge form-badge">🌟 FORMA</span>':"")+
       (sp.rarity==="lendario"?'<span class="tile-badge legendary-badge">👑 LENDÁRIO</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
@@ -264,7 +263,6 @@ function renderHeroes(){
     card.innerHTML=
       (active?'<span class="tile-badge deck-badge">⭐ ATIVO</span>':"")+
       (h.rarity==="lendario"?'<span class="tile-badge legendary-badge">👑 LENDÁRIO</span>':"")+
-      (disp.form?'<span class="tile-badge form-badge">🌟 FORMA</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
       '<span class="tile-rarity">'+heroRarityText(h)+" · "+categoryText(h)+'</span>'+

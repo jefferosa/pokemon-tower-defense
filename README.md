@@ -22,16 +22,16 @@ js/
   trophy-road.js      Trilha de Troféus subindo de baixo pra cima, marcos e baú lendário
   career.js           Missões de Carreira: capítulos de 10 missões em ordem
   card-detail.js      Detalhe da carta: abas Carta/Atributos/Talentos/Info, Atualizar
-  phase-modal.js      Modal da fase/Onda Infinita/PvP/Cooperativo: chefão, deck, Iniciar sempre visível
+  phase-modal.js      Modal da fase/Cooperativo/PvP: capítulos e andares, chefão, deck, Iniciar sempre visível
   admin.js            Conta ADM separada (testes): infinita/desbloqueada, sem botão e sem gravar no save
   home.js             Tela inicial (hub): modos de jogo e atalhos
   shop-chests.js      Baús e loja
   attack-fx.js        Visual dos ataques: gesto ao disparar, projéteis/impactos por tipo
   battle.js           Batalha: invocação, ondas, combate, habilidade
-  endless.js          Modo Onda Infinita (só recompensas): ondas sem fim
+  coop-enemies.js     Monstros/chefes dos andares do Cooperativo
   pvp-bosses.js       Chefes do PvP: agenda de 1 min, absorção do campo, habilidades
   pvp.js              PvP ranqueado online (Realtime) + bot por arena
-  coop.js             Cooperativo por andares (farm de ouro) + bot aliado
+  coop.js             Cooperativo em capítulos de 3 andares (farm de ouro, baús) + bot aliado
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
@@ -224,7 +224,7 @@ http://localhost:8000.
   e ataques **em área** (raio 96, vizinhos com 55% do dano), com anel
   e selo próprios; linhas horizontal (rosa) e vertical (violeta) são
   desenhadas no tabuleiro e no espelho. Talentos do Mewtwo ampliam os
-  bônus. Vale em PvP, bot, campanha e Onda Infinita; o bot só busca
+  bônus. Vale em PvP, bot, campanha e cooperativo; o bot só busca
   alinhar se tiver Mewtwo (e o Abra dele só troca para melhorar a
   Sincronia/Harmonia). Chefe Snorlax silencia suporte e Sincronia.
   **Moltres — Sacrifício Ígneo, almas e Fúria (1.29):** o Moltres
@@ -238,7 +238,7 @@ http://localhost:8000.
   atual de Invocar por Moltres sacrificado**, os restantes ganham
   **+20% de dano por 10s** e cada **2 sacrificados** invocam um
   **Guardião Ígneo** — no PvP ele nasce no campo do oponente (bot ou
-  online, por broadcast); em campanha/Onda Infinita/Cooperativo luta
+  online, por broadcast); em campanha/cooperativo luta
   **ao lado do dono por 12s**. Sem Moltres nos cantos, o botão avisa
   e não consome recarga. Fundir ou sacrificar Moltres gera **almas**
   (contador no botão e sobre o tabuleiro): cada alma **+2,5% de dano**
@@ -268,7 +268,7 @@ http://localhost:8000.
   função, velocidade e alcance; HP de monstros/chefes, habilidade
   dos heróis, bot por arena, poder recomendado da campanha e dos
   andares do cooperativo recalibrados na mesma ordem (×26).
-- **Ondas automáticas:** na Campanha e na Onda Infinita, a primeira onda e
+- **Ondas automáticas:** na Campanha e no Cooperativo, a primeira onda e
   todas as seguintes começam sozinhas após uma contagem curta. Os selos no
   topo da arena mostram o tempo estimado até o próximo mini-chefe e chefão.
 - **Campanha:** 8 fases com chefão na última onda; **3 corações** como nos
@@ -282,40 +282,63 @@ http://localhost:8000.
 - **5 decks:** o jogador monta e salva **5 decks** (slots 1–5), cada um com 5 Pokémon; o **herói é global** (aba
   Heróis) e aparece junto do time. As abas 1–5 ficam na Coleção (onde
   cada deck é montado tocando nas cartas; o selo da carta mostra em
-  quais decks ela está) e no modal da fase/Onda Infinita (onde se
+  quais decks ela está) e no modal da fase/Cooperativo (onde se
   escolhe qual deck usar naquela batalha). Batalha exige deck válido de
   5; deck incompleto aparece com ⚠️ e o botão de iniciar fica
   desabilitado. Os decks persistem no save da conta; save antigo (um
   deck só) vira o **Deck 1** e os demais começam como cópia dele,
   prontos para editar — nada do progresso é apagado.
-- **Cooperativo 🤝 (farm de ouro):** dois treinadores defendem juntos,
-  cada um no seu tabuleiro (parceiro em cima, jogador embaixo), subindo
-  **andares sem teto** (8–12 ondas por andar, mini-chefe no meio e
-  chefão na última onda). **6 corações compartilhados** pela dupla:
-  monstro que passa em qualquer tabuleiro tira do mesmo coração
-  (chefão tira 2). As ondas nascem iguais dos dois lados (seed da
-  partida) e a próxima só começa quando os dois limparam a atual.
-  Vencer paga **ouro na escala atual** (Andar 1: 1.500 ao repetir,
-  3.000 na primeira conclusão; Andar 5: 6.100/12.200; Andar 10:
-  35.200/70.400), crescendo por andar, mais algumas cópias
-  comuns/raras — **nada de lendária** e **nenhum troféu**: subir de
-  arena continua sendo só no PvP Ranqueado. Completar um andar libera
-  o próximo (progresso salvo na conta; save antigo entra no Andar 1).
-  Pareamento online pelo mesmo Realtime do PvP: mesmo andar primeiro,
-  amplia para um andar acima ou abaixo (a partida roda no menor dos
-  dois) e, sem parceiro em ~18s, entra **bot aliado** com deck/níveis
-  adequados ao andar, limitados pela força do deck do jogador para
-  não carregar a dupla sozinho. Se o parceiro online cair no meio,
-  um bot aliado assume o tabuleiro dele. Batalhas cooperativas contam
-  para missões/passe/carreira genéricas (batalhas jogadas/vencidas,
-  dano, monstros), sem obrigar o modo para progredir no PvP.
-- **Onda Infinita (só recompensas):** ondas sem fim, cada vez mais fortes
-  (vida ~+18% por onda, tipos novos conforme avança), **mini-chefe a cada
-  5 ondas** e **chefão a cada 10**. O jogador tem **3 corações**: monstro
-  que passa tira 1 coração (chefão tira 2). Ao perder, a tela de resultado
-  mostra ondas sobrevividas, dano total causado, monstros derrotados e as
-  recompensas (Gold/moedas, gemas, Fragmentos de Talento e cópias a partir da onda 10), além do
-  recorde pessoal, que fica salvo na conta. Não dá troféus nem sobe arena.
+- **Cooperativo 🤝🏰 (capítulos e andares, farm de ouro — 1.30):**
+  dois treinadores defendem juntos, cada um no seu tabuleiro
+  (parceiro em cima, jogador embaixo), subindo **capítulos de 3
+  andares sem teto** (Capítulo 1 = Andares 1–3, Capítulo 2 =
+  Andares 4–6, e assim por diante). Cada capítulo tem tema/visual
+  próprio (Bosque Inicial, Lago Cristal, Montanha de Cinzas,
+  Gruta Elétrica, Torre Psíquica, Jardim Lunar, Ilha de Gelo,
+  Vale dos Dragões, repetindo com número) e **faixa expansível**
+  na tela do modo, rolando por dentro no celular. Cada andar
+  mostra nome, chefão (imagem), ondas, tipos, **poder
+  recomendado** (nível médio do deck e DPS), **recompensa de
+  ouro**, estado (✓ vencido / 🔒 com o requisito) e botão
+  **Jogar**, com escolha entre os 5 decks. Cada andar é mais
+  difícil que o anterior (8–12 ondas, mini-chefe no meio, chefão
+  na última onda, HP dos monstros +38% por andar). **6 corações
+  compartilhados** pela dupla: monstro que passa em qualquer
+  tabuleiro tira do mesmo coração (chefão tira 2). As ondas
+  nascem iguais dos dois lados (seed da partida) e a próxima só
+  começa quando os dois limparam a atual. Vencer paga **ouro na
+  escala atual** (Andar 1: 1.500 ao repetir, 3.000 na primeira
+  conclusão; Andar 5: 6.100/12.200; Andar 10: 35.200/70.400),
+  crescendo por andar, mais algumas cópias comuns/raras; derrota
+  paga ouro parcial pelas ondas vencidas. **Completar os 3
+  andares do capítulo paga o baú do capítulo, uma vez só** (pago
+  na vitória que completa, ou resgatável na tela do modo para
+  quem já tinha concluído antes dos baús existirem): capítulo
+  ímpar = Grande Baú (do Capítulo 5 em diante, Baú Mestre);
+  **capítulo par termina em múltiplo de 6 — Andar 6, 12, 18… —
+  e paga 👑 baú lendário**: uma carta lendária aleatória entre
+  as liberadas na arena do jogador, **1 cópia** (nova entra no
+  Nv. 7; na Arena 1 usa o elenco da Arena 2 para nunca travar).
+  Repetir andar **não farma baú**: paga só o ouro de farm.
+  Completar um andar libera o próximo; completar o capítulo
+  libera o próximo capítulo (progresso salvo na conta em
+  `coop.chapterChests`; save antigo migra sem perder andares
+  liberados/concluídos). **Modificador de temporada:** um bônus
+  simples rotativo por mês (mana inicial +30 ou +20% de dano de
+  um tipo), mostrado no topo da tela do modo e aplicado na
+  partida. **Nenhum troféu**: subir de arena continua sendo só
+  no PvP Ranqueado. Pareamento online pelo mesmo Realtime do
+  PvP: mesmo andar primeiro, amplia para um andar acima ou
+  abaixo (a partida roda no menor dos dois) e, sem parceiro em
+  ~18s, entra **bot aliado** com deck/níveis adequados ao andar,
+  limitados pela força do deck do jogador para não carregar a
+  dupla sozinho. Se o parceiro online cair no meio, um bot
+  aliado assume o tabuleiro dele. Batalhas cooperativas contam
+  para missões/passe/carreira (batalhas, dano, monstros e as
+  missões próprias de ondas/andares do Cooperativo), sem obrigar
+  o modo para progredir no PvP. O recorde antigo do modo
+  anterior permanece apenas no save (`endlessBest`), sem tela
+  própria e sem apagar progresso de ninguém.
 
 ## Visual dos ataques
 
@@ -373,7 +396,7 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   que se recupera aos poucos (retornos decrescentes), então
   empurrões repetidos — de cartas como o Pidgey, talentos ou
   heróis — não travam o caminho nem o chefe no lugar. Vale em
-  campanha, Onda Infinita, PvP online e contra bot (o bot usa a
+  campanha, cooperativo, PvP online e contra bot (o bot usa a
   habilidade do herói dele com recarga e o mesmo efeito, e os
   mesmos procs de controle das cartas; o espelho mostra
   ativação/recarga).
@@ -395,7 +418,7 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
 - **Tela inicial limpa:** só o essencial — recursos, perfil, arena/
   troféus com barra, herói visível em linha própria (nunca atrás do
   deck) com uma linha curta de habilidade/recarga, deck de 5 cartas,
-  PvP Ranqueado em destaque e Missões/Passe/Campanha/Onda Infinita
+  PvP Ranqueado em destaque e Missões/Passe/Campanha/Cooperativo
   sem apertar. Descrição completa só ao tocar no herói.
 - **Equipamentos do herói 🎒:** 3 slots — **arma** (espada/arco/
   cajado conforme o herói), **armadura/capa** e **acessório/amuleto**
@@ -437,7 +460,7 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
 - **Missões de Carreira 👑:** aba própria pelo hub, com capítulos
   sequenciais gerados sem teto (pelo menos os 10 primeiros e além).
   Cada capítulo tem **10 missões em ordem**: só a atual conta
-  progresso (batalhas, PvP, campanha, Onda Infinita, dano, monstros,
+  progresso (batalhas, PvP, campanha, cooperativo, dano, monstros,
   troféus, invocações, fusões, baús, cópias, moedas gastas, chefes,
   habilidade do herói e missões resgatadas); as seguintes ficam
   bloqueadas até concluir/resgatar a anterior. Cada missão tem
@@ -502,7 +525,7 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   arena única da partida; o convidado adota esses valores e
   entrega na hora as levas que o anfitrião já entregou, com as
   mesmas especificações — sem pular, duplicar ou ficar na frente.
-  O anúncio de chefe também carrega relógio e índice. Campanha e Onda Infinita **ficam como estavam** (ondas
+  O anúncio de chefe também carrega relógio e índice. Campanha e Cooperativo **ficam como estavam** (ondas
   próprias) — a regra por tempo é do PvP. Valem invocação com mana, fusão,
   cartas até Nv. 5 de mana na partida, herói/habilidade e talentos/formas.
   Pausa e velocidade ficam desabilitadas no PvP; sair é desistir
@@ -546,7 +569,7 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   e retomada são anunciados no canal (com o snapshot como reserva) e
   o convidado usa cálculo local se o anúncio não chegar em 4s.
   Contra bot, vale a mesma regra nos dois tabuleiros. Campanha e
-  Onda Infinita mantêm o ritmo próprio (chefão na última onda /
+  Cooperativo mantém o ritmo próprio (chefão na última onda do andar /
   mini-chefe a cada 5 e chefão a cada 10), sem absorção — chefe por
   minuto absorvendo o campo é regra do PvP.
 - **Habilidade única de cada chefe** (atrapalha enquanto ele estiver
@@ -671,7 +694,7 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   difícil: só Arena 10+, como 5% dos acertos do Baú Lendário
   (0,4% por baú), oferta direta raríssima de **💎 1.500** ou
   **Passe nível 30** — nunca em baú comum, prêmio de arena,
-  PvP ou Onda Infinita. **Toda carta lendária já vem no nível de
+  PvP ou repetindo andar do cooperativo. **Toda carta lendária já vem no nível de
   coleção 7 ao ser adquirida**, pela
   raridade de obtenção; quem já tinha uma abaixo do 7 sobe para o 7
   ao carregar o save, mantendo cópias/talentos. Repetida entrega

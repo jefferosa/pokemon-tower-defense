@@ -19,7 +19,7 @@
     <div class="auth-logo">
       <img id="authHeroImg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="Pikachu">
       <h1>Pokémon<br>Tower Defense</h1>
-      <p>Defenda o cristal, monte seu deck e sobreviva à Onda Infinita!</p>
+      <p>Defenda o cristal, monte seu deck e suba os capítulos do Cooperativo!</p>
     </div>
 
     <p class="auth-checking" id="authChecking">⏳ Verificando sua sessão…</p>
@@ -103,7 +103,7 @@
         <div class="arena-main">
           <h1 id="homeArenaLabel">Arena Pokémon</h1>
           <div class="arena-track"><div class="arena-fill" id="homeArenaFill"></div></div>
-          <p id="homeArenaInfo">Avance na campanha e sobreviva à Onda Infinita.</p>
+          <p id="homeArenaInfo">Avance na campanha e nos capítulos do Cooperativo.</p>
           <p class="home-arena-cta">🏆 Trilha de Troféus — toque para ver os prêmios <span class="prog-badge hidden" id="trophyBadge"></span></p>
         </div>
       </button>
@@ -134,13 +134,9 @@
           <span class="mode-caption" id="homeCampaignInfo"></span>
         </div>
         <div class="mode-choice">
-          <button class="mode-big mode-big-endless" id="modeEndlessBtn">♾️ Onda Infinita</button>
-          <span class="mode-caption" id="homeEndlessInfo"></span>
+          <button class="mode-big mode-big-coop" id="modeCoopBtn">🤝 Cooperativo</button>
+          <span class="mode-caption" id="homeCoopInfo"></span>
         </div>
-      </div>
-      <div class="mode-coop-row">
-        <button class="mode-big mode-big-coop" id="modeCoopBtn">🤝 Cooperativo · Farm de Ouro</button>
-        <span class="mode-caption" id="homeCoopInfo"></span>
       </div>
     </div>
 
@@ -328,7 +324,7 @@
   <div class="modal help-modal">
     <h2>Como jogar</h2>
     <ul class="help-list">
-      <li><b>Objetivo:</b> impeça os selvagens de atingir o cristal 💎. Em <b>todos os modos</b> (campanha, Onda Infinita e PvP) você tem ❤️❤️❤️ — monstro que passa tira 1 coração e o chefão tira 2. Os corações ficam sempre visíveis na faixa acima do tabuleiro.</li>
+      <li><b>Objetivo:</b> impeça os selvagens de atingir o cristal 💎. Na <b>campanha e no PvP</b> você tem ❤️❤️❤️ e no <b>Cooperativo</b> a dupla divide ❤️❤️❤️❤️❤️❤️ — monstro que passa tira 1 coração e o chefão tira 2. Os corações ficam sempre visíveis na faixa acima do tabuleiro.</li>
       <li><b>Chefes do PvP 👑:</b> a partida <b>não tem limite de tempo</b> — acaba só quando alguém perder os 3 corações. A cada <b>1 minuto</b> nasce um chefe nos dois tabuleiros (mini-chefe e chefão alternando), cada um com uma <b>habilidade única</b> que atrapalha enquanto estiver vivo: Mr. Mime embaralha seu tabuleiro, Mewtwo abaixa o nível de mana das suas cartas (não mexe na fusão em campo), Gengar faz seus Pokémon dormirem, Alakazam bloqueia Invocar, Snorlax silencia suporte e a Sincronia Mental e mais. Ao nascer, o chefe <b>absorve todos os monstros do seu campo</b> e eles viram <b>HP extra</b> dele — o HP base é <b>o mesmo dos dois lados</b> e o extra é só pela <b>quantidade</b> absorvida: <b>menos monstros, chefe com menos HP</b>; campo lotado, chefe mais forte. Enquanto ele vive, <b>só o chefe fica em campo</b>: nenhum outro monstro nasce e o <b>relógio da partida congela</b> para os dois. Quem derrotar o chefe primeiro <b>espera sem monstros</b> (pode invocar, fundir e subir cartas) até o outro lado derrotar ou deixar o chefe passar; aí o relógio volta a andar <b>do mesmo ponto para os dois</b> e o próximo chefe chega 1 minuto de relógio depois. A contagem no topo mostra quem vem e em quanto tempo.</li>
       <li><b>PvP por tempo ⏱️:</b> no PvP os monstros ficam mais fortes <b>pelo relógio da partida</b>, não pela onda: os dois tabuleiros recebem as <b>mesmas levas nos mesmos horários</b>, com a mesma força no mesmo instante. <b>Matar rápido não adianta a próxima leva nem deixa os monstros mais fortes antes</b> — quem não dá conta acumula monstros no caminho, vaza corações e perde primeiro. A faixa central mostra o relógio da partida.</li>
       <li><b>Controle com retorno decrescente 🌀:</b> atordoar, dormir, congelar, prender, encantar e a confusão do Abra duram <b>menos de meio segundo</b> em monstro comum (herói, até ~1s) e depois o monstro fica <b>imune a controle por alguns segundos</b> — vale para comum, rápido e tanque, e <b>chefes resistem ainda mais</b> (mini-chefe até 0,45s, chefão até 0,32s, imunidade longa). Lentidão tem teto (comum no máximo −35%, chefão −20%) e empurrão repetido vale cada vez menos: <b>controle ajuda, mas nenhum tabuleiro trava o caminho nem segura o chefe</b> — ele sempre avança. Dano direto continua valendo normalmente.</li>
@@ -340,8 +336,8 @@
       <li><b>Épicos e lendários por arena 🔮👑:</b> na <b>Arena 1</b> ainda não vem épico nem lendário. A partir da <b>Arena 2</b> já começa a ter chance: <b>1 épico (Abra) e 1 lendário (Articuno)</b> no sorteio. Depois libera <b>+1 épico por arena</b> (Gastly na 3, Scyther na 4, Dratini na 5, Lapras na 6, Snorlax na 7, Aerodactyl na 8 e Magikarp na 9) e <b>lendários liberando aos poucos</b> (Zapdos na 4, Moltres na 6, <b>Celebi na 7</b>, Mew na 8, Mewtwo na 9 e Charizard Lendário na 10). A chance também sobe com a arena e com a qualidade do baú. <b>Carta lendária não é recompensa por subir de arena:</b> adquire-se por <b>sorte em baú</b> ou <b>comprando na loja por preço alto</b> (oferta rara, 💎 600). O <b>Baú Lendário</b> da loja (💎 250, a partir da Arena 2) tem <b>8% de chance de trazer um lendário</b> liberado na sua arena. O <b>Charizard Lendário</b> é separado do Charmander comum e o mais difícil: só na Arena 10+, como a parte mais rara do Baú Lendário, em oferta direta raríssima (💎 1.500) ou no <b>Passe nível 30</b>. Pela raridade, <b>toda carta lendária já vem no nível de coleção 7</b> ao ser adquirida. Talentos seguem nos níveis 9/11/13/15.</li>
       <li><b>Subir o nível da coleção ⬆️:</b> no detalhe da carta ou do herói, <b>Atualizar</b> paga <b>cópias + moedas</b>. No começo atualizar é barato (até o Nv. 6, no máximo <b>1.000 de ouro</b>); nos níveis altos o ouro sobe forte — do Nv. 11 para o 12 são <b>25.000</b> (comum), <b>30.000</b> (rara) e <b>40.000</b> (épica). Quanto mais rara a carta, <b>menos cópias</b> ela pede e mais ouro custa. Partidas, missões, passe, trilha e carreira pagam ouro nessa nova escala. <b>Lendária já vem no Nv. 7</b> e sobe com poucas cópias: <b>Nv. 8 pede 1 cópia, Nv. 9 pede 2, Nv. 10 pede 3</b> e assim por diante, até o <b>Nv. 15 pedir 8</b>. Cada lendária repetida que você ganhar ou comprar entrega <b>exatamente 1 cópia</b>.</li>
       <li><b>Trilha de Troféus 🏆:</b> toque na sua arena no início ou no botão <b>Trilha</b>. Ela sobe <b>de baixo pra cima</b> e abre na sua altura; toque num prêmio para ver as informações e resgatar. A cada <b>30 troféus</b> há um prêmio (moedas, cópias, cristais, equipamento, Fragmento, baú), e cada faixa de arena mostra o <b>poder recomendado</b> e as <b>cartas que ela desbloqueia</b>. Resgate é <b>uma vez só pelo seu recorde de troféus</b> — descer de arena não libera de novo, e quem já tem troféus resgata os marcos atrasados. A partir do marco da <b>Arena 7</b> (e 8, 9, 10 e prestígio), o prêmio é um <b>👑 baú de carta lendária</b>: uma lendária aleatória entre as liberadas naquela arena.</li>
-      <li><b>Campanha e Onda Infinita</b> são só para <b>recompensas</b> (moedas e cópias; gemas/Fragmentos só em marcos raros) — não dão troféus.</li>
-      <li><b>Cooperativo 🤝🏰:</b> defenda <b>junto com um parceiro</b>, cada um no seu tabuleiro, subindo <b>andares sem teto</b> — é o modo de <b>farmar ouro</b>. Vocês dividem <b>6 corações</b>: monstro que passa em qualquer tabuleiro tira do mesmo coração (chefão tira 2). As ondas nascem iguais dos dois lados e a próxima só começa quando <b>os dois limparam</b> a atual; tem mini-chefe no meio do andar e chefão na última onda. Vencer paga <b>muito ouro</b> (mais a cada andar; <b>primeira conclusão paga o dobro</b>, repetir paga o valor normal de farm) e algumas cópias comuns/raras — <b>nada de lendária</b> aqui. Completar um andar <b>libera o próximo</b>. A busca procura parceiro no <b>mesmo andar</b>, amplia para um andar acima ou abaixo se ninguém aparecer e, por fim, entra um <b>bot aliado</b> adequado ao andar. Cooperativo <b>não dá troféu nem sobe arena</b> — o foco de progressão continua sendo o PvP Ranqueado.</li>
+      <li><b>Campanha e Cooperativo</b> são só para <b>recompensas</b> (moedas, cópias e baús de capítulo) — não dão troféus.</li>
+      <li><b>Cooperativo 🤝🏰:</b> defenda <b>junto com um parceiro</b>, cada um no seu tabuleiro, subindo <b>capítulos de 3 andares sem teto</b> (Capítulo 1 = Andares 1–3, Capítulo 2 = Andares 4–6 e assim por diante) — é o modo de <b>farmar ouro</b>. Cada andar é mais difícil que o anterior, mostra <b>poder recomendado</b> e paga <b>ouro</b> (mais a cada andar; <b>primeira conclusão paga o dobro</b>, repetir paga o valor normal de farm e derrota paga parcial), mais algumas cópias comuns/raras. Vocês dividem <b>6 corações</b>: monstro que passa em qualquer tabuleiro tira do mesmo coração (chefão tira 2). As ondas nascem iguais dos dois lados e a próxima só começa quando <b>os dois limparam</b> a atual; tem mini-chefe no meio do andar e chefão na última onda. <b>Completar os 3 andares do capítulo paga o baú do capítulo, uma vez só</b> — e no <b>Andar 6</b> (e nos múltiplos de 6: 12, 18…) o baú é <b>👑 lendário</b>: uma carta lendária aleatória entre as liberadas na sua arena, <b>1 cópia</b> (se for nova, já entra no <b>Nv. 7</b>). Repetir andar não farma baú: paga só o ouro. Todo mês há um <b>modificador de temporada</b> (mana inicial extra ou +20% de dano de um tipo), mostrado no topo da tela do modo. A busca procura parceiro no <b>mesmo andar</b>, amplia para um andar acima ou abaixo se ninguém aparecer e, por fim, entra um <b>bot aliado</b> adequado ao andar. Cooperativo <b>não dá troféu nem sobe arena</b> — o foco de progressão continua sendo o PvP Ranqueado.</li>
       <li><b>Invocar:</b> botão abaixo do tabuleiro traz um Pokémon do deck (custo de mana sobe a cada invocação).</li>
       <li><b>Cartas na partida (mana):</b> toque nas cartas embaixo para subir até o <b>nível 5</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível). <b>Exceção: o Moltres não tem nível de mana</b> — ele usa o Sacrifício Ígneo e as almas.</li>
       <li><b>7 níveis de fusão 🔷:</b> a unidade nasce no <b>nível 1, com um círculo</b> ao redor. Cada fusão muda a forma ao redor dela: <b>círculo → triângulo → quadrado → pentágono → hexágono → estrela → coroa dourada</b> (nível 7, máximo, com o número no selo). Cada nível aumenta <b>dano</b> (×1 / ×2,2 / ×4,6 / ×9,2 / ×17,5 / ×32 / ×56), <b>velocidade de ataque</b> (+7% por nível) e a <b>força da habilidade</b> (+18% por nível). A espécie evolui nos marcos: fusão 1–2 forma base, 3–5 forma intermediária, 6–7 forma final.</li>
@@ -356,11 +352,11 @@
       <li><b>Missões de Carreira 👑:</b> capítulos sequenciais com <b>10 missões em ordem</b> — só a missão atual conta, e concluir/resgatar libera a próxima. Cada missão tem prêmio e a <b>décima de cada capítulo</b> traz um prêmio melhor; no <b>capítulo 10</b>, o prêmio final é um <b>👑 baú de carta lendária</b> aleatória entre as liberadas na sua arena.</li>
       <li><b>Passe de Batalha 🎟️:</b> trilha visual de <b>30 níveis, de cima pra baixo</b>, que <b>muda de recompensas todo mês</b> (tema novo, cartas, equipamentos, gemas e Fragmentos nos níveis altos). Toque num prêmio para ver as informações e resgatar. XP vem das missões e um pouco de cada partida. Na virada do mês, o liberado não resgatado é <b>coletado automaticamente</b> e a trilha recomeça. Tudo grátis, jogando.</li>
       <li><b>Campanha:</b> toque numa fase para abrir os detalhes (chefão final, recompensas), escolher o time e tocar em <b>Iniciar batalha</b>.</li>
-      <li><b>5 decks:</b> monte os decks 1–5 na Coleção e escolha qual usar no modal da fase ou da Onda Infinita. O herói é global (aba Heróis).</li>
+      <li><b>5 decks:</b> monte os decks 1–5 na Coleção e escolha qual usar no modal da fase ou do Cooperativo. O herói é global (aba Heróis).</li>
       <li><b>Coleção:</b> deck no topo (5 cartas com nome e nível), abas de deck 1–5, filtros por categoria/lendários e grade rolando por dentro. Toque numa carta para abrir o detalhe com abas <b>Carta · Atributos · Talentos · Info</b>, <b>Atualizar</b> o nível com cópias + moedas e montar os decks.</li>
       <li><b>Talentos 🧩:</b> nesta fase só os <b>lendários</b> (Articuno, Zapdos, Moltres, Celebi, Mewtwo, Mew e Charizard Lendário) e alguns <b>épicos</b> (Gastly/Gengar, Abra/Alakazam, Dratini/Dragonite, Lapras, Snorlax e Aerodactyl) têm talentos; heróis e as demais cartas ficam sem por enquanto. A árvore tem <b>dois caminhos</b> (esquerda/direita) e <b>quatro fileiras</b>: fileira 1 no <b>nível de coleção 9</b>, fileira 2 no <b>11</b>, fileira 3 no <b>13</b> e a última no <b>15</b> — liberar custa Fragmentos (🧩 2/3/5/8). Em cada fileira liberada você escolhe um lado e pode <b>alternar entre eles depois, grátis</b>; as linhas acesas mostram o lado ativo. Toque num talento para ler a descrição completa no painel do topo. As <b>pedrinhas</b> na carta mostram quantas fileiras estão liberadas (detalhe, coleção/deck e batalha, só em carta com talento). A <b>última fileira muda a aparência</b> da carta (detalhe, coleção, deck e batalha), conforme o lado ativo — ex.: Charizard Lendário vira Mega Charizard X ou Gigantamax Charizard. Nível de coleção vai até <b>15</b>. Resetar devolve os Fragmentos.</li>
       <li><b>Descrições completas:</b> habilidade, suporte, categoria, mira e talentos aparecem inteiros na aba <b>Info</b> do detalhe e nas caixas expansíveis (toque para abrir).</li>
-      <li><b>Ondas automáticas:</b> começam sozinhas. Na Campanha/Onda Infinita, os selos ⭐/👑 mostram o tempo até mini-chefe e chefão; no PvP não há contagem de ondas: os monstros nascem pelo relógio da partida, iguais dos dois lados, e o selo mostra o próximo chefe do minuto e a habilidade do chefe vivo.</li>
+      <li><b>Ondas automáticas:</b> começam sozinhas. Na Campanha e no Cooperativo, os selos ⭐/👑 mostram o tempo até mini-chefe e chefão; no PvP não há contagem de ondas: os monstros nascem pelo relógio da partida, iguais dos dois lados, e o selo mostra o próximo chefe do minuto e a habilidade do chefe vivo.</li>
       <li><b>Conta:</b> progresso salvo automaticamente na sua conta, em qualquer aparelho. Você entra com seu <b>nome de usuário</b> ou com o <b>e-mail</b>.</li>
       <li><b>Configurações ⚙️:</b> engrenagem no topo — som, vibração, efeitos, nome no jogo e sair da conta.</li>
     </ul>
@@ -368,7 +364,7 @@
   </div>
 </div>
 
-<!-- ===== FASE / ONDA INFINITA (detalhes, escolha de deck, iniciar) ===== -->
+<!-- ===== FASE / COOPERATIVO (detalhes, capítulos, escolha de deck, iniciar) ===== -->
 <div class="overlay" id="phaseOverlay" role="dialog" aria-modal="true" aria-label="Detalhes da fase e escolha do time">
   <div class="modal phase-modal">
     <button class="detail-close" id="closePhaseBtn" type="button" aria-label="Voltar">✕</button>
@@ -485,7 +481,7 @@
 <script src="js/admin.js"></script>
 <script src="js/attack-fx.js"></script>
 <script src="js/battle.js"></script>
-<script src="js/endless.js"></script>
+<script src="js/coop-enemies.js"></script>
 <script src="js/pvp-bosses.js"></script>
 <script src="js/pvp.js"></script>
 <script src="js/coop.js"></script>

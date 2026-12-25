@@ -551,6 +551,22 @@ function layoutArena(height){
    em cima, no mesmo mapa. */
 var COOP_MAP_H=920, COOP_MID_Y=440, COOP_GATE_X=664;
 var COOP_MERGE_DIST=496; /* distância até o encontro no meio */
+/* Ajuda mútua SÓ na faixa do meio: unidade de um lado só pode
+   mirar/atingir monstro do outro fluxo depois que ele entra no
+   meio (dist >= COOP_MERGE_DIST, onde os caminhos se encontram e
+   seguem juntos ao portão). Antes disso, cada um defende só o
+   próprio fluxo — longo alcance, curto alcance, área, controle,
+   herói e efeitos periódicos obedecem à mesma regra. */
+function coopEnemyInMiddle(e){return !!e&&(e.dist||0)>=COOP_MERGE_DIST;}
+function coopCanTarget(ownerSide,e){
+  if(!ownerSide||!e||!e.side||e.side===ownerSide)return true;
+  return coopEnemyInMiddle(e);
+}
+function coopTargetableEnemies(enemies,ownerSide){
+  return (enemies||[]).filter(function(e){
+    return e&&!e.dead&&coopCanTarget(ownerSide,e);
+  });
+}
 var COOP_LEAK_DIST=1112; /* distância até o portão */
 function coopPathSegs(path){
   var segs=[], len=0;

@@ -495,19 +495,10 @@ function drawCoopLot(c,geo,by,partner){
     c.save();c.translate(x+geo.CW/2,y+geo.CH/2);c.rotate(Math.PI/4);
     c.fillRect(-3,-3,6,6);c.restore();
   }
-  var label=partner?"🤝 LOTE DO PARCEIRO":"⭐ SEU LOTE";
-  c.font="900 15px Nunito,sans-serif";c.textAlign="center";
-  var lw=c.measureText(label).width+26;
-  var ly=partner?by-24:by-24;
-  c.fillStyle=partner?"rgba(76,29,149,.92)":"rgba(20,83,45,.92)";
-  roundRectOn(c,360-lw/2,ly,lw,22,11);c.fill();
-  c.strokeStyle=partner?"#c4b5fd":"#ffd93c";c.lineWidth=2;
-  roundRectOn(c,360-lw/2,ly,lw,22,11);c.stroke();
-  c.fillStyle="#fff";c.fillText(label,360,ly+15.5);
 }
 function boardBackground(geo,phase){
   var key=phase.bg[0]+"|"+phase.bg[1]+"|"+phase.path+"|"+geo.H+"|"+geo.BY+
-    (geo.coop?"|coop":"");
+    (geo.coop?"|coop-meio":"");
   var hit=BOARD_BG_CACHE[key];
   if(hit)return hit;
   var S=1.25;
@@ -568,6 +559,14 @@ function boardBackground(geo,phase){
     c.strokeStyle="rgba(0,0,0,.18)";c.lineWidth=4;c.setLineDash([16,20]);
     c.beginPath();c.moveTo(48,geo.midY);c.lineTo(790,geo.midY);c.stroke();
     c.setLineDash([]);
+    /* Bordas da faixa do meio: é aqui que a ajuda mútua acontece
+       (monstro do outro fluxo só vira alvo ao entrar nesta faixa). */
+    c.strokeStyle="rgba(255,201,60,.95)";c.lineWidth=4;
+    c.beginPath();c.moveTo(48,geo.midY-26);c.lineTo(664,geo.midY-26);c.stroke();
+    c.beginPath();c.moveTo(48,geo.midY+26);c.lineTo(664,geo.midY+26);c.stroke();
+    c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=2;
+    c.beginPath();c.moveTo(48,geo.midY-30);c.lineTo(664,geo.midY-30);c.stroke();
+    c.beginPath();c.moveTo(48,geo.midY+30);c.lineTo(664,geo.midY+30);c.stroke();
     var arrow=function(x,y,dx,dy,color){
       c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));
       c.fillStyle=color;

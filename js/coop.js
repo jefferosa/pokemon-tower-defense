@@ -1520,7 +1520,7 @@ var COOP={
       var partnerHero=heroById(partner.heroId||"pikachu");
       $("oppAvatar").className="opp-avatar r-"+partnerHero.rarity;
       var partnerRarity=heroRarity(partnerHero);
-      $("oppMeta").textContent="🤝 lote de cima · "+partnerRarity.icon+" "+
+      $("oppMeta").textContent="🤝 "+partnerRarity.icon+" "+
         partnerRarity.label+" "+partnerHero.name+
         (this.isBot?" · bot aliado":" · online");
     }

@@ -530,9 +530,13 @@ BotSim.prototype.receivePressure=function(kind){
   this.spawnQueue.unshift(spec);
 };
 BotSim.prototype.useHeroAbility=function(force){
+  var heroOwner=this.coopUnified?"partner":null;
   var boss=this.enemies.some(function(e){return !e.dead&&
+    coopCanTarget(heroOwner,e)&&
     (e.kind==="boss"||e.kind==="miniboss");});
-  var alive=this.enemies.filter(function(e){return !e.dead;});
+  var alive=this.enemies.filter(function(e){
+    return !e.dead&&coopCanTarget(heroOwner,e);
+  });
   var heroUseChance=this.arena<=1?0.5:this.arena<=3?0.75:1;
   if(this.hero.abilityCd<=0&&alive.length&&
      (force||((alive.length>=6||boss)&&Math.random()<heroUseChance))){
@@ -556,7 +560,7 @@ BotSim.prototype.useHeroAbility=function(force){
       addDotAt(e,kind,dps,dur,false,0,self.time,
         self.coopUnified?"partner":"bot");
     };
-    this.enemies.slice().forEach(function(e){
+    alive.slice().forEach(function(e){
       if(hid==="pikachu")
         fxPushParticle(self.fxParticles,{bolt:true,x1:self.geo().heroX,y1:self.geo().heroY-20,
           x2:e.x,y2:e.y,life:.18,max:.18,color:"#ffe94d",seed:rand(0,6.28)});
@@ -931,7 +935,9 @@ BotSim.prototype.step=function(dt){
         {type:type,ability:st.abilityKind||type,species:species,stage:stage,
          style:style,fury:st.fury,harmony:st.harmony});
       if((st.abilityKind||type)==="electric"){
-        var chain=self.enemies.filter(function(en){return en!==target&&!en.dead;})
+        var chain=self.enemies.filter(function(en){
+            return en!==target&&!en.dead&&coopCanTarget(self.coopUnified?"partner":null,en);
+          })
           .sort(function(a,b){return b.dist-a.dist;})
           .slice(0,1+evoStageOf(Math.min(6,stage||0)));
         var from=target;
@@ -963,7 +969,8 @@ BotSim.prototype.step=function(dt){
       var splashDist=self.coopUnified
         ?Math.hypot(en.x-target.x,en.y-target.y)
         :Math.abs(en.dist-target.dist);
-      if(en!==target&&!en.dead&&splashDist<splashFx.radius)
+      if(en!==target&&!en.dead&&coopCanTarget(self.coopUnified?"partner":null,en)&&
+         splashDist<splashFx.radius)
         self.damage(en,dmg*splashFx.factor,type);
     });
     if(tb.push)applyPushback(target,tb.push,self.time);
@@ -990,7 +997,7 @@ BotSim.prototype.step=function(dt){
       if(ab==="ghost"){
         var curseR=ghostCurseRadius(fstage,false);
         self.enemies.slice().forEach(function(en){
-          if(en!==target&&!en.dead&&
+          if(en!==target&&!en.dead&&coopCanTarget(self.coopUnified?"partner":null,en)&&
              Math.hypot((en.x||0)-(target.x||0),(en.y||0)-(target.y||0))<curseR){
             addDotAt(en,"ghost",dmg*0.08,3*fdur,false,0,self.time,
               self.coopUnified?"partner":"bot");
@@ -1007,7 +1014,9 @@ BotSim.prototype.step=function(dt){
       if(ab==="ice"&&Math.random()<0.11*(1+fstage*0.18))
         applyHardControl(target,0.8*fdur,self.time);
     }else if(ab==="electric"){
-      var others=self.enemies.filter(function(en){return en!==target&&!en.dead;})
+      var others=self.enemies.filter(function(en){
+          return en!==target&&!en.dead&&coopCanTarget(self.coopUnified?"partner":null,en);
+        })
         .sort(function(a,b){return b.dist-a.dist;})
         .slice(0,1+evoStageOf(fstage)+(fstage>=6?1:0));
       others.forEach(function(en){self.damage(en,dmg*Math.min(0.88,0.55*(1+fstage*0.06)),type);});
@@ -1016,7 +1025,8 @@ BotSim.prototype.step=function(dt){
         var areaDist=self.coopUnified
           ?Math.hypot(en.x-target.x,en.y-target.y)
           :Math.abs(en.dist-target.dist);
-        if(en!==target&&!en.dead&&areaDist<90+fstage*7)
+        if(en!==target&&!en.dead&&coopCanTarget(self.coopUnified?"partner":null,en)&&
+           areaDist<90+fstage*7)
           self.damage(en,dmg*Math.min(0.92,0.55*(1+fstage*0.06)),type);
       });
     }else if(ab==="psychic"||ab==="fairy"){
@@ -1043,7 +1053,8 @@ BotSim.prototype.step=function(dt){
       var pctr=cellCenterGeo(self.geo(),u.c,u.r);
       ringFx(self.fxParticles,pctr.x,pctr.y-8,"moltres",150);
       self.enemies.slice().forEach(function(e){
-        if(e.dead||Math.hypot(e.x-pctr.x,e.y-pctr.y)>165)return;
+        if(e.dead||!coopCanTarget(self.coopUnified?"partner":null,e)||
+           Math.hypot(e.x-pctr.x,e.y-pctr.y)>165)return;
         if(st.tb.moltresArmorBreak&&!e.dead){
           e.vulnRate=0.08;
           e.vulnStacks=self.time<e.vulnUntil?Math.min(5,(e.vulnStacks||0)+2):2;

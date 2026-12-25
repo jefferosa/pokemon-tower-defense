@@ -693,7 +693,7 @@ function resolveArticunoFusion(side){
       side.cardLevel,tb);
     var slow=articunoBlizzardSlow(side.level,side.sourceStage||0);
     (side.enemies||[]).slice().forEach(function(e){
-      if(e.dead)return;
+      if(e.dead||!coopCanTarget(side.frostOwner,e))return;
       applyFrostStacks(e,8,frostDmg,slow.add,slow.cap,time,durMul,side.frostOwner);
       applyHardControl(e,3*durMul,time);
     });
@@ -714,7 +714,8 @@ function resolveArticunoFusion(side){
       events.push("shield-opponent");
     }else{
       (side.enemies||[]).forEach(function(e){
-        if(!e.dead)e.iceArmorBreakUntil=Math.max(e.iceArmorBreakUntil||0,
+        if(!e.dead&&coopCanTarget(side.frostOwner,e))
+          e.iceArmorBreakUntil=Math.max(e.iceArmorBreakUntil||0,
           time+5*durMul);
       });
       events.push("armor-break-own");
@@ -757,7 +758,9 @@ function applyArticunoRecipientEffect(ctx,event){
   return count;
 }
 function castArticunoBlizzard(side,u){
-  var targets=(side.enemies||[]).filter(function(e){return !e.dead&&e.hp>0;});
+  var targets=(side.enemies||[]).filter(function(e){
+    return !e.dead&&e.hp>0&&coopCanTarget(side.frostOwner,e);
+  });
   if(!targets.length)return 0;
   var frostDmg=articunoFrostDamage(side.level,u.stage,side.cardLevel,side.tb);
   var slow=articunoBlizzardSlow(side.level,u.stage);
@@ -786,7 +789,8 @@ function articunoKingPulse(side,u){
   if(side.mode==="pvp"){
     if(side.sendCross)side.sendCross({kind:"kingUnits",count:count,dur:5});
     var commons=(side.enemies||[]).filter(function(e){
-      return !e.dead&&e.kind!=="boss"&&e.kind!=="miniboss";
+      return !e.dead&&e.kind!=="boss"&&e.kind!=="miniboss"&&
+        coopCanTarget(side.frostOwner,e);
     }).sort(function(a,b){
       return (b.guardian?1:0)-(a.guardian?1:0)||b.dist-a.dist;
     });
@@ -796,7 +800,8 @@ function articunoKingPulse(side,u){
       if(e.dead)summary.destroyed++;
     });
     (side.enemies||[]).slice().forEach(function(e){
-      if(e.dead||(e.kind!=="boss"&&e.kind!=="miniboss"))return;
+      if(e.dead||(e.kind!=="boss"&&e.kind!=="miniboss")||
+         !coopCanTarget(side.frostOwner,e))return;
       if(e.kind==="miniboss"&&!e.kingFrostHit){
         e.kingFrostHit=true;summary.bossHit++;
         if(side.damage)side.damage(e,e.maxHp*0.30,"ice");
@@ -811,7 +816,7 @@ function articunoKingPulse(side,u){
     });
   }else{
     var monsters=(side.enemies||[]).filter(function(e){
-      return !e.dead&&e.kind!=="boss";
+      return !e.dead&&e.kind!=="boss"&&coopCanTarget(side.frostOwner,e);
     }).sort(function(a,b){return b.dist-a.dist;});
     monsters.slice(0,count).forEach(function(e){
       applyFrostStacks(e,2,
@@ -846,7 +851,9 @@ function stepArticunoSide(side,dt){
     if(u.blizzardAt===undefined)u.blizzardAt=time+ARTICUNO_ACTIVATION;
     if(time>=u.blizzardAt){
       if((u.frozenUntil||0)>time)u.blizzardAt=time+0.25;
-      else if((side.enemies||[]).some(function(e){return !e.dead&&e.hp>0;}))
+      else if((side.enemies||[]).some(function(e){
+        return !e.dead&&e.hp>0&&coopCanTarget(side.frostOwner,e);
+      }))
         castArticunoBlizzard(side,u);
       else u.blizzardAt=time+0.25; /* segura até haver monstro */
     }
@@ -1220,21 +1227,15 @@ function pickTarget(enemies,mode,x,y,shortRange,exclude,ownerSide){
   for(var i=0;i<enemies.length;i++){
     var e=enemies[i];
     if(e.dead||e.hp<=0)continue;
+    /* Cooperativo: monstro do outro fluxo só é alvo depois que
+       entra na faixa do meio — vale para toda mira, inclusive
+       curto alcance/perto/grupo/chefe. */
+    if(!coopCanTarget(ownerSide,e))continue;
     if(exclude&&exclude.indexOf(e)>=0)continue;
     if(shortRange&&Math.hypot(e.x-x,e.y-y)>shortRange)continue;
     pool.push(e);
   }
   if(!pool.length)return null;
-  /* Cooperativo em mapa único: cada lote defende primeiro o seu
-     fluxo e ajuda o parceiro quando os monstros dele chegam ao
-     meio (ou quando o seu lado está limpo). Curto alcance segue
-     só pela distância real, então ajuda quem estiver perto. */
-  if(ownerSide&&mode!=="short"&&mode!=="near"){
-    var preferred=pool.filter(function(en){
-      return !en.side||en.side===ownerSide||en.dist>=COOP_MERGE_DIST;
-    });
-    if(preferred.length)pool=preferred;
-  }
   var best=pool[0], i2, e2;
   if(mode==="short"||mode==="near"){
     var bd=Math.hypot(best.x-x,best.y-y);
@@ -1394,7 +1395,8 @@ function applyHit(e,proj){
     for(var c=0;c<chains;c++){
       var best=null,bd=140;
       G.enemies.forEach(function(o){
-        if(hit.indexOf(o)<0&&!o.dead){var d=Math.hypot(o.x-from.x,o.y-from.y);if(d<bd){bd=d;best=o;}}
+        if(hit.indexOf(o)<0&&!o.dead&&coopCanTarget("player",o)){
+          var d=Math.hypot(o.x-from.x,o.y-from.y);if(d<bd){bd=d;best=o;}}
       });
       if(!best)break;
       lightning(from.x,from.y,best.x,best.y);
@@ -1407,7 +1409,8 @@ function applyHit(e,proj){
     var radius=(ab==="rock"?78:70)+fstage*7+(mastery?30:0);
     var splash=Math.min(0.92,(mastery?0.8:0.6)*(1+fstage*0.06));
     G.enemies.slice().forEach(function(o){
-      if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<radius) damageEnemy(o,dmg*splash,type);
+      if(o!==e&&!o.dead&&coopCanTarget("player",o)&&
+         Math.hypot(o.x-e.x,o.y-e.y)<radius) damageEnemy(o,dmg*splash,type);
     });
   }
   else if(ab==="ghost"){
@@ -1422,7 +1425,8 @@ function applyHit(e,proj){
     var curseRadius=ghostCurseRadius(fstage,mastery);
     burstFx(G.particles,e.x,e.y,"ghost",10,{speed:190});ringFx(G.particles,e.x,e.y,"ghost",52);
     G.enemies.slice().forEach(function(o){
-      if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<curseRadius){
+      if(o!==e&&!o.dead&&coopCanTarget("player",o)&&
+         Math.hypot(o.x-e.x,o.y-e.y)<curseRadius){
         addDot(o,"ghost",dps*0.45,3*fdur,false);
         applySlow(o,0.85,1*fdur);
       }
@@ -1462,7 +1466,8 @@ function applyHit(e,proj){
     var gradius=76+fstage*7+(mastery?30:0);
     var gsplash=Math.min(0.92,(mastery?0.8:0.6)*(1+fstage*0.06));
     G.enemies.slice().forEach(function(o){
-      if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<gradius) damageEnemy(o,dmg*gsplash,type);
+      if(o!==e&&!o.dead&&coopCanTarget("player",o)&&
+         Math.hypot(o.x-e.x,o.y-e.y)<gradius) damageEnemy(o,dmg*gsplash,type);
     });
   }
   else if(ab==="bug"){
@@ -1487,7 +1492,8 @@ function applyHit(e,proj){
   if(splashFx&&ab!=="rock"&&ab!=="dragon"&&ab!=="ground"){
     burstFx(G.particles,e.x,e.y,proj.style||attackStyleFor(proj.species,type,ab),(proj.harmony||proj.fury)?14:9,{speed:225});
     G.enemies.slice().forEach(function(o){
-      if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<splashFx.radius){
+      if(o!==e&&!o.dead&&coopCanTarget("player",o)&&
+         Math.hypot(o.x-e.x,o.y-e.y)<splashFx.radius){
         damageEnemy(o,dmg*splashFx.factor,type);
         if(ab==="fire"&&!o.dead)addDot(o,"fire",dmg*0.18*m,2.5,false);
         if(ab==="plant"&&!o.dead)addDot(o,"plant",dmg*0.14*m,3,false);
@@ -1686,12 +1692,17 @@ function heroScale(){
 function useAbility(){
   if(!G||G.over||G.paused||G.hero.abilityCd>0)return;
   if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
-    if(!G.enemies.some(function(e){return !e.dead;})){
+    if(!G.enemies.some(function(e){
+      return !e.dead&&coopCanTarget("player",e);
+    })){
       toast("Sem inimigo em campo!");return;
     }
     COOP.sendAction({kind:"hero"});return;
   }
-  var h=G.hero.def, s=heroScale(), alive=G.enemies.filter(function(e){return !e.dead;});
+  var h=G.hero.def, s=heroScale();
+  var alive=G.enemies.filter(function(e){
+    return !e.dead&&coopCanTarget("player",e);
+  });
   var hType=h.type;
   if(!alive.length){toast("Sem inimigo em campo!");return;}
   var equip=G.hero.equip||heroEquipmentBonuses(h.id);
@@ -1875,10 +1886,11 @@ function update(dt){
     if(e.dead){G.enemies.splice(i,1);continue;}
     var slow=G.time<e.slowUntil?e.slowFactor:1;
     var iceSpeed=articunoEnemySpeedFactor(e,G.articuno,G.time);
-    var pathFactor=iceSpeed.path;
+    var pathFactor=coopCanTarget("player",e)?iceSpeed.path:1;
     if(G.mode==="coop"&&window.COOP&&COOP.partnerSim){
       var partnerIce=articunoEnemySpeedFactor(e,COOP.partnerSim.articuno,G.time);
-      pathFactor=Math.min(pathFactor,partnerIce.path);
+      if(coopCanTarget("partner",e))
+        pathFactor=Math.min(pathFactor,partnerIce.path);
     }
     slow=Math.min(slow,iceSpeed.frost)*pathFactor;
     if(G.time<e.stunUntil)slow=0;
@@ -1915,7 +1927,8 @@ function update(dt){
       ringFx(G.particles,ctr.x,ctr.y-8,"moltres",150);
       burstFx(G.particles,ctr.x,ctr.y-8,"moltres",16,{speed:230,size:6});
       G.enemies.slice().forEach(function(e){
-        if(e.dead||Math.hypot(e.x-ctr.x,e.y-ctr.y)>165)return;
+        if(e.dead||!coopCanTarget("player",e)||
+           Math.hypot(e.x-ctr.x,e.y-ctr.y)>165)return;
         if(st.talentFx.moltresArmorBreak&&!e.dead){
           e.vulnRate=0.08;
           e.vulnStacks=G.time<e.vulnUntil?Math.min(5,(e.vulnStacks||0)+2):2;

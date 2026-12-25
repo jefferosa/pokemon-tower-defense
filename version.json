@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Cooperativo: cada andar agora tem seus chefes fixos — Andar 1 com 2 chefes, Andar 2 com 3, Andar 3 com 4 e Andar 4 em diante com 5. A sala do andar mostra a imagem e o nome de cada chefe, com coroa no chefão final.",
-  "contentVersion": 40,
-  "contentVersionName": "1.39",
+  "changelog": "Talentos de cara nova: a aba virou uma árvore com os marcos 9/11/13/15 no meio, e a carta agora tem uma pedrinha no canto que muda a cada fileira liberada — quadradinho azul, triângulo índigo, círculo roxo e hexágono roxo brilhante.",
+  "contentVersion": 41,
+  "contentVersionName": "1.40",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.39"
+  "version": "1.40"
 }

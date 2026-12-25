@@ -857,6 +857,22 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   (anfitrião simula, como no pareamento online). Recusado,
   expirado ou sem resposta, o anfitrião volta para a tela de
   andares sem travar; o bot aliado continua na busca aleatória.
+- **Online sincronizado (1.41):** convite aceito = mesma sessão
+  (id de partida em todas as mensagens), handshake confirmado dos
+  dois lados antes da contagem (ready/start reenviados até o ack;
+  sem ack o início adia, nunca começa sozinho) e o anfitrião é a
+  única fonte de verdade — snapshots numerados a cada 500ms,
+  snapshot atrasado é ignorado e o fim de partida é reenviado até
+  o parceiro confirmar. O convidado manda ping a cada 2s e os dois
+  acompanham a presença na sala: **ficar sem agir não é queda**
+  (era o bug da 1.40: 12s sem ação do convidado fazia o anfitrião
+  trocar o parceiro por bot e cortar o canal, dessincronizando as
+  ondas). Bot só assume após ~25s sem sinal e fora da presença
+  (45s se presente mas sem ping), com aviso de conexão instável
+  aos 8s e ressincronização ao voltar. A sessão fica guardada no
+  aparelho por 30 min: recarregar volta para a mesma partida (o
+  convidado recebe o snapshot; o anfitrião reconstrói a simulação
+  do último snapshot guardado pelo convidado).
 - **Supabase:** precisa rodar o `supabase/setup.sql` atualizado
   uma vez no SQL Editor do projeto — cria a tabela `friendships`
   (RLS: só os envolvidos leem; insert só como pendente pelo

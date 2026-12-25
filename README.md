@@ -32,13 +32,14 @@ js/
   pvp-bosses.js       Chefes do PvP: agenda de 1 min, absorção do campo, habilidades
   pvp.js              PvP ranqueado online (Realtime) + bot por arena
   coop.js             Cooperativo em mapa único (lotes, ajuda mútua, 3 corações da dupla, mana dividida) + bot aliado
+  friends.js          Amigos: busca por nome, pedidos, presença online e convite p/ Cooperativo
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
   auth.js             Login obrigatório (usuário ou e-mail), perfil/nome da conta, progresso na nuvem
   main.js             Ponto de entrada
 supabase/
-  setup.sql           Tabelas game_saves + profiles, RLS e funções de usuário
+  setup.sql           game_saves + profiles + friendships, RLS e funções (usuário, busca de amigos)
 ```
 
 Os scripts são clássicos (sem build) e carregam na ordem do `index.html`;
@@ -364,11 +365,19 @@ http://localhost:8000.
   perdem juntos**. A faixa mostra **Onda X/Y** e **quantas ondas
   faltam até o chefe**, sem bolha preta; ondas nascem dos dois
   lados e a próxima começa quando o mapa limpa. **Mana dividida**
-  continua sem duplicar. Pareamento: mesmo andar → ±1 → **bot
-  aliado** no lote de cima aos ~18s, invocando/fundindo/subindo
+  continua sem duplicar. Em cada andar dá para **🔎 Buscar
+  aleatório** (mesmo andar → ±1 → **bot aliado** no lote de cima
+  aos ~18s) ou **👥 Convidar amigo** da lista para aquele andar
+  (convite em tempo real, vale 30s; recusar/expirar volta para a
+  tela de andares sem travar; andar bloqueado para o convidado
+  mostra o requisito). **Repetir andar vencido paga ouro de
+  farm, mas o baú de marco (incl. o lendário do Andar 6 e
+  múltiplos de 6) só vem na primeira vitória que completa o
+  marco** — depois a sala mostra o baú com ✓ e o resultado avisa
+  que já foi ganho. O bot aliado entra invocando/fundindo/subindo
   cartas e ajudando no meio; online sincroniza o mapa único por
   broadcast (anfitrião simula, convidado comanda o lote dele e vê
-  o próprio lote embaixo), sem SQL novo. Se o parceiro cair, um
+  o próprio lote embaixo). Se o parceiro cair, um
   bot assume o lote dele. Resultado da dupla: vitória/derrota
   juntos, ouro, baú, dano dos dois e próximo andar; missões,
   passe e carreira continuam contando. **Nenhum troféu**: subir
@@ -524,8 +533,17 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   dano total dos dois jogadores aparecem só na tela de resultado**, lado a
   lado com nome, herói, corações e duração. O tabuleiro do oponente é
   espelho vivo: invocações, fusões, níveis de carta, monstros,
-  suporte/Sincronia e vazamentos aparecem dos dois lados, no mesmo
-  sentido do caminho. Vale online e contra bot.
+  suporte/Sincronia e vazamentos aparecem dos dois lados.
+  **Tabuleiro do oponente espelhado (1.34):** na visão do jogador,
+  os monstros do oponente **nascem em cima e descem** pelo caminho
+  dele (portal e cristal em cima, fileiras invertidas),
+  enquanto os do jogador **nascem embaixo e sobem** — como dois
+  campos frente a frente. Vale contra bot e online, incluindo
+  unidades/formas, projéteis, efeitos, chefe e a placa de HP do
+  chefe (que desce para baixo dele perto do topo). É só a
+  apresentação do lado do oponente (`mirroredGeometry`/
+  `mirrorOppView` em `js/render.js`): simulação, caminho, tempos
+  e regras não mudam e os sprites não são deformados.
 - **Formato — PvP POR TEMPO, não por onda:** batalha online em tempo
   real contra outro treinador, cada um no seu tabuleiro, seguindo o
   **mesmo relógio de partida** (`timeline` em `js/pvp.js`). As levas
@@ -764,6 +782,39 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   save da conta ADM e bloqueia autosave local e nuvem; sair da conta
   ou recarregar restaura o save dela exatamente como estava. Os
   testes nunca gravam por cima de save nenhum.
+
+## Amigos e convite no Cooperativo (1.34)
+
+- **Botão 👥 Amigos no hub** (selo com pedidos recebidos): lista de
+  amigos, pedidos recebidos (Aceitar/Recusar) e pedidos enviados
+  (Cancelar), com **nome de exibição (nome escolhido no início do
+  jogo)**, `@usuário`, 🏆 troféus, arena e ponto **online/offline**
+  por Realtime presence (canal `friends-v1`, sem custo extra).
+  **Nunca mostra e-mail de ninguém.**
+- **Adicionar:** pesquisar pelo **nome escolhido** (`display_name`)
+  ou pelo usuário (mínimo 2 letras) e tocar em **Adicionar** —
+  vira pedido pendente; a outra pessoa aceita ou recusa. Remover
+  amigo, recusar e cancelar usam o mesmo delete protegido por RLS.
+- **Convite:** na tela do Cooperativo, **👥 Convidar amigo** lista
+  os amigos (só online recebe convite) para o andar escolhido;
+  **🔎 Buscar aleatório** mantém o pareamento atual. O convite vai
+  por broadcast no canal de amigos, vale **30s**, mostra quem
+  chamou e o andar, trava se o andar estiver bloqueado para o
+  convidado e, ao aceitar, os dois entram direto na mesma partida
+  (anfitrião simula, como no pareamento online). Recusado,
+  expirado ou sem resposta, o anfitrião volta para a tela de
+  andares sem travar; o bot aliado continua na busca aleatória.
+- **Supabase:** precisa rodar o `supabase/setup.sql` atualizado
+  uma vez no SQL Editor do projeto — cria a tabela `friendships`
+  (RLS: só os envolvidos leem; insert só como pendente pelo
+  solicitante; aceite só pelo destinatário; delete pelos
+  envolvidos), as funções `search_players`/`my_friends`
+  (`security definer`, só para logados, devolvem apenas
+  user_id/usuário/nome/troféus/arena — **sem e-mail**) e as
+  colunas públicas `profiles.pvp_trophies`/`profiles.arena`
+  (atualizadas pelo próprio jogador ao entrar e após o PvP).
+  O arquivo é idempotente. Sem rodar o SQL, a tela de amigos
+  avisa que está indisponível e o resto do jogo funciona normal.
 
 ## Conta, nome de usuário e progresso
 

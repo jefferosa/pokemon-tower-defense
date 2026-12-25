@@ -440,30 +440,25 @@ var CardDetail={
   talentDetailHTML:function(d,def){
     if(!def)return "";
     var status=talentStatus(d.state,def,d.defs);
-    var sideTxt=def.side==="left"?"caminho da esquerda":"caminho da direita";
+    var sideTxt=def.side==="left"?"esquerda":"direita";
     var action="";
     if(status.state==="available")
       action='<button type="button" class="btn green talent-unlock-btn" id="talentUnlockBtn">'+
-        '🧩 Liberar fileira '+def.row+' por '+def.cost+' Fragmento'+(def.cost>1?"s":"")+
-        ' — '+def.name+'</button>';
+        'Liberar · 🧩 '+def.cost+'</button>';
     else if(status.state==="switchable")
       action='<button type="button" class="btn green talent-unlock-btn" id="talentUnlockBtn">'+
-        '🔀 Alternar para '+def.name+' — grátis</button>'+
-        '<p class="talent-detail-status ok">A fileira '+def.row+' já está liberada: '+
-        'trocar de lado não custa Fragmentos. Só o lado ativo vale na batalha.</p>';
-    else if(status.state==="active")
-      action='<p class="talent-detail-status ok">✓ Talento ativo nesta fileira e valendo na batalha. '+
-        'Toque no talento do outro lado para alternar grátis.</p>';
-    else
-      action='<p class="talent-detail-status">🔒 '+status.reason+'</p>';
-    var formImg=def.kind==="form"&&def.form
-      ?'<img class="talent-detail-form" src="'+imgSrc(def.form.dex)+'" alt="'+def.form.name+'">':"";
+        'Alternar grátis</button>';
+    var stateTxt=status.state==="active"?"✓ ativo na batalha":
+      status.state==="switchable"?"fileira liberada":
+      status.state==="available"?"pronto para liberar":"🔒 "+status.reason;
     return '<div class="talent-detail" aria-live="polite">'+
       '<div class="talent-detail-head"><span class="talent-node-icon big">'+def.icon+'</span>'+
         '<div><b>'+def.name+'</b><span>'+
         (def.kind==="form"?"🌟 Forma final":'Fileira '+def.row)+' · '+sideTxt+
-        ' · Coleção Nv. '+def.reqLevel+' · custo 🧩 '+def.cost+'</span></div>'+formImg+'</div>'+
-      '<p>'+def.desc+'</p>'+action+'</div>';
+        ' · Coleção Nv. '+def.reqLevel+' · custo 🧩 '+def.cost+
+        ' · saldo 🧩 '+(META.talentShards||0)+'</span>'+
+        '<span class="talent-detail-state">'+stateTxt+'</span></div>'+action+'</div>'+
+      '<p>'+def.desc+'</p></div>';
   },
   talentsTabHTML:function(d){
     var st=d.state;
@@ -511,40 +506,30 @@ var CardDetail={
         ', custo '+r.cost+' Fragmentos'+(active?", liberada":"")+'">'+
         talentSymbolSVG(r.row,r.reqLevel)+
         '<small>🧩 '+r.cost+'</small></span>';
-      if(r.row<4){
-        return '<div class="talent-branch'+(active?" lit-"+active:"")+'">'+
-          self.talentNodeHTML(d,left)+milestone+self.talentNodeHTML(d,right)+
-        '</div>';
-      }
-      /* Última fileira em destaque no fim: marco 15 no centro e as
-         duas formas finais logo abaixo, ligadas ao eixo. */
-      return '<div class="talent-final'+(active?" lit-"+active:"")+'">'+
-        '<div class="talent-final-head">'+milestone+
-        '<span class="talent-final-label">🌟 Forma final</span></div>'+
-        '<div class="talent-final-pair">'+
-          self.talentNodeHTML(d,left)+self.talentNodeHTML(d,right)+
-        '</div></div>';
+      return '<div class="talent-branch'+(r.row===4?" talent-final-row":"")+
+        (active?" lit-"+active:"")+'">'+
+        self.talentNodeHTML(d,left)+milestone+self.talentNodeHTML(d,right)+
+      '</div>';
     }).join("");
     var spent=talentSpent(st,d.defs);
     var nextRow=TALENT_ROWS[unlocked]||null;
-    var footer=unlocked>=4
-      ?"🏆 Todas as fileiras liberadas — alterne de lado grátis quando quiser."
-      :"Os talentos liberam nos níveis <b>9 · 11 · 13 · 15</b> da coleção. "+
-       "Próxima fileira: <b>Nv. "+nextRow.reqLevel+"</b> por 🧩 "+nextRow.cost+
-       " — toque num talento para ver a descrição no painel do topo.";
-    return head+notice+
-      this.talentDetailHTML(d,selectedDef)+
-      '<div class="talent-board" role="group" aria-label="Árvore de talentos de '+d.baseName+'">'+
-        '<div class="talent-board-root"><img src="'+d.img+'" alt="">'+
-          '<b>'+d.baseName+'</b><span>Coleção Nv. '+st.level+'/15</span></div>'+
-        branches+
+    var footer=META.talentNotice?META.talentNotice:(unlocked>=4
+      ?"🏆 Todas as fileiras liberadas — alterne de lado grátis."
+      :"Próxima fileira: <b>Nv. "+nextRow.reqLevel+"</b> por 🧩 "+nextRow.cost+
+       " · "+unlocked+"/4 liberadas");
+    return '<div class="talent-screen">'+
+      '<div class="talent-panel">'+
+        this.talentDetailHTML(d,selectedDef)+
+        '<div class="talent-board" role="group" aria-label="Árvore de talentos de '+d.baseName+'">'+
+          branches+
+        '</div>'+
       '</div>'+
-      '<p class="talent-board-foot">'+footer+'</p>'+
+      '<div class="talent-footbar"><p class="talent-board-foot">'+footer+'</p>'+
       (spent>0
         ?'<button class="btn secondary talent-reset" id="talentResetBtn">'+
-           (this.resetArmed?"⚠️ Confirmar reset? Devolve 🧩 "+spent+" e fecha as fileiras":
-             "↩ Resetar talentos (devolve 🧩 "+spent+")")+'</button>'
-        :'<p class="detail-up-note">🧩 Fragmentos são <b>raros</b>: prêmio de <b>subir de arena</b>, <b>missões difíceis</b> e <b>passe</b> (níveis altos). Baú comum quase nunca traz; loja vende 1, caro.</p>');
+           (this.resetArmed?"⚠️ Confirmar reset?":"↩ Resetar · devolve 🧩 "+spent)+'</button>'
+        :'')+
+      '</div></div>';
   },
   equipmentTabHTML:function(d){
     ensureProgression();
@@ -664,6 +649,7 @@ var CardDetail={
     });
     $("cardDetailBody").querySelectorAll("[data-talent]").forEach(function(b){
       b.addEventListener("click",function(){
+        $("cardDetailBody").scrollTop=0;
         self.selectedTalentId=b.getAttribute("data-talent");
         self.resetArmed=false;
         self.render();

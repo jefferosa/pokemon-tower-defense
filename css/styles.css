@@ -3124,3 +3124,64 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 .btn,.card h3,.tile-copies,.detail-action,.reveal-card .rqty{overflow-wrap:anywhere}
 .btn{white-space:normal;text-align:center}
 .tile-copies{white-space:normal;text-align:center;line-height:1.15}
+
+/* ===== 1.29: Moltres, pedrinhas de talento e atributos ===== */
+/* Pedrinhas: 4 pedras (fileiras 9/11/13/15), acesas = liberadas.
+   Só em carta com árvore de talentos. */
+.talent-stones{display:inline-flex;gap:3px;align-items:center;justify-content:center;
+  pointer-events:none;line-height:0}
+.talent-stones i{width:8px;height:8px;border-radius:50%;flex:none;
+  background:rgba(15,23,42,.72);border:1.5px solid rgba(255,255,255,.75);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.talent-stones i.on{background:radial-gradient(circle at 35% 30%,#fff7ae,#ffd93c 55%,#d97706);
+  border-color:#fff7ae;box-shadow:0 0 6px rgba(255,217,60,.9),inset 0 1px 1px rgba(255,255,255,.9)}
+.talent-stones.tile-stones{margin:1px 0}
+.talent-stones.slot-stones{margin-top:-2px}
+.talent-stones.detail-stones{margin:2px 0 4px}
+.talent-stones.detail-stones i{width:12px;height:12px;border-width:2px}
+.talent-stones.attr-stones{vertical-align:middle;margin-right:2px}
+.talent-stones.dm-stones{position:absolute;left:50%;bottom:19px;transform:translateX(-50%)}
+.talent-stones.dm-stones i{width:7px;height:7px}
+.talent-stones.opp-stones{gap:2px;margin-top:-1px}
+.talent-stones.opp-stones i{width:6px;height:6px;border-width:1px}
+.deck-slot{position:relative}
+.opp-card{position:relative}
+/* Moltres no dock: sem nível de mana, sem seta de subir. */
+.deck-mini .dm.no-mana-level{border-color:#ffb03c;
+  box-shadow:0 0 0 2px rgba(255,176,60,.55),0 0 14px rgba(255,123,60,.55)}
+.deck-mini .dm.no-mana-level img{filter:drop-shadow(0 5px 6px rgba(0,0,0,.45))}
+.deck-mini .dm.no-mana-level .dm-cost{color:#ffd93c}
+/* Botão Sacrifício Ígneo ao lado de Invocar. */
+.summon-bar .sacrifice-btn{
+  flex:0 0 auto;width:124px;min-height:46px;height:46px;padding:4px 6px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  border-radius:15px;border:2px solid rgba(255,176,60,.85);
+  background:linear-gradient(180deg,#9a3412,#431407);color:#fff;
+  font-family:"Baloo 2",sans-serif;line-height:1.08;
+  box-shadow:0 5px 0 #2a0d02,0 8px 18px rgba(0,0,0,.4)}
+.summon-bar .sacrifice-btn.hidden{display:none}
+.summon-bar .sacrifice-btn .sacrifice-title{font-size:15.5px;font-weight:900;white-space:nowrap}
+.summon-bar .sacrifice-btn .sacrifice-sub{font-size:10.5px;font-weight:900;color:#ffd93c;white-space:nowrap}
+.summon-bar .sacrifice-btn.ready{
+  background:linear-gradient(180deg,#ea580c,#7c2d12);
+  box-shadow:0 5px 0 #431407,0 0 16px rgba(255,150,40,.75)}
+.summon-bar .sacrifice-btn.empty{opacity:.78}
+.summon-bar .sacrifice-btn:disabled{opacity:.62;filter:grayscale(.25)}
+#battleScreen.pvp-split .summon-bar .sacrifice-btn{
+  width:112px;min-height:42px;height:42px}
+#battleScreen.pvp-split .summon-bar .sacrifice-btn .sacrifice-title{font-size:14px}
+#battleScreen.pvp-split .summon-bar .sacrifice-btn .sacrifice-sub{font-size:9.5px}
+/* Atributos da carta em 6 caixas (dano/intervalo/alvo/crítico/bônus/recarga). */
+.detail-stats.species-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:380px){
+  .summon-bar{gap:6px;padding-left:6px;padding-right:6px}
+  .summon-bar .mana-box{min-width:58px;padding:0 7px}
+  .summon-bar .sacrifice-btn{width:112px}
+  .summon-bar .sacrifice-btn .sacrifice-title{font-size:14px}
+  .summon-bar .sacrifice-btn .sacrifice-sub{font-size:9.5px}
+  #battleScreen.pvp-split .summon-bar .sacrifice-btn{width:104px}
+}
+@media (max-height:700px){
+  .summon-bar .sacrifice-btn{min-height:42px;height:42px}
+  .talent-stones.dm-stones{bottom:17px}
+}

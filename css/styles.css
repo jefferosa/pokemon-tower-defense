@@ -3249,3 +3249,6 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .detail-stat{padding:7px 4px}
   .ds-label{font-size:9.5px}
 }
+
+.coop-infinite-icon{display:flex;align-items:center;justify-content:center;
+  font-size:34px;background:rgba(255,255,255,.08);border-radius:14px}

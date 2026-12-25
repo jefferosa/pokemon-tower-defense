@@ -3379,3 +3379,128 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .friend-invite-modal{max-height:96dvh}
   .friend-invite-body .btn{min-height:44px}
 }
+
+/* ===== Masmorras: capítulos e salas de andar (1.35) =====
+   A tela do Cooperativo abre direto nos capítulos (sem cabeçalho
+   de fase/deck enterrando a lista): faixa colorida fechada por
+   capítulo, sala por andar com Jogar grande, e só depois do
+   Jogar vem deck + buscar aleatório/convidar amigo. */
+.coop-dungeon-scroll{gap:10px;padding:2px 2px 14px}
+.coop-dungeon-head{
+  text-align:center;padding:14px 44px 10px;border-radius:18px;
+  background:linear-gradient(180deg,#312e81,#1e1b4b);
+  border:2px solid rgba(196,181,253,.55);
+}
+.coop-dungeon-title{
+  font-family:"Baloo 2";font-size:clamp(28px,8vw,38px);line-height:1;
+  color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.45);
+}
+.coop-season-end{margin-top:5px;font-weight:1000;font-size:14px;color:#fde68a}
+.coop-dungeon-scroll .coop-modifier{
+  background:linear-gradient(90deg,#92400e,#b45309);
+  border-color:rgba(253,230,138,.7);
+}
+.coop-dungeon-scroll .coop-modifier small{
+  display:block;font-size:12px;font-weight:900;color:#ffedd5;
+}
+.coop-dungeon-scroll .coop-modifier b{font-size:19px;color:#fde68a}
+.coop-dungeon-note{
+  margin:0;font-size:13.5px;font-weight:800;line-height:1.45;color:#dbeafe;
+}
+.coop-dungeon-scroll .coop-chapter{
+  border-radius:16px;border:0;background:transparent;overflow:visible;
+}
+.coop-dungeon-scroll .coop-chapter-head{
+  min-height:72px;border-radius:14px;padding:10px 14px;
+  box-shadow:0 5px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.35);
+}
+.coop-dungeon-scroll .coop-theme-1 .coop-chapter-head{background:linear-gradient(90deg,#a21caf,#d946ef)}
+.coop-dungeon-scroll .coop-theme-2 .coop-chapter-head{background:linear-gradient(90deg,#e11d48,#fb7185)}
+.coop-dungeon-scroll .coop-theme-3 .coop-chapter-head{background:linear-gradient(90deg,#7c3aed,#a78bfa)}
+.coop-dungeon-scroll .coop-theme-4 .coop-chapter-head{background:linear-gradient(90deg,#ea580c,#f59e0b)}
+.coop-dungeon-scroll .coop-theme-5 .coop-chapter-head{background:linear-gradient(90deg,#0369a1,#38bdf8)}
+.coop-dungeon-scroll .coop-theme-6 .coop-chapter-head{background:linear-gradient(90deg,#be185d,#ec4899)}
+.coop-dungeon-scroll .coop-chapter-main b{font-size:22px}
+.coop-dungeon-scroll .coop-chapter-chevron{font-size:26px;line-height:1}
+.coop-dungeon-scroll .coop-chapter-body{
+  gap:10px;padding:10px 2px 2px;
+}
+.coop-room{
+  border-radius:16px;border:3px solid #a8a29e;overflow:hidden;
+  background:linear-gradient(180deg,#d6c7b2,#b8a58c);
+  box-shadow:0 5px 0 rgba(0,0,0,.3);
+}
+.coop-room.selected{border-color:#34d399}
+.coop-room.locked{filter:grayscale(.45) brightness(.82)}
+.coop-room-scene{
+  position:relative;min-height:132px;padding:10px 12px 8px;
+  background:
+    linear-gradient(180deg,rgba(0,0,0,.08),transparent 45%),
+    repeating-linear-gradient(90deg,rgba(120,90,60,.16) 0 54px,transparent 54px 108px),
+    linear-gradient(180deg,#e7d8bf,#cbb894);
+  background-color:#d9c6a5;
+}
+.coop-room-name{
+  display:block;font-family:"Baloo 2";font-size:22px;line-height:1.05;
+  color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.55);
+}
+.coop-room-sub{display:block;font-size:12.5px;font-weight:1000;color:#44403c}
+.coop-room-monsters{
+  display:flex;align-items:flex-end;gap:2px;margin-top:8px;
+  padding-right:104px;min-height:62px;
+}
+.coop-room-monsters img{
+  width:52px;height:52px;object-fit:contain;flex:0 1 auto;min-width:0;
+  filter:drop-shadow(0 5px 5px rgba(0,0,0,.4));
+}
+.coop-room-monsters .coop-room-boss{width:62px;height:62px}
+.coop-room-chest{
+  position:absolute;right:10px;top:34px;width:92px;text-align:center;
+  color:#44403c;font-weight:1000;
+}
+.coop-chest-art{display:block;font-size:52px;line-height:1;
+  filter:drop-shadow(0 6px 6px rgba(0,0,0,.4))}
+.coop-room-chest small{display:block;font-size:11.5px;line-height:1.25}
+.coop-chest-check{
+  position:absolute;right:2px;top:34px;width:34px;height:34px;
+  display:grid;place-items:center;border-radius:50%;
+  background:#22c55e;color:#fff;font-size:22px;font-weight:1000;
+  border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35);
+}
+.coop-room-meta{
+  display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px 0;
+}
+.coop-room-meta span{
+  padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.55);
+  color:#fff;font-size:12.5px;font-weight:1000;
+}
+.coop-room-lock{margin:7px 10px 0;font-weight:1000;color:#7f1d1d}
+.coop-room-claim{width:calc(100% - 20px);margin:8px 10px 0;min-height:48px}
+.coop-room-play{
+  display:block;width:min(280px,calc(100% - 20px));margin:9px auto 12px;
+  min-height:58px;font-size:21px;border-radius:16px;
+  background:linear-gradient(180deg,#38bdf8,#2563eb);color:#fff;
+  box-shadow:0 6px 0 #1e3a8a;
+}
+.coop-room-play:disabled{filter:grayscale(.5);opacity:.75}
+.coop-back-btn{align-self:flex-start;min-height:48px}
+.coop-setup-head{display:flex;gap:12px;align-items:center;padding-right:40px}
+.coop-setup-head img{width:76px;height:76px;object-fit:contain}
+.coop-setup-head h2{margin:0;text-align:left}
+.coop-setup-head p{margin:2px 0 0;font-weight:850;color:#dbeafe}
+@media (max-width:380px){
+  .coop-room-scene{min-height:122px;padding:9px 10px 7px}
+  .coop-room-monsters{padding-right:88px;min-height:54px}
+  .coop-room-monsters img{width:44px;height:44px}
+  .coop-room-monsters .coop-room-boss{width:54px;height:54px}
+  .coop-room-chest{width:80px;top:32px}
+  .coop-chest-art{font-size:44px}
+  .coop-room-play{min-height:56px;font-size:20px}
+  .coop-dungeon-scroll .coop-chapter-main b{font-size:20px}
+}
+@media (max-height:640px){
+  .coop-dungeon-head{padding:9px 40px 7px}
+  .coop-dungeon-title{font-size:27px}
+  .coop-dungeon-scroll .coop-chapter-head{min-height:62px}
+  .coop-room-scene{min-height:116px}
+}

@@ -1,7 +1,10 @@
 /* Modo Cooperativo 🤝: MAPA ÚNICO com dois lotes — parceiro em
-   cima, jogador embaixo — em 5 ESTÁGIOS: 15 andares com 2 chefes,
-   20 com 3, 20 com 4, 20 com 5 e 25 com 5 chefes (100 andares),
-   e depois o ANDAR INFINITO. Monstros do parceiro nascem em cima
+   cima, jogador embaixo — em 5 CAPÍTULOS (100 andares) e depois
+   o ANDAR INFINITO. ONDAS POR ANDAR: Andar 1 = 15 ondas,
+   Andares 2–4 = 20 ondas, Andar 5 em diante = 25 ondas.
+   CHEFES POR ANDAR sobem com o capítulo: Cap. 1 (andares
+   1–15) = 2, Cap. 2 (16–35) = 3, Cap. 3 (36–55) = 4,
+   Cap. 4 (56–75) e Cap. 5 (76–100) = 5. Monstros do parceiro nascem em cima
    e descem; os do jogador nascem embaixo e sobem; no meio os dois
    fluxos se encontram antes do portão compartilhado, e cada lote
    pode ajudar a matar os monstros do outro. A mana das
@@ -60,18 +63,18 @@ function ensureCoop(){
 }
 function coopFloorCleared(f){return !!ensureCoop().cleared[f];}
 
-/* ===== Estágios: 15/2 → 20/3 → 20/4 → 20/5 → 25/5 ===== */
+/* ===== Capítulos: andares 1–15/2 chefes → 16–35/3 → 36–55/4 → 56–75/5 → 76–100/5 ===== */
 var COOP_STAGES=[
   {stage:1,floors:15,bosses:2,name:"Bosque Inicial",icon:"🌲",
-   desc:"15 andares · 2 chefes por andar",cls:"coop-theme-1",goldFrom:1500,goldTo:6000},
+   desc:"Andares 1–15 · 15/20/25 ondas · 2 chefes por andar",cls:"coop-theme-1",goldFrom:1500,goldTo:6000},
   {stage:2,floors:20,bosses:3,name:"Lago Cristal",icon:"💧",
-   desc:"20 andares · 3 chefes por andar",cls:"coop-theme-2",goldFrom:6500,goldTo:14000},
+   desc:"Andares 16–35 · 25 ondas · 3 chefes por andar",cls:"coop-theme-2",goldFrom:6500,goldTo:14000},
   {stage:3,floors:20,bosses:4,name:"Montanha de Cinzas",icon:"🌋",
-   desc:"20 andares · 4 chefes por andar",cls:"coop-theme-3",goldFrom:15000,goldTo:26000},
+   desc:"Andares 36–55 · 25 ondas · 4 chefes por andar",cls:"coop-theme-3",goldFrom:15000,goldTo:26000},
   {stage:4,floors:20,bosses:5,name:"Gruta Elétrica",icon:"⚡",
-   desc:"20 andares · 5 chefes por andar",cls:"coop-theme-4",goldFrom:27000,goldTo:42000},
+   desc:"Andares 56–75 · 25 ondas · 5 chefes por andar",cls:"coop-theme-4",goldFrom:27000,goldTo:42000},
   {stage:5,floors:25,bosses:5,name:"Torre Psíquica",icon:"🔮",
-   desc:"25 andares · 5 chefes por andar",cls:"coop-theme-5",goldFrom:44000,goldTo:70000}
+   desc:"Andares 76–100 · 25 ondas · 5 chefes por andar",cls:"coop-theme-5",goldFrom:44000,goldTo:70000}
 ];
 var COOP_TOTAL_FLOORS=100;
 var COOP_INFINITE_FLOOR=101; /* identificador interno do Andar Infinito */
@@ -86,6 +89,23 @@ function coopStageOfFloor(floor){
   for(var i=0;i<COOP_STAGES.length;i++)
     if(f<=COOP_STAGES[i].lastFloor)return COOP_STAGES[i];
   return COOP_STAGES[COOP_STAGES.length-1];
+}
+/* Ondas por andar: 1 = 15, 2–4 = 20, 5 em diante = 25.
+   O Andar Infinito usa 25 como base e continua sem fim. */
+function coopWavesForFloor(floor){
+  if(coopIsInfinite(floor))return 25;
+  var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0||1));
+  return f===1?15:f<=4?20:25;
+}
+function coopBossesForFloor(floor){
+  if(coopIsInfinite(floor))return 5;
+  return coopStageOfFloor(floor).bosses;
+}
+function coopStageWavesLabel(stage){
+  var s=coopStageDef(stage), seen={};
+  s.floors.forEach(function(f){seen[coopWavesForFloor(f)]=true;});
+  return Object.keys(seen).sort(function(a,b){return a-b;}).join("/")+
+    " ondas/andar";
 }
 function coopStageDef(stage){
   var s=COOP_STAGES[Math.max(1,Math.min(COOP_STAGES.length,stage|0||1))-1];
@@ -190,14 +210,18 @@ function coopMonthlyModifier(date){
     monthLabel:monthName.charAt(0).toUpperCase()+monthName.slice(1)};
 }
 
-/* Ouro de repetir (farm): sobe dentro de cada estágio, do valor
-   inicial ao final do estágio. Primeira conclusão paga o dobro. */
+/* Ouro de repetir (farm): sobe dentro de cada capítulo e é
+   proporcional às ondas do andar (base = 15 ondas; 20 ondas
+   paga 4/3 e 25 ondas paga 5/3 do valor-base do capítulo).
+   Primeira conclusão paga o dobro; derrota paga parcial pelas
+   ondas vencidas. */
 function coopGoldRepeat(floor){
   if(coopIsInfinite(floor))return 0;
   var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
   var s=coopStageOfFloor(f);
   var frac=s.floors>1?(f-s.firstFloor)/(s.floors-1):0;
-  return Math.round((s.goldFrom+(s.goldTo-s.goldFrom)*frac)/50)*50;
+  var base=s.goldFrom+(s.goldTo-s.goldFrom)*frac;
+  return Math.round(base*coopWavesForFloor(f)/15/50)*50;
 }
 function coopHpMul(floor){
   var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
@@ -207,10 +231,10 @@ function coopFloorDef(floor){
   if(coopIsInfinite(floor)){
     var lastBoss=COOP_BOSSES[COOP_BOSSES.length-1];
     return {floor:COOP_INFINITE_FLOOR,infinite:true,stage:6,
-      stageDef:{stage:6,name:"Andar Infinito",icon:"♾️",bosses:0,
+      stageDef:{stage:6,name:"Andar Infinito",icon:"♾️",bosses:5,
         firstFloor:COOP_INFINITE_FLOOR,lastFloor:COOP_INFINITE_FLOOR,cls:"coop-theme-6"},
       chapter:0,isChapterEnd:false,isMilestone:false,
-      name:"Andar Infinito",waves:Infinity,bossCount:0,bosses:[],
+      name:"Andar Infinito",waves:Infinity,baseWaves:25,bossCount:5,bosses:[],
       miniWave:5,bossName:lastBoss.name,bossDex:lastBoss.dex,
       bossType:lastBoss.type,hpMul:coopHpMul(COOP_TOTAL_FLOORS),
       goldRepeat:0,goldFirst:0,goldPerWave:900,
@@ -219,7 +243,7 @@ function coopFloorDef(floor){
   }
   var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
   var stage=coopStageOfFloor(f);
-  var waves=7+stage.bosses;
+  var waves=coopWavesForFloor(f);
   /* Chefes distribuídos nas ondas: os anteriores são mini-chefes
      (⭐, tiram 1 coração do portão) e o último é o chefão final
      (👑, tira 2), sempre na última onda. */
@@ -1774,8 +1798,8 @@ var COOP={
         (stageEnd&&def.stage<5
           ?"<br><b>"+def.stageDef.icon+" Estágio "+def.stage+
            " completo! Estágio "+(def.stage+1)+" liberado ("+
-           COOP_STAGES[def.stage].floors+" andares · "+
-           COOP_STAGES[def.stage].bosses+" chefes)!</b>":"")+
+           COOP_STAGES[def.stage].floors+" andares · 25 ondas/andar · "+
+           COOP_STAGES[def.stage].bosses+" chefes/andar)!</b>":"")+
         (stageEnd&&def.stage===5
           ?"<br><b>♾️ Todos os estágios completos — Andar Infinito liberado!</b>":"")+
         (chapterChestTxt?"<br><b>"+def.milestoneChest.icon+" "+

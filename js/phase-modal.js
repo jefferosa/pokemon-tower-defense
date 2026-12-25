@@ -173,6 +173,7 @@ var PhaseModal={
             (infinite?"Andar Infinito":"Capítulo "+st)+'</b>'+
           '<small>'+(infinite?"Ondas sem fim · ouro por onda"
             :sdef.name+" · Andares "+sdef.firstFloor+"–"+sdef.lastFloor+
+             " · 🌊 "+coopStageWavesLabel(st)+
              " · 👑 "+sdef.bosses+" chefes/andar")+'</small></span>'+
           '<span class="coop-chapter-state">'+
             (infinite?(locked?"🔒":"🏆 "+coop.infiniteBest+" ondas")
@@ -196,7 +197,7 @@ var PhaseModal={
     var cleared=!def.infinite&&coopFloorCleared(this.coopFloor);
     var deckValid=META.deck.length>=5;
     var chips=def.infinite?[
-      "♾️ Andar Infinito · ondas sem fim",
+      "♾️ Andar Infinito · base de 25 ondas e continua sem fim",
       "🗺️ Mapa único · 🚪 portão no meio · ❤️❤️❤️ juntos da dupla",
       "✨ Mana dividida · 🪙 ouro por onda · 🏆 recorde: "+
         ensureCoop().infiniteBest+" ondas",
@@ -206,6 +207,7 @@ var PhaseModal={
         def.floor+" · "+def.name+(cleared?" · ✓ concluído":""),
       "🗺️ Mapa único: parceiro em cima descendo, você embaixo subindo · "+
         "❤️❤️❤️ juntos (chefão tira 2)",
+      "🌊 "+def.waves+" ondas neste andar · 👑 "+def.bossCount+" chefes",
       "👑 "+def.bossCount+" chefes: "+def.bosses.map(function(b){
         return (b.kind==="boss"?"👑 ":"⭐ ")+b.name+" (onda "+b.wave+")";
       }).join(" · "),
@@ -301,7 +303,7 @@ var PhaseModal={
       title="🏰 Masmorras · Cooperativo";
       desc="Um mapa único para a dupla: parceiro em cima, você embaixo, "+
         "monstros se encontrando no meio e ajuda mútua até o portão. "+
-        "5 capítulos (15 andares/2 chefes → 20/3 → 20/4 → 20/5 → 25/5) "+
+        "Ondas por andar: Andar 1 = 15, Andares 2–4 = 20, Andar 5 em diante = 25. Chefes por andar: capítulo 1 = 2, 2 = 3, 3 = 4, 4 e 5 = 5. "+
         "e depois o Andar Infinito. Parceiro online ou bot aliado, "+
         "mana dividida e farm de ouro. Sem troféus: subir de arena é no PvP.";
       bossImg=imgSrc(cdef.bossDex);
@@ -318,6 +320,7 @@ var PhaseModal={
           " · Andar "+cdef.floor+" de 100 · "+cdef.name,
         "🗺️ Mapa único: parceiro em cima descendo, você embaixo subindo, encontro no meio · ❤️❤️❤️ juntos — monstro que atravessa qualquer fluxo tira do mesmo total (chefão tira 2)",
         "✨ Mana das eliminações dividida: quem mata fica com metade (arredondada p/ cima) e o parceiro recebe a outra metade",
+        "🌊 "+cdef.waves+" ondas neste andar · 👑 "+cdef.bossCount+" chefes",
         "👑 "+cdef.bossCount+" chefes neste andar: "+
           cdef.bosses.map(function(b){
             return (b.kind==="boss"?"👑 ":"⭐ ")+b.name+" (onda "+b.wave+")";

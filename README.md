@@ -22,7 +22,7 @@ js/
   trophy-road.js      Trilha de Troféus subindo de baixo pra cima, marcos e baú lendário
   career.js           Missões de Carreira: capítulos de 10 missões em ordem
   card-detail.js      Detalhe da carta: abas Carta/Atributos/Talentos/Info, Atualizar
-  phase-modal.js      Modal da fase/Cooperativo/PvP: estágios e andares, chefão, deck, Iniciar sempre visível
+  phase-modal.js      Modal da fase/Cooperativo/PvP: capítulos, salas de andar com Jogar, deck, Iniciar sempre visível
   admin.js            Conta ADM separada (testes): infinita/desbloqueada, sem botão e sem gravar no save
   home.js             Tela inicial (hub): modos de jogo e atalhos
   shop-chests.js      Baús e loja
@@ -31,7 +31,7 @@ js/
   coop-enemies.js     Monstros/chefes dos andares do Cooperativo
   pvp-bosses.js       Chefes do PvP: agenda de 1 min, absorção do campo, habilidades
   pvp.js              PvP ranqueado online (Realtime) + bot por arena
-  coop.js             Cooperativo em 5 estágios + Andar Infinito (portão compartilhado, mana dividida, farm de ouro) + bot aliado
+  coop.js             Cooperativo em mapa único (lotes, ajuda mútua, 3 corações da dupla, mana dividida) + bot aliado
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
@@ -341,52 +341,38 @@ http://localhost:8000.
   desabilitado. Os decks persistem no save da conta; save antigo (um
   deck só) vira o **Deck 1** e os demais começam como cópia dele,
   prontos para editar — nada do progresso é apagado.
-- **Cooperativo 🤝🏰 (estágios, portão compartilhado e Andar
-  Infinito — 1.32):** dois treinadores defendem juntos o mesmo
-  **🚪 portão compartilhado**, cada um no seu tabuleiro (parceiro
-  em cima, jogador embaixo), em **5 estágios**: Estágio 1 com
-  **15 andares e 2 chefes** por andar, Estágio 2 com **20 andares
-  e 3 chefes**, Estágio 3 com **20 andares e 4 chefes**, Estágio 4
-  com **20 andares e 5 chefes** e Estágio 5 com **25 andares e 5
-  chefes** (100 andares no total); completar o Andar 100 libera o
-  **♾️ Andar Infinito**. A tela do modo mostra estágio → andares
-  em faixas expansíveis rolando por dentro; cada andar mostra
-  nome, chefes com a onda de cada um (⭐ chefes no meio, 👑
-  chefão final na última onda, tirando 2 corações do portão),
-  tipos, **poder recomendado**, **recompensa de ouro** e estado
-  (✓/🔒), com escolha entre os 5 decks. O portão tem **6
-  corações da dupla**: monstro que passa em qualquer tabuleiro
-  tira do mesmo total. A **mana das eliminações é dividida**:
-  quem mata fica com metade da recompensa (arredondada para
-  cima) e o parceiro recebe a outra metade — total sem duplicar
-  (recompensa 3 → 2 + 1); o bônus de onda também é metade para
-  cada um. Bot aliado participa da divisão e, online, a metade
-  do parceiro chega por broadcast `mana` com id anti-duplicação,
-  sem SQL novo; um aviso discreto mostra a mana recebida. As
-  ondas nascem iguais dos dois lados (seed) e a próxima só começa
-  quando os dois limparam a atual. Ouro de farm sobe dentro de
-  cada estágio (Estágio 1: 1.500→6.000; Estágio 5:
-  44.000→70.000), primeira conclusão paga o dobro, derrota paga
-  parcial e repetir não farma baú. **Marcos a cada 3 andares
-  pagam baú uma vez** (chave `coop.chapterChests` do save antigo
-  preservada): múltiplo de 6 (Andar 6, 12, 18…) = **👑 baú
-  lendário** (carta lendária aleatória entre as liberadas na
-  arena, 1 cópia, nova no Nv. 7; Arena 1 usa elenco da Arena 2),
-  demais marcos = Grande Baú/Baú Mestre. **Andar Infinito:**
-  ondas escalando sem fim, ⭐ chefe a cada 5 ondas e 👑 chefão a
-  cada 10, ouro por onda sobrevivida, recorde salvo em
-  `coop.infiniteBest` e missões/carreira contando as ondas (e o
-  marco de andar ao sobreviver 10+ ondas). Save antigo migra sem
-  perder andares liberados/concluídos nem baús (quem já tinha
-  passado do Andar 100 mantém o Infinito liberado).
-  **Modificador de temporada** mensal continua (mana inicial ou
-  +20% de dano de um tipo). **Nenhum troféu**: subir de arena é
-  só no PvP Ranqueado. Pareamento: mesmo andar, amplia ±1 (a
-  partida roda no menor dos dois; Andar Infinito só pareia com
-  Infinito) e, sem parceiro em ~18s, entra **bot aliado**
-  adequado ao estágio/andar, limitado pela força do deck do
-  jogador. Se o parceiro online cair, um bot aliado assume o
-  tabuleiro dele.
+- **Cooperativo 🤝🏰 — Masmorras em mapa único (1.33):** a tela do
+  modo tem cabeçalho de temporada/modificador, capítulos
+  expansíveis e cada andar como sala com monstros/chefes do
+  andar, baú/recompensa, poder recomendado, botão **▶ Jogar**
+  grande e ✓ nos concluídos, rolando por dentro no celular.
+  Progressão preservada: **5 capítulos** — 15 andares/2 chefes →
+  20/3 → 20/4 → 20/5 → 25/5 (100 andares) — e depois o **♾️
+  Andar Infinito**; baú lendário no Andar 6 e múltiplos de 6 uma
+  vez por marco, ouro de farm e save antigo legível.
+  A batalha é **um só mapa vertical**: lote 5×3 do parceiro em
+  cima, lote 5×3 do jogador embaixo e faixa do meio com o
+  **🚪 portão**. Monstros do parceiro nascem em cima e **descem**;
+  os do jogador nascem embaixo e **sobem**; no meio os fluxos se
+  encontram e seguem ao mesmo portão. **Ajuda mútua real:**
+  unidades de cada lado atacam monstros do outro ao alcance/no
+  meio (mira livre prioriza o próprio fluxo e quem já está no
+  meio; curto alcance continua por distância real), com os
+  monstros do parceiro marcados por anel roxo e 🤝. A dupla tem
+  **❤️❤️❤️ juntos, não cada um**: vazamento de qualquer fluxo
+  tira do mesmo total, chefão tira 2 e, zerando, **os dois
+  perdem juntos**. A faixa mostra **Onda X/Y** e **quantas ondas
+  faltam até o chefe**, sem bolha preta; ondas nascem dos dois
+  lados e a próxima começa quando o mapa limpa. **Mana dividida**
+  continua sem duplicar. Pareamento: mesmo andar → ±1 → **bot
+  aliado** no lote de cima aos ~18s, invocando/fundindo/subindo
+  cartas e ajudando no meio; online sincroniza o mapa único por
+  broadcast (anfitrião simula, convidado comanda o lote dele e vê
+  o próprio lote embaixo), sem SQL novo. Se o parceiro cair, um
+  bot assume o lote dele. Resultado da dupla: vitória/derrota
+  juntos, ouro, baú, dano dos dois e próximo andar; missões,
+  passe e carreira continuam contando. **Nenhum troféu**: subir
+  de arena é só no PvP Ranqueado.
 
 ## Visual dos ataques
 

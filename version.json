@@ -1,9 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Cooperativo refeito: portão compartilhado, mana das eliminações dividida com o parceiro, 5 estágios (15 andares/2 chefes, 20/3, 20/4, 20/5 e 25/5) e Andar Infinito ao completar os 100 andares.",
-  "contentVersion": 33,
-  "contentVersionName": "1.32",
+  "changelog": "Cooperativo refeito: mapa único com seu lote embaixo e o do parceiro em cima, monstros se encontrando no meio, ajuda mútua, 3 corações juntos da dupla e escolha de capítulo/andar em salas com botão Jogar.",
+  "contentVersion": 34,
+  "contentVersionName": "1.33",
   "mandatory": true,
-  "minShellVersion": 1
+  "minShellVersion": 1,
+  "version": "1.33"
 }

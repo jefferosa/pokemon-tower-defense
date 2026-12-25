@@ -38,7 +38,7 @@
      (nunca mais que isso, e só pareia se os dois lados já tiverem
      ampliado); se ninguém aparecer em ~18s, entra um BOT da arena
      do jogador, valendo troféus igual.
-   - Troféus/arena: ver js/arenas.js. Campanha e Onda Infinita são
+   - Troféus/arena: ver js/arenas.js. Campanha e Cooperativo são
      só recompensas e não mexem em troféus.
    Limite honesto: o jogo é 100% cliente (código público, save na
    conta via RLS). O PvP é casual e client-authoritative: cada lado
@@ -90,7 +90,7 @@ function pvpTypesAtTime(timeline){
    primeiro ou no segundo chefe. A força cresce mais rápido por
    minuto nas arenas baixas; nas altas o deck já é forte
    (níveis/talentos), então o crescimento é menor para não ficar
-   impossível. Só PvP: campanha/Onda Infinita têm escala própria. */
+   impossível. Só PvP: campanha/cooperativo têm escala própria. */
 function pvpEarlyPressure(arenaN){
   var power=arenaPowerLevel(arenaN||1);
   return Math.max(0.35,1-(power-1)*0.075);

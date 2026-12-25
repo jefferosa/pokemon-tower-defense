@@ -1,5 +1,9 @@
 /* Modo Cooperativo 🤝: dois treinadores defendem juntos, cada um
-   no seu tabuleiro, subindo andares sem teto. É o modo de FARMAR
+   no seu tabuleiro, subindo CAPÍTULOS de 3 andares sem teto
+   (Capítulo 1 = Andares 1–3, Capítulo 2 = Andares 4–6, ...).
+   Cada andar paga recompensa, completar o capítulo paga o baú do
+   capítulo uma vez e o Andar 6 (e cada múltiplo de 6) paga BAÚ
+   LENDÁRIO na primeira conclusão. É o modo de FARMAR
    OURO: a recompensa principal é ouro na escala atual, crescendo
    por andar, com bônus na primeira conclusão e valor menor (mas
    farmável) ao repetir. NÃO dá troféu nem sobe arena — o foco de
@@ -16,8 +20,13 @@
      ALIADO com deck/níveis adequados ao andar — o modo sempre
      funciona. Se o parceiro online cair no meio, um bot aliado
      assume o tabuleiro dele para a dupla não perder a partida.
-   - Completar um andar libera o próximo; progresso salvo na conta
-     (save antigo entra no Andar 1 sem perder nada). */
+   - Completar um andar libera o próximo; completar o capítulo
+     libera o próximo capítulo. Progresso salvo na conta (save
+     antigo entra no Andar 1 sem perder nada; quem já tinha
+     concluído andares antes dos baús existirem resgata os baús
+     dos capítulos concluídos uma vez, na tela do modo).
+   - Modificador do mês: um bônus simples rotativo (mana inicial
+     ou dano de um tipo) mostrado no topo da tela do modo. */
 
 var COOP_SEARCH_MS=18000;      /* procurando parceiro antes do bot aliado */
 var COOP_MATCH_PHASE1_MS=8000; /* fase 1: mesmo andar; depois ±1 andar */
@@ -27,18 +36,134 @@ var COOP_FLOOR_NAMES=["Portão de Pedra","Salão das Brumas","Escadaria Verde",
   "Câmara do Lago","Corredor de Brasas","Torre dos Ventos","Galeria de Cristal",
   "Salão do Trovão","Cripta Sombria","Mirante do Céu"];
 
-/* Progresso do cooperativo na conta (save antigo: Andar 1). */
+/* Progresso do cooperativo na conta (save antigo: Andar 1).
+   chapterChests: capítulos cujo baú já foi entregue/resgatado —
+   baú de capítulo é uma vez por capítulo, nunca farma repetindo. */
 function ensureCoop(){
   if(!META.coop||typeof META.coop!=="object")
-    META.coop={unlocked:1,cleared:{},wins:0,plays:0};
+    META.coop={unlocked:1,cleared:{},wins:0,plays:0,chapterChests:{}};
   META.coop.unlocked=Math.max(1,META.coop.unlocked|0||1);
   if(!META.coop.cleared||typeof META.coop.cleared!=="object")
     META.coop.cleared={};
+  if(!META.coop.chapterChests||typeof META.coop.chapterChests!=="object")
+    META.coop.chapterChests={};
   META.coop.wins=Math.max(0,META.coop.wins|0);
   META.coop.plays=Math.max(0,META.coop.plays|0);
   return META.coop;
 }
 function coopFloorCleared(f){return !!ensureCoop().cleared[f];}
+
+/* ===== Capítulos: 3 andares cada, sem teto ===== */
+var COOP_FLOORS_PER_CHAPTER=3;
+var COOP_CHAPTER_THEMES=[
+  {name:"Bosque Inicial",icon:"🌲",desc:"Trilha verde entre árvores antigas.",cls:"coop-theme-1"},
+  {name:"Lago Cristal",icon:"💧",desc:"Águas claras e pedras brilhantes.",cls:"coop-theme-2"},
+  {name:"Montanha de Cinzas",icon:"🌋",desc:"Encostas quentes e fumaça no alto.",cls:"coop-theme-3"},
+  {name:"Gruta Elétrica",icon:"⚡",desc:"Cristais que estalam faíscas.",cls:"coop-theme-4"},
+  {name:"Torre Psíquica",icon:"🔮",desc:"Salões silenciosos de energia mental.",cls:"coop-theme-5"},
+  {name:"Jardim Lunar",icon:"🌙",desc:"Flores que só abrem à noite.",cls:"coop-theme-6"},
+  {name:"Ilha de Gelo",icon:"❄️",desc:"Vento frio sobre o mar congelado.",cls:"coop-theme-7"},
+  {name:"Vale dos Dragões",icon:"🐉",desc:"Território antigo de asas enormes.",cls:"coop-theme-8"}
+];
+function coopChapterOfFloor(floor){
+  return Math.floor((Math.max(1,floor|0)-1)/COOP_FLOORS_PER_CHAPTER)+1;
+}
+function coopChapterFloors(chapter){
+  var first=(Math.max(1,chapter|0)-1)*COOP_FLOORS_PER_CHAPTER+1;
+  return [first,first+1,first+2];
+}
+function coopChapterDef(chapter){
+  var ch=Math.max(1,chapter|0);
+  var theme=COOP_CHAPTER_THEMES[(ch-1)%COOP_CHAPTER_THEMES.length];
+  var cycle=Math.floor((ch-1)/COOP_CHAPTER_THEMES.length);
+  var floors=coopChapterFloors(ch);
+  return {chapter:ch,floors:floors,firstFloor:floors[0],
+    lastFloor:floors[floors.length-1],
+    name:theme.name+(cycle>0?" "+(cycle+1):""),
+    icon:theme.icon,desc:theme.desc,cls:theme.cls,
+    chest:coopChapterChestDef(ch)};
+}
+/* Baú do capítulo (uma vez, ao completar os 3 andares):
+   capítulo par termina em múltiplo de 6 → BAÚ LENDÁRIO (Andar 6,
+   12, 18...); capítulo ímpar → Grande Baú, e do Capítulo 5 em
+   diante Baú Mestre. Repetir andar paga só ouro de farm. */
+function coopChapterChestDef(chapter){
+  var ch=Math.max(1,chapter|0);
+  if(ch%2===0)return {kind:"legendary",icon:"👑",name:"Baú Lendário",
+    desc:"Uma carta lendária aleatória entre as liberadas na sua arena (1 cópia; nova entra no Nv. 7)."};
+  if(ch>=5)return {kind:"mestre",icon:"🎁",name:"Baú Mestre",
+    desc:"Cartas, equipamento provável e moedas."};
+  return {kind:"grande",icon:"🧰",name:"Grande Baú",
+    desc:"Cartas, chance de equipamento e moedas."};
+}
+function coopChapterComplete(chapter){
+  return coopChapterFloors(chapter).every(coopFloorCleared);
+}
+function coopChapterUnlocked(chapter){
+  var ch=Math.max(1,chapter|0);
+  return ch===1||coopChapterComplete(ch-1)||
+    ensureCoop().unlocked>=coopChapterFloors(ch)[0];
+}
+/* Baú de capítulo pronto para resgate: capítulo completo e baú
+   ainda não entregue. Vale para quem concluiu antes dos baús
+   existirem (migração) e para conclusão nova fora da partida. */
+function coopChapterChestPending(chapter){
+  return coopChapterComplete(chapter)&&
+    !ensureCoop().chapterChests[chapter];
+}
+function coopPendingChapterChests(){
+  var out=[], maxChapter=coopChapterOfFloor(ensureCoop().unlocked)+1;
+  for(var ch=1;ch<=maxChapter;ch++)
+    if(coopChapterChestPending(ch))out.push(ch);
+  return out;
+}
+/* Entrega o baú do capítulo uma única vez. Retorna o texto do
+   prêmio ou "" se não houver baú pendente. */
+function claimCoopChapterChest(chapter){
+  var ch=Math.max(1,chapter|0);
+  if(!coopChapterChestPending(ch))return "";
+  ensureCoop().chapterChests[ch]=true;
+  var chest=coopChapterChestDef(ch), text;
+  if(chest.kind==="legendary"){
+    /* Arena 1 usa o elenco da Arena 2 para o baú nunca travar. */
+    var arenaN=Math.max(2,currentArena().n);
+    text=grantReward({kind:"legendaryChest",arenaN:arenaN,qty:1});
+  }else{
+    text=grantReward({kind:"chest",chestId:chest.kind,name:chest.name});
+  }
+  if(window.SaveManager)SaveManager.persistLocal();
+  if(window.renderHome)renderHome();
+  return text;
+}
+
+/* ===== Modificador do mês (rotativo, simples) ===== */
+var COOP_MODIFIERS=[
+  {key:"mana",icon:"🧪",title:"Fonte de Mana",
+   desc:"+30 de mana inicial para a dupla em todos os andares.",startMana:30},
+  {key:"fire",icon:"🔥",title:"Chamas Fortes",
+   desc:"Ataques de Fogo causam +20% de dano no Cooperativo.",type:"fire"},
+  {key:"water",icon:"💧",title:"Maré Alta",
+   desc:"Ataques de Água causam +20% de dano no Cooperativo.",type:"water"},
+  {key:"plant",icon:"🌿",title:"Floresta Viva",
+   desc:"Ataques de Planta causam +20% de dano no Cooperativo.",type:"plant"},
+  {key:"electric",icon:"⚡",title:"Tempestade Elétrica",
+   desc:"Ataques Elétricos causam +20% de dano no Cooperativo.",type:"electric"},
+  {key:"ice",icon:"❄️",title:"Frente Fria",
+   desc:"Ataques de Gelo causam +20% de dano no Cooperativo.",type:"ice"},
+  {key:"ghost",icon:"👻",title:"Névoa Espectral",
+   desc:"Ataques Fantasma causam +20% de dano no Cooperativo.",type:"ghost"},
+  {key:"steel",icon:"⚙️",title:"Forja Acesa",
+   desc:"Ataques de Aço causam +20% de dano no Cooperativo.",type:"steel"}
+];
+function coopMonthlyModifier(date){
+  var d=date||new Date();
+  var idx=(d.getFullYear()*12+d.getMonth())%COOP_MODIFIERS.length;
+  var mod=COOP_MODIFIERS[idx];
+  var monthName=d.toLocaleDateString("pt-BR",{month:"long"});
+  return {key:mod.key,icon:mod.icon,title:mod.title,desc:mod.desc,
+    type:mod.type||null,startMana:mod.startMana||0,
+    monthLabel:monthName.charAt(0).toUpperCase()+monthName.slice(1)};
+}
 
 /* Ouro de repetir o andar (farm): cresce ~42% por andar até o
    Andar 10 e depois em ritmo menor (+12% por andar), sem teto. Primeira conclusão
@@ -51,11 +176,13 @@ function coopGoldRepeat(floor){
 }
 function coopFloorDef(floor){
   var f=Math.max(1,floor|0);
-  var boss=ENDLESS_BOSSES[(f-1)%ENDLESS_BOSSES.length];
-  var cycle=Math.floor((f-1)/ENDLESS_BOSSES.length);
+  var boss=COOP_BOSSES[(f-1)%COOP_BOSSES.length];
+  var cycle=Math.floor((f-1)/COOP_BOSSES.length);
   var waves=Math.min(12,7+Math.ceil(f/2));
+  var chapter=coopChapterOfFloor(f);
   return {
-    floor:f,
+    floor:f,chapter:chapter,chapterDef:coopChapterDef(chapter),
+    isChapterEnd:f===coopChapterFloors(chapter)[2],
     name:COOP_FLOOR_NAMES[(f-1)%COOP_FLOOR_NAMES.length]+
       (cycle>0?" "+(cycle+1):""),
     waves:waves,
@@ -74,7 +201,7 @@ function coopFloorDef(floor){
 }
 /* Tipos do andar: liberam conforme o andar sobe (só Kanto). */
 function coopTypes(floor){
-  return endlessTypes(Math.min(11,floor+2));
+  return coopEnemyTypes(Math.min(11,floor+2));
 }
 /* Onda do andar com seed: especificações idênticas nos dois
    tabuleiros (jogador, parceiro online e bot aliado). */
@@ -107,7 +234,7 @@ function coopWaveSpecs(floor,wave,seed){
     specs.push(make(type,pool[Math.floor(rng()*pool.length)],kind,baseHp));
   }
   if(wave===def.miniWave&&wave<def.waves){
-    var mini=ENDLESS_BOSSES[(floor+2)%ENDLESS_BOSSES.length];
+    var mini=COOP_BOSSES[(floor+2)%COOP_BOSSES.length];
     specs.splice(Math.floor(specs.length/2),0,
       make(mini.type,{name:mini.name,dex:mini.dex},"miniboss",baseHp*8));
   }
@@ -449,6 +576,10 @@ var COOP={
     if(!G||G.mode!=="coop"){this.state="idle";return;}
     /* Corações compartilhados da dupla. */
     G.lives=COOP_SHARED_HEARTS; G.maxLives=COOP_SHARED_HEARTS;
+    /* Modificador do mês: mana inicial extra para a dupla. */
+    var modifier=coopMonthlyModifier();
+    if(modifier.startMana)G.mana+=modifier.startMana;
+    G.coopModifier=modifier;
     G.wavesTotal=def.waves;
     G.coop={floor:this.matchFloor,partner:this.partner,isBot:this.isBot};
     this.showPanel();
@@ -456,8 +587,8 @@ var COOP={
     G.hero.x=HERO_X; G.hero.y=HERO_Y;
     if(this.isBot)this.makeBot(this.partner);
     this.updatePanel(); updateHUD();
-    toast("🤝 Andar "+this.matchFloor+" · "+def.waves+
-      " ondas · ❤️ compartilhados");
+    toast("🤝 Capítulo "+def.chapter+" · Andar "+this.matchFloor+
+      " · "+def.waves+" ondas · ❤️ compartilhados");
     var self=this;
     clearInterval(this.heartbeatTimer);
     this.heartbeatTimer=setInterval(function(){
@@ -912,7 +1043,8 @@ var COOP={
         coop.unlocked=this.matchFloor+1;
     }
     META.coins+=gold;
-    /* Cópias comuns/raras de quebra — lendária nunca vem daqui. */
+    /* Cópias comuns/raras de quebra; lendária só do baú do
+       capítulo par (Andar 6, 12, 18...), uma vez por marco. */
     var copiesTxt="";
     if(won){
       var rarity=Math.random()<0.35?"raro":"comum";
@@ -927,12 +1059,25 @@ var COOP={
           (rewards[0].isNew?" (NOVO!)":"");
       }
     }
+    /* Baú do capítulo: pago na hora em que a vitória completa o
+       capítulo (Andar 6/12/18... = baú lendário), uma vez só.
+       Quem já tinha concluído antes resgata na tela do modo. */
+    var chapterChestTxt="";
+    if(won&&firstClear&&def.isChapterEnd&&
+       coopChapterChestPending(def.chapter))
+      chapterChestTxt=claimCoopChapterChest(def.chapter);
     trackMission("battlePlayed",1);
+    trackMission("coopWaves",this.wavesSurvived);
     if(window.trackCareer){
       trackCareer("damage",Math.round(G.totalDamage));
       trackCareer("kills",G.kills);
+      trackCareer("coopWaves",this.wavesSurvived);
     }
-    if(won)trackMission("battleWon",1);
+    if(won){
+      trackMission("battleWon",1);
+      trackMission("coopFloor",1);
+      if(window.trackCareer)trackCareer("coopFloor",1);
+    }
     addPassXp(won?18:7);
     var partner=this.partner||{name:"Parceiro"};
     var partnerDamage=this.isBot&&this.bot?Math.round(this.bot.totalDamage)
@@ -959,6 +1104,12 @@ var COOP={
         this.matchFloor+" · "+esc(def.name)+" com <b>"+
         "❤️".repeat(Math.max(0,this.sharedHearts()))+"</b> da dupla."+
         (firstClear?"<br><b>🎉 Primeira conclusão — bônus de ouro incluído!</b>":"")+
+        (def.isChapterEnd&&firstClear
+          ?"<br><b>"+def.chapterDef.icon+" Capítulo "+def.chapter+
+           " completo! Capítulo "+(def.chapter+1)+" liberado!</b>":"")+
+        (chapterChestTxt?"<br><b>"+def.chapterDef.chest.icon+" "+
+          def.chapterDef.chest.name+" do capítulo: "+
+          esc(chapterChestTxt)+"</b>":"")+
         "<br>🔓 Andar "+(this.matchFloor+1)+" liberado!"
       :(reason==="surrender"
         ?"Você encerrou a defesa na onda <b>"+Math.max(1,this.wave)+
@@ -978,10 +1129,13 @@ var COOP={
           :formatNumber(partnerDamage)+" de dano"})+
       "</div>"+
       '<div class="versus-record">🌊 Ondas vencidas: '+this.wavesSurvived+
-      "/"+def.waves+" · 🏰 Andares liberados até o "+coop.unlocked+"</div>";
+      "/"+def.waves+" · "+def.chapterDef.icon+" Capítulo "+def.chapter+
+      " · 🏰 Andares liberados até o "+coop.unlocked+"</div>";
     $("resultStats").classList.remove("hidden");
     $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+
-      formatNumber(gold)+" Gold</b>"+copiesTxt;
+      formatNumber(gold)+" Gold</b>"+copiesTxt+
+      (chapterChestTxt?" · <b>"+def.chapterDef.chest.icon+" "+
+        def.chapterDef.chest.name+"</b>":"");
     $("nextBtn").style.display=won?"":"none";
     $("nextBtn").textContent="🏰 Andar "+(this.matchFloor+1)+" ▶";
     $("retryBtn").textContent="🤝 Jogar cooperativo de novo";

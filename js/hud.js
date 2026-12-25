@@ -105,7 +105,7 @@ function updateBossCountdown(){
 }
 function updateHUD(){
   if(!G)return;
-  var phase=PHASES[G.phase], endless=G.mode==="endless", pvp=G.mode==="pvp",
+  var phase=PHASES[G.phase], pvp=G.mode==="pvp",
       coop=G.mode==="coop";
   /* Corações sempre visíveis, em todos os modos (campanha incluída). */
   $("hudLivesPill").innerHTML="<b>"+("❤️".repeat(Math.max(0,G.lives))+
@@ -116,12 +116,10 @@ function updateHUD(){
     ?("⏱ "+formatCountdown(window.PVP?PVP.timeline:G.time))
     :coop
     ?("🏰 "+COOP.matchFloor+" · 🌊 "+Math.max(1,G.wave)+"/"+coopFloorDef(COOP.matchFloor).waves)
-    :endless
-    ?("🌊 "+G.wave+(META.endlessBest.wave?" · 🏆"+META.endlessBest.wave:""))
     :("🌊 "+G.wave+"/"+phase.waves);
   $("hudWave").title=pvp?"Relógio da partida (monstros ficam mais fortes pelo tempo, igual dos dois lados)":
     coop?"Andar e onda do cooperativo — corações compartilhados com o parceiro":
-    endless?"Onda atual da Onda Infinita":"Onda atual da fase";
+    "Onda atual da fase";
   var cost=summonCost(), empties=emptyCells().length;
   var summonLocked=pvp&&G.time<(G.summonLockUntil||0);
   $("summonBtn").innerHTML=summonLocked
@@ -143,8 +141,7 @@ function updateHUD(){
   }else{
     var next=G.wave+1, secs=Math.max(1,Math.ceil(G.nextWaveTimer));
     var coopDef=coop?coopFloorDef(COOP.matchFloor):null;
-    var label=G.mode==="endless"&&next%10===0?"👑 Onda do CHEFÃO":G.mode==="endless"&&next%5===0?"⭐ Onda do mini-chefe":
-      coop&&next>=coopDef.waves?"👑 Onda do chefão":coop&&next===coopDef.miniWave?"⭐ Onda do mini-chefe":
+    var label=coop&&next>=coopDef.waves?"👑 Onda do chefão":coop&&next===coopDef.miniWave?"⭐ Onda do mini-chefe":
       G.mode==="campaign"&&next===phase.waves?"👑 Onda do chefão":"🌊 Onda";
     banner.textContent=label+" "+next+" em "+secs+"s";
     banner.classList.remove("hidden");
@@ -198,7 +195,7 @@ function updateBossBar(){
      (destaque visual, sem faixa de texto); nunca altera o
      tabuleiro.
    O arrasto é só visual/local: o tabuleiro só muda ao soltar,
-   então PvP online/bot/campanha/Onda Infinita e o espelho do
+   então PvP online/bot/campanha/cooperativo e o espelho do
    oponente recebem apenas o resultado (snapshot). */
 var BoardDrag=null;
 function canvasPoint(ev){
@@ -479,8 +476,6 @@ $("quitBtn").addEventListener("click",function(){
   /* No PvP, sair é desistir (derrota e perda de troféus). */
   if(G&&G.mode==="pvp"&&!G.over){PVP.surrender();return;}
   if(G&&G.mode==="coop"&&!G.over){COOP.surrender();return;}
-  /* Na Onda Infinita, encerrar a corrida mostra o resultado e as recompensas. */
-  if(G&&G.mode==="endless"&&!G.over&&G.wave>0){endEndless();return;}
   backToMenu("home");
 });
 $("nextBtn").addEventListener("click",function(){
@@ -496,7 +491,6 @@ $("retryBtn").addEventListener("click",function(){
   $("resultOverlay").classList.remove("show");
   if(G&&G.mode==="pvp"){backToMenu("home");PhaseModal.openPvp();}
   else if(G&&G.mode==="coop"){var f=COOP.matchFloor;backToMenu("home");PhaseModal.openCoop(f);}
-  else if(G&&G.mode==="endless")startEndless();
   else startBattle(G.phase);
 });
 $("menuBtn").addEventListener("click",function(){backToMenu("home");});

@@ -1,11 +1,11 @@
 /* Arenas e troféus do PvP ranqueado.
    - Todo jogador começa na Arena 1 com 0 troféus.
    - Só o PvP (online ou contra bot) dá/tira troféus e sobe de arena.
-     Campanha e Onda Infinita são só recompensas (moedas, gemas,
+     Campanha e Cooperativo são só recompensas (moedas, gemas,
      Fragmentos e cópias) — não mexem em troféus.
    - Cartas são liberadas conforme a arena alcançada (ver campo
      "arena" de cada espécie em data.js); baús, loja, campanha e
-     Onda Infinita só entregam cartas da arena atual para baixo.
+     Cooperativo só entregam cartas da arena atual para baixo.
      Carta já desbloqueada antes desta versão continua sua para
      sempre (nada do deck salvo quebra). */
 

@@ -97,7 +97,7 @@ function deckSynergyHints(deck){
 }
 /* Sinergias do deck em caixa expansível: tocar abre a explicação
    COMPLETA (suporte, categorias e Sincronia), sem corte — vale na
-   Coleção e no modal da fase/Onda Infinita/PvP. */
+   Coleção e no modal da fase/Cooperativo/PvP. */
 function deckSynergyHTML(deck){
   var syn=deckSynergyHints(deck);
   var supports=deck.filter(function(idx){return SPECIES[idx].support;})
@@ -268,7 +268,7 @@ function renderHeroes(){
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
       '<span class="tile-rarity">'+heroRarityText(h)+" · "+categoryText(h)+'</span>'+
       '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
-      talentStonesHTML(st,idx,"tile-stones")+
+      /* Herói não tem árvore de talentos: sem pedrinhas no tile. */
       '<span class="tile-name">'+heroRarity(h).icon+" "+disp.name+'</span>'+
       '<span class="tile-ability">'+disp.ability+'</span>'+
       '<span class="tile-target">⭐ só habilidade · recarga '+h.cd+'s</span>'+

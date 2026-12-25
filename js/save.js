@@ -111,7 +111,8 @@ function importSave(code){
   /* Cooperativo: save antigo entra no Andar 1, sem perder nada. */
   META.coop=state.coop&&typeof state.coop==="object"
     ?{unlocked:state.coop.unlocked,cleared:state.coop.cleared,
-      wins:state.coop.wins,plays:state.coop.plays}
+      wins:state.coop.wins,plays:state.coop.plays,
+      chapterChests:state.coop.chapterChests||{}}
     :{unlocked:1,cleared:{},wins:0,plays:0};
   if(window.ensureCoop)ensureCoop();
   ensureProgression();

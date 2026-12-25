@@ -7,14 +7,14 @@ function startBattle(phaseIdx,mode){
   }
   if(window.PhaseModal)PhaseModal.close();
   hideBossAnnounce();
-  mode=(mode==="endless"||mode==="pvp"||mode==="coop")?mode:"campaign";
+  mode=(mode==="pvp"||mode==="coop")?mode:"campaign";
   var p=PHASES[phaseIdx], hero=heroById(META.heroId);
   ensureProgression();
   var equip=heroEquipmentBonuses(hero.id);
   G={
     mode:mode, phase:phaseIdx, themePhase:phaseIdx,
     active:true, over:false, paused:false, speed:1,
-    auto:true, /* Campanha e Onda Infinita: toda onda começa sozinha */
+    auto:true, /* Campanha: toda onda começa sozinha */
     time:0, mana:80+(equip.startMana||0), lives:3, maxLives:3, /* 3 corações em todos os modos */
     wave:0, waveActive:false, nextWaveTimer:3, waveTotal:0, waveStartedAt:0,
     avgWaveDuration:18, completedWaveDurations:0,
@@ -43,8 +43,7 @@ function startBattle(phaseIdx,mode){
   G.hero.x=HERO_X; G.hero.y=HERO_Y;
   $("quitBtn").textContent=mode==="campaign"?"←":"🏳️";
   $("quitBtn").title=mode==="pvp"?"Desistir da partida (derrota)":
-    mode==="coop"?"Encerrar a defesa (derrota da dupla)":
-    mode==="endless"?"Encerrar corrida":"Voltar ao início";
+    mode==="coop"?"Encerrar a defesa (derrota da dupla)":"Voltar ao início";
   $("quitBtn").setAttribute("aria-label",$("quitBtn").title);
   /* PvP é em tempo real: sem pausa nem velocidade (justo p/ os dois). */
   $("speedBtn").disabled=mode==="pvp"||mode==="coop";
@@ -187,7 +186,6 @@ function upgradeBattleCard(idx){
 /* ================= ONDAS ================= */
 function startWave(){
   if(!G||G.over||G.waveActive)return;
-  if(G.mode==="endless"){startEndlessWave();return;}
   /* PvP não tem onda por lado: as levas vêm do agendador único
      da partida (js/pvp.js), iguais dos dois lados. */
   if(G.mode==="pvp")return;
@@ -242,7 +240,7 @@ function spawnEnemy(spec){
   }
   var pos=posAt(e.dist);e.x=pos.x;e.y=pos.y;
   G.enemies.push(e);
-  /* Campanha/Onda Infinita: a placa aparece quando o chefe nasce de
+  /* Campanha/Cooperativo: a placa aparece quando o chefe nasce de
      verdade. No PvP quem anuncia é spawnBossForMe (com a absorção). */
   if((e.kind==="boss"||e.kind==="miniboss")&&!spec.bossId&&G.mode!=="pvp"){
     showBossAnnounce({kind:e.kind,name:e.name,dex:e.dex,
@@ -261,7 +259,7 @@ function spawnEnemy(spec){
    trava um chefe no lugar ou faz ele andar para trás. O limite médio
    de recuo fica bem abaixo da velocidade do chefe, que continua
    avançando pelo caminho. Vale para cartas, talentos e heróis, nos
-   dois tabuleiros do PvP, campanha e Onda Infinita. */
+   dois tabuleiros do PvP, campanha e cooperativo. */
 var PUSH_RESISTANCE={
   normal:  {fraction:0.35,burst:20,regen:7},
   fast:    {fraction:0.45,burst:24,regen:9},
@@ -290,7 +288,7 @@ function applyPushback(e,amount,now){
 /* ===== RESISTÊNCIA A CONTROLE E EFEITOS (TODOS os monstros) =====
    Controle é apoio, nunca trava o caminho sozinho — vale para
    cartas comuns, talentos e heróis, nos dois tabuleiros do PvP,
-   contra bot, campanha e Onda Infinita:
+   contra bot, campanha e cooperativo:
    - Controle duro (atordoar, dormir, congelar, prender, confusão,
      encantar, paralisar): duração reduzida com teto por aplicação
      e IMUNIDADE breve depois, em comum/rápido/tanque também (não
@@ -862,6 +860,9 @@ function killEnemy(e){
 }
 function applyHit(e,proj){
   var type=proj.type, dmg=proj.dmg;
+  /* Modificador do mês do Cooperativo: +20% no tipo da temporada. */
+  if(G.mode==="coop"&&G.coopModifier&&G.coopModifier.type===type)
+    dmg*=1.2;
   var killsBefore=G.kills;
   /* Dano bônus da carta: acerto extra contra mini-chefe/chefão. */
   if((e.kind==="boss"||e.kind==="miniboss")&&proj.bonusDmg)
@@ -1084,7 +1085,7 @@ function addFloat(x,y,text,color,size){
 
 /* ===== SACRIFÍCIO ÍGNEO (jogador) =====
    PvP: guardião nasce no campo do oponente (bot ou online).
-   Campanha/Onda Infinita/Cooperativo: guardião aliado temporário
+   Campanha/Cooperativo: guardião aliado temporário
    ao lado do cristal, atacando o primeiro da fila por 12s. */
 function summonGuardianFromMoltres(swift){
   if(!G||G.over)return false;
@@ -1469,7 +1470,6 @@ function update(dt){
 }
 function endBattle(won){
   if(G.over)return;
-  if(G.mode==="endless"){endEndless();return;}
   if(G.mode==="pvp"){PVP.finish(won,won?"opponent-hearts":"hearts");return;}
   if(G.mode==="coop"){COOP.finish(won,won?"cleared":"hearts");return;}
   G.over=true; G.active=false;

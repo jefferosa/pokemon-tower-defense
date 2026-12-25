@@ -13,7 +13,7 @@ var CAREER_TEMPLATES=[
   {event:"chestOpened",icon:"🧰",base:2,label:function(n){return "Abra "+n+" baús";}},
   {event:"pvpPlayed",icon:"🥊",base:2,label:function(n){return "Jogue "+n+" partidas de PvP ranqueado";}},
   {event:"campaignWon",icon:"🗺️",base:2,label:function(n){return "Vença "+n+" fases da campanha";}},
-  {event:"endlessWaves",icon:"♾️",base:20,label:function(n){return "Sobreviva a "+n+" ondas na Onda Infinita";}},
+  {event:"coopWaves",icon:"🤝",base:20,label:function(n){return "Sobreviva a "+n+" ondas no Cooperativo (vença andares em dupla)";}},
   {event:"kills",icon:"☠️",base:90,label:function(n){return "Derrote "+formatNumber(n)+" monstros";}},
   {event:"damage",icon:"💥",base:25000,label:function(n){return "Cause "+formatNumber(n)+" de dano em batalhas";}},
   {event:"cardsObtained",icon:"🃏",base:1000,label:function(n){return "Obtenha "+n+" cópias de cartas";}},

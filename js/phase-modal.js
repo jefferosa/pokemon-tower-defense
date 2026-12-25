@@ -1,4 +1,4 @@
-/* Modal da fase / Onda Infinita / PvP: tocar numa fase da Campanha
+/* Modal da fase / Cooperativo / PvP: tocar numa fase da Campanha
    abre esta tela com detalhes (chefão, ondas, recompensas, estrelas)
    e escolha entre os 5 decks. O meio rola por dentro se a tela for
    baixa e o rodapé com o botão grande de Iniciar fica SEMPRE visível
@@ -6,14 +6,16 @@
    O herói é global (aba Heróis) e aparece junto do time. */
 
 var PhaseModal={
-  mode:"campaign", phase:0, coopFloor:1,
+  mode:"campaign", phase:0, coopFloor:1, coopExpanded:{}, coopClaimMsg:"",
   openPhase:function(idx){this.mode="campaign";this.phase=idx;selectedPhase=idx;this.show();},
-  openEndless:function(){this.mode="endless";this.show();},
   openPvp:function(){this.mode="pvp";this.show();},
   openCoop:function(floor){
     this.mode="coop";
     var unlocked=ensureCoop().unlocked;
     this.coopFloor=Math.max(1,Math.min(unlocked,floor|0||unlocked));
+    this.coopExpanded={};
+    this.coopExpanded[coopChapterOfFloor(this.coopFloor)]=true;
+    this.coopClaimMsg="";
     this.show();
   },
   show:function(){$("phaseOverlay").classList.add("show");this.render();},
@@ -67,31 +69,101 @@ var PhaseModal={
     '<p>Troque o herói na aba Heróis. Toque numa carta do time para ver atributos, talentos e a descrição completa.</p></div></details>'+
     deckSynergyHTML(META.deck);
   },
-  coopFloorTabsHTML:function(){
-    var unlocked=ensureCoop().unlocked;
-    var tabs="";
-    for(var f=1;f<=unlocked+1;f++){
-      var locked=f>unlocked;
-      tabs+='<button type="button" class="coop-floor-tab'+
-        (f===this.coopFloor?" on":"")+(locked?" locked":"")+
-        '" data-coop-floor="'+f+'" '+(locked?"disabled":"")+
-        ' aria-label="Andar '+f+(locked?" (bloqueado)":
-          coopFloorCleared(f)?" (vencido)":"")+'">'+
-        (locked?"🔒 "+f:f+(coopFloorCleared(f)?" ✓":""))+'</button>';
+  coopModifierHTML:function(){
+    var mod=coopMonthlyModifier();
+    return '<div class="coop-modifier"><span class="coop-modifier-icon">'+
+      mod.icon+'</span><div><b>Temporada de '+mod.monthLabel+' · '+
+      mod.title+'</b><p>'+mod.desc+'</p></div></div>';
+  },
+  coopChaptersHTML:function(){
+    var coop=ensureCoop();
+    var currentChapter=coopChapterOfFloor(Math.min(coop.unlocked,
+      Math.max(this.coopFloor,1)));
+    var lastShown=Math.max(currentChapter,
+      coopChapterOfFloor(coop.unlocked))+1;
+    var html='<div class="phase-deck-head"><b>🏰 Capítulos e andares</b>'+
+      '<span>liberado até o Andar '+coop.unlocked+'</span></div>';
+    if(this.coopClaimMsg)
+      html+='<p class="coop-claim-msg">🎁 '+this.coopClaimMsg+'</p>';
+    for(var ch=1;ch<=lastShown;ch++){
+      var cdef=coopChapterDef(ch);
+      var complete=coopChapterComplete(ch);
+      var chapterLocked=!coopChapterUnlocked(ch);
+      var doneCount=cdef.floors.filter(coopFloorCleared).length;
+      var chestPending=coopChapterChestPending(ch);
+      var chestClaimed=!!coop.chapterChests[ch];
+      var expanded=!!this.coopExpanded[ch];
+      html+='<section class="coop-chapter '+cdef.cls+
+        (complete?" complete":"")+(chapterLocked?" locked":"")+'">'+
+        '<button type="button" class="coop-chapter-head" data-coop-chapter="'+ch+
+        '" aria-expanded="'+expanded+'" aria-label="Capítulo '+ch+" · "+cdef.name+
+        (complete?" (completo)":chapterLocked?" (bloqueado)":"")+'">'+
+          '<span class="coop-chapter-icon">'+cdef.icon+'</span>'+
+          '<span class="coop-chapter-main"><b>Capítulo '+ch+" · "+cdef.name+'</b>'+
+          '<small>Andares '+cdef.firstFloor+"–"+cdef.lastFloor+" · "+cdef.desc+'</small></span>'+
+          '<span class="coop-chapter-state">'+
+            (complete?"✓ Completo":chapterLocked?"🔒 Bloqueado"
+              :doneCount+"/3 andares")+
+            '<small>'+cdef.chest.icon+" "+cdef.chest.name+
+            (chestClaimed?" ✓":chestPending?" · resgatar!":"")+'</small></span>'+
+          '<span class="coop-chapter-chevron">'+(expanded?"▾":"▸")+'</span>'+
+        '</button>';
+      if(expanded){
+        html+='<div class="coop-chapter-body">';
+        cdef.floors.forEach(function(f){
+          var def=coopFloorDef(f);
+          var cleared=coopFloorCleared(f);
+          var locked=f>coop.unlocked;
+          var selected=f===this.coopFloor;
+          var typeIcons=coopTypes(f).map(function(t){
+            return TYPES[t].icon;}).join(" ");
+          html+='<div class="coop-floor'+(selected?" selected":"")+
+            (locked?" locked":"")+(cleared?" cleared":"")+'">'+
+            '<img class="coop-floor-boss" src="'+imgSrc(def.bossDex)+
+              '" alt="Chefão: '+def.bossName+'">'+
+            '<div class="coop-floor-main"><b>Andar '+f+" · "+def.name+
+              (cleared?' <span class="coop-floor-check">✓</span>':"")+'</b>'+
+              '<small>'+def.waves+" ondas · ⭐ mini-chefe na "+def.miniWave+
+              " · 👑 "+def.bossName+'</small>'+
+              '<small>'+typeIcons+" · 💪 Poder recomendado: nível médio ~"+
+              def.powerLevel+" · DPS ~"+formatNumber(def.recommendedDps)+'</small>'+
+              '<small class="coop-floor-gold">🪙 '+
+              (cleared?formatNumber(def.goldRepeat)+" ao repetir"
+                :formatNumber(def.goldFirst)+" na 1ª conclusão · "+
+                 formatNumber(def.goldRepeat)+" ao repetir")+'</small>'+
+              (locked?'<small class="coop-floor-lock">🔒 Vença o Andar '+
+                (f-1)+" para liberar</small>":"")+
+            '</div>'+
+            (locked
+              ?'<button type="button" class="btn secondary coop-floor-play" disabled>🔒</button>'
+              :'<button type="button" class="btn '+(selected?"secondary":"green")+
+               ' coop-floor-play" data-coop-floor="'+f+'">'+
+               (selected?"Selecionado ✓":"▶ Jogar")+'</button>')+
+          '</div>';
+        },this);
+        html+='<div class="coop-chapter-chest'+(chestPending?" pending":"")+'">'+
+          '<span class="coop-chest-icon">'+cdef.chest.icon+'</span>'+
+          '<div class="coop-floor-main"><b>'+cdef.chest.name+
+          " do Capítulo "+ch+'</b><small>'+cdef.chest.desc+'</small>'+
+          '<small>'+(chestClaimed?"✓ Baú já resgatado"
+            :chestPending?"Capítulo completo — resgate seu baú!"
+            :"Complete os 3 andares do capítulo para ganhar")+'</small></div>'+
+          (chestPending
+            ?'<button type="button" class="btn green coop-floor-play" '+
+             'data-coop-claim="'+ch+'">Resgatar</button>'
+            :"")+
+        '</div></div>';
+      }
+      html+='</section>';
     }
-    return '<div class="phase-deck-head"><b>🏰 Escolha o andar</b>'+
-      '<span>liberado até o '+unlocked+' · vença p/ subir</span></div>'+
-      '<div class="coop-floor-tabs" role="tablist" aria-label="Andares do cooperativo">'+
-      tabs+'</div>';
+    return html;
   },
   render:function(){
-    var endless=this.mode==="endless", pvp=this.mode==="pvp",
-        coop=this.mode==="coop";
-    var p=PHASES[endless||pvp||coop?0:this.phase];
+    var pvp=this.mode==="pvp", coop=this.mode==="coop";
+    var p=PHASES[pvp||coop?0:this.phase];
     var locked=this.mode==="campaign"&&this.phase>unlockedUpTo;
-    var stars=endless?0:(starsByPhase[this.phase]||0);
+    var stars=starsByPhase[this.phase]||0;
     var starTxt="★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars);
-    var best=META.endlessBest||{wave:0,damage:0};
     var title,desc,bossImg,bossAlt,chips;
     if(pvp){
       var arena=currentArena(), next=nextArena(), pvpSt=pvpState();
@@ -120,26 +192,21 @@ var PhaseModal={
     }else if(coop){
       var cdef=coopFloorDef(this.coopFloor);
       var cleared=coopFloorCleared(this.coopFloor);
-      title="🤝 Cooperativo · Andar "+cdef.floor;
-      desc="Defenda junto com um parceiro (ou bot aliado) e farme ouro. "+
-        "Sem troféus — subir de arena continua sendo no PvP.";
-      bossImg=imgSrc(cdef.bossDex); bossAlt="Chefão do andar: "+cdef.bossName;
-      chips=["🏰 Andar "+cdef.floor+" · "+cdef.name+" · "+cdef.waves+" ondas",
+      title="🤝 Cooperativo";
+      desc="Capítulos de 3 andares para defender em dupla (parceiro online "+
+        "ou bot aliado) e farmar ouro. Complete o capítulo para ganhar o baú — "+
+        "no Andar 6, o baú é lendário! Sem troféus: subir de arena é no PvP.";
+      bossImg=imgSrc(cdef.bossDex); bossAlt="Chefão do Andar "+cdef.floor+": "+cdef.bossName;
+      chips=[cdef.chapterDef.icon+" Capítulo "+cdef.chapter+" · "+cdef.chapterDef.name+
+          " · Andar "+cdef.floor+" · "+cdef.name,
         "❤️❤️❤️❤️❤️❤️ 6 corações compartilhados com o parceiro",
         "⭐ Mini-chefe na onda "+cdef.miniWave+" · 👑 Chefão final: "+cdef.bossName,
-        "🪙 Ouro: "+formatNumber(cdef.goldRepeat)+" por vitória"+
+        "🪙 Ouro do Andar "+cdef.floor+": "+formatNumber(cdef.goldRepeat)+" por vitória"+
           (cleared?" (repetir)":" · 1ª conclusão paga "+formatNumber(cdef.goldFirst)+"!"),
         "💪 Poder recomendado: deck com nível médio ~"+cdef.powerLevel+" · DPS ~"+formatNumber(cdef.recommendedDps),
         "🔎 Parceiro no mesmo andar; se ninguém aparecer, amplia ±1 andar e depois entra bot aliado",
         cleared?"✓ Andar vencido — repita para farmar ouro"
           :"🔓 Vença para liberar o Andar "+(cdef.floor+1)];
-    }else if(endless){
-      title="♾️ Onda Infinita";
-      desc="Ondas sem fim, cada vez mais fortes. Sobreviva o máximo que puder!";
-      bossImg=imgSrc(150); bossAlt="Mewtwo, um dos chefões da Onda Infinita";
-      chips=["❤️❤️❤️ 3 corações","⭐ Mini-chefe a cada 5 ondas","👑 Chefão a cada 10 (tira 2 ❤️)",
-        "Recompensas: 🪙 Gold · cópias · 💎/🧩 só em marcos altos (onda 20/25+)",
-        best.wave>0?"🏆 Recorde: onda "+best.wave+" · 💥 "+formatNumber(best.damage):"🏆 Faça sua primeira corrida!"];
     }else{
       title="Fase "+(this.phase+1)+" · "+p.emoji+" "+p.name;
       desc=p.desc;
@@ -158,7 +225,7 @@ var PhaseModal={
       ?'<p class="phase-locked-note">🔒 Vença a <b>Fase '+this.phase+" · "+PHASES[this.phase-1].name+
         '</b> para liberar esta fase.</p>'
       :'<button class="btn green phase-start-btn" id="phaseStartBtn" '+(deckValid?"":"disabled")+'>'+
-        (pvp?"🏆 Procurar oponente":coop?"🤝 Procurar parceiro":endless?"♾️ Iniciar Onda Infinita":"⚔️ Iniciar batalha")+'</button>'+
+        (pvp?"🏆 Procurar oponente":coop?"🤝 Procurar parceiro · Andar "+this.coopFloor:"⚔️ Iniciar batalha")+'</button>'+
         (deckValid?"":'<p class="phase-locked-note">⚠️ Deck '+(META.activeDeck+1)+' incompleto ('+
           META.deck.length+'/5) — complete na Coleção ou escolha outro deck.</p>');
     $("phaseModalBody").innerHTML=
@@ -168,12 +235,12 @@ var PhaseModal={
           (this.mode==="campaign"?'<span class="phase-modal-stars">'+starTxt+'</span>':"")+
           '<p>'+desc+'</p></div>'+
         '<figure class="phase-boss-fig"><img src="'+bossImg+'" alt="'+bossAlt+'">'+
-          '<figcaption>'+(pvp?"🏆 Suba de arena!":coop?"👑 "+coopFloorDef(this.coopFloor).bossName:endless?"👑 Chefões rotativos":"👑 "+p.boss)+'</figcaption></figure>'+
+          '<figcaption>'+(pvp?"🏆 Suba de arena!":coop?"👑 "+coopFloorDef(this.coopFloor).bossName:"👑 "+p.boss)+'</figcaption></figure>'+
       '</div>'+
       '<div class="chips phase-chips">'+chips.map(function(txt){
         return '<span class="chip">'+txt+'</span>';
       }).join("")+'</div>'+
-      (coop?this.coopFloorTabsHTML():"")+
+      (coop?this.coopModifierHTML()+this.coopChaptersHTML():"")+
       this.deckTabsHTML()+
       this.teamHTML()+
       '</div>'+
@@ -198,11 +265,38 @@ var PhaseModal={
     });
     var heroSlot=$("phaseHeroSlot");
     if(heroSlot)heroSlot.addEventListener("click",function(){CardDetail.openHero(META.heroId);});
+    var keepScroll=function(fn){
+      var sc=$("phaseModalBody").querySelector(".phase-modal-scroll");
+      var top=sc?sc.scrollTop:0;
+      fn();
+      var sc2=$("phaseModalBody").querySelector(".phase-modal-scroll");
+      if(sc2)sc2.scrollTop=top;
+    };
     $("phaseModalBody").querySelectorAll("[data-coop-floor]").forEach(function(b){
       b.addEventListener("click",function(){
         self.coopFloor=+b.getAttribute("data-coop-floor");
         beep(880,.08,"sine",.05);
-        self.render();
+        keepScroll(function(){self.render();});
+      });
+    });
+    $("phaseModalBody").querySelectorAll("[data-coop-chapter]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var ch=+b.getAttribute("data-coop-chapter");
+        self.coopExpanded[ch]=!self.coopExpanded[ch];
+        beep(880,.08,"sine",.05);
+        keepScroll(function(){self.render();});
+      });
+    });
+    $("phaseModalBody").querySelectorAll("[data-coop-claim]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var ch=+b.getAttribute("data-coop-claim");
+        var text=claimCoopChapterChest(ch);
+        if(text){
+          self.coopClaimMsg=text;
+          beep(1320,.12,"sine",.06);
+          renderMeta();
+        }
+        keepScroll(function(){self.render();});
       });
     });
     $("phaseEditDeckBtn").addEventListener("click",function(){
@@ -215,7 +309,6 @@ var PhaseModal={
       self.close();
       if(self.mode==="pvp")PVP.startSearch();
       else if(self.mode==="coop")COOP.startSearch(self.coopFloor);
-      else if(self.mode==="endless")startEndless();
       else startBattle(self.phase);
     });
   }

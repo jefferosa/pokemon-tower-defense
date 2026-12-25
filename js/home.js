@@ -1,5 +1,5 @@
 /* Tela inicial (hub limpo): herói/deck em destaque,
-   seleção de modo (Campanha e Onda Infinita) e atalhos para
+   seleção de modo (Campanha e Cooperativo) e atalhos para
    Coleção, Heróis, Baús e Loja. */
 function renderHome(){
   var hero=heroById(META.heroId), disp=heroDisplay(hero);
@@ -42,7 +42,7 @@ function renderHome(){
     deck.appendChild(slot);
   }
   /* Arena/troféus são do PvP ranqueado (começa Arena 1, 0 troféus);
-     campanha e Onda Infinita são só recompensas. */
+     campanha e cooperativo são só recompensas. */
   var arena=currentArena(), next=nextArena(), trophies=pvpTrophies();
   $("homeArenaLabel").textContent="Arena "+arena.n+" · "+arena.icon+" "+arena.name;
   $("homeArenaFill").style.width=Math.round(arenaProgress()*100)+"%";
@@ -58,12 +58,13 @@ function renderHome(){
   }
   var nextPhase=PHASES[Math.min(unlockedUpTo,PHASES.length-1)];
   $("homeCampaignInfo").textContent="Fase "+(Math.min(unlockedUpTo,PHASES.length-1)+1)+" · "+nextPhase.name;
-  var best=META.endlessBest||{wave:0,damage:0,kills:0};
-  $("homeEndlessInfo").textContent=best.wave>0
-    ?"Recorde: onda "+best.wave
-    :"Faça sua primeira corrida!";
   var coop=ensureCoop();
-  $("homeCoopInfo").textContent="Andar "+coop.unlocked+" liberado · farm de ouro 🪙";
+  var coopChapter=coopChapterDef(coopChapterOfFloor(coop.unlocked));
+  var pendingChests=coopPendingChapterChests();
+  $("homeCoopInfo").textContent=pendingChests.length
+    ?"🎁 Baú do Capítulo "+pendingChests[0]+" pronto p/ resgatar!"
+    :coopChapter.icon+" Capítulo "+coopChapter.chapter+" · Andar "+
+     coop.unlocked+" liberado · farm de ouro 🪙";
 }
 function formatNumber(n){
   return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
@@ -71,7 +72,6 @@ function formatNumber(n){
 
 $("modePvpBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openPvp();});
 $("modeCampaignBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("campaign");});
-$("modeEndlessBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openEndless();});
 $("modeCoopBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openCoop();});
 $("homeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});
 $("modeMissionsBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("missions");});

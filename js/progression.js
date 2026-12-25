@@ -369,7 +369,8 @@ var MISSION_POOL=[
   {id:"summon25",event:"summon",target:25,icon:"🎴",label:"Invoque 25 Pokémon",xp:25,reward:{kind:"coins",qty:800}},
   {id:"merge8",event:"merge",target:8,icon:"🔀",label:"Funda 8 vezes (arrastando)",xp:35,reward:{kind:"card",rarity:"comum",qty:300}},
   {id:"hero3",event:"heroAbility",target:3,icon:"⭐",label:"Ative a habilidade do herói 3 vezes",xp:30,reward:{kind:"coins",qty:900}},
-  {id:"waves15",event:"endlessWaves",target:15,icon:"♾️",label:"Sobreviva a 15 ondas na Onda Infinita",xp:40,reward:{kind:"equipment",rarity:"comum"}},
+  {id:"waves15",event:"coopWaves",target:15,icon:"🤝",label:"Sobreviva a 15 ondas no Cooperativo",xp:40,reward:{kind:"equipment",rarity:"comum"}},
+  {id:"coop1",event:"coopFloor",target:1,icon:"🏰",label:"Vença 1 andar do Cooperativo",xp:40,reward:{kind:"coins",qty:2000}},
   {id:"chest1",event:"chestOpened",target:1,icon:"🧰",label:"Abra 1 baú",xp:20,reward:{kind:"coins",qty:700}},
   {id:"upgrade2",event:"cardUpgrade",target:2,icon:"⬆️",label:"Atualize cartas/herói 2 vezes",xp:30,reward:{kind:"card",rarity:"raro",qty:100}},
   {id:"boss3",event:"bossKill",target:3,icon:"👹",label:"Derrote 3 mini-chefes/chefões",xp:45,reward:{kind:"gems",qty:4}}
@@ -379,7 +380,8 @@ var WEEKLY_MISSIONS=[
   {id:"w-pvp5",event:"pvpWon",target:5,icon:"👑",label:"Vença 5 PvP ranqueados",xp:160,reward:{kind:"gems",qty:18}},
   {id:"w-merge40",event:"merge",target:40,icon:"🔀",label:"Funda 40 vezes na semana",xp:120,reward:{kind:"equipment",rarity:"raro"}},
   {id:"w-hero15",event:"heroAbility",target:15,icon:"⭐",label:"Ative a habilidade do herói 15 vezes",xp:110,reward:{kind:"card",rarity:"epico",qty:40}},
-  {id:"w-waves60",event:"endlessWaves",target:60,icon:"♾️",label:"Sobreviva a 60 ondas na Onda Infinita",xp:150,reward:{kind:"shards",qty:1}},
+  {id:"w-waves60",event:"coopWaves",target:60,icon:"🤝",label:"Sobreviva a 60 ondas no Cooperativo",xp:150,reward:{kind:"shards",qty:1}},
+  {id:"w-coop5",event:"coopFloor",target:5,icon:"🏰",label:"Vença 5 andares do Cooperativo",xp:140,reward:{kind:"coins",qty:9000}},
   {id:"w-boss12",event:"bossKill",target:12,icon:"👹",label:"Derrote 12 mini-chefes/chefões",xp:140,reward:{kind:"gems",qty:12}}
 ];
 function dailyMissionsFor(dateKey){

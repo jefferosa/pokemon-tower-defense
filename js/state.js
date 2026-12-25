@@ -12,9 +12,9 @@ var META = {
   deck: null,
   heroId: "pikachu",
   shop: [],
-  endlessBest: {wave:0, damage:0, kills:0}, /* recorde da Onda Infinita */
+  endlessBest: {wave:0, damage:0, kills:0}, /* recorde antigo, só histórico no save */
   /* PvP ranqueado: todo jogador começa na Arena 1 com 0 troféus;
-     só o PvP mexe aqui (campanha/Onda Infinita são só recompensas). */
+     só o PvP mexe aqui (campanha/cooperativo são só recompensas). */
   pvp: {trophies:0, wins:0, losses:0, best:0},
   /* Progressão: equipamentos do herói, missões, passe mensal e
      prêmios de arena já pagos (js/progression.js). */
@@ -25,7 +25,7 @@ var META = {
   trophyRoad: {claimed:[]},
   career: {chapter:1, mission:0, progress:0},
   /* Cooperativo: andares liberados/concluídos (farm de ouro). */
-  coop: {unlocked:1, cleared:{}, wins:0, plays:0}
+  coop: {unlocked:1, cleared:{}, wins:0, plays:0, chapterChests:{}}
 };
 HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.rarity==="comum", level:1, copies:0, talents:{}};});
 META.deck=META.decks[META.activeDeck];

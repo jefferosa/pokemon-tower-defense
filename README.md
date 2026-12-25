@@ -88,11 +88,14 @@ http://localhost:8000.
   **nível de coleção 9** (🧩 2), fileira 2 no **11** (🧩 3), fileira 3
   no **13** (🧩 5) e a última no **15** (🧩 8) — 18 Fragmentos para
   liberar as quatro, sempre exigindo a fileira anterior. Em cada
-  fileira liberada o jogador escolhe um lado e pode **alternar entre
-  esquerda/direita depois, grátis**; as linhas acesas mostram o lado
-  ativo e só ele vale na batalha. Tocar num talento mostra a
-  **descrição completa com números no painel do topo**, requisito,
-  custo e estado, com botão de liberar/alternar. A **última fileira
+  fileira liberada o jogador escolhe um lado e pode **alternar
+  tocando direto no talento do outro lado**, sem confirmar e sem
+  textos de "alternar grátis" nos nós; as linhas acesas mostram o
+  lado ativo e só ele vale na batalha. Tocar num talento mostra a
+  **descrição no painel do topo**, requisito, custo e estado;
+  liberar uma fileira nova continua pelo botão (custa Fragmentos),
+  para não gastar sem querer. Nomes dos talentos em cor escura,
+  legíveis no painel claro. A **última fileira
   muda a aparência** (imagem, nome, tipo, habilidade e aura) no
   detalhe, coleção, deck e batalha, conforme o lado ativo — ex.:
   Mewtwo Mega X/Y, Charizard Lendário Mega Charizard X/Gigantamax.
@@ -258,8 +261,10 @@ http://localhost:8000.
   fortes/forma superior com 15, sacrifício que acorda e buffa +30%,
   guardião que ao morrer reduz fusão e chance de guardião veloz ao
   abater, e forma Fênix Solar com guardião mais forte/veloz.
-  **Símbolo de talento (1.40, redesenhado na 1.42):** UMA marca
-  no canto superior direito da carta, substituída a cada fileira
+  **Símbolo de talento (1.40, redesenhado na 1.42, pequeno no
+  canto desde a 1.45 — sem estrela de forma, só a marca):** UMA
+  marca pequena (~18px) no canto superior direito da carta,
+  substituída a cada fileira
   liberada, nos formatos dos marcos da árvore — Nv. 9 triângulo
   cinza-azulado, Nv. 11 quadrado, Nv. 13 hexágono, Nv. 15
   emblema com asas e coroa (`talentSymbolSVG`/`talentStonesHTML`

@@ -3787,3 +3787,46 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .talent-footbar{min-height:26px}
   .talent-footbar .talent-reset{min-height:30px;padding:4px 8px}
 }
+
+/* ===== 1.44: alternar talento tocando direto =====
+   Sem textos "alternar grátis" nos nós (tocar no outro lado de uma
+   fileira liberada alterna na hora) e nomes legíveis no painel
+   claro: a regra antiga .modal b pintava os nomes de branco. */
+.talent-screen .talent-node.v3 b{color:#1e293b}
+.talent-screen .talent-node.v3.locked b{color:#475569}
+.talent-screen .talent-node.v3.active b{color:#14532d}
+
+/* ===== 1.45: marca de talento pequena no canto, sem estrela =====
+   A marca ocupava o meio da carta em tamanho grande (54px no fluxo).
+   Agora é pequena (~18px) e absoluta no canto superior direito —
+   onde ficava a estrela de forma, que saiu. Emblema do 15 também
+   pequeno (largura maior pela proporção com asas). Só fora de campo. */
+.talent-gem svg{display:block;width:100%;height:100%}
+.talent-gem.slot-stones{
+  position:absolute;top:2px;right:3px;margin:0;
+  width:18px;height:18px;pointer-events:none;
+  filter:drop-shadow(0 1px 1px rgba(15,23,42,.55));
+}
+.talent-gem.slot-stones.stage-4{width:25px;height:18px}
+.talent-gem.tile-stones{
+  position:absolute;top:24px;right:5px;margin:0;
+  width:18px;height:18px;pointer-events:none;
+  filter:drop-shadow(0 1px 1px rgba(15,23,42,.55));
+}
+.talent-gem.tile-stones.stage-4{width:25px;height:18px}
+/* Selo LENDÁRIO sai do canto direito p/ não brigar com a marca. */
+.card-tile .tile-badge.legendary-badge{left:5px;right:auto;top:26px}
+.talent-gem.detail-stones{
+  position:absolute;top:10px;right:12px;margin:0;
+  width:24px;height:24px;pointer-events:none;
+}
+.talent-gem.detail-stones.stage-4{width:34px;height:24px}
+.talent-gem.attr-stones{
+  display:inline-block;vertical-align:-4px;margin:0;
+  width:18px;height:18px;
+}
+.talent-gem.attr-stones.stage-4{width:25px;height:18px}
+@media (max-width:380px){
+  .talent-gem.detail-stones{width:22px;height:22px}
+  .talent-gem.detail-stones.stage-4{width:31px;height:22px}
+}

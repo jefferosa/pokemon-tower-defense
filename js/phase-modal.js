@@ -79,6 +79,7 @@ var PhaseModal={
           " · faltam "+formatNumber(next.trophies-pvpTrophies())+" p/ Arena "+next.n+
           (arena.prestige?" · prestígio da Liga":""),
         "❤️❤️❤️ 3 corações · monstro que passa vira pressão no oponente",
+        "🔎 Busca primeiro na sua arena; se ninguém aparecer, amplia para uma arena acima ou abaixo",
         "⏱️ Monstros mais fortes pelo TEMPO, igual dos dois lados — matar rápido não adianta a próxima leva",
         "♾️ Sem limite de tempo — acaba só nos corações",
         "👑 Chefe a cada 1 min, com habilidade única (Mr. Mime embaralha, Mewtwo baixa nível…)",

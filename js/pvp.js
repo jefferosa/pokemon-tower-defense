@@ -33,8 +33,11 @@
      início/seed, snapshot do tabuleiro (unidades, monstros, níveis
      de carta, herói, corações/dano e o relógio/agendador), vazamentos, derrota e
      heartbeat. Desconexão do oponente = vitória de quem ficou.
-   - Se não achar oponente em ~18s, entra um BOT com deck, níveis e
-     ritmo de acordo com a arena do jogador, valendo troféus igual.
+   - Pareamento em fases: nos primeiros 8s só oponente da MESMA
+     arena; depois a busca amplia para uma arena acima ou abaixo
+     (nunca mais que isso, e só pareia se os dois lados já tiverem
+     ampliado); se ninguém aparecer em ~18s, entra um BOT da arena
+     do jogador, valendo troféus igual.
    - Troféus/arena: ver js/arenas.js. Campanha e Onda Infinita são
      só recompensas e não mexem em troféus.
    Limite honesto: o jogo é 100% cliente (código público, save na
@@ -43,6 +46,21 @@
    de partida validando jogadas nem anti-cheat. */
 
 var PVP_SEARCH_MS=18000;      /* tempo procurando jogador antes do bot */
+var PVP_MATCH_PHASE1_MS=8000; /* fase 1: só mesma arena; depois ±1 */
+
+/* Pareamento justo por arena, respeitando a fase dos DOIS lados:
+   mesma arena sempre pode; uma arena de diferença só quando os
+   dois já ampliaram a busca (fase 2); duas ou mais, nunca. */
+function pvpMatchCompatible(myArena,myPhase,oppArena,oppPhase){
+  var diff=Math.abs((myArena||1)-(oppArena||1));
+  if(diff===0)return true;
+  if(diff>1)return false;
+  return (myPhase||1)>=2&&(oppPhase||1)>=2;
+}
+/* Arena única da partida: a menor das duas, para o lado de arena
+   mais baixa não enfrentar monstros/chefe mais fortes que o nível
+   dele — e igual para os dois lados. */
+function pvpMatchArena(a,b){return Math.min(a||1,b||1);}
 var PVP_HEARTBEAT_MS=800; /* snapshot do tabuleiro p/ o espelho */
 var PVP_DISCONNECT_MS=12000;
 
@@ -859,7 +877,8 @@ var PVP={
   opponent:null, isBot:false, bot:null,
   seed:0, matchId:null, isHost:false,
   lobbyChannel:null, matchChannel:null,
-  searchDeadline:0, searchTimer:null, heartbeatTimer:null,
+  searchDeadline:0, searchStartedAt:0, searchPhase:1,
+  searchTimer:null, heartbeatTimer:null,
   lastOppSeen:0, oppState:null, resultApplied:false, oppDeckSig:"", oppPanelSig:"",
   bossN:0, nextBossAt:PVP_BOSS_FIRST_AT_S,
   /* Agendador único da partida: um relógio, um índice interno de
@@ -877,6 +896,7 @@ var PVP={
       userId:window.Account&&Account.user?Account.user.id:"local",
       name:displayName,
       trophies:pvpTrophies(), arena:currentArena().n,
+      phase:this.searchPhase||1,
       deck:META.deck.slice(), levels:levels,
       deckDisp:META.deck.map(function(idx){
         var disp=speciesDisplay(idx);
@@ -898,15 +918,35 @@ var PVP={
     this.cleanup();
     this.state="searching"; this.isBot=false; this.opponent=null;
     this.resultApplied=false; this.oppState=null;
-    this.searchDeadline=Date.now()+PVP_SEARCH_MS;
-    this.showSearch("Procurando um treinador da sua arena…");
+    this.searchStartedAt=Date.now();
+    this.searchDeadline=this.searchStartedAt+PVP_SEARCH_MS;
+    this.searchPhase=1;
+    this.showSearch("Procurando na sua arena…");
     var self=this;
     this.searchTimer=setInterval(function(){
       if(self.state!=="searching")return;
-      var left=Math.max(0,Math.ceil((self.searchDeadline-Date.now())/1000));
-      self.showSearch("Procurando um treinador da sua arena… "+
-        (left>0?"(bot em "+left+"s se ninguém aparecer)":""));
-      if(left<=0)self.startBotMatch("Ninguém online agora — você vai lutar contra um bot da sua arena!");
+      var now=Date.now();
+      var left=Math.max(0,Math.ceil((self.searchDeadline-now)/1000));
+      var phase=(now-self.searchStartedAt>=PVP_MATCH_PHASE1_MS)?2:1;
+      if(phase!==self.searchPhase){
+        self.searchPhase=phase;
+        /* Avisa o lobby da nova fase: o outro lado só pareia
+           ±1 arena se ele também já tiver ampliado. */
+        if(self.lobbyChannel){
+          try{self.lobbyChannel.track({profile:self.profile(),
+            looking:true,phase:phase,ts:now});}catch(e){}
+        }
+      }
+      self.showSearch(phase===1
+        ?"Procurando na sua arena…"
+        :"Ampliando a busca… (uma arena acima ou abaixo)");
+      if(left<=0){
+        self.startBotMatch("Ninguém online agora — bot da sua arena!");
+        return;
+      }
+      /* Reavalia a cada tique: a virada de fase pode liberar um
+         oponente ±1 que já estava esperando no lobby. */
+      self.onLobbySync();
     },250);
     var client=window.Account&&Account.client;
     if(!client||!Account.user){
@@ -927,7 +967,8 @@ var PVP={
       });
       ch.subscribe(function(status){
         if(status==="SUBSCRIBED"){
-          ch.track({profile:me,looking:true,ts:Date.now()});
+          ch.track({profile:self.profile(),looking:true,
+            phase:self.searchPhase||1,ts:Date.now()});
           self.onLobbySync();
         }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
           if(self.state==="searching")
@@ -948,11 +989,20 @@ var PVP={
     Object.keys(state).forEach(function(key){
       (state[key]||[]).forEach(function(entry){
         var p=entry&&entry.profile;
-        if(p&&entry.looking&&p.userId&&p.userId!==me.userId)out.push(p);
+        if(!p||!entry.looking||!p.userId||p.userId===me.userId)return;
+        /* Fase do outro lado vem do presence (e do perfil, como
+           reserva); cliente antigo sem fase conta como fase 1. */
+        var oppPhase=entry.phase||p.phase||1;
+        if(!pvpMatchCompatible(me.arena,me.phase,p.arena,oppPhase))return;
+        var cand={}; for(var k in p)cand[k]=p[k];
+        cand.phase=oppPhase;
+        out.push(cand);
       });
     });
-    /* Mais perto nos troféus primeiro. */
+    /* Mesma arena primeiro; dentro da faixa, troféus mais perto. */
     out.sort(function(a,b){
+      var da=Math.abs((a.arena||1)-me.arena), db=Math.abs((b.arena||1)-me.arena);
+      if(da!==db)return da-db;
       return Math.abs(a.trophies-me.trophies)-Math.abs(b.trophies-me.trophies);
     });
     return out;
@@ -970,7 +1020,7 @@ var PVP={
     }
     if(!target)return; /* o outro lado convida */
     this.isHost=true;
-    this.matchArena=currentArena().n;
+    this.matchArena=pvpMatchArena(me.arena,target.arena);
     this.opponent=target;
     this.matchId="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
     this.seed=(Math.random()*4294967295)>>>0;
@@ -978,7 +1028,8 @@ var PVP={
     this.showSearch("Oponente encontrado: "+target.name+" · Arena "+target.arena+
       " · 🏆 "+target.trophies+" — conectando…");
     this.lobbyChannel.send({type:"broadcast",event:"invite",payload:{
-      to:target.userId,matchId:this.matchId,seed:this.seed,host:me
+      to:target.userId,matchId:this.matchId,seed:this.seed,host:me,
+      matchArena:this.matchArena
     }});
     this.joinMatchChannel();
     /* Se o oponente não responder, volta a procurar (prazo continua). */
@@ -995,10 +1046,14 @@ var PVP={
     if(this.state!=="searching"||!payload)return;
     var me=this.profile();
     if(payload.to!==me.userId||!payload.host)return;
+    /* Nunca ser puxado para fora da faixa da minha fase: mesma
+       arena sempre; ±1 só se eu também já ampliei a busca. */
+    if(!pvpMatchCompatible(me.arena,me.phase,
+        payload.host.arena,payload.host.phase||1))return;
     this.isHost=false;
-    /* Arena única da partida: a do anfitrião, para monstros e
-       chefe terem a mesma força dos dois lados. */
-    this.matchArena=(payload.host&&payload.host.arena)||currentArena().n;
+    /* Arena única da partida: a menor das duas, igual para os
+       dois lados (monstros e chefe com a mesma força). */
+    this.matchArena=pvpMatchArena(me.arena,payload.host.arena);
     this.opponent=payload.host;
     this.matchId=payload.matchId;
     this.seed=payload.seed>>>0;
@@ -1019,7 +1074,8 @@ var PVP={
       if(guest)self.opponent=guest;
       var startAt=Date.now()+3000;
       ch.send({type:"broadcast",event:"start",payload:{
-        seed:self.seed,startAt:startAt,host:self.profile()
+        seed:self.seed,startAt:startAt,host:self.profile(),
+        matchArena:self.matchArena
       }});
       self.beginCountdown(startAt);
     });
@@ -1028,7 +1084,8 @@ var PVP={
       var p=msg&&msg.payload; if(!p)return;
       self.seed=p.seed>>>0;
       if(p.host){self.opponent=p.host;
-        self.matchArena=p.host.arena||self.matchArena;}
+        self.matchArena=p.matchArena||
+          pvpMatchArena(currentArena().n,p.host.arena);}
       self.beginCountdown(p.startAt||Date.now()+3000);
     });
     ch.on("broadcast",{event:"state"},function(msg){
@@ -1161,8 +1218,8 @@ var PVP={
     this.timeline=0; this.spawnIndex=0;
     this.nextSpawnAt=PVP_FIRST_SPAWN_AT; this.recentSpawns=[];
     if(this.isBot)this.matchArena=currentArena().n;
-    else if(this.isHost)this.matchArena=currentArena().n;
-    /* Convidado: matchArena já veio do anfitrião no convite/start. */
+    /* Online: matchArena (menor das duas arenas) já foi definida
+       no pareamento — não sobrescrever com a arena de um lado só. */
     this.bossGate=null; this.pendingOppBossDone={}; this.pendingPressure=[];
     startBattle(Math.min(PHASES.length-1,currentArena().n-1),"pvp");
     if(!G||G.mode!=="pvp"){this.state="idle";return;}

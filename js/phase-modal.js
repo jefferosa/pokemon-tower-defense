@@ -83,8 +83,8 @@ var PhaseModal={
     var currentStage=coopIsInfinite(this.coopFloor)?6
       :coopStageOfFloor(Math.min(coop.unlocked,Math.max(this.coopFloor,1))).stage;
     var lastShown=6; /* todos os estágios + Infinito, bloqueados como prévia */
-    var html='<div class="phase-deck-head"><b>🏰 Estágios e andares</b>'+
-      '<span>🚪 portão compartilhado · ✨ mana dividida · liberado até o Andar '+
+    var html='<div class="phase-deck-head"><b>🏰 Capítulos e andares</b>'+
+      '<span>🗺️ mapa único · ❤️❤️❤️ da dupla · ✨ mana dividida · liberado até o Andar '+
       coop.unlocked+(coopInfiniteUnlocked()?" + ♾️ Infinito":"")+'</span></div>';
     if(this.coopClaimMsg)
       html+='<p class="coop-claim-msg">🎁 '+this.coopClaimMsg+'</p>';
@@ -118,8 +118,18 @@ var PhaseModal={
           var cleared=coopFloorCleared(f);
           var locked=f>coop.unlocked;
           var selected=f===this.coopFloor;
-          var typeIcons=coopTypes(f).map(function(ty){
+          var types=coopTypes(f);
+          var typeIcons=types.map(function(ty){
             return TYPES[ty].icon;}).join(" ");
+          var monsterImgs=types.slice(0,4).map(function(ty){
+            var mon=ENEMIES[ty][0];
+            return '<img src="'+imgSrc(mon.dex)+'" alt="'+mon.name+
+              '" title="'+mon.name+'">';
+          }).join("");
+          var bossImgs=def.bosses.slice(0,-1).map(function(b){
+            return '<img src="'+imgSrc(b.dex)+'" alt="⭐ '+b.name+
+              '" title="⭐ '+b.name+' · onda '+b.wave+'">';
+          }).join("");
           var bossTxt=def.bosses.map(function(b){
             return (b.kind==="boss"?"👑 ":"⭐ ")+b.name+" (onda "+b.wave+")";
           }).join(" · ");
@@ -127,33 +137,39 @@ var PhaseModal={
           var chestClaimed=def.isMilestone&&!!coop.chapterChests[f/3];
           html+='<div class="coop-floor'+(selected?" selected":"")+
             (locked?" locked":"")+(cleared?" cleared":"")+'">'+
-            '<img class="coop-floor-boss" src="'+imgSrc(def.bossDex)+
-              '" alt="Chefão final: '+def.bossName+'">'+
+            '<div class="coop-floor-monsters">'+
+              '<img class="coop-floor-boss" src="'+imgSrc(def.bossDex)+
+                '" alt="👑 Chefão final: '+def.bossName+'" title="👑 '+
+                def.bossName+'">'+
+              (bossImgs?'<span class="coop-floor-minis">'+bossImgs+'</span>':"")+
+              '<span class="coop-floor-minis">'+monsterImgs+'</span>'+
+              '<span class="coop-floor-types">'+typeIcons+'</span>'+
+            '</div>'+
             '<div class="coop-floor-main"><b>Andar '+f+" · "+def.name+
-              (cleared?' <span class="coop-floor-check">✓</span>':"")+'</b>'+
-              '<small>'+def.waves+" ondas · 👑 "+def.bossCount+" chefes: "+
-              bossTxt+'</small>'+
-              '<small>'+typeIcons+" · 💪 Poder recomendado: nível médio ~"+
-              def.powerLevel+" · DPS ~"+formatNumber(def.recommendedDps)+'</small>'+
-              '<small class="coop-floor-gold">🪙 '+
-              (cleared?formatNumber(def.goldRepeat)+" ao repetir"
-                :formatNumber(def.goldFirst)+" na 1ª conclusão · "+
-                 formatNumber(def.goldRepeat)+" ao repetir")+
-              (def.isMilestone?" · "+def.milestoneChest.icon+" "+
-                def.milestoneChest.name+
-                (chestClaimed?" ✓":chestPending?" · resgatar!":" na 1ª conclusão")
-                :"")+'</small>'+
+              (cleared?' <span class="coop-floor-check">✓ concluído</span>':"")+'</b>'+
+              '<small>🌊 '+def.waves+" ondas · 👑 "+def.bossCount+
+              " chefes: "+bossTxt+'</small>'+
+              '<small>💪 Poder recomendado: nível médio ~'+def.powerLevel+
+              " · DPS ~"+formatNumber(def.recommendedDps)+'</small>'+
+              '<span class="coop-room-reward">'+
+                '<span>🪙 '+(cleared?formatNumber(def.goldRepeat)+" ao repetir"
+                  :formatNumber(def.goldFirst)+" na 1ª conclusão")+'</span>'+
+                (def.isMilestone?'<span class="chest">'+def.milestoneChest.icon+
+                  " "+def.milestoneChest.name+
+                  (chestClaimed?" ✓":chestPending?" · resgatar!":" na 1ª conclusão")+
+                  '</span>':"")+
+              '</span>'+
               (locked?'<small class="coop-floor-lock">🔒 Vença o Andar '+
                 (f-1)+" para liberar</small>":"")+
             '</div>'+
             (chestPending
-              ?'<button type="button" class="btn green coop-floor-play" '+
-               'data-coop-claim="'+f+'">Resgatar baú</button>'
-              :locked
-              ?'<button type="button" class="btn secondary coop-floor-play" disabled>🔒</button>'
-              :'<button type="button" class="btn '+(selected?"secondary":"green")+
-               ' coop-floor-play" data-coop-floor="'+f+'">'+
-               (selected?"Selecionado ✓":"▶ Jogar")+'</button>')+
+              ?'<button type="button" class="btn green coop-floor-claim" '+
+               'data-coop-claim="'+f+'">🎁 Resgatar baú</button>'
+              :"")+
+            (locked
+              ?'<button type="button" class="btn secondary coop-floor-play" disabled>🔒 Bloqueado</button>'
+              :'<button type="button" class="btn green coop-floor-play" '+
+               'data-coop-play="'+f+'">▶ Jogar Andar '+f+'</button>')+
           '</div>';
         },this);
         html+='</div>';
@@ -182,21 +198,24 @@ var PhaseModal={
     if(expanded){
       html+='<div class="coop-chapter-body"><div class="coop-floor'+
         (selected?" selected":"")+(unlocked?"":" locked")+'">'+
-        '<span class="coop-floor-boss coop-infinite-icon">♾️</span>'+
+        '<div class="coop-floor-monsters">'+
+          '<span class="coop-floor-boss coop-infinite-icon">♾️</span>'+
+          '<span class="coop-floor-types">⭐ 👑</span>'+
+        '</div>'+
         '<div class="coop-floor-main"><b>Andar Infinito</b>'+
-        '<small>Defendam o 🚪 portão compartilhado o máximo que der: '+
-        'ondas cada vez mais fortes, ✨ mana dividida e 🪙 ouro por '+
-        'onda sobrevivida.</small>'+
-        '<small>🏆 Recorde da dupla: '+coop.infiniteBest+' ondas'+
-        (coop.infinitePlays?" · "+coop.infinitePlays+" partidas":"")+'</small>'+
+        '<small>🗺️ Mapa único sem fim: defendam o 🚪 portão do meio '+
+        'com ❤️❤️❤️ da dupla, ajudando um ao outro no encontro dos fluxos.</small>'+
+        '<small>⭐ chefe a cada 5 ondas · 👑 chefão a cada 10 · '+
+        '✨ mana dividida</small>'+
+        '<span class="coop-room-reward"><span>🪙 ouro por onda</span>'+
+        '<span class="chest">🏆 recorde: '+coop.infiniteBest+' ondas</span></span>'+
         (unlocked?"":'<small class="coop-floor-lock">🔒 Complete os 5 estágios '+
           '(Andar 100) para liberar</small>')+
         '</div>'+
         (unlocked
-          ?'<button type="button" class="btn '+(selected?"secondary":"green")+
-           ' coop-floor-play" data-coop-floor="'+COOP_INFINITE_FLOOR+'">'+
-           (selected?"Selecionado ✓":"▶ Jogar")+'</button>'
-          :'<button type="button" class="btn secondary coop-floor-play" disabled>🔒</button>')+
+          ?'<button type="button" class="btn green coop-floor-play" '+
+           'data-coop-play="'+COOP_INFINITE_FLOOR+'">▶ Jogar Andar Infinito</button>'
+          :'<button type="button" class="btn secondary coop-floor-play" disabled>🔒 Bloqueado</button>')+
       '</div></div>';
     }
     return html+'</section>';
@@ -235,17 +254,17 @@ var PhaseModal={
     }else if(coop){
       var cdef=coopFloorDef(this.coopFloor);
       var cleared=!cdef.infinite&&coopFloorCleared(this.coopFloor);
-      title="🤝 Cooperativo";
-      desc="Dois treinadores defendendo juntos o mesmo portão, em 5 "+
-        "estágios (15 andares/2 chefes → 20/3 → 20/4 → 20/5 → 25/5) "+
+      title="🏰 Masmorras · Cooperativo";
+      desc="Um mapa único para a dupla: parceiro em cima, você embaixo, "+
+        "monstros se encontrando no meio e ajuda mútua até o portão. "+
+        "5 capítulos (15 andares/2 chefes → 20/3 → 20/4 → 20/5 → 25/5) "+
         "e depois o Andar Infinito. Parceiro online ou bot aliado, "+
-        "mana das eliminações dividida e farm de ouro. Sem troféus: "+
-        "subir de arena é no PvP.";
+        "mana dividida e farm de ouro. Sem troféus: subir de arena é no PvP.";
       bossImg=imgSrc(cdef.bossDex);
       bossAlt=cdef.infinite?"Andar Infinito":"Chefão final do Andar "+cdef.floor+": "+cdef.bossName;
       chips=cdef.infinite?[
         "♾️ Andar Infinito · ondas sem fim",
-        "🚪 Portão compartilhado: ❤️❤️❤️❤️❤️❤️ da dupla",
+        "🗺️ Mapa único · 🚪 portão no meio · ❤️❤️❤️ juntos da dupla",
         "✨ Mana das eliminações dividida entre os dois",
         "⭐ Chefe a cada 5 ondas · 👑 chefão a cada 10 (tira 2 ❤️ do portão)",
         "🪙 Ouro por onda sobrevivida · 🏆 recorde: "+ensureCoop().infiniteBest+" ondas",
@@ -253,7 +272,7 @@ var PhaseModal={
       ]:[
         cdef.stageDef.icon+" Estágio "+cdef.stage+" · "+cdef.stageDef.name+
           " · Andar "+cdef.floor+" de 100 · "+cdef.name,
-        "🚪 Portão compartilhado: ❤️❤️❤️❤️❤️❤️ da dupla — monstro que passa em qualquer tabuleiro tira do mesmo portão (chefão tira 2)",
+        "🗺️ Mapa único: parceiro em cima descendo, você embaixo subindo, encontro no meio · ❤️❤️❤️ juntos — monstro que atravessa qualquer fluxo tira do mesmo total (chefão tira 2)",
         "✨ Mana das eliminações dividida: quem mata fica com metade (arredondada p/ cima) e o parceiro recebe a outra metade",
         "👑 "+cdef.bossCount+" chefes neste andar: "+
           cdef.bosses.map(function(b){
@@ -284,7 +303,7 @@ var PhaseModal={
       ?'<p class="phase-locked-note">🔒 Vença a <b>Fase '+this.phase+" · "+PHASES[this.phase-1].name+
         '</b> para liberar esta fase.</p>'
       :'<button class="btn green phase-start-btn" id="phaseStartBtn" '+(deckValid?"":"disabled")+'>'+
-        (pvp?"🏆 Procurar oponente":coop?"🤝 Procurar parceiro · "+coopFloorLabel(this.coopFloor):"⚔️ Iniciar batalha")+'</button>'+
+        (pvp?"🏆 Procurar oponente":coop?"▶ Jogar · "+coopFloorLabel(this.coopFloor)+" · procurar parceiro":"⚔️ Iniciar batalha")+'</button>'+
         (deckValid?"":'<p class="phase-locked-note">⚠️ Deck '+(META.activeDeck+1)+' incompleto ('+
           META.deck.length+'/5) — complete na Coleção ou escolha outro deck.</p>');
     $("phaseModalBody").innerHTML=
@@ -331,11 +350,17 @@ var PhaseModal={
       var sc2=$("phaseModalBody").querySelector(".phase-modal-scroll");
       if(sc2)sc2.scrollTop=top;
     };
-    $("phaseModalBody").querySelectorAll("[data-coop-floor]").forEach(function(b){
+    $("phaseModalBody").querySelectorAll("[data-coop-play]").forEach(function(b){
       b.addEventListener("click",function(){
-        self.coopFloor=+b.getAttribute("data-coop-floor");
+        self.coopFloor=+b.getAttribute("data-coop-play");
         beep(880,.08,"sine",.05);
-        keepScroll(function(){self.render();});
+        if(META.deck.length<5){
+          keepScroll(function(){self.render();});
+          toast("🎴 Deck incompleto: monte 5 na Coleção");
+          return;
+        }
+        self.close();
+        COOP.startSearch(self.coopFloor);
       });
     });
     $("phaseModalBody").querySelectorAll("[data-coop-stage]").forEach(function(b){

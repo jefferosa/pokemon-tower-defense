@@ -13,6 +13,13 @@ function posAtGeo(geo,d){
 function posAt(d){
   return posAtGeo({segs:pathSegs,pathLen:pathLen},d);
 }
+/* Posição atual de um monstro: no Cooperativo cada fluxo segue o
+   seu caminho do mapa único (parceiro descendo, jogador subindo). */
+function enemyPos(e){
+  if(typeof G!=="undefined"&&G&&G.mode==="coop"&&e&&e.side)
+    return coopPosAt(e.side,e.dist||0);
+  return posAt(e?e.dist||0:0);
+}
 function cellCenterGeo(geo,c,r){return {x:geo.BX+c*geo.CW+geo.CW/2, y:geo.BY+r*geo.CH+geo.CH/2};}
 function cellCenter(c,r){return cellCenterGeo({BX:BX,BY:BY,CW:CW,CH:CH},c,r);}
 function $(id){return document.getElementById(id);}

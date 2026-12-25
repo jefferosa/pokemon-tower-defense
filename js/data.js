@@ -531,10 +531,75 @@ function arenaGeometry(height){
 }
 function layoutArena(height){
   var g=arenaGeometry(height);
-  ARENA_H=g.H; BY=g.BY; PATH=g.path; pathSegs=g.segs; pathLen=g.pathLen;
+  ARENA_H=g.H; BX=g.BX; BY=g.BY; CW=g.CW; CH=g.CH;
+  PATH=g.path; pathSegs=g.segs; pathLen=g.pathLen;
   PORTAL_X=g.portalX; PORTAL_Y=g.portalY;
   CRYSTAL_X=g.crystalX; CRYSTAL_Y=g.crystalY;
   HERO_X=g.heroX; HERO_Y=g.heroY;
   return g;
 }
+/* ===== COOPERATIVO: MAPA ÚNICO, DOIS LOTES =====
+   Um só campo vertical (720×920): lote do parceiro em cima
+   (5×3), lote do jogador embaixo (5×3) e a faixa do meio onde
+   os dois caminhos se encontram antes do portão compartilhado.
+   Monstros do parceiro nascem em cima e DESCEM pela esquerda;
+   os do jogador nascem embaixo e SOBEM pela esquerda. Os dois
+   fluxos se encontram no meio (48,440) e seguem juntos até o
+   portão (664,440): quem atravessa tira dos 3 corações da dupla.
+   A geometria é simétrica (espelho y' = 880 − y), então no
+   online cada jogador vê o próprio lote embaixo e o do parceiro
+   em cima, no mesmo mapa. */
+var COOP_MAP_H=920, COOP_MID_Y=440, COOP_GATE_X=664;
+var COOP_MERGE_DIST=496; /* distância até o encontro no meio */
+var COOP_LEAK_DIST=1112; /* distância até o portão */
+function coopPathSegs(path){
+  var segs=[], len=0;
+  for(var i=0;i<path.length-1;i++){
+    var dx=path[i+1][0]-path[i][0], dy=path[i+1][1]-path[i][1];
+    var segLen=Math.hypot(dx,dy);
+    segs.push({x1:path[i][0],y1:path[i][1],x2:path[i+1][0],y2:path[i+1][1],
+      len:segLen,start:len});
+    len+=segLen;
+  }
+  return {segs:segs,pathLen:len};
+}
+function coopGeometry(){
+  var playerPath=[[-60,828],[48,828],[48,COOP_MID_Y],
+    [COOP_GATE_X,COOP_MID_Y],[790,COOP_MID_Y]];
+  var partnerPath=[[-60,52],[48,52],[48,COOP_MID_Y],
+    [COOP_GATE_X,COOP_MID_Y],[790,COOP_MID_Y]];
+  var pp=coopPathSegs(playerPath), pa=coopPathSegs(partnerPath);
+  return {coop:true,W:720,H:COOP_MAP_H,BX:96,BY:548,partnerBY:92,
+    CW:104,CH:80,midY:COOP_MID_Y,gateX:COOP_GATE_X,gateY:COOP_MID_Y,
+    topY:52,bottomY:828,path:playerPath,segs:pp.segs,pathLen:pp.pathLen,
+    partnerPath:partnerPath,partnerSegs:pa.segs,
+    partnerPathLen:pa.pathLen,mergeDist:COOP_MERGE_DIST,
+    leakDist:COOP_LEAK_DIST,portalX:48,portalY:828,partnerPortalY:52,
+    crystalX:COOP_GATE_X,crystalY:COOP_MID_Y,heroX:592,heroY:828,
+    partnerHeroX:592,partnerHeroY:52};
+}
+function coopPartnerGeometry(){
+  var g=coopGeometry();
+  return {coop:true,W:720,H:g.H,BX:g.BX,BY:g.partnerBY,CW:g.CW,CH:g.CH,
+    midY:g.midY,gateX:g.gateX,gateY:g.gateY,topY:g.topY,bottomY:g.bottomY,
+    path:g.partnerPath,segs:g.partnerSegs,pathLen:g.partnerPathLen,
+    portalX:48,portalY:g.partnerPortalY,crystalX:g.gateX,crystalY:g.gateY,
+    heroX:g.partnerHeroX,heroY:g.partnerHeroY};
+}
+function layoutCoopArena(){
+  var g=coopGeometry();
+  ARENA_H=g.H; BX=g.BX; BY=g.BY; CW=g.CW; CH=g.CH;
+  PATH=g.path; pathSegs=g.segs; pathLen=g.pathLen;
+  PORTAL_X=g.portalX; PORTAL_Y=g.portalY;
+  CRYSTAL_X=g.crystalX; CRYSTAL_Y=g.crystalY;
+  HERO_X=g.heroX; HERO_Y=g.heroY;
+  return g;
+}
+function coopPosAt(side,dist){
+  var g=coopGeometry();
+  return posAtGeo(side==="partner"
+    ?{segs:g.partnerSegs,pathLen:g.partnerPathLen}
+    :{segs:g.segs,pathLen:g.pathLen},dist);
+}
+function coopMirrorY(y){return 880-y;}
 layoutArena(720);

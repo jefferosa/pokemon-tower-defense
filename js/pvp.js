@@ -305,6 +305,8 @@ function BotSim(profile,seed,callbacks){
   this.articuno=createArticunoState(profile.deck);
   this.guardians=[]; /* guardiões aliados (cooperativo) */
   this.guardianMode="pvp"; /* coop troca para aliado */
+  this.coopUnified=false; /* coop: lote de cima do mapa único */
+  this.manual=false; /* coop online: parceiro humano comanda */
   this.fxProjectiles=[]; this.fxParticles=[]; /* só visual */
   this.thinkTimer=1;
   this.summonLockUntil=0; this.bossN=0;
@@ -318,6 +320,9 @@ BotSim.prototype.place=function(c,r,species,stage){
   initArticunoUnit(u,botTalentBonuses(this.profile,species),this.time||0);
   this.board[c+","+r]=u;
 };
+BotSim.prototype.geo=function(){
+  return this.coopUnified?coopPartnerGeometry():OPP_GEO;
+};
 BotSim.prototype.gainMana=function(amount){
   if(!(amount>0))return 0;
   var actual=amount*articunoManaGainMul(this.articuno,this.time);
@@ -326,7 +331,8 @@ BotSim.prototype.gainMana=function(amount){
 };
 BotSim.prototype.articunoSide=function(sourceStage){
   var idx=blizzardSpeciesIdx(), self=this;
-  return {mode:this.guardianMode==="coop"?"coop":"pvp",time:this.time,
+  return {mode:this.guardianMode==="coop"?"coop":"pvp",
+    frostOwner:this.coopUnified?"partner":null,time:this.time,
     state:this.articuno,board:this.board,enemies:this.enemies,
     tb:idx>=0?botTalentBonuses(this.profile,idx):emptyTalentBonuses(),
     level:idx>=0?(this.profile.levels[idx]||7):7,
@@ -340,18 +346,18 @@ BotSim.prototype.articunoSide=function(sourceStage){
         self.cb.onArticunoEffect(event);
     },
     onBlizzard:function(u){
-      var ctr=cellCenterGeo(OPP_GEO,u.c,u.r);
+      var ctr=cellCenterGeo(self.geo(),u.c,u.r);
       ringFx(self.fxParticles,ctr.x,ctr.y-8,"articuno",72);
       burstFx(self.fxParticles,ctr.x,ctr.y-18,"articuno",14,
         {rise:90,grav:-30,speed:150,size:5});
     },
     onKingCrowned:function(u){
-      var ctr=cellCenterGeo(OPP_GEO,u.c,u.r);
+      var ctr=cellCenterGeo(self.geo(),u.c,u.r);
       burstFx(self.fxParticles,ctr.x,ctr.y-16,"articuno",22,
         {rise:100,grav:-35,speed:170,size:6});
     },
     onKing:function(u){
-      var ctr=cellCenterGeo(OPP_GEO,u.c,u.r);
+      var ctr=cellCenterGeo(self.geo(),u.c,u.r);
       ringFx(self.fxParticles,ctr.x,ctr.y-8,"articuno",110);
     }};
 };
@@ -457,7 +463,7 @@ BotSim.prototype.addEnemy=function(spec,dist){
     var def=pvpBossById(spec.bossId);
     if(def&&def.cooldown)e.nextAbilityAt=this.time+(def.firstDelay||6);
   }
-  var pos=posAtGeo(OPP_GEO,e.dist);e.x=pos.x;e.y=pos.y;
+  var pos=this.coopUnified?coopPosAt("partner",e.dist):posAtGeo(OPP_GEO,e.dist);e.x=pos.x;e.y=pos.y;
   this.enemies.push(e);
   return e;
 };
@@ -523,36 +529,36 @@ BotSim.prototype.receivePressure=function(kind){
   }
   this.spawnQueue.unshift(spec);
 };
-BotSim.prototype.think=function(){
-  var empties=this.emptyCells(), cost=this.summonCost();
-  var units=Object.keys(this.board).map(function(k){return this.board[k];},this);
-  /* Habilidade única do herói do bot (ele também não ataca
-     constantemente): ativa quando o campo enche ou vem chefão,
-     com o efeito próprio de cada herói e recarga. */
-  var boss=this.enemies.some(function(e){return e.kind==="boss"||e.kind==="miniboss";});
+BotSim.prototype.useHeroAbility=function(force){
+  var boss=this.enemies.some(function(e){return !e.dead&&
+    (e.kind==="boss"||e.kind==="miniboss");});
+  var alive=this.enemies.filter(function(e){return !e.dead;});
   var heroUseChance=this.arena<=1?0.5:this.arena<=3?0.75:1;
-  if(this.hero.abilityCd<=0&&(this.enemies.length>=6||boss)&&
-     Math.random()<heroUseChance){
+  if(this.hero.abilityCd<=0&&alive.length&&
+     (force||((alive.length>=6||boss)&&Math.random()<heroUseChance))){
     var equip=this.hero.equip||{};
     this.hero.abilityCd=this.hero.def.cd*(1-(equip.cd||0))*deckHeroCdMul(this.profile.deck,this.profile.levels); this.hero.pop=1;
-    var s=levelMul(this.hero.level)*(1+0.16*this.timeline/60)*heroPowerMul(this.hero.def)*(1+(equip.abilityDmg||0));
+    var s=levelMul(this.hero.level)*(this.coopUnified
+      ?(1+0.05*((window.COOP&&COOP.wave)||0))
+      :(1+0.16*this.timeline/60))*heroPowerMul(this.hero.def)*(1+(equip.abilityDmg||0));
     if((equip.crit||0)>0&&Math.random()<equip.crit)s*=1.8;
     var self=this, hid=this.hero.def.id, type=this.hero.def.type;
-    markAttackAnim(this.hero,OPP_GEO.heroX,OPP_GEO.heroY,
-      OPP_GEO.heroX-120,OPP_GEO.heroY-160,"hero",this.time);
-    ringFx(this.fxParticles,OPP_GEO.heroX,OPP_GEO.heroY-10,
+    markAttackAnim(this.hero,this.geo().heroX,this.geo().heroY,
+      this.geo().heroX-120,this.geo().heroY-160,"hero",this.time);
+    ringFx(this.fxParticles,this.geo().heroX,this.geo().heroY-10,
       attackStyleFor(null,type,type),64);
     var push=function(e,amount){
       if(e.dead)return;
       applyPushback(e,amount,self.time);
-      var pos=posAtGeo(OPP_GEO,e.dist);e.x=pos.x;e.y=pos.y;
+      var pos=e.side?enemyPos(e):posAtGeo(self.geo(),e.dist);e.x=pos.x;e.y=pos.y;
     };
     var dot=function(e,kind,dps,dur){
-      addDotAt(e,kind,dps,dur,false,0,self.time);
+      addDotAt(e,kind,dps,dur,false,0,self.time,
+        self.coopUnified?"partner":"bot");
     };
     this.enemies.slice().forEach(function(e){
       if(hid==="pikachu")
-        fxPushParticle(self.fxParticles,{bolt:true,x1:OPP_GEO.heroX,y1:OPP_GEO.heroY-20,
+        fxPushParticle(self.fxParticles,{bolt:true,x1:self.geo().heroX,y1:self.geo().heroY-20,
           x2:e.x,y2:e.y,life:.18,max:.18,color:"#ffe94d",seed:rand(0,6.28)});
       else heroImpactFx(self.fxParticles,e.x,e.y,hid);
       if(hid==="pikachu"){
@@ -582,9 +588,18 @@ BotSim.prototype.think=function(){
       this.heroBuffUntil=this.time+(this.hero.def.buffDur||6);this.heroBuffDmg=this.hero.def.buff||0.25;
       if(this.hearts<3)this.hearts++;
     }
-    this.enemies=this.enemies.filter(function(en){return !en.dead;});
-    return;
+    if(!this.coopUnified)
+      this.enemies=this.enemies.filter(function(en){return !en.dead;});
+    return true;
   }
+  return false;
+};
+BotSim.prototype.think=function(){
+  var empties=this.emptyCells(), cost=this.summonCost();
+  var units=Object.keys(this.board).map(function(k){return this.board[k];},this);
+  /* Habilidade única do herói do bot (ele também não ataca
+     constantemente): ativa quando o campo enche ou vem chefão. */
+  if(this.useHeroAbility(false))return;
   /* Sacrifício Ígneo do bot: usa quando tem Moltres nos cantos e
      a recarga está pronta (mesmas regras do jogador). */
   if(this.moltres&&this.moltres.inDeck&&
@@ -597,7 +612,7 @@ BotSim.prototype.think=function(){
     if(sev.ok){
       this.gainMana(sev.mana);
       sev.corners.forEach(function(u){
-        var ctr=cellCenterGeo(OPP_GEO,u.c,u.r);
+        var ctr=cellCenterGeo(this.geo(),u.c,u.r);
         burstFx(this.fxParticles,ctr.x,ctr.y,"moltres",14,{speed:190});
       },this);
       if(botMoltresTb.sacrificeCleanse)
@@ -795,9 +810,11 @@ BotSim.prototype.damage=function(e,amount,atkType,opts){
 BotSim.prototype.step=function(dt){
   if(this.finished)return;
   this.time+=dt;
+  if(this.coopUnified&&window.G&&G.mode==="coop")
+    this.enemies=G.enemies; /* monstros compartilhados do mapa único */
   /* Sem relógio próprio: PVP.tick avança o relógio único da
      partida e entrega as levas aos dois lados no mesmo tick. */
-  applyPvpBossAbilities(this.bossSide());
+  if(!this.coopUnified)applyPvpBossAbilities(this.bossSide());
   if(this.hero.abilityCd>0)this.hero.abilityCd-=dt;
   if(this.hero.pop>0)this.hero.pop=Math.max(0,this.hero.pop-dt*2.2);
   Object.keys(this.board).forEach(function(k){
@@ -815,18 +832,18 @@ BotSim.prototype.step=function(dt){
       var su=this.board[k];
       if(SPECIES[su.species].support&&
          SPECIES[su.species].support.some(function(b){return b.kind==="mana";})){
-        var sctr=cellCenterGeo(OPP_GEO,su.c,su.r);
+        var sctr=cellCenterGeo(this.geo(),su.c,su.r);
         markAttackAnim(su,sctr.x,sctr.y,sctr.x,sctr.y-60,"support",this.time);
       }
     },this);
   }
   this.thinkTimer-=dt;
-  if(this.thinkTimer<=0){
+  if(this.thinkTimer<=0&&!this.manual){
     this.think();
     /* Ritmo de decisão sobe com a arena (sem trapaça de mana). */
     this.thinkTimer=Math.max(0.65,2.35-arenaPowerLevel(this.arena)*0.17)*rand(0.8,1.25);
   }
-  if(this.spawnQueue.length&&!this.bossGate){
+  if(!this.coopUnified&&this.spawnQueue.length&&!this.bossGate){
     this.spawnTimer-=dt;
     if(this.spawnTimer<=0){
       this.addEnemy(this.spawnQueue.shift(),0);
@@ -836,7 +853,9 @@ BotSim.prototype.step=function(dt){
   if(this.articuno)stepArticunoSide(this.articunoSide(0),dt);
   var i,e;
   var stepAura=pvpBossAura(this.enemies,this.time);
-  for(i=this.enemies.length-1;i>=0;i--){
+  /* No mapa único quem move/vaza os monstros dos dois fluxos é o
+     motor principal (js/battle.js); aqui o parceiro só ataca. */
+  for(i=this.coopUnified?-1:this.enemies.length-1;i>=0;i--){
     e=this.enemies[i];
     for(var d=e.dots.length-1;d>=0;d--){
       if(this.time>e.dots[d].until){e.dots.splice(d,1);continue;}
@@ -852,7 +871,7 @@ BotSim.prototype.step=function(dt){
     slow=Math.min(slow,iceSpeed.frost)*iceSpeed.path;
     if(this.time<e.stunUntil)slow=0;
     e.dist+=e.speed*slow*(e.bossId?stepAura.bossSpeedMul:stepAura.enemySpeedMul)*dt;
-    var epos=posAtGeo(OPP_GEO,e.dist); e.x=epos.x; e.y=epos.y;
+    var epos=posAtGeo(this.geo(),e.dist); e.x=epos.x; e.y=epos.y;
     if(e.flash>0)e.flash-=dt;
     if(e.dist>=pathLen-4){
       this.enemies.splice(i,1);
@@ -872,18 +891,19 @@ BotSim.prototype.step=function(dt){
       if(g.pop>0)g.pop=Math.max(0,g.pop-dt*2.5);
       g.cool-=dt;
       if(g.cool<=0&&this.enemies.length){
-        var gt=pickTarget(this.enemies,"first",OPP_GEO.heroX-52-gi*26,OPP_GEO.heroY-24,0,null);
+        var gt=pickTarget(this.enemies,"first",this.geo().heroX-52-gi*26,this.geo().heroY-24,0,null,this.coopUnified?"partner":null);
         if(gt){
           g.cool=1/g.rate;
-          spawnVisualProjectile(this.fxProjectiles,OPP_GEO.heroX-52-gi*26,
-            OPP_GEO.heroY-44,gt.x,gt.y-6,
+          spawnVisualProjectile(this.fxProjectiles,this.geo().heroX-52-gi*26,
+            this.geo().heroY-44,gt.x,gt.y-6,
             {type:"fire",ability:"fire",species:furySpeciesIdx(),stage:2,
              style:"moltres",fury:false,harmony:false});
           this.damage(gt,g.dmg,"fire");
         }
       }
     },this);
-    this.enemies=this.enemies.filter(function(en){return !en.dead;});
+    if(!this.coopUnified)
+      this.enemies=this.enemies.filter(function(en){return !en.dead;});
   }
   /* Unidades atacam com a MESMA mira do jogador: alcance livre,
      curto alcance só perto, prioridade por característica.
@@ -891,8 +911,8 @@ BotSim.prototype.step=function(dt){
   var self=this;
   var attack=function(st,stage,species,x,y,unit){
     var type=st.type,tb=st.tb||{};
-    var targets=pickTargets(self.enemies,st.target||"first",x||360,y||OPP_GEO.BY+144,
-      st.shortRange||0,1+(st.extraTargets||0));
+    var targets=pickTargets(self.enemies,st.target||"first",x||360,y||self.geo().BY+144,
+      st.shortRange||0,1+(st.extraTargets||0),self.coopUnified?"partner":null);
     if(!targets.length)return false;
     /* Visual igual ao do jogador: gesto + projétil por tipo voando
        até o alvo. O dano do bot continua resolvido na simulação. */
@@ -940,7 +960,10 @@ BotSim.prototype.step=function(dt){
         :extra;
     });
     if(splashFx)self.enemies.slice().forEach(function(en){
-      if(en!==target&&!en.dead&&Math.abs(en.dist-target.dist)<splashFx.radius)
+      var splashDist=self.coopUnified
+        ?Math.hypot(en.x-target.x,en.y-target.y)
+        :Math.abs(en.dist-target.dist);
+      if(en!==target&&!en.dead&&splashDist<splashFx.radius)
         self.damage(en,dmg*splashFx.factor,type);
     });
     if(tb.push)applyPushback(target,tb.push,self.time);
@@ -956,7 +979,8 @@ BotSim.prototype.step=function(dt){
     var fstage=Math.max(0,Math.min(6,stage||0)), fdur=1+fstage*0.09;
     if(ab==="fire"||ab==="plant"||ab==="poison"||ab==="bug"||ab==="ghost"){
       var kind=ab==="fire"?"fire":ab==="ghost"?"ghost":"poison";
-      addDotAt(target,kind,dmg*0.18,3*fdur,false,0,self.time);
+      addDotAt(target,kind,dmg*0.18,3*fdur,false,0,self.time,
+        self.coopUnified?"partner":"bot");
       /* Mesmos procs de controle do jogador (prender/dormir),
          já com a resistência/retorno decrescente de todos. */
       if(ab==="plant"&&Math.random()<0.09*(1+fstage*0.18))
@@ -968,7 +992,8 @@ BotSim.prototype.step=function(dt){
         self.enemies.slice().forEach(function(en){
           if(en!==target&&!en.dead&&
              Math.hypot((en.x||0)-(target.x||0),(en.y||0)-(target.y||0))<curseR){
-            addDotAt(en,"ghost",dmg*0.08,3*fdur,false,0,self.time);
+            addDotAt(en,"ghost",dmg*0.08,3*fdur,false,0,self.time,
+              self.coopUnified?"partner":"bot");
           }
         });
       }
@@ -988,7 +1013,10 @@ BotSim.prototype.step=function(dt){
       others.forEach(function(en){self.damage(en,dmg*Math.min(0.88,0.55*(1+fstage*0.06)),type);});
     }else if(ab==="rock"||ab==="ground"||ab==="dragon"||ab==="normal"){
       self.enemies.slice().forEach(function(en){
-        if(en!==target&&!en.dead&&Math.abs(en.dist-target.dist)<90+fstage*7)
+        var areaDist=self.coopUnified
+          ?Math.hypot(en.x-target.x,en.y-target.y)
+          :Math.abs(en.dist-target.dist);
+        if(en!==target&&!en.dead&&areaDist<90+fstage*7)
           self.damage(en,dmg*Math.min(0.92,0.55*(1+fstage*0.06)),type);
       });
     }else if(ab==="psychic"||ab==="fairy"){
@@ -1012,7 +1040,7 @@ BotSim.prototype.step=function(dt){
     u.cool-=dt;
     if(st.fury&&st.tb&&st.tb.moltresPulse&&self.time>=(u.pulseAt||0)){
       u.pulseAt=self.time+4;
-      var pctr=cellCenterGeo(OPP_GEO,u.c,u.r);
+      var pctr=cellCenterGeo(self.geo(),u.c,u.r);
       ringFx(self.fxParticles,pctr.x,pctr.y-8,"moltres",150);
       self.enemies.slice().forEach(function(e){
         if(e.dead||Math.hypot(e.x-pctr.x,e.y-pctr.y)>165)return;
@@ -1023,16 +1051,18 @@ BotSim.prototype.step=function(dt){
         }
         self.damage(e,st.dmg*0.35,"fire");
       });
-      self.enemies=self.enemies.filter(function(en){return !en.dead;});
+      if(!self.coopUnified)
+        self.enemies=self.enemies.filter(function(en){return !en.dead;});
     }
     if(u.cool<=0&&self.enemies.length){
-      var ctr=cellCenterGeo(OPP_GEO,u.c,u.r);
+      var ctr=cellCenterGeo(self.geo(),u.c,u.r);
       if(!(u.frozenUntil>self.time)&&
          attack(st,u.stage,u.species,ctr.x,ctr.y,u))
         u.cool=1/st.rate;
     }
   });
-  this.enemies=this.enemies.filter(function(en){return !en.dead;});
+  if(!this.coopUnified)
+    this.enemies=this.enemies.filter(function(en){return !en.dead;});
   /* Chefe do bot resolvido (morto ou vazado): avisa a partida para
      liberar a espera sincronizada quando o jogador também resolver. */
   if(this.bossGate&&!this.bossResolved&&this.bossN>0&&

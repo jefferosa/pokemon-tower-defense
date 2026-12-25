@@ -41,6 +41,7 @@ function startBattle(phaseIdx,mode){
   document.body.classList.add("battle-open");
   if(window.PVP&&mode!=="pvp"&&mode!=="coop")PVP.hideOppPanel();
   if(window.COOP&&mode!=="coop")COOP.hidePanel();
+  if(mode!=="coop")$("battleScreen").classList.remove("coop-map");
   layoutBattleArena(); /* arena enche a tela, sem distorcer */
   G.hero.x=HERO_X; G.hero.y=HERO_Y;
   $("quitBtn").textContent=mode==="campaign"?"←":"🏳️";
@@ -72,6 +73,9 @@ function emptyCells(){
 function summonCost(){return Math.min(60, 10 + G.summons*4);}
 function summon(){
   if(!G||G.over)return;
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
+    COOP.sendAction({kind:"summon"});return;
+  }
   if(G.mode==="pvp"&&G.time<(G.summonLockUntil||0)){
     toast("🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s");
     return;
@@ -157,6 +161,13 @@ function updateBattleCards(){
 }
 function upgradeBattleCard(idx){
   if(!G||G.over||G.paused)return;
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
+    if(isFurySpecies(idx)){
+      toast("🔥 Moltres não tem nível de mana — use o Sacrifício Ígneo");
+      return;
+    }
+    COOP.sendAction({kind:"upgrade",idx:idx});return;
+  }
   if(isFurySpecies(idx)){
     toast("🔥 Moltres não tem nível de mana — use o Sacrifício Ígneo");
     return;
@@ -227,6 +238,7 @@ function spawnEnemy(spec){
   var e={
     type:spec.type,name:spec.name,dex:spec.dex,kind:spec.kind,hp:spec.hp,maxHp:spec.hp,speed:spec.speed,
     reward:spec.reward,leak:spec.leak,size:spec.size,dist:spec.dist||0,x:0,y:0,
+    side:spec.side||"player",
     slowUntil:0,slowFactor:1,stunUntil:0,vulnUntil:0,vulnStacks:0,vulnRate:0.08,dots:[],wob:rand(0,6.28),flash:0,dead:false
   };
   initFrostEnemy(e);
@@ -244,11 +256,14 @@ function spawnEnemy(spec){
     var def=pvpBossById(spec.bossId);
     if(def&&def.cooldown)e.nextAbilityAt=G.time+(def.firstDelay||6);
   }
-  var pos=posAt(e.dist);e.x=pos.x;e.y=pos.y;
+  var pos=enemyPos(e);e.x=pos.x;e.y=pos.y;
   G.enemies.push(e);
   /* Campanha/Cooperativo: a placa aparece quando o chefe nasce de
-     verdade. No PvP quem anuncia é spawnBossForMe (com a absorção). */
-  if((e.kind==="boss"||e.kind==="miniboss")&&!spec.bossId&&G.mode!=="pvp"){
+     verdade (no mapa único, só o chefe do seu fluxo anuncia; o do
+     parceiro nasce junto, marcado com 🤝). No PvP quem anuncia é
+     spawnBossForMe (com a absorção). */
+  if((e.kind==="boss"||e.kind==="miniboss")&&!spec.bossId&&G.mode!=="pvp"&&
+     e.side!=="partner"){
     showBossAnnounce({kind:e.kind,name:e.name,dex:e.dex,
       detail:e.kind==="boss"?"Se passar, tira 2 corações!":"Se passar, tira 1 coração."});
   }
@@ -565,7 +580,7 @@ function initArticunoUnit(u,tb,time,rng){
 }
 function initFrostEnemy(e){
   if(!e)return e;
-  e.frostStacks=0;e.frostUntil=0;e.frostTickAt=0;e.frostDmg=0;
+  e.frostStacks=0;e.frostUntil=0;e.frostTickAt=0;e.frostDmg=0;e.frostOwner=null;
   e.frostSlowPct=0;e.frostSlowUntil=0;
   e.iceShieldUntil=0;e.iceArmorBreakUntil=0;
   e.kingFrostHit=false;e.kingFrostFrozen=false;
@@ -597,11 +612,12 @@ function applyFrostSlow(e,addPct,capPct,dur,time){
   e.frostSlowUntil=Math.max(e.frostSlowUntil||0,time+(dur||FROST_SLOW_DURATION));
   return e.frostSlowPct;
 }
-function applyFrostStacks(e,stacks,frostDmg,slowAddPct,slowCapPct,time,durMul){
+function applyFrostStacks(e,stacks,frostDmg,slowAddPct,slowCapPct,time,durMul,owner){
   if(!e||e.dead)return 0;
   durMul=durMul||1;
   var wasActive=time<(e.frostUntil||0)&&(e.frostStacks||0)>0;
   if(!wasActive){e.frostStacks=0;e.frostDmg=0;e.frostTickAt=time+FROST_TICK;}
+  if(owner)e.frostOwner=owner;
   e.frostStacks=Math.min(FROST_MAX_STACKS,(e.frostStacks||0)+Math.max(0,stacks||0));
   e.frostDmg=Math.max(e.frostDmg||0,frostDmg||0);
   e.frostUntil=Math.max(e.frostUntil||0,time+FROST_DURATION*durMul);
@@ -678,7 +694,7 @@ function resolveArticunoFusion(side){
     var slow=articunoBlizzardSlow(side.level,side.sourceStage||0);
     (side.enemies||[]).slice().forEach(function(e){
       if(e.dead)return;
-      applyFrostStacks(e,8,frostDmg,slow.add,slow.cap,time,durMul);
+      applyFrostStacks(e,8,frostDmg,slow.add,slow.cap,time,durMul,side.frostOwner);
       applyHardControl(e,3*durMul,time);
     });
     events.push("freeze-own");
@@ -746,7 +762,7 @@ function castArticunoBlizzard(side,u){
   var frostDmg=articunoFrostDamage(side.level,u.stage,side.cardLevel,side.tb);
   var slow=articunoBlizzardSlow(side.level,u.stage);
   targets.forEach(function(e){
-    applyFrostStacks(e,1,frostDmg,slow.add,slow.cap,side.time,1);
+    applyFrostStacks(e,1,frostDmg,slow.add,slow.cap,side.time,1,side.frostOwner);
   });
   if(side.state){
     side.state.blizzardFxUntil=side.time+1.25;
@@ -789,7 +805,7 @@ function articunoKingPulse(side,u){
         e.kingFrostFrozen=true;
         applyFrostStacks(e,1,
           articunoFrostDamage(side.level,u.stage,side.cardLevel,side.tb),
-          0,50,time,1);
+          0,50,time,1,side.frostOwner);
         if(applyHardControl(e,1,time)>0)summary.frozen++;
       }
     });
@@ -801,7 +817,7 @@ function articunoKingPulse(side,u){
       applyFrostStacks(e,2,
         articunoFrostDamage(side.level,u.stage,side.cardLevel,side.tb),
         articunoBlizzardSlow(side.level,u.stage).add,
-        articunoBlizzardSlow(side.level,u.stage).cap,time,1);
+        articunoBlizzardSlow(side.level,u.stage).cap,time,1,side.frostOwner);
       if(applyHardControl(e,5,time)>0)summary.frozen++;
     });
   }
@@ -815,6 +831,7 @@ function stepArticunoSide(side,dt){
   var time=side.time,state=side.state;
   (side.enemies||[]).slice().forEach(function(e){
     if(e.dead||!(e.frostStacks>0))return;
+    if(side.frostOwner&&e.frostOwner&&e.frostOwner!==side.frostOwner)return;
     if(time>=(e.frostUntil||0)){e.frostStacks=0;e.frostDmg=0;return;}
     var guard=0;
     while(e.frostTickAt<=time&&e.frostTickAt<=(e.frostUntil||0)&&
@@ -894,7 +911,7 @@ function articunoSnapshotView(snap){
 }
 function playerArticunoSide(sourceStage){
   var idx=blizzardSpeciesIdx();
-  return {mode:G.mode,time:G.time,state:G.articuno,board:G.board,
+  return {mode:G.mode,frostOwner:"player",time:G.time,state:G.articuno,board:G.board,
     enemies:G.enemies,tb:idx>=0?talentBonuses(idx):emptyTalentBonuses(),
     level:idx>=0?META.cards[idx].level:7,
     cardLevel:idx>=0?battleCardLevel(idx):1,
@@ -914,7 +931,7 @@ function playerArticunoSide(sourceStage){
         burstFx(G.particles,e.x,e.y-12,"articuno",3,
           {rise:55,grav:-20,speed:70,size:4});
       });
-      addFloat(360,BY+92,"❄️ Tempestade de Neve!","#bdeaff",16);
+      addFloat(360,G.mode==="coop"?COOP_MID_Y-58:BY+92,"❄️ Tempestade de Neve!","#bdeaff",16);
       sfx("ability");
     },
     onKingCrowned:function(u){
@@ -1198,7 +1215,7 @@ function unitStats(u){
 /* Escolha de alvo pela característica da carta. enemies precisam de
    dist/hp/kind e x/y. shortRange>0 filtra quem está perto (curto alcance);
    sem shortRange, qualquer ponto do caminho vale. */
-function pickTarget(enemies,mode,x,y,shortRange,exclude){
+function pickTarget(enemies,mode,x,y,shortRange,exclude,ownerSide){
   var pool=[];
   for(var i=0;i<enemies.length;i++){
     var e=enemies[i];
@@ -1208,6 +1225,16 @@ function pickTarget(enemies,mode,x,y,shortRange,exclude){
     pool.push(e);
   }
   if(!pool.length)return null;
+  /* Cooperativo em mapa único: cada lote defende primeiro o seu
+     fluxo e ajuda o parceiro quando os monstros dele chegam ao
+     meio (ou quando o seu lado está limpo). Curto alcance segue
+     só pela distância real, então ajuda quem estiver perto. */
+  if(ownerSide&&mode!=="short"&&mode!=="near"){
+    var preferred=pool.filter(function(en){
+      return !en.side||en.side===ownerSide||en.dist>=COOP_MERGE_DIST;
+    });
+    if(preferred.length)pool=preferred;
+  }
   var best=pool[0], i2, e2;
   if(mode==="short"||mode==="near"){
     var bd=Math.hypot(best.x-x,best.y-y);
@@ -1249,11 +1276,11 @@ function pickTarget(enemies,mode,x,y,shortRange,exclude){
 /* Vários alvos distintos pela mesma prioridade de mira (Fúria
    Ígnea do Moltres: 1 alvo + 1 por Moltres vizinho). Sem monstros
    suficientes, devolve os que houver. */
-function pickTargets(enemies,mode,x,y,shortRange,count){
+function pickTargets(enemies,mode,x,y,shortRange,count,ownerSide){
   var out=[];
   count=Math.max(1,count||1);
   while(out.length<count){
-    var t=pickTarget(enemies,mode,x,y,shortRange,out);
+    var t=pickTarget(enemies,mode,x,y,shortRange,out,ownerSide);
     if(!t)break;
     out.push(t);
   }
@@ -1492,7 +1519,7 @@ function ghostCurseRadius(stage,mastery){
 /* Dano contínuo com relógio explícito (jogador usa G.time, bot usa
    o relógio dele). Chefe: dano contínuo reduzido e veneno acumula
    menos pilhas. */
-function addDotAt(e,kind,dps,dur,stacks,capMul,now){
+function addDotAt(e,kind,dps,dur,stacks,capMul,now,owner){
   if(!e||e.dead||!(dps>0))return;
   if(typeof now!=="number"||!isFinite(now))now=0;
   var rule=bossResistance(e);
@@ -1503,12 +1530,12 @@ function addDotAt(e,kind,dps,dur,stacks,capMul,now){
   e.dots=e.dots||[];
   for(var i=0;i<e.dots.length;i++)if(e.dots[i].kind===kind){
     e.dots[i].dps=stacks?Math.min(e.dots[i].dps+dps,dps*(capMul||5)):Math.max(e.dots[i].dps,dps);
-    e.dots[i].until=now+dur;return;
+    e.dots[i].until=now+dur;if(owner)e.dots[i].owner=owner;return;
   }
-  e.dots.push({kind:kind,dps:dps,until:now+dur});
+  e.dots.push({kind:kind,dps:dps,until:now+dur,owner:owner||"player"});
 }
 function addDot(e,kind,dps,dur,stacks,capMul){
-  addDotAt(e,kind,dps,dur,stacks,capMul,G?G.time:0);
+  addDotAt(e,kind,dps,dur,stacks,capMul,G?G.time:0,"player");
 }
 /* Lentidão com piso/duração resistidos em chefe. now explícito
    para o bot usar o relógio dele. */
@@ -1570,6 +1597,9 @@ function summonGuardianFromMoltres(swift){
 }
 function useSacrifice(){
   if(!G||G.over||G.paused||!G.moltres||!G.moltres.inDeck)return false;
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
+    COOP.sendAction({kind:"sacrifice"});return true;
+  }
   var idx=furySpeciesIdx(), tb=talentBonuses(idx);
   var ev=applyMoltresSacrifice(G.board,G.moltres,tb,G.time,summonCost());
   if(!ev.ok){
@@ -1655,6 +1685,12 @@ function heroScale(){
    Equipamentos aumentam dano/crítico e reduzem a recarga. */
 function useAbility(){
   if(!G||G.over||G.paused||G.hero.abilityCd>0)return;
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
+    if(!G.enemies.some(function(e){return !e.dead;})){
+      toast("Sem inimigo em campo!");return;
+    }
+    COOP.sendAction({kind:"hero"});return;
+  }
   var h=G.hero.def, s=heroScale(), alive=G.enemies.filter(function(e){return !e.dead;});
   var hType=h.type;
   if(!alive.length){toast("Sem inimigo em campo!");return;}
@@ -1669,7 +1705,7 @@ function useAbility(){
   var pushBack=function(e,amount){
     if(e.dead)return 0;
     var actual=applyPushback(e,amount,G.time);
-    var pos=posAt(e.dist);e.x=pos.x;e.y=pos.y;
+    var pos=enemyPos(e);e.x=pos.x;e.y=pos.y;
     return actual;
   };
   if(h.id==="pikachu"){
@@ -1751,6 +1787,9 @@ function updateAbilityBtn(){
 function update(dt){
   G.time+=dt;
   if(G.mode==="pvp"&&window.PVP){PVP.tick(dt);if(G.over)return;}
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
+    COOP.tickGuest(dt);return;
+  }
   if(G.mode==="coop"&&window.COOP){COOP.tick(dt);if(G.over)return;}
   if(G.flash>0)G.flash-=dt;
   if(G.shake>0)G.shake=Math.max(0,G.shake-dt*22);
@@ -1763,7 +1802,7 @@ function update(dt){
       if(g.pop>0)g.pop=Math.max(0,g.pop-dt*2.5);
       g.cool-=dt;
       if(g.cool<=0&&G.enemies.length){
-        var gt=pickTarget(G.enemies,"first",G.hero.x-52-gi*26,G.hero.y-24,0,null);
+        var gt=pickTarget(G.enemies,"first",G.hero.x-52-gi*26,G.hero.y-24,0,null,"player");
         if(gt){
           g.cool=1/g.rate;
           G.projectiles.push({x:G.hero.x-52-gi*26,y:G.hero.y-44,target:gt,
@@ -1802,8 +1841,14 @@ function update(dt){
   var pvpBossGate=G.mode==="pvp"&&window.PVP&&PVP.bossGateActive();
   if(G.spawnQueue.length&&!pvpBossGate){
     G.spawnTimer-=dt;
-    if(G.spawnTimer<=0){spawnEnemy(G.spawnQueue.shift());
-      G.spawnTimer=G.mode==="pvp"?0.45:0.5;}
+    if(G.spawnTimer<=0){
+      spawnEnemy(G.spawnQueue.shift());
+      /* Cooperativo: nasce um monstro de cada fluxo por vez —
+         parceiro descendo de cima, jogador subindo de baixo. */
+      if(G.mode==="coop"&&G.spawnQueue.length)
+        spawnEnemy(G.spawnQueue.shift());
+      G.spawnTimer=G.mode==="pvp"?0.45:0.5;
+    }
   }
   if(G.articuno)stepArticunoSide(playerArticunoSide(0),dt);
   var bossAura=(G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies,G.time)
@@ -1815,22 +1860,41 @@ function update(dt){
       if(G.time>e.dots[d].until){e.dots.splice(d,1);continue;}
       var dotDmg=e.dots[d].dps*dt*
         articunoDamageFactor(e,e.dots[d].kind,G.time);
-      G.totalDamage+=Math.min(Math.max(e.hp,0),dotDmg);
+      var dotOwner=e.dots[d].owner||"player";
+      if(dotOwner==="partner"&&G.mode==="coop"&&window.COOP&&COOP.partnerSim)
+        COOP.partnerSim.totalDamage+=Math.min(Math.max(e.hp,0),dotDmg);
+      else G.totalDamage+=Math.min(Math.max(e.hp,0),dotDmg);
       e.hp-=dotDmg;
-      if(e.hp<=0){killEnemy(e);break;}
+      if(e.hp<=0){
+        if(dotOwner==="partner"&&G.mode==="coop"&&window.COOP)
+          COOP.onPartnerDotKill(e);
+        else killEnemy(e);
+        break;
+      }
     }
     if(e.dead){G.enemies.splice(i,1);continue;}
     var slow=G.time<e.slowUntil?e.slowFactor:1;
     var iceSpeed=articunoEnemySpeedFactor(e,G.articuno,G.time);
-    slow=Math.min(slow,iceSpeed.frost)*iceSpeed.path;
+    var pathFactor=iceSpeed.path;
+    if(G.mode==="coop"&&window.COOP&&COOP.partnerSim){
+      var partnerIce=articunoEnemySpeedFactor(e,COOP.partnerSim.articuno,G.time);
+      pathFactor=Math.min(pathFactor,partnerIce.path);
+    }
+    slow=Math.min(slow,iceSpeed.frost)*pathFactor;
     if(G.time<e.stunUntil)slow=0;
     e.dist+=e.speed*slow*(e.bossId?(bossAura.bossSpeedMul||1):bossAura.enemySpeedMul)*dt;
-    var pos=posAt(e.dist); e.x=pos.x; e.y=pos.y;
-    if(e.dist>=pathLen-4){
+    var pos=enemyPos(e); e.x=pos.x; e.y=pos.y;
+    var leakAt=G.mode==="coop"?COOP_LEAK_DIST:pathLen-4;
+    if(e.dist>=leakAt){
       G.enemies.splice(i,1);
-      G.lives-=e.leak; G.leaked+=e.leak; G.flash=0.45; G.shake=6;
+      G.lives-=e.leak;
+      if(G.mode==="coop"&&e.side==="partner"&&window.COOP)
+        COOP.partnerLeaked+=e.leak;
+      else G.leaked+=e.leak;
+      G.flash=0.45; G.shake=6;
       addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"-"+e.leak+" ❤️","#ff8fa3",20);
-      if(G.lives>0)toast("💔 "+e.name+" passou! Restam "+"❤️".repeat(G.lives));
+      if(G.lives>0)toast("💔 "+e.name+" passou! Restam "+"❤️".repeat(G.lives)+
+        (G.mode==="coop"?" da dupla":""));
       if(G.mode==="pvp"&&window.PVP)PVP.onLocalLeak(e);
       if(G.mode==="coop"&&window.COOP)COOP.onLocalLeak(e);
       sfx("leak"); updateHUD();
@@ -1866,7 +1930,7 @@ function update(dt){
        quadro, era desperdício puro. */
     var targets=(u.cool<=0&&!(u.frozenUntil>G.time)&&G.enemies.length)
       ?pickTargets(G.enemies,st.target,ctr.x,ctr.y,st.shortRange,
-        1+(st.extraTargets||0)):[];
+        1+(st.extraTargets||0),"player"):[];
     if(targets.length){ /* Gengar: dormindo não ataca */
       u.cool=1/st.rate;
       var style=attackStyleFor(u.species,st.type,st.abilityKind);

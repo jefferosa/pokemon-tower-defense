@@ -54,21 +54,17 @@ function bossCountdownInfo(){
   }
   if(G.mode==="coop"){
     var def=coopFloorDef(COOP.matchFloor);
-    var bossInFieldC=G.enemies.some(function(e){return e.kind==="boss";});
-    var miniInFieldC=G.enemies.some(function(e){return e.kind==="miniboss";});
-    var nextBoss=def.infinite
-      ?{wave:(Math.floor(G.wave/5)+1)*5,kind:((Math.floor(G.wave/5)+1)*5)%10===0?"boss":"miniboss",name:"chefe"}
-      :def.bosses.filter(function(x){return x.wave>G.wave;})[0];
+    var bossInFieldC=G.enemies.some(function(e){
+      return !e.dead&&e.kind==="boss";});
+    var miniInFieldC=G.enemies.some(function(e){
+      return !e.dead&&e.kind==="miniboss";});
     return {
-      mini:miniInFieldC?"⭐ chefe em campo!":
-        (nextBoss&&nextBoss.kind==="miniboss"
-          ?"⭐ "+nextBoss.name+" · onda "+nextBoss.wave:""),
-      boss:bossInFieldC?"👑 chefão em campo!":
-        (nextBoss&&nextBoss.kind==="boss"
-          ?"👑 "+nextBoss.name+" · onda "+nextBoss.wave
-          :def.infinite?"👑 chefão a cada 10 ondas"
-          :"👑 "+def.bossCount+" chefes neste andar"),
-      miniImminent:miniInFieldC,
+      mini:COOP.bossCountdownText(),
+      boss:bossInFieldC?"👑 "+def.bossName+" em campo":
+        miniInFieldC?"⭐ chefe em campo":
+        def.infinite?"👑 chefão a cada 10 ondas"
+        :"👑 "+def.bossCount+" chefes · "+def.bossName,
+      miniImminent:miniInFieldC||bossInFieldC,
       bossImminent:bossInFieldC
     };
   }
@@ -123,11 +119,11 @@ function updateHUD(){
     ?("⏱ "+formatCountdown(window.PVP?PVP.timeline:G.time))
     :coop
     ?(coopIsInfinite(COOP.matchFloor)
-      ?"♾️ Infinito · 🌊 "+Math.max(1,G.wave)
-      :"🏰 "+COOP.matchFloor+" · 🌊 "+Math.max(1,G.wave)+"/"+coopFloorDef(COOP.matchFloor).waves)
+      ?"♾️ Infinito · Onda "+Math.max(1,G.wave)
+      :"🏰 "+COOP.matchFloor+" · Onda "+Math.max(1,G.wave)+"/"+coopFloorDef(COOP.matchFloor).waves)
     :("🌊 "+G.wave+"/"+phase.waves);
   $("hudWave").title=pvp?"Relógio da partida (monstros ficam mais fortes pelo tempo, igual dos dois lados)":
-    coop?"Andar e onda do cooperativo — portão compartilhado e mana dividida com o parceiro":
+    coop?"Andar e onda do cooperativo — mapa único, 3 corações da dupla e mana dividida":
     "Onda atual da fase";
   var cost=summonCost(), empties=emptyCells().length;
   var summonLocked=pvp&&G.time<(G.summonLockUntil||0);
@@ -140,21 +136,32 @@ function updateHUD(){
     :empties===0
     ?"Tabuleiro cheio — funda duas cartas iguais (mesma carta e forma) para liberar espaço"
     :"Invoca um Pokémon aleatório do deck (fusão 1 · círculo) por "+cost+" de mana";
-  /* Banner só entre ondas (contagem) — durante a onda, a arena fica limpa. */
+  /* Banner em faixa própria: no Cooperativo fica sempre visível
+     com onda atual e quantas ondas faltam até o chefe. */
   var banner=$("waveBanner");
   var bannerWasHidden=banner.classList.contains("hidden");
-  if(pvp||G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)||
-     (coop&&!coopIsInfinite(COOP.matchFloor)&&G.wave>=coopFloorDef(COOP.matchFloor).waves)){
-    /* PvP não tem banner de onda: só relógio e espera do chefe. */
+  if(coop&&!G.over){
+    var cdef=coopFloorDef(COOP.matchFloor);
+    if(G.waveActive){
+      banner.textContent="🌊 Onda "+Math.max(1,G.wave)+
+        (cdef.infinite?"":"/"+cdef.waves)+" · "+COOP.bossCountdownText();
+    }else{
+      var nextCoop=G.wave+1, secsCoop=Math.max(1,Math.ceil(G.nextWaveTimer));
+      var bossNextCoop=cdef.infinite
+        ?(nextCoop%10===0?"boss":nextCoop%5===0?"miniboss":null)
+        :(cdef.bosses.filter(function(x){return x.wave===nextCoop;})[0]||{}).kind;
+      banner.textContent=(bossNextCoop==="boss"?"👑 Onda do chefão "
+        :bossNextCoop==="miniboss"?"⭐ Onda do chefe ":"🌊 Onda ")+
+        nextCoop+(cdef.infinite?"":"/"+cdef.waves)+" em "+secsCoop+"s · "+
+        COOP.bossCountdownText();
+    }
+    banner.classList.remove("hidden");
+  }else if(pvp||G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
     banner.classList.add("hidden");
   }else{
     var next=G.wave+1, secs=Math.max(1,Math.ceil(G.nextWaveTimer));
-    var coopDef=coop?coopFloorDef(COOP.matchFloor):null;
-    var coopBossNext=coop?(coopDef.infinite
-      ?(next%10===0?"boss":next%5===0?"miniboss":null)
-      :(coopDef.bosses.filter(function(x){return x.wave===next;})[0]||{}).kind):null;
-    var label=coopBossNext==="boss"?"👑 Onda do chefão":coopBossNext==="miniboss"?"⭐ Onda do chefe":
-      G.mode==="campaign"&&next===phase.waves?"👑 Onda do chefão":"🌊 Onda";
+    var label=G.mode==="campaign"&&next===phase.waves
+      ?"👑 Onda do chefão":"🌊 Onda";
     banner.textContent=label+" "+next+" em "+secs+"s";
     banner.classList.remove("hidden");
   }
@@ -167,12 +174,15 @@ function updateHUD(){
 function updateBossBar(){
   var boss=null;
   if(G)G.enemies.forEach(function(e){
-    if(e.kind==="boss"||(!boss&&e.kind==="miniboss"))boss=e;
+    if(e.dead)return;
+    if(e.kind==="boss"&&(!boss||boss.kind!=="boss"||e.dist>boss.dist))boss=e;
+    else if(e.kind==="miniboss"&&(!boss||(boss.kind==="miniboss"&&e.dist>boss.dist)))boss=e;
   });
   var bar=$("bossBar");
   if(boss){
     bar.classList.add("show");
-    $("bossName").textContent=(boss.kind==="boss"?"👑 Chefão ":"⭐ Mini-chefe ")+boss.name+
+    $("bossName").textContent=(boss.kind==="boss"?"👑 Chefão ":"⭐ Mini-chefe ")+
+      (G.mode==="coop"&&boss.side==="partner"?"🤝 ":"")+boss.name+
       (boss.abilityIcon?" "+boss.abilityIcon+" "+boss.abilityShort:"");
     $("bossHpText").textContent=Math.ceil(boss.hp)+" / "+Math.ceil(boss.maxHp);
     $("bossFill").style.width=Math.max(0,boss.hp/boss.maxHp*100)+"%";
@@ -229,6 +239,9 @@ function cellAtPoint(x,y){
   return (c<0||c>=COLS||r<0||r>=ROWS)?null:{c:c,r:r};
 }
 function mergeUnits(fromC,fromR,toC,toR){
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest)
+    return COOP.sendAction({kind:"merge",fromC:fromC,fromR:fromR,
+      toC:toC,toR:toR});
   var sel=G.board[key(fromC,fromR)], clicked=G.board[key(toC,toR)];
   if(!sel||!clicked||sel===clicked)return false;
   /* Fusão normal só entre cartas IGUAIS (mesma carta e mesmo nível
@@ -271,6 +284,9 @@ function mergeUnits(fromC,fromR,toC,toR){
    o Celebi, liberando a casa dele. +5 de mana como a fusão normal
    (talentos podem dar +2 níveis, mana extra ou não consumir). */
 function blessMergeUnits(fromC,fromR,toC,toR){
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest)
+    return COOP.sendAction({kind:"bless",fromC:fromC,fromR:fromR,
+      toC:toC,toR:toR});
   var blessTarget=G.board[key(toC,toR)];
   var articunoSignBless=!!(blessTarget&&isBlizzardSpecies(blessTarget.species)&&
     blessTarget.iceSign);
@@ -297,6 +313,9 @@ function blessMergeUnits(fromC,fromR,toC,toR){
   return true;
 }
 function swapUnits(fromC,fromR,toC,toR){
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest)
+    return COOP.sendAction({kind:"swap",fromC:fromC,fromR:fromR,
+      toC:toC,toR:toR});
   var sel=G.board[key(fromC,fromR)], target=G.board[key(toC,toR)];
   if(!sel||!target||sel===target)return false;
   if(!isSwapSpecies(sel.species)||target.species===sel.species)return false;
@@ -455,7 +474,7 @@ function loop(ts){
     if(frameCount%10===0){updateAbilityBtn();updateHUD();}
   }
   draw();
-  if(G.mode==="pvp"||G.mode==="coop")drawOpponentBoard();
+  if(G.mode==="pvp")drawOpponentBoard(); /* coop: mapa único */
 }
 requestAnimationFrame(loop);
 

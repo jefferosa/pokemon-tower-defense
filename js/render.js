@@ -1,7 +1,9 @@
 /* Desenho das arenas no canvas (jogador e, no PvP, oponente).
    Um único desenhista de tabuleiro (drawBoard) serve aos dois lados,
    com a MESMA orientação: monstros nascem embaixo-esquerda e terminam
-   embaixo-direita, onde fica o cristal que tira coração. */
+   embaixo-direita, onde fica o cristal que tira coração.
+   No Cooperativo é UM mapa só: lote do parceiro em cima, lote do
+   jogador embaixo, fluxos se encontrando no meio e portão único. */
 var canvas=$("arena"), ctx=canvas.getContext("2d");
 var oppCanvas=$("oppArena"), oppCtx=oppCanvas?oppCanvas.getContext("2d"):null;
 var OPP_GEO=arenaGeometry(440);
@@ -66,9 +68,16 @@ function fitCanvas(cnv,c,logicalH,bg){
 function layoutBattleArena(){
   var wrap=$("arenaWrap");
   if(!wrap||!wrap.clientWidth||!wrap.clientHeight)return;
+  if(G&&G.mode==="coop"){
+    /* Mapa único do Cooperativo: altura lógica fixa e simétrica,
+       para os dois lotes caberem sem achatar as casas. */
+    if(ARENA_H!==COOP_MAP_H||BY!==548)layoutCoopArena();
+    G.hero.x=HERO_X;G.hero.y=HERO_Y;
+    return;
+  }
   var h=Math.round(ARENA_W*wrap.clientHeight/wrap.clientWidth);
   h=Math.max(410,Math.min(1450,h));
-  if(h===ARENA_H)return;
+  if(h===ARENA_H&&CH===96)return;
   layoutArena(h);
   if(G){G.hero.x=HERO_X;G.hero.y=HERO_Y;}
 }
@@ -376,8 +385,37 @@ function drawFuryBurst(c,ctr,time,burst){
    copiado a cada quadro — antes eram centenas de chamadas de
    desenho por tabuleiro por quadro, nos dois lados do PvP. */
 var BOARD_BG_CACHE={};
+function drawCoopLot(c,geo,by,partner){
+  c.fillStyle=partner?"rgba(30,27,75,.78)":"rgba(43,32,24,.78)";
+  roundRectOn(c,geo.BX-12,by-12,COLS*geo.CW+24,ROWS*geo.CH+24,24);c.fill();
+  c.strokeStyle=partner?"rgba(167,139,250,.95)":"rgba(255,217,60,.95)";
+  c.lineWidth=5;
+  roundRectOn(c,geo.BX-9,by-9,COLS*geo.CW+18,ROWS*geo.CH+18,21);c.stroke();
+  for(var cc=0;cc<COLS;cc++)for(var rr=0;rr<ROWS;rr++){
+    var x=geo.BX+cc*geo.CW,y=by+rr*geo.CH;
+    c.fillStyle=partner
+      ?((cc+rr)%2?"rgba(124,58,237,.46)":"rgba(167,139,250,.50)")
+      :((cc+rr)%2?"rgba(132,204,22,.52)":"rgba(190,242,100,.58)");
+    roundRectOn(c,x+3,y+3,geo.CW-6,geo.CH-6,14);c.fill();
+    c.strokeStyle=partner?"rgba(76,29,149,.45)":"rgba(54,83,20,.28)";
+    c.lineWidth=2;c.stroke();
+    c.fillStyle="rgba(255,255,255,.72)";
+    c.save();c.translate(x+geo.CW/2,y+geo.CH/2);c.rotate(Math.PI/4);
+    c.fillRect(-3,-3,6,6);c.restore();
+  }
+  var label=partner?"🤝 LOTE DO PARCEIRO":"⭐ SEU LOTE";
+  c.font="900 15px Nunito,sans-serif";c.textAlign="center";
+  var lw=c.measureText(label).width+26;
+  var ly=partner?by-24:by-24;
+  c.fillStyle=partner?"rgba(76,29,149,.92)":"rgba(20,83,45,.92)";
+  roundRectOn(c,360-lw/2,ly,lw,22,11);c.fill();
+  c.strokeStyle=partner?"#c4b5fd":"#ffd93c";c.lineWidth=2;
+  roundRectOn(c,360-lw/2,ly,lw,22,11);c.stroke();
+  c.fillStyle="#fff";c.fillText(label,360,ly+15.5);
+}
 function boardBackground(geo,phase){
-  var key=phase.bg[0]+"|"+phase.bg[1]+"|"+phase.path+"|"+geo.H+"|"+geo.BY;
+  var key=phase.bg[0]+"|"+phase.bg[1]+"|"+phase.path+"|"+geo.H+"|"+geo.BY+
+    (geo.coop?"|coop":"");
   var hit=BOARD_BG_CACHE[key];
   if(hit)return hit;
   var S=1.25;
@@ -414,6 +452,84 @@ function boardBackground(geo,phase){
     }
     c.restore();
   });
+  if(geo.coop){
+    /* Mapa único: caminho do parceiro descendo (roxo), caminho do
+       jogador subindo (dourado) e faixa do meio compartilhada até
+       o portão. Setas mostram o sentido de cada fluxo. */
+    c.lineCap="round";c.lineJoin="round";
+    var strokePath=function(path,color,width){
+      c.strokeStyle=color;c.lineWidth=width;
+      c.beginPath();path.forEach(function(pt,i){
+        i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
+    };
+    strokePath(geo.partnerPath,"rgba(0,0,0,.24)",56);
+    strokePath(geo.path,"rgba(0,0,0,.24)",56);
+    strokePath(geo.partnerPath,"#ddd6fe",48);
+    strokePath(geo.path,phase.path,48);
+    /* faixa do meio: os dois fluxos juntos */
+    c.strokeStyle="#fef3c7";c.lineWidth=50;
+    c.beginPath();c.moveTo(48,geo.midY);c.lineTo(790,geo.midY);c.stroke();
+    c.strokeStyle="rgba(124,58,237,.55)";c.lineWidth=5;
+    c.beginPath();c.moveTo(48,geo.midY-13);c.lineTo(664,geo.midY-13);c.stroke();
+    c.strokeStyle="rgba(217,119,6,.65)";c.lineWidth=5;
+    c.beginPath();c.moveTo(48,geo.midY+13);c.lineTo(664,geo.midY+13);c.stroke();
+    c.strokeStyle="rgba(0,0,0,.18)";c.lineWidth=4;c.setLineDash([16,20]);
+    c.beginPath();c.moveTo(48,geo.midY);c.lineTo(790,geo.midY);c.stroke();
+    c.setLineDash([]);
+    var arrow=function(x,y,dx,dy,color){
+      c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));
+      c.fillStyle=color;
+      c.beginPath();c.moveTo(15,0);c.lineTo(-9,-10);c.lineTo(-4,0);
+      c.lineTo(-9,10);c.closePath();c.fill();c.restore();
+    };
+    arrow(48,210,0,1,"rgba(109,40,217,.85)");
+    arrow(48,330,0,1,"rgba(109,40,217,.85)");
+    arrow(48,670,0,-1,"rgba(180,83,9,.9)");
+    arrow(48,550,0,-1,"rgba(180,83,9,.9)");
+    arrow(230,geo.midY,1,0,"rgba(146,64,14,.75)");
+    arrow(420,geo.midY,1,0,"rgba(146,64,14,.75)");
+    /* encontro no meio */
+    c.fillStyle="rgba(255,255,255,.9)";
+    c.beginPath();c.arc(48,geo.midY,17,0,6.29);c.fill();
+    c.strokeStyle="#d97706";c.lineWidth=4;
+    c.beginPath();c.arc(48,geo.midY,17,0,6.29);c.stroke();
+    c.font="17px Nunito,sans-serif";c.textAlign="center";
+    c.fillText("🤝",48,geo.midY+6);
+    /* portão compartilhado no meio-direita */
+    c.save();c.translate(geo.gateX,geo.gateY);
+    c.fillStyle="rgba(0,0,0,.25)";
+    c.beginPath();c.ellipse(0,42,34,9,0,0,6.29);c.fill();
+    c.fillStyle="#7c2d12";
+    roundRectOn(c,-34,-58,16,104,7);c.fill();
+    roundRectOn(c,18,-58,16,104,7);c.fill();
+    c.fillStyle="#9a3412";
+    roundRectOn(c,-42,-70,84,20,9);c.fill();
+    var gg=c.createLinearGradient(0,-52,0,44);
+    gg.addColorStop(0,"#aef3ff");gg.addColorStop(1,"#1d9ed1");
+    c.fillStyle=gg;c.strokeStyle="#0b6e96";c.lineWidth=3;
+    c.beginPath();
+    c.moveTo(0,-54);c.lineTo(24,-14);c.lineTo(14,42);c.lineTo(-14,42);
+    c.lineTo(-24,-14);c.closePath();c.fill();c.stroke();
+    c.fillStyle="rgba(255,255,255,.85)";
+    c.beginPath();c.moveTo(0,-54);c.lineTo(10,-16);c.lineTo(0,36);
+    c.lineTo(-10,-16);c.closePath();c.fill();
+    c.restore();
+    c.font="900 14px Nunito,sans-serif";c.textAlign="center";
+    var gateLabel="🚪 PORTÃO · ❤️❤️❤️ da dupla";
+    var gw=c.measureText(gateLabel).width+24;
+    c.fillStyle="rgba(69,26,3,.92)";
+    roundRectOn(c,Math.min(720-gw-6,geo.gateX-gw/2),geo.midY+58,gw,23,11);
+    c.fill();
+    c.strokeStyle="#ffd93c";c.lineWidth=2;
+    roundRectOn(c,Math.min(720-gw-6,geo.gateX-gw/2),geo.midY+58,gw,23,11);
+    c.stroke();
+    c.fillStyle="#fff";
+    c.fillText(gateLabel,Math.min(720-gw-6,geo.gateX-gw/2)+gw/2,geo.midY+74);
+    drawCoopLot(c,geo,geo.partnerBY,true);
+    drawCoopLot(c,geo,geo.BY,false);
+    BOARD_BG_CACHE[key]=cv;
+    return cv;
+  }
   /* caminho: nasce embaixo-esquerda, sobe, atravessa o topo, desce e
      termina embaixo-direita (cristal/limite do coração) */
   c.lineCap="round";c.lineJoin="round";
@@ -452,109 +568,100 @@ function boardBackground(geo,phase){
   BOARD_BG_CACHE[key]=cv;
   return cv;
 }
-function drawBoard(c,geo,view){
-  var phase=view.phase, time=view.time||0;
-  c.save();
-  if(view.shake>0)c.translate(rand(-view.shake,view.shake),rand(-view.shake,view.shake));
-  c.drawImage(boardBackground(geo,phase),-14,-14,748,geo.H+28);
-  /* portal embaixo-esquerda (nascimento) */
-  var pulse=1+Math.sin(time*4)*0.08;
-  c.save();c.translate(geo.portalX,geo.portalY);c.scale(pulse,pulse);
-  c.fillStyle="#3b2f7a";c.beginPath();c.ellipse(0,0,24,32,0,0,6.29);c.fill();
-  c.fillStyle="#7b61c9";c.beginPath();c.ellipse(0,0,15,23,0,0,6.29);c.fill();
-  c.fillStyle="#c9b8ff";c.beginPath();c.ellipse(0,0,7,14,0,0,6.29);c.fill();
-  c.restore();
-  /* Cantos do Sacrifício Ígneo: marcação nos 4 cantos do
-     tabuleiro quando há Moltres no deck — borda de chama por
-     dentro da casa, sem tampar a unidade. Canto com Moltres
-     acende mais forte. */
-  if(view.moltres&&view.moltres.inDeck){
-    MOLTRES_CORNERS.forEach(function(cell){
-      var cx=geo.BX+cell[0]*geo.CW, cy=geo.BY+cell[1]*geo.CH;
-      var occupied=(view.units||[]).some(function(u){
-        return u.c===cell[0]&&u.r===cell[1]&&isFurySpecies(u.species);
-      });
-      c.save();
-      c.fillStyle=occupied?"rgba(255,123,60,.34)":"rgba(255,123,60,.14)";
-      roundRectOn(c,cx+4,cy+4,geo.CW-8,geo.CH-8,14);c.fill();
-      c.strokeStyle=occupied?"rgba(255,176,60,.98)":"rgba(255,123,60,.75)";
-      c.lineWidth=occupied?4:3;c.setLineDash([9,6]);
-      roundRectOn(c,cx+6,cy+6,geo.CW-12,geo.CH-12,13);c.stroke();
-      c.setLineDash([]);
-      c.font="17px Nunito,sans-serif";c.textAlign="center";
-      var fx2=cx+(cell[0]===0?15:geo.CW-15);
-      var fy2=cy+(cell[1]===0?20:geo.CH-8);
-      c.fillText("🔥",fx2,fy2);
-      c.restore();
-    });
-    /* Contador de almas discreto sobre a moldura do tabuleiro. */
-    var souls=view.moltres.souls||0, threshold=view.moltres.threshold||20;
-    var pill="👻 "+souls+"/"+threshold+(souls>=threshold?" ✦":"");
-    c.save();
-    c.font="900 14px Nunito,sans-serif";
-    var pw=c.measureText(pill).width+22;
-    c.fillStyle="rgba(60,18,0,.85)";
-    roundRectOn(c,geo.BX+6,geo.BY-25,pw,21,10);c.fill();
-    c.strokeStyle="rgba(255,176,60,.95)";c.lineWidth=1.8;
-    roundRectOn(c,geo.BX+6,geo.BY-25,pw,21,10);c.stroke();
-    c.fillStyle="#ffd93c";c.textAlign="center";
-    c.fillText(pill,geo.BX+6+pw/2,geo.BY-10.5);
-    c.restore();
-  }
 
-  /* Articuno: caminho de gelo + Tempestade de Neve legíveis, sem
-     tampar casas/monstros (camada translúcida + neve caindo). */
-  if(view.articuno&&(view.articuno.pathIceActive||view.articuno.blizzardActive||
-     view.articuno.kingActive)){
+function drawPortalOn(c,x,y,time,partner){
+  var pulse=1+Math.sin(time*4+(partner?2:0))*0.08;
+  c.save();c.translate(x,y);c.scale(pulse,pulse);
+  c.fillStyle=partner?"#2e1065":"#3b2f7a";
+  c.beginPath();c.ellipse(0,0,24,32,0,0,6.29);c.fill();
+  c.fillStyle=partner?"#8b5cf6":"#7b61c9";
+  c.beginPath();c.ellipse(0,0,15,23,0,0,6.29);c.fill();
+  c.fillStyle=partner?"#ddd6fe":"#c9b8ff";
+  c.beginPath();c.ellipse(0,0,7,14,0,0,6.29);c.fill();
+  c.restore();
+}
+function drawMoltresCornersOn(c,geo,by,moltres,units){
+  if(!moltres||!moltres.inDeck)return;
+  MOLTRES_CORNERS.forEach(function(cell){
+    var cx=geo.BX+cell[0]*geo.CW, cy=by+cell[1]*geo.CH;
+    var occupied=(units||[]).some(function(u){
+      return u.c===cell[0]&&u.r===cell[1]&&isFurySpecies(u.species);
+    });
     c.save();
-    if(view.articuno.pathIceActive){
-      c.lineCap="round";c.lineJoin="round";
-      c.strokeStyle=view.articuno.pathIceKind==="hostile"
-        ?"rgba(125,211,252,.55)":"rgba(186,230,253,.62)";
-      c.lineWidth=38;
-      c.beginPath();geo.path.forEach(function(pt,i){
-        i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
-      c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=3;c.setLineDash([10,14]);
-      c.beginPath();geo.path.forEach(function(pt,i){
-        i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
-      c.setLineDash([]);
-      c.font="17px Nunito,sans-serif";c.textAlign="center";
-      for(var pi=0;pi<14;pi++){
-        var pp=posAtGeo(geo,(pi+0.5)/14*geo.pathLen);
-        c.fillText(pi%2?"❄️":"🧊",pp.x,pp.y+6);
-      }
-    }
-    if(view.articuno.blizzardActive||view.articuno.kingActive){
-      c.fillStyle=view.articuno.kingActive
-        ?"rgba(56,189,248,.16)":"rgba(186,230,253,.20)";
-      roundRectOn(c,geo.BX-10,geo.BY-10,COLS*geo.CW+20,ROWS*geo.CH+20,22);
-      c.fill();
-      c.font="18px Nunito,sans-serif";c.textAlign="center";
-      var flakes=fxReduced()?14:30;
-      for(var fi=0;fi<flakes;fi++){
-        var fx3=geo.BX+((fi*97+time*(55+(fi%5)*9))%(COLS*geo.CW));
-        var fy3=geo.BY-8+((fi*61+time*(95+(fi%4)*17))%(ROWS*geo.CH+24));
-        c.globalAlpha=0.55+((fi*37)%40)/100;
-        c.fillText(fi%4?"❄":"✦",fx3,fy3);
-      }
-      c.globalAlpha=1;
-      var icePill=view.articuno.kingActive?"👑 REI DO GELO":"❄️ TEMPESTADE DE NEVE";
-      c.font="900 14px Nunito,sans-serif";
-      var ipw=c.measureText(icePill).width+24;
-      var ipx=Math.max(8,Math.min(720-ipw-8,360-ipw/2));
-      var ipy=Math.max(8,geo.BY-28);
-      c.fillStyle="rgba(8,47,73,.88)";
-      roundRectOn(c,ipx,ipy,ipw,22,11);c.fill();
-      c.strokeStyle="rgba(125,211,252,.95)";c.lineWidth=1.8;
-      roundRectOn(c,ipx,ipy,ipw,22,11);c.stroke();
-      c.fillStyle="#e0f2fe";c.fillText(icePill,ipx+ipw/2,ipy+15.5);
-    }
+    c.fillStyle=occupied?"rgba(255,123,60,.34)":"rgba(255,123,60,.14)";
+    roundRectOn(c,cx+4,cy+4,geo.CW-8,geo.CH-8,14);c.fill();
+    c.strokeStyle=occupied?"rgba(255,176,60,.98)":"rgba(255,123,60,.75)";
+    c.lineWidth=occupied?4:3;c.setLineDash([9,6]);
+    roundRectOn(c,cx+6,cy+6,geo.CW-12,geo.CH-12,13);c.stroke();
+    c.setLineDash([]);
+    c.font="17px Nunito,sans-serif";c.textAlign="center";
+    c.fillText("🔥",cx+(cell[0]===0?15:geo.CW-15),
+      cy+(cell[1]===0?20:geo.CH-8));
     c.restore();
+  });
+  var souls=moltres.souls||0, threshold=moltres.threshold||20;
+  var pill="👻 "+souls+"/"+threshold+(souls>=threshold?" ✦":"");
+  c.save();
+  c.font="900 14px Nunito,sans-serif";
+  var pw=c.measureText(pill).width+22;
+  c.fillStyle="rgba(60,18,0,.85)";
+  roundRectOn(c,geo.BX+6,by-25,pw,21,10);c.fill();
+  c.strokeStyle="rgba(255,176,60,.95)";c.lineWidth=1.8;
+  roundRectOn(c,geo.BX+6,by-25,pw,21,10);c.stroke();
+  c.fillStyle="#ffd93c";c.textAlign="center";
+  c.fillText(pill,geo.BX+6+pw/2,by-10.5);
+  c.restore();
+}
+function drawArticunoOverlayOn(c,geo,by,path,segs,pathLen,art,time){
+  if(!art||!(art.pathIceActive||art.blizzardActive||art.kingActive))return;
+  c.save();
+  if(art.pathIceActive){
+    c.lineCap="round";c.lineJoin="round";
+    c.strokeStyle=art.pathIceKind==="hostile"
+      ?"rgba(125,211,252,.55)":"rgba(186,230,253,.62)";
+    c.lineWidth=38;
+    c.beginPath();path.forEach(function(pt,i){
+      i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
+    c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=3;c.setLineDash([10,14]);
+    c.beginPath();path.forEach(function(pt,i){
+      i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
+    c.setLineDash([]);
+    c.font="17px Nunito,sans-serif";c.textAlign="center";
+    for(var pi=0;pi<14;pi++){
+      var pp=posAtGeo({segs:segs,pathLen:pathLen},(pi+0.5)/14*pathLen);
+      c.fillText(pi%2?"❄️":"🧊",pp.x,pp.y+6);
+    }
   }
-  /* Guardiões aliados temporários ao lado do cristal. */
-  (view.guardians||[]).forEach(function(g,gi){
-    var gx=hero?hero.x-52-gi*26:geo.heroX-52-gi*26;
-    var gy=(hero?hero.y:geo.heroY)-24;
+  if(art.blizzardActive||art.kingActive){
+    c.fillStyle=art.kingActive
+      ?"rgba(56,189,248,.16)":"rgba(186,230,253,.20)";
+    roundRectOn(c,geo.BX-10,by-10,COLS*geo.CW+20,ROWS*geo.CH+20,22);
+    c.fill();
+    c.font="18px Nunito,sans-serif";c.textAlign="center";
+    var flakes=fxReduced()?14:30;
+    for(var fi=0;fi<flakes;fi++){
+      var fx3=geo.BX+((fi*97+time*(55+(fi%5)*9))%(COLS*geo.CW));
+      var fy3=by-8+((fi*61+time*(95+(fi%4)*17))%(ROWS*geo.CH+24));
+      c.globalAlpha=0.55+((fi*37)%40)/100;
+      c.fillText(fi%4?"❄":"✦",fx3,fy3);
+    }
+    c.globalAlpha=1;
+    var icePill=art.kingActive?"👑 REI DO GELO":"❄️ TEMPESTADE DE NEVE";
+    c.font="900 14px Nunito,sans-serif";
+    var ipw=c.measureText(icePill).width+24;
+    var ipx=Math.max(8,Math.min(720-ipw-8,360-ipw/2));
+    var ipy=Math.max(8,by-28);
+    c.fillStyle="rgba(8,47,73,.88)";
+    roundRectOn(c,ipx,ipy,ipw,22,11);c.fill();
+    c.strokeStyle="rgba(125,211,252,.95)";c.lineWidth=1.8;
+    roundRectOn(c,ipx,ipy,ipw,22,11);c.stroke();
+    c.fillStyle="#e0f2fe";c.fillText(icePill,ipx+ipw/2,ipy+15.5);
+  }
+  c.restore();
+}
+function drawGuardiansOn(c,guardians,heroX,heroY,time){
+  (guardians||[]).forEach(function(g,gi){
+    var gx=heroX-52-gi*26, gy=heroY-24;
     c.save();
     c.strokeStyle="rgba(255,176,60,"+(0.65+Math.sin(time*6+gi)*0.3)+")";
     c.lineWidth=3.5;
@@ -570,6 +677,73 @@ function drawBoard(c,geo,view){
     c.fillText(gtxt,gx,gy-42);
     c.restore();
   });
+}
+function drawHeroOn(c,hero,time){
+  if(!hero)return;
+  c.fillStyle="rgba(0,0,0,.25)";
+  c.beginPath();c.ellipse(hero.x,hero.y+44,42,11,0,0,6.29);c.fill();
+  c.fillStyle="#8a6a1f";
+  c.beginPath();c.ellipse(hero.x,hero.y+38,40,13,0,0,6.29);c.fill();
+  c.fillStyle="#ffc93c";
+  c.beginPath();c.ellipse(hero.x,hero.y+34,40,13,0,0,6.29);c.fill();
+  if(hero.abilityReady){
+    c.strokeStyle="rgba(255,201,60,"+(0.6+Math.sin(time*6)*0.35)+")";
+    c.lineWidth=4;
+    c.beginPath();c.arc(hero.x,hero.y-4,54+Math.sin(time*6)*3,0,6.29);
+    c.stroke();
+  }
+  if(hero.aura){
+    c.strokeStyle=hero.aura;c.lineWidth=4;
+    c.beginPath();c.ellipse(hero.x,hero.y+36,48,14,0,0,6.29);c.stroke();
+  }
+  var heroW=(hero.aura?118:104)*(1+(hero.pop||0)*0.25);
+  var hAnim=attackAnimTransform(hero.atk||null);
+  drawPokemonOn(c,hero.x+hAnim.x,hero.y-6+hAnim.y,heroW*hAnim.scale,hero.dex,
+    {wob:time*3,tilt:true,flash:hAnim.flash,fallback:"⭐"});
+}
+function drawAlignmentLinesOn(c,geo,by,lines,time){
+  (lines||[]).forEach(function(line){
+    var g2={BX:geo.BX,BY:by,CW:geo.CW,CH:geo.CH};
+    var first=cellCenterGeo(g2,line.cells[0].c,line.cells[0].r);
+    var last=cellCenterGeo(g2,line.cells[line.cells.length-1].c,
+      line.cells[line.cells.length-1].r);
+    var off=line.dir==="h"?30:0;
+    c.save();
+    c.strokeStyle=line.dir==="h"
+      ?"rgba(242,114,184,"+(0.55+Math.sin(time*6)*0.25)+")"
+      :"rgba(139,92,246,"+(0.55+Math.sin(time*6)*0.25)+")";
+    c.lineWidth=line.size>=5?16:12;c.lineCap="round";
+    c.beginPath();c.moveTo(first.x,first.y+off);
+    c.lineTo(last.x,last.y+off);c.stroke();
+    c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=3;
+    c.beginPath();c.moveTo(first.x,first.y+off);
+    c.lineTo(last.x,last.y+off);c.stroke();
+    c.restore();
+  });
+}
+function drawBoard(c,geo,view){
+  var phase=view.phase, time=view.time||0;
+  c.save();
+  if(view.shake>0)c.translate(rand(-view.shake,view.shake),rand(-view.shake,view.shake));
+  c.drawImage(boardBackground(geo,phase),-14,-14,748,geo.H+28);
+  /* Portais de nascimento: no Cooperativo, um em cima (parceiro,
+     descendo) e um embaixo (jogador, subindo). */
+  drawPortalOn(c,geo.portalX,geo.portalY,time,false);
+  if(geo.coop)drawPortalOn(c,geo.portalX,geo.partnerPortalY,time,true);
+  /* Cantos do Sacrifício Ígneo nos dois lotes do Cooperativo. */
+  drawMoltresCornersOn(c,geo,geo.BY,view.moltres,
+    (view.units||[]).filter(function(u){return u.owner!=="partner";}));
+  if(geo.coop)drawMoltresCornersOn(c,geo,geo.partnerBY,view.partnerMoltres,
+    (view.units||[]).filter(function(u){return u.owner==="partner";}));
+  /* Articuno: nevasca/gelo no lote e no caminho de cada um. */
+  drawArticunoOverlayOn(c,geo,geo.BY,geo.path,geo.segs,geo.pathLen,
+    view.articuno,time);
+  if(geo.coop)drawArticunoOverlayOn(c,geo,geo.partnerBY,geo.partnerPath,
+    geo.partnerSegs,geo.partnerPathLen,view.partnerArticuno,time);
+  /* Guardiões aliados ao lado do herói de cada lote. */
+  drawGuardiansOn(c,view.guardians,geo.heroX,geo.heroY,time);
+  if(geo.coop)drawGuardiansOn(c,view.partnerGuardians,
+    geo.partnerHeroX,geo.partnerHeroY,time);
   /* Seleção (toque/clique): SEM faixa nem texto descritivo — só o
      destaque da casa, o círculo de curto alcance quando houver e
      o contorno colorido dos alvos válidos de fusão/troca/bênção.
@@ -584,6 +758,7 @@ function drawBoard(c,geo,view){
       c.beginPath();c.arc(sctr.x,sctr.y,view.selectedInfo.shortRange,0,6.29);c.stroke();c.setLineDash([]);
     }
     (view.units||[]).forEach(function(o){
+      if(o.owner==="partner")return;
       if(o.c===view.selected.c&&o.r===view.selected.r)return;
       /* Celebi selecionado: toda carta sem coroa pode receber +1.
          Abra: troca com diferente da mesma forma. Fusão normal:
@@ -624,62 +799,32 @@ function drawBoard(c,geo,view){
     c.strokeText(hlabel,hx,hy);c.fillStyle=hcol;c.fillText(hlabel,hx,hy);
     c.restore();
   }
-  /* herói guardando o cristal */
+  /* Heróis dos dois lotes (parceiro em cima, jogador embaixo). */
   var hero=view.hero;
-  if(hero){
-    c.fillStyle="rgba(0,0,0,.25)";
-    c.beginPath();c.ellipse(hero.x,hero.y+44,42,11,0,0,6.29);c.fill();
-    c.fillStyle="#8a6a1f";
-    c.beginPath();c.ellipse(hero.x,hero.y+38,40,13,0,0,6.29);c.fill();
-    c.fillStyle="#ffc93c";
-    c.beginPath();c.ellipse(hero.x,hero.y+34,40,13,0,0,6.29);c.fill();
-    if(hero.abilityReady){
-      c.strokeStyle="rgba(255,201,60,"+(0.6+Math.sin(time*6)*0.35)+")";c.lineWidth=4;
-      c.beginPath();c.arc(hero.x,hero.y-4,54+Math.sin(time*6)*3,0,6.29);c.stroke();
-    }
-    if(hero.aura){
-      c.strokeStyle=hero.aura;c.lineWidth=4;
-      c.beginPath();c.ellipse(hero.x,hero.y+36,48,14,0,0,6.29);c.stroke();
-    }
-    var heroW=(hero.aura?118:104)*(1+(hero.pop||0)*0.25);
-    var hAnim=attackAnimTransform(hero.atk||null);
-    drawPokemonOn(c,hero.x+hAnim.x,hero.y-6+hAnim.y,heroW*hAnim.scale,hero.dex,
-      {wob:time*3,tilt:true,flash:hAnim.flash,fallback:"⭐"});
-  }
-  /* Sincronia Mental do Mewtwo: linha horizontal rosa (dano),
-     vertical violeta (velocidade); cruzamento ganha selo Harmonia. */
-  (view.lines||[]).forEach(function(line){
-    var first=cellCenterGeo(geo,line.cells[0].c,line.cells[0].r);
-    var last=cellCenterGeo(geo,line.cells[line.cells.length-1].c,
-      line.cells[line.cells.length-1].r);
-    var off=line.dir==="h"?30:0;
-    c.save();
-    c.strokeStyle=line.dir==="h"
-      ?"rgba(242,114,184,"+(0.55+Math.sin(time*6)*0.25)+")"
-      :"rgba(139,92,246,"+(0.55+Math.sin(time*6)*0.25)+")";
-    c.lineWidth=line.size>=5?16:12;c.lineCap="round";
-    c.beginPath();c.moveTo(first.x,first.y+off);c.lineTo(last.x,last.y+off);c.stroke();
-    c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=3;
-    c.beginPath();c.moveTo(first.x,first.y+off);c.lineTo(last.x,last.y+off);c.stroke();
-    c.restore();
-  });
+  if(geo.coop)drawHeroOn(c,view.partnerHero,time);
+  drawHeroOn(c,hero,time);
+  /* Sincronia Mental do Mewtwo nos dois lotes. */
+  if(geo.coop)drawAlignmentLinesOn(c,geo,geo.partnerBY,view.partnerLines,time);
+  drawAlignmentLinesOn(c,geo,geo.BY,view.lines,time);
   /* Pokémon no tabuleiro */
   (view.units||[]).forEach(function(u){
-    var ctr=cellCenterGeo(geo,u.c,u.r);
-    var isDragSource=view.drag&&view.drag.active&&
+    var unitBY=u.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
+    var ctr=cellCenterGeo({BX:geo.BX,BY:unitBY,CW:geo.CW,CH:geo.CH},u.c,u.r);
+    var isDragSource=u.owner!=="partner"&&view.drag&&view.drag.active&&
       view.drag.fromC===u.c&&view.drag.fromR===u.r;
     if(isDragSource)c.globalAlpha=0.35;
     c.fillStyle="rgba(0,0,0,.18)";
     c.beginPath();c.ellipse(ctr.x,ctr.y+38,38,10,0,0,6.29);c.fill();
-    if(view.selected&&view.selected.c===u.c&&view.selected.r===u.r){
+    if(u.owner!=="partner"&&view.selected&&
+       view.selected.c===u.c&&view.selected.r===u.r){
       c.strokeStyle="#ffffff";c.lineWidth=4;
-      roundRectOn(c,geo.BX+u.c*geo.CW+4,geo.BY+u.r*geo.CH+4,geo.CW-8,geo.CH-8,16);c.stroke();
+      roundRectOn(c,geo.BX+u.c*geo.CW+4,unitBY+u.r*geo.CH+4,geo.CW-8,geo.CH-8,16);c.stroke();
     }
     if(u.aura){
       c.strokeStyle=u.aura;c.lineWidth=4;
       c.beginPath();c.ellipse(ctr.x,ctr.y+40,42,11,0,0,6.29);c.stroke();
     }
-    var furyAnim=furyFormAnim(view.boardId,u,time);
+    var furyAnim=furyFormAnim(view.boardId+"-"+(u.owner||"player"),u,time);
     if(furyAnim.amount>0.01){
       /* Forma de Fúria: brilho quente atrás da casa + brasas nas
          bordas; asas/crista/cauda são desenhadas junto do sprite,
@@ -722,12 +867,12 @@ function drawBoard(c,geo,view){
       });
       c.restore();
     }
-    drawFusionFrame(c,ctr.x,ctr.y-2,u.stage,1,time);
+    drawFusionFrame(c,ctr.x,ctr.y-2,u.stage,geo.coop?0.86:1,time);
     /* Forma transformada atrás do corpo (asas/crista/cauda), com a
        explosão da transformação por cima do brilho da casa. */
     drawFuryForm(c,ctr,u,time,furyAnim.amount);
     drawFuryBurst(c,ctr,time,furyAnim.burst);
-    var w=((u.aura?86:76)+u.stage*3.5)*(1+0.16*furyAnim.amount)*(u.superior?1.18:1)*(u.iceKing?1.14:1)*(1+(u.pop||0)*0.35);
+    var w=((u.aura?86:76)+u.stage*3.5)*(geo.coop?0.88:1)*(1+0.16*furyAnim.amount)*(u.superior?1.18:1)*(u.iceKing?1.14:1)*(1+(u.pop||0)*0.35);
     var uAnim=attackAnimTransform(u.atk||null);
     if(uAnim.flash>0.02){
       c.save();c.globalAlpha=uAnim.flash*0.55;
@@ -904,7 +1049,10 @@ function drawBoard(c,geo,view){
     }
     if(isDragSource)c.globalAlpha=1;
   });
-  pruneFuryFormAnim(view.boardId,view.units||[]);
+  pruneFuryFormAnim(view.boardId+"-player",
+    (view.units||[]).filter(function(u){return u.owner!=="partner";}));
+  pruneFuryFormAnim(view.boardId+"-partner",
+    (view.units||[]).filter(function(u){return u.owner==="partner";}));
   /* unidade arrastada seguindo o dedo/mouse, acima de tudo no tabuleiro */
   if(view.drag&&view.drag.active){
     var du=view.drag;
@@ -939,6 +1087,17 @@ function drawBoard(c,geo,view){
       c.stroke();
       c.font="16px Nunito,sans-serif";c.textAlign="center";
       c.fillText("❄️",pos.x-e.size*0.72,pos.y-e.size*0.55);
+      c.restore();
+    }
+    if(geo.coop&&e.side==="partner"){
+      /* Monstro do parceiro: anel roxo + 🤝, para saber onde ajudar. */
+      c.save();
+      c.strokeStyle="rgba(167,139,250,.95)";c.lineWidth=3.5;
+      c.setLineDash([7,5]);
+      c.beginPath();c.ellipse(pos.x,pos.y-2,e.size*1.08,e.size*0.94,0,0,6.29);
+      c.stroke();c.setLineDash([]);
+      c.font="15px Nunito,sans-serif";c.textAlign="center";
+      c.fillText("🤝",pos.x+e.size*0.82,pos.y-e.size*0.72);
       c.restore();
     }
     drawPokemonOn(c,pos.x,pos.y-4,w,e.dex,{wob:time*7+(e.wob||0),tilt:true,flash:e.flash||0,fallback:TYPES[e.type]?TYPES[e.type].icon:"❓"});
@@ -1066,6 +1225,40 @@ function draw(){
     }
   }
   var phase=PHASES[G.themePhase!=null?G.themePhase:G.phase];
+  if(G.mode==="coop"){
+    /* Mapa único: lote do parceiro em cima + seu lote embaixo,
+       monstros dos dois fluxos e projéteis dos dois lados. */
+    var coopGeo=coopGeometry();
+    var pv=(window.COOP&&COOP.partnerView)?COOP.partnerView():null;
+    units.forEach(function(u){u.owner="player";});
+    var allUnits=units.concat(pv?pv.units:[]);
+    fitCanvas(canvas,ctx,coopGeo.H,phase.bg[1]);
+    drawBoard(ctx,coopGeo,{
+      boardId:"coop",
+      drag:dragView,
+      phase:phase,
+      time:G.time,units:allUnits,enemies:G.enemies,
+      hero:{x:coopGeo.heroX,y:coopGeo.heroY,dex:heroDisp.dex,
+        aura:heroDisp.form?heroDisp.form.fx.aura:null,
+        atk:attackAnimState(G.hero,G.time),
+        pop:G.hero.pop,abilityReady:G.hero.abilityCd<=0},
+      partnerHero:pv?pv.hero:null,
+      selected:G.selected,selectedInfo:selectedInfo,lines:bonuses._lines,
+      partnerLines:pv?pv.lines:[],
+      moltres:G.moltres?{inDeck:G.moltres.inDeck,souls:G.moltres.souls||0,
+        threshold:moltresIdx>=0?moltresSoulsThreshold(talentBonuses(moltresIdx)):20}:null,
+      partnerMoltres:pv?pv.moltres:null,
+      guardians:G.guardians||[],
+      partnerGuardians:pv?pv.guardians:[],
+      articuno:articunoView(G.articuno,G.time),
+      partnerArticuno:pv?pv.articuno:null,
+      projectiles:G.projectiles.concat(pv?pv.projectiles:[]),
+      particles:G.particles.concat(pv?pv.particles:[]),
+      floats:G.floats,
+      shake:G.shake,flash:G.flash,paused:G.paused,over:G.over
+    });
+    return;
+  }
   fitCanvas(canvas,ctx,ARENA_H,phase.bg[1]);
   drawBoard(ctx,arenaGeometry(ARENA_H),{
     boardId:"player",
@@ -1087,9 +1280,8 @@ function draw(){
 /* Tabuleiro do oponente no PvP (espelho vivo: bot simulado ou
    snapshot recebido pelo Realtime), mesmo sentido do caminho. */
 function drawOpponentBoard(){
-  if(!oppCtx||!G)return;
-  var view=G.mode==="coop"?(window.COOP?COOP.oppView():null)
-    :(window.PVP?PVP.oppView():null);
+  if(!oppCtx||!G||G.mode==="coop")return; /* coop é mapa único */
+  var view=window.PVP?PVP.oppView():null;
   if(!view)return;
   fitCanvas(oppCanvas,oppCtx,OPP_GEO.H,view.phase?view.phase.bg[1]:null);
   drawBoard(oppCtx,OPP_GEO,view);

@@ -3104,25 +3104,7 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 .btn{white-space:normal;text-align:center}
 .tile-copies{white-space:normal;text-align:center;line-height:1.15}
 
-/* ===== 1.29: Moltres, pedrinhas de talento e atributos ===== */
-/* Pedrinhas: 4 pedras (fileiras 9/11/13/15), acesas = liberadas.
-   Só em carta com árvore de talentos. */
-.talent-stones{display:inline-flex;gap:3px;align-items:center;justify-content:center;
-  pointer-events:none;line-height:0}
-.talent-stones i{width:8px;height:8px;border-radius:50%;flex:none;
-  background:rgba(15,23,42,.72);border:1.5px solid rgba(255,255,255,.75);
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
-.talent-stones i.on{background:radial-gradient(circle at 35% 30%,#fff7ae,#ffd93c 55%,#d97706);
-  border-color:#fff7ae;box-shadow:0 0 6px rgba(255,217,60,.9),inset 0 1px 1px rgba(255,255,255,.9)}
-.talent-stones.tile-stones{margin:1px 0}
-.talent-stones.slot-stones{margin-top:-2px}
-.talent-stones.detail-stones{margin:2px 0 4px}
-.talent-stones.detail-stones i{width:12px;height:12px;border-width:2px}
-.talent-stones.attr-stones{vertical-align:middle;margin-right:2px}
-.talent-stones.dm-stones{position:absolute;left:50%;bottom:19px;transform:translateX(-50%)}
-.talent-stones.dm-stones i{width:7px;height:7px}
-.talent-stones.opp-stones{gap:2px;margin-top:-1px}
-.talent-stones.opp-stones i{width:6px;height:6px;border-width:1px}
+/* ===== 1.29: Moltres e atributos (pedrinha de talento: ver 1.40 no fim) ===== */
 .deck-slot{position:relative}
 .opp-card{position:relative}
 /* Moltres no dock: sem nível de mana, sem seta de subir. */
@@ -3162,7 +3144,6 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 }
 @media (max-height:700px){
   .summon-bar .sacrifice-btn{min-height:42px;height:42px}
-  .talent-stones.dm-stones{bottom:17px}
 }
 
 /* ===== Cooperativo em capítulos (1.30) ===== */
@@ -3526,4 +3507,214 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .coop-dungeon-title{font-size:27px}
   .coop-dungeon-scroll .coop-chapter-head{min-height:62px}
   .coop-room-scene{min-height:116px}
+}
+
+/* ===== 1.40: pedrinha única de talento + árvore vertical ===== */
+/* UMA marca no canto superior direito da carta, substituída a cada
+   fileira liberada: 9 quadradinho azul · 11 triângulo índigo ·
+   13 círculo roxo · 15 hexágono roxo brilhante. Sem fileira
+   liberada (ou sem árvore) não há marca. */
+.talent-gem{
+  position:absolute;top:4px;right:4px;z-index:5;width:20px;height:20px;
+  pointer-events:none;line-height:0;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));
+}
+.talent-gem i{position:relative;display:block;width:100%;height:100%;background:#fff}
+.talent-gem i::after{content:"";position:absolute;inset:2.5px}
+.talent-gem i::before{
+  content:"";position:absolute;z-index:1;left:24%;top:16%;width:26%;height:26%;
+  border-radius:50%;background:rgba(255,255,255,.95);
+}
+.talent-gem.stage-1 i{border-radius:5px}
+.talent-gem.stage-1 i::after{border-radius:3px;
+  background:linear-gradient(145deg,#7dd3fc,#0284c7)}
+.talent-gem.stage-2 i{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.talent-gem.stage-2 i::after{clip-path:polygon(50% 0,100% 100%,0 100%);
+  background:linear-gradient(160deg,#a5b4fc,#4338ca)}
+.talent-gem.stage-3 i{border-radius:50%}
+.talent-gem.stage-3 i::after{border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#e9d5ff,#a855f7 60%,#7e22ce)}
+.talent-gem.stage-4{width:23px;height:23px;
+  filter:drop-shadow(0 0 7px rgba(217,70,239,.9)) drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+.talent-gem.stage-4 i{clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
+.talent-gem.stage-4 i::after{clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
+  background:radial-gradient(circle at 38% 28%,#fae8ff,#d946ef 55%,#86198f)}
+.talent-gem.slot-stones{width:17px;height:17px;top:3px;right:3px}
+.talent-gem.slot-stones.stage-4{width:19px;height:19px}
+.talent-gem.tile-stones{width:20px;height:20px}
+.talent-gem.dm-stones{width:16px;height:16px;top:3px;right:3px}
+.talent-gem.dm-stones.stage-4{width:18px;height:18px}
+.talent-gem.opp-stones{width:13px;height:13px;top:2px;right:2px}
+.talent-gem.opp-stones.stage-4{width:15px;height:15px}
+.talent-gem.detail-stones{width:30px;height:30px;top:10px;right:10px}
+.talent-gem.detail-stones.stage-4{width:34px;height:34px}
+.talent-gem.attr-stones{
+  position:relative;top:auto;right:auto;display:inline-block;
+  width:18px;height:18px;vertical-align:-3px;margin-right:3px;
+}
+.talent-gem.attr-stones.stage-4{width:20px;height:20px}
+/* A pedrinha fica no canto: selos que moravam lá mudam de lugar. */
+.deck-form-star{left:4px;right:auto}
+.dm-form{top:22px;left:5px;right:auto}
+.deck-mini .dm:has(.talent-gem) .dm-up{top:23px}
+.card-tile:has(.talent-gem) .tile-badge.up-badge,
+.card-tile:has(.talent-gem) .tile-badge.lock-badge{top:29px}
+.card-tile .tile-rarity{max-width:calc(100% - 46px)}
+
+/* Árvore de talentos: painel claro, eixo central com marcos
+   9/11/13/15, nós dos dois caminhos ligados por linhas e a
+   descrição do talento selecionado fixa no topo. */
+.talent-detail{position:sticky;top:0;z-index:6;
+  box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.talent-board{
+  position:relative;overflow:hidden;border-radius:20px;color:#1e293b;
+  padding:14px 10px 18px;border:3px solid rgba(255,255,255,.35);
+  background:
+    radial-gradient(circle at 50% 42%,rgba(147,197,253,.35),transparent 55%),
+    linear-gradient(180deg,#f8fafc,#dbeafe);
+}
+.talent-board::before{
+  content:"";position:absolute;left:50%;top:104px;bottom:64px;width:5px;
+  transform:translateX(-50%);border-radius:99px;background:#94a3b8;
+}
+.talent-board-root{
+  position:relative;z-index:1;display:flex;flex-direction:column;
+  align-items:center;gap:0;margin-bottom:4px;text-align:center;
+}
+.talent-board-root img{width:54px;height:54px;object-fit:contain;
+  filter:drop-shadow(0 5px 6px rgba(30,41,59,.35))}
+.talent-board-root b{font-family:"Baloo 2";font-size:17px;line-height:1.1}
+.talent-board-root span{font-size:11.5px;font-weight:1000;color:#475569}
+.talent-branch{
+  position:relative;z-index:1;display:grid;align-items:start;
+  grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);
+  padding:12px 0 4px;
+}
+.talent-branch::before{
+  content:"";position:absolute;top:44px;left:16%;right:16%;height:5px;
+  border-radius:99px;background:#94a3b8;
+}
+.talent-branch.lit-left::after,.talent-branch.lit-right::after{
+  content:"";position:absolute;top:44px;height:5px;border-radius:99px;
+  background:linear-gradient(90deg,#22c55e,#a3e635);
+  box-shadow:0 0 8px rgba(74,222,128,.8);
+}
+.talent-branch.lit-left::after{left:16%;width:34%}
+.talent-branch.lit-right::after{left:50%;width:34%}
+.talent-milestone{
+  position:relative;z-index:2;justify-self:center;margin-top:8px;
+  width:48px;height:48px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:0;color:#fff;
+  background:linear-gradient(180deg,#475569,#1e293b);
+  border:3px solid #0f172a;border-radius:14px;
+  box-shadow:0 4px 0 rgba(15,23,42,.45);
+}
+.talent-milestone b{font-family:"Baloo 2";font-size:19px;line-height:1}
+.talent-milestone small{font-size:9.5px;font-weight:1000;line-height:1.1;color:#e2e8f0}
+.talent-milestone.m2{border-radius:8px}
+.talent-milestone.m3{border-radius:50%}
+.talent-milestone.m4{
+  width:58px;height:58px;border-radius:50%;margin-top:0;
+  background:radial-gradient(circle at 38% 28%,#e9d5ff,#9333ea 62%,#581c87);
+  border-color:#f5d0fe;box-shadow:0 0 16px rgba(192,38,211,.65),0 4px 0 rgba(88,28,135,.6);
+}
+.talent-milestone.m4 b{font-size:23px}
+.talent-milestone.lit{
+  background:linear-gradient(180deg,#22c55e,#15803d);border-color:#bbf7d0;
+}
+.talent-milestone.m4.lit{
+  background:radial-gradient(circle at 38% 28%,#fae8ff,#c026d3 60%,#701a75);
+  border-color:#f5d0fe;
+}
+.talent-node.v3{
+  position:relative;z-index:2;width:auto;min-width:0;padding:0;border:0;
+  background:transparent;color:#1e293b;font:inherit;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  text-align:center;overflow:visible;
+}
+.talent-node.v3 .talent-node-icon{
+  position:relative;width:64px;height:64px;border-radius:16px;
+  display:grid;place-items:center;font-size:32px;
+  background:radial-gradient(circle at 35% 28%,#fef9c3,#f59e0b 68%,#92400e);
+  border:4px solid #334155;box-shadow:0 5px 0 rgba(15,23,42,.4);
+}
+.talent-node.v3 .talent-form-img{width:56px;height:56px;object-fit:contain}
+.talent-node.v3 .talent-lock{
+  position:absolute;top:-9px;right:-9px;width:24px;height:24px;
+  display:grid;place-items:center;font-size:13px;border-radius:50%;
+  background:#f8fafc;border:2px solid #94a3b8;
+  box-shadow:0 2px 5px rgba(15,23,42,.35);
+}
+.talent-node.v3 b{
+  font-family:"Baloo 2";font-size:13.5px;line-height:1.12;
+  overflow-wrap:break-word;max-width:100%;
+  text-shadow:0 1px 0 rgba(255,255,255,.85);
+}
+.talent-node.v3 .talent-state{
+  font-size:10.5px;font-weight:1000;line-height:1.2;color:#475569;
+  white-space:normal;
+}
+.talent-node.v3.locked .talent-node-icon{filter:grayscale(1);opacity:.72}
+.talent-node.v3.locked b,.talent-node.v3.locked .talent-state{color:#64748b}
+.talent-node.v3.available .talent-node-icon{
+  border-color:#16a34a;box-shadow:0 0 0 3px rgba(74,222,128,.65),0 5px 0 rgba(15,23,42,.4);
+}
+.talent-node.v3.available .talent-state{color:#15803d}
+.talent-node.v3.switchable .talent-node-icon{border-color:#0284c7}
+.talent-node.v3.switchable .talent-state{color:#0369a1}
+.talent-node.v3.active .talent-node-icon{
+  border-color:#16a34a;background:radial-gradient(circle at 35% 28%,#dcfce7,#4ade80 62%,#15803d);
+  box-shadow:0 0 16px rgba(74,222,128,.9),0 5px 0 rgba(15,23,42,.4);
+}
+.talent-node.v3.active .talent-state{color:#15803d}
+.talent-node.v3.selected .talent-node-icon{
+  outline:4px solid #facc15;outline-offset:2px;
+}
+.talent-final{position:relative;z-index:1;padding-top:14px}
+.talent-final-head{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.talent-final-label{font-family:"Baloo 2";font-size:15px;color:#701a75}
+.talent-final-pair{
+  position:relative;display:grid;grid-template-columns:1fr 1fr;
+  gap:8px;padding:14px 6px 0;
+}
+.talent-final-pair::before{
+  content:"";position:absolute;top:6px;left:25%;right:25%;height:5px;
+  border-radius:99px;background:#94a3b8;
+}
+.talent-final.lit-left .talent-final-pair::after,
+.talent-final.lit-right .talent-final-pair::after{
+  content:"";position:absolute;top:6px;height:5px;width:25%;
+  border-radius:99px;background:linear-gradient(90deg,#22c55e,#a3e635);
+  box-shadow:0 0 8px rgba(74,222,128,.8);
+}
+.talent-final.lit-left .talent-final-pair::after{left:25%}
+.talent-final.lit-right .talent-final-pair::after{left:50%}
+.talent-final .talent-node.v3 .talent-node-icon{width:72px;height:72px;border-radius:18px}
+.talent-board-foot{
+  margin:0;text-align:center;color:#dbeafe;font-size:13px;
+  font-weight:900;line-height:1.45;
+}
+@media (max-width:380px){
+  .talent-board{padding:12px 6px 14px}
+  .talent-branch{grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);padding-top:10px}
+  .talent-branch::before,.talent-branch.lit-left::after,
+  .talent-branch.lit-right::after{top:38px}
+  .talent-node.v3 .talent-node-icon{width:56px;height:56px;font-size:28px;border-radius:14px}
+  .talent-final .talent-node.v3 .talent-node-icon{width:64px;height:64px}
+  .talent-node.v3 .talent-form-img{width:50px;height:50px}
+  .talent-node.v3 b{font-size:12.5px}
+  .talent-milestone{width:44px;height:44px}
+  .talent-milestone.m4{width:54px;height:54px}
+  .talent-gem.detail-stones{width:26px;height:26px}
+}
+@media (max-height:640px){
+  .talent-board-root img{width:44px;height:44px}
+  .talent-branch{padding-top:8px}
+  .talent-branch::before,.talent-branch.lit-left::after,
+  .talent-branch.lit-right::after{top:36px}
+  .talent-node.v3 .talent-node-icon{width:54px;height:54px;font-size:27px}
+  .talent-final .talent-node.v3 .talent-node-icon{width:62px;height:62px}
+  .talent-detail p{font-size:13px}
 }

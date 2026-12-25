@@ -22,6 +22,7 @@ function startBattle(phaseIdx,mode){
     spawnQueue:[], spawnTimer:0, selected:null, flash:0, shake:0,
     cardLevels:{}, kills:0, leaked:0, supportManaTimer:0, summonLockUntil:0, /* nível de mana de cada carta NESTA partida (1 a 5; Moltres fica fora) */
     moltres:null, guardians:[], /* Sacrifício Ígneo/almas e guardiões aliados temporários */
+    articuno:null, /* Tempestade de Neve/Sinal/Rei do Gelo */
     totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
     hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0,
       /* Herói não ataca constantemente: só a habilidade, com recarga.
@@ -31,6 +32,7 @@ function startBattle(phaseIdx,mode){
   };
   META.deck.forEach(function(idx){G.cardLevels[idx]=1;});
   G.moltres=createMoltresState(META.deck);
+  G.articuno=createArticunoState(META.deck);
   placeUnit(1,1,pick(META.deck),0);
   placeUnit(3,1,pick(META.deck),0);
   $("menuScreen").classList.add("hidden");
@@ -58,7 +60,9 @@ function startBattle(phaseIdx,mode){
 }
 function key(c,r){return c+","+r;}
 function placeUnit(c,r,speciesIdx,stage){
-  G.board[key(c,r)]={c:c,r:r,species:speciesIdx,stage:stage,cool:rand(0,.3),pop:1};
+  var u={c:c,r:r,species:speciesIdx,stage:stage,cool:rand(0,.3),pop:1};
+  initArticunoUnit(u,talentBonuses(speciesIdx),G?G.time:0);
+  G.board[key(c,r)]=u;
 }
 function emptyCells(){
   var out=[];
@@ -99,10 +103,11 @@ function battleCardLevel(speciesIdx){
   if(isFurySpecies(speciesIdx))return 1;
   return (G&&G.cardLevels[speciesIdx])||1;
 }
-function deckHeroCdMul(deck){
+function deckHeroCdMul(deck,levels){
   var best=0;
   (deck||[]).forEach(function(idx){
-    best=Math.max(best,(SPECIES[idx]&&SPECIES[idx].heroCd)||0);
+    var level=levels?(levels[idx]||1):7;
+    best=Math.max(best,speciesHeroCd(idx,level));
   });
   return 1-Math.min(10,best)/100;
 }
@@ -224,6 +229,7 @@ function spawnEnemy(spec){
     reward:spec.reward,leak:spec.leak,size:spec.size,dist:spec.dist||0,x:0,y:0,
     slowUntil:0,slowFactor:1,stunUntil:0,vulnUntil:0,vulnStacks:0,vulnRate:0.08,dots:[],wob:rand(0,6.28),flash:0,dead:false
   };
+  initFrostEnemy(e);
   /* Chefe do PvP: identidade/habilidade para a barra, o espelho do
      oponente e o motor de habilidades (js/pvp-bosses.js). */
   if(spec.guardian){
@@ -526,6 +532,443 @@ function demoteRandomUnit(board,rng){
   return u;
 }
 
+
+/* ===== ARTICUNO: TEMPESTADE DE NEVE, SINAL E REI DO GELO =====
+   Motor compartilhado do jogador e do bot (PvP/cooperativo):
+   - cada Articuno conjura a nevasca a cada 7s em todos os monstros
+     do tabuleiro do dono, aplicando 1 acúmulo de Congelamento;
+   - Congelamento dura 6s, causa dano a cada 0,4s (cada acúmulo
+     adicional = +100% do dano de geladura), destrói armadura
+     (+4% de dano recebido por acúmulo, com teto por tipo) e a
+     lentidão acumula até 50% conforme a fusão, com resistência
+     de tanque/mini-chefe/chefão;
+   - Sinal de Gelo (talento): 50% ao surgir; fundir Articuno com
+     Sinal com outro Articuno igual dispara os efeitos dos caminhos
+     ativos, adaptados por modo (PvP mexe no oponente; campanha/
+     cooperativo beneficia o dono);
+   - Rei do Gelo (fileira 4): após 10s um Articuno recebe a Marca
+     de Gelo e pulsa a cada 10s. */
+function createArticunoState(deck){
+  return {inDeck:(deck||[]).some(function(idx){return isBlizzardSpecies(idx);}),
+    manaGainMul:1,manaGainUntil:0,
+    pathIceUntil:0,pathIceKind:null,
+    blizzardFxUntil:0,blizzardStage:0,kingFxUntil:0,
+    kingKey:null,kingUnit:null,kingReadyAt:10,kingNextPulse:0,pulses:0,blizzards:0};
+}
+function initArticunoUnit(u,tb,time,rng){
+  if(!u||!isBlizzardSpecies(u.species))return u;
+  rng=rng||Math.random;
+  u.iceSign=!!(tb&&tb.articunoSign&&rng()<0.5);
+  u.iceKing=false;
+  u.blizzardAt=(time||0)+ARTICUNO_ACTIVATION;
+  return u;
+}
+function initFrostEnemy(e){
+  if(!e)return e;
+  e.frostStacks=0;e.frostUntil=0;e.frostTickAt=0;e.frostDmg=0;
+  e.frostSlowPct=0;e.frostSlowUntil=0;
+  e.iceShieldUntil=0;e.iceArmorBreakUntil=0;
+  e.kingFrostHit=false;e.kingFrostFrozen=false;
+  return e;
+}
+function articunoManaGainMul(state,time){
+  return state&&time<(state.manaGainUntil||0)?(state.manaGainMul||1):1;
+}
+/* Ganho de mana do jogador já com o Sinal de Gelo aplicado
+   (PvP: oponente ganha 40%; campanha/coop: dono ganha 160%). */
+function gainMana(amount){
+  if(!G||!(amount>0))return 0;
+  var actual=amount*articunoManaGainMul(G.articuno,G.time);
+  G.mana+=actual;
+  return actual;
+}
+function frostArmorCap(e){
+  return e&&e.kind==="boss"?0.30:e&&e.kind==="miniboss"?0.40:
+    e&&e.kind==="tank"?0.40:e&&e.kind==="fast"?0.45:0.50;
+}
+function frostSlowResistance(e){
+  return e&&e.kind==="boss"?0.40:e&&e.kind==="miniboss"?0.55:
+    e&&e.kind==="tank"?0.75:e&&e.kind==="fast"?0.90:1;
+}
+function applyFrostSlow(e,addPct,capPct,dur,time){
+  if(!e||e.dead||!(addPct>0))return 0;
+  if(time>=(e.frostSlowUntil||0))e.frostSlowPct=0;
+  e.frostSlowPct=Math.min(capPct||50,(e.frostSlowPct||0)+addPct);
+  e.frostSlowUntil=Math.max(e.frostSlowUntil||0,time+(dur||FROST_SLOW_DURATION));
+  return e.frostSlowPct;
+}
+function applyFrostStacks(e,stacks,frostDmg,slowAddPct,slowCapPct,time,durMul){
+  if(!e||e.dead)return 0;
+  durMul=durMul||1;
+  var wasActive=time<(e.frostUntil||0)&&(e.frostStacks||0)>0;
+  if(!wasActive){e.frostStacks=0;e.frostDmg=0;e.frostTickAt=time+FROST_TICK;}
+  e.frostStacks=Math.min(FROST_MAX_STACKS,(e.frostStacks||0)+Math.max(0,stacks||0));
+  e.frostDmg=Math.max(e.frostDmg||0,frostDmg||0);
+  e.frostUntil=Math.max(e.frostUntil||0,time+FROST_DURATION*durMul);
+  if(slowAddPct)applyFrostSlow(e,slowAddPct,slowCapPct,
+    FROST_SLOW_DURATION*durMul,time);
+  return e.frostStacks;
+}
+function frostActive(e,time){
+  return !!(e&&!e.dead&&(e.frostStacks||0)>0&&time<(e.frostUntil||0));
+}
+/* Fator de dano recebido: armadura destruída pelo Congelamento/
+   Escudo adaptado aumenta; Escudo de Gelo no PvP protege. */
+function articunoDamageFactor(e,atkType,time,opts){
+  if(!e)return 1;
+  var factor=1;
+  if(!(opts&&opts.excludeArmor)){
+    var armor=0;
+    if(frostActive(e,time))armor+=(e.frostStacks||0)*FROST_ARMOR_PER_STACK;
+    if(time<(e.iceArmorBreakUntil||0))armor+=0.40;
+    factor*=1+Math.min(frostArmorCap(e),armor);
+  }
+  if(time<(e.iceShieldUntil||0)){
+    factor*=0.60;
+    if(atkType==="ghost")factor*=0.85;
+  }
+  return factor;
+}
+function articunoEnemySpeedFactor(e,state,time){
+  var frost=1,path=1;
+  if(e&&time<(e.frostSlowUntil||0)&&(e.frostSlowPct||0)>0)
+    frost=1-Math.min(0.50,(e.frostSlowPct||0)/100)*frostSlowResistance(e);
+  if(state&&time<(state.pathIceUntil||0)){
+    if(state.pathIceKind==="hostile")path=1.35;
+    else if(state.pathIceKind==="ally")
+      path=e&&e.kind==="boss"?0.85:e&&e.kind==="miniboss"?0.80:
+        e&&e.kind==="tank"?0.70:e&&e.kind==="fast"?0.68:0.65;
+  }
+  return {frost:frost,path:path};
+}
+function articunoFrostDamage(level,stage,cardLevel,tb){
+  var stats=articunoStats(level);
+  return stats.frostDmg*(1+(stage||0)*0.55)*
+    Math.sqrt(battleCardDmgMul(cardLevel||1))*((tb&&tb.abilityMul)||1);
+}
+function articunoBlizzardSlow(level,stage){
+  var stats=articunoStats(level);
+  return {add:stats.slowPct+(stage||0)*6,
+    cap:Math.min(50,12+(stage||0)*(38/6))};
+}
+function articunoUnits(board){
+  return Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){return isBlizzardSpecies(u.species);});
+}
+/* Efeitos de fusão do Sinal, resolvidos no lado do dono.
+   side: {mode,time,state,enemies,tb,level,cardLevel,sourceStage,
+          damage(e,amount,type,opts),sendCross(event),onEvent(text)} */
+function resolveArticunoFusion(side){
+  if(!side||!side.tb)return [];
+  var tb=side.tb,time=side.time,state=side.state;
+  var durMul=tb.articunoFusionDurationMul||1;
+  var events=[];
+  if(tb.articunoManaFusion){
+    if(side.mode==="pvp"){
+      if(side.sendCross)side.sendCross({kind:"mana",mul:0.40,dur:4*durMul});
+      events.push("mana-opponent");
+    }else if(state){
+      state.manaGainMul=1.60;state.manaGainUntil=time+4*durMul;
+      events.push("mana-own");
+    }
+  }
+  if(tb.articunoFreezeFusion){
+    var frostDmg=articunoFrostDamage(side.level,side.sourceStage||0,
+      side.cardLevel,tb);
+    var slow=articunoBlizzardSlow(side.level,side.sourceStage||0);
+    (side.enemies||[]).slice().forEach(function(e){
+      if(e.dead)return;
+      applyFrostStacks(e,8,frostDmg,slow.add,slow.cap,time,durMul);
+      applyHardControl(e,3*durMul,time);
+    });
+    events.push("freeze-own");
+  }
+  if(tb.articunoIcePath){
+    if(side.mode==="pvp"){
+      if(side.sendCross)side.sendCross({kind:"icePath",dur:5*durMul});
+      events.push("ice-path-opponent");
+    }else if(state){
+      state.pathIceKind="ally";state.pathIceUntil=time+5*durMul;
+      events.push("ice-path-own");
+    }
+  }
+  if(tb.articunoShieldFusion){
+    if(side.mode==="pvp"){
+      if(side.sendCross)side.sendCross({kind:"shield",dur:5*durMul});
+      events.push("shield-opponent");
+    }else{
+      (side.enemies||[]).forEach(function(e){
+        if(!e.dead)e.iceArmorBreakUntil=Math.max(e.iceArmorBreakUntil||0,
+          time+5*durMul);
+      });
+      events.push("armor-break-own");
+    }
+  }
+  if(events.length&&side.onEvent)side.onEvent(events);
+  return events;
+}
+/* Recebe um efeito cruzado do Articuno do oponente (PvP).
+   ctx: {time,state,board,enemies,onEvent(event,count)} */
+function applyArticunoRecipientEffect(ctx,event){
+  if(!ctx||!event)return 0;
+  var time=ctx.time,state=ctx.state,count=0;
+  if(event.kind==="mana"&&state){
+    state.manaGainMul=event.mul||0.40;
+    state.manaGainUntil=time+(event.dur||4);
+    count=1;
+  }else if(event.kind==="icePath"&&state){
+    state.pathIceKind="hostile";
+    state.pathIceUntil=time+(event.dur||5);
+    count=1;
+  }else if(event.kind==="shield"){
+    (ctx.enemies||[]).forEach(function(e){
+      if(e.dead)return;
+      e.iceShieldUntil=Math.max(e.iceShieldUntil||0,time+(event.dur||5));
+      count++;
+    });
+  }else if(event.kind==="kingUnits"){
+    var units=Object.keys(ctx.board||{}).map(function(k){return ctx.board[k];})
+      .filter(function(u){return !(u.frozenUntil>time);})
+      .sort(function(a,b){return b.stage-a.stage;});
+    var n=Math.max(1,Math.min(8,event.count||1));
+    units.slice(0,n).forEach(function(u){
+      u.frozenUntil=time+(event.dur||5);
+      u.pop=Math.max(u.pop||0,0.8);
+      count++;
+    });
+  }
+  if(count&&ctx.onEvent)ctx.onEvent(event,count);
+  return count;
+}
+function castArticunoBlizzard(side,u){
+  var targets=(side.enemies||[]).filter(function(e){return !e.dead&&e.hp>0;});
+  if(!targets.length)return 0;
+  var frostDmg=articunoFrostDamage(side.level,u.stage,side.cardLevel,side.tb);
+  var slow=articunoBlizzardSlow(side.level,u.stage);
+  targets.forEach(function(e){
+    applyFrostStacks(e,1,frostDmg,slow.add,slow.cap,side.time,1);
+  });
+  if(side.state){
+    side.state.blizzardFxUntil=side.time+1.25;
+    side.state.blizzardStage=u.stage;
+    side.state.blizzards=(side.state.blizzards||0)+1;
+  }
+  u.blizzardAt=side.time+ARTICUNO_ACTIVATION;
+  if(side.onBlizzard)side.onBlizzard(u,targets);
+  /* Frio Extremo: Sinal + fusão 4+ pode disparar a fusão na nevasca. */
+  if(side.tb&&side.tb.articunoBlizzardFusionChance&&u.iceSign&&
+     u.stage>=3&&(side.rng||Math.random)()<side.tb.articunoBlizzardFusionChance){
+    resolveArticunoFusion(Object.assign({},side,{sourceStage:u.stage}));
+  }
+  return targets.length;
+}
+function articunoKingPulse(side,u){
+  var time=side.time,state=side.state;
+  var count=Math.min(8,2+(u.stage||0)); /* fusão 1→2 alvos ... 7→8 */
+  var summary={targets:count,destroyed:0,frozen:0,bossHit:0};
+  if(state){state.kingFxUntil=time+1.4;state.pulses=(state.pulses||0)+1;}
+  if(side.mode==="pvp"){
+    if(side.sendCross)side.sendCross({kind:"kingUnits",count:count,dur:5});
+    var commons=(side.enemies||[]).filter(function(e){
+      return !e.dead&&e.kind!=="boss"&&e.kind!=="miniboss";
+    }).sort(function(a,b){
+      return (b.guardian?1:0)-(a.guardian?1:0)||b.dist-a.dist;
+    });
+    commons.slice(0,count).forEach(function(e){
+      if(side.destroyEnemy)side.destroyEnemy(e);
+      else if(side.damage)side.damage(e,e.hp*4,"ice");
+      if(e.dead)summary.destroyed++;
+    });
+    (side.enemies||[]).slice().forEach(function(e){
+      if(e.dead||(e.kind!=="boss"&&e.kind!=="miniboss"))return;
+      if(e.kind==="miniboss"&&!e.kingFrostHit){
+        e.kingFrostHit=true;summary.bossHit++;
+        if(side.damage)side.damage(e,e.maxHp*0.30,"ice");
+      }
+      if(!e.dead&&!e.kingFrostFrozen){
+        e.kingFrostFrozen=true;
+        applyFrostStacks(e,1,
+          articunoFrostDamage(side.level,u.stage,side.cardLevel,side.tb),
+          0,50,time,1);
+        if(applyHardControl(e,1,time)>0)summary.frozen++;
+      }
+    });
+  }else{
+    var monsters=(side.enemies||[]).filter(function(e){
+      return !e.dead&&e.kind!=="boss";
+    }).sort(function(a,b){return b.dist-a.dist;});
+    monsters.slice(0,count).forEach(function(e){
+      applyFrostStacks(e,2,
+        articunoFrostDamage(side.level,u.stage,side.cardLevel,side.tb),
+        articunoBlizzardSlow(side.level,u.stage).add,
+        articunoBlizzardSlow(side.level,u.stage).cap,time,1);
+      if(applyHardControl(e,5,time)>0)summary.frozen++;
+    });
+  }
+  if(side.onKing)side.onKing(u,summary);
+  return summary;
+}
+/* Passo do Articuno num tabuleiro: tiques de Congelamento,
+   nevascas periódicas e Rei do Gelo. */
+function stepArticunoSide(side,dt){
+  if(!side||!side.state)return;
+  var time=side.time,state=side.state;
+  (side.enemies||[]).slice().forEach(function(e){
+    if(e.dead||!(e.frostStacks>0))return;
+    if(time>=(e.frostUntil||0)){e.frostStacks=0;e.frostDmg=0;return;}
+    var guard=0;
+    while(e.frostTickAt<=time&&e.frostTickAt<=(e.frostUntil||0)&&
+          !e.dead&&guard++<8){
+      if(side.damage)side.damage(e,(e.frostDmg||0)*(e.frostStacks||0),
+        "ice",{excludeArmor:true});
+      e.frostTickAt+=FROST_TICK;
+    }
+  });
+  var units=articunoUnits(side.board);
+  units.forEach(function(u){
+    if(u.blizzardAt===undefined)u.blizzardAt=time+ARTICUNO_ACTIVATION;
+    if(time>=u.blizzardAt){
+      if((u.frozenUntil||0)>time)u.blizzardAt=time+0.25;
+      else if((side.enemies||[]).some(function(e){return !e.dead&&e.hp>0;}))
+        castArticunoBlizzard(side,u);
+      else u.blizzardAt=time+0.25; /* segura até haver monstro */
+    }
+  });
+  if(side.tb&&side.tb.articunoKing){
+    var king=state.kingUnit||null;
+    if(king&&units.indexOf(king)<0)king=null;
+    if(state.kingUnit&&!king){
+      state.kingUnit=null;state.kingKey=null;state.kingReadyAt=time+10;
+    }
+    if(!king&&time>=(state.kingReadyAt||10)&&units.length){
+      king=units.slice().sort(function(a,b){return b.stage-a.stage;})[0];
+      king.iceKing=true;king.pop=Math.max(king.pop||0,1);
+      state.kingUnit=king;state.kingKey=king.c+","+king.r;
+      state.kingNextPulse=time; /* primeiro pulso ao receber a Marca */
+      if(side.onKingCrowned)side.onKingCrowned(king);
+    }
+    if(king){
+      king.iceKing=true;state.kingKey=king.c+","+king.r;
+      if(time>=(state.kingNextPulse||0)){
+        if((king.frozenUntil||0)>time)state.kingNextPulse=time+0.25;
+        else{
+          articunoKingPulse(side,king);
+          state.kingNextPulse=time+10;
+        }
+      }
+    }
+  }
+}
+function articunoSnapshot(state,time){
+  if(!state)return null;
+  return {inDeck:!!state.inDeck,
+    blizzardIn:Math.max(0,(state.blizzardFxUntil||0)-time),
+    blizzardStage:state.blizzardStage||0,
+    kingIn:Math.max(0,(state.kingFxUntil||0)-time),
+    pathIceIn:Math.max(0,(state.pathIceUntil||0)-time),
+    pathIceKind:time<(state.pathIceUntil||0)?state.pathIceKind:null,
+    manaGainIn:Math.max(0,(state.manaGainUntil||0)-time),
+    manaGainMul:articunoManaGainMul(state,time)};
+}
+function articunoView(state,time){
+  if(!state)return null;
+  return {inDeck:!!state.inDeck,
+    blizzardActive:time<(state.blizzardFxUntil||0),
+    blizzardStage:state.blizzardStage||0,
+    kingActive:time<(state.kingFxUntil||0),
+    pathIceActive:time<(state.pathIceUntil||0),
+    pathIceKind:time<(state.pathIceUntil||0)?state.pathIceKind:null,
+    manaGainActive:time<(state.manaGainUntil||0),
+    manaGainMul:articunoManaGainMul(state,time)};
+}
+function articunoSnapshotView(snap){
+  if(!snap)return null;
+  return {inDeck:!!snap.inDeck,
+    blizzardActive:(snap.blizzardIn||0)>0,
+    blizzardStage:snap.blizzardStage||0,
+    kingActive:(snap.kingIn||0)>0,
+    pathIceActive:(snap.pathIceIn||0)>0,
+    pathIceKind:(snap.pathIceIn||0)>0?snap.pathIceKind:null,
+    manaGainActive:(snap.manaGainIn||0)>0,
+    manaGainMul:snap.manaGainMul||1};
+}
+function playerArticunoSide(sourceStage){
+  var idx=blizzardSpeciesIdx();
+  return {mode:G.mode,time:G.time,state:G.articuno,board:G.board,
+    enemies:G.enemies,tb:idx>=0?talentBonuses(idx):emptyTalentBonuses(),
+    level:idx>=0?META.cards[idx].level:7,
+    cardLevel:idx>=0?battleCardLevel(idx):1,
+    sourceStage:sourceStage||0,
+    damage:function(e,amount,type,opts){damageEnemy(e,amount,type,opts);},
+    destroyEnemy:function(e){e.reward=0;damageEnemy(e,e.hp*4,"ice");},
+    sendCross:function(event){
+      if(G.mode==="pvp"&&window.PVP&&PVP.sendArticunoEffect)
+        PVP.sendArticunoEffect(event);
+    },
+    onBlizzard:function(u,targets){
+      var ctr=cellCenter(u.c,u.r);
+      ringFx(G.particles,ctr.x,ctr.y-8,"articuno",72);
+      burstFx(G.particles,ctr.x,ctr.y-18,"articuno",16,
+        {rise:90,grav:-30,speed:150,size:5});
+      targets.slice(0,10).forEach(function(e){
+        burstFx(G.particles,e.x,e.y-12,"articuno",3,
+          {rise:55,grav:-20,speed:70,size:4});
+      });
+      addFloat(360,BY+92,"❄️ Tempestade de Neve!","#bdeaff",16);
+      sfx("ability");
+    },
+    onKingCrowned:function(u){
+      var ctr=cellCenter(u.c,u.r);
+      addFloat(ctr.x,ctr.y-72,"👑 REI DO GELO!","#bdeaff",18);
+      burstFx(G.particles,ctr.x,ctr.y-16,"articuno",24,
+        {rise:100,grav:-35,speed:170,size:6});
+      sfx("ability");
+    },
+    onKing:function(u,summary){
+      var ctr=cellCenter(u.c,u.r);
+      ringFx(G.particles,ctr.x,ctr.y-8,"articuno",110);
+      addFloat(360,BY+92,G.mode==="pvp"
+        ?"👑 Rei do Gelo: unidades inimigas congeladas!"
+        :"👑 Rei do Gelo congelou os monstros!","#bdeaff",16);
+      sfx("ability");
+    },
+    onEvent:function(events){
+      var txt=events.indexOf("freeze-own")>=0?"⛓️ Congelou todos!":
+        events.indexOf("mana-opponent")>=0?"❄️ Mana do oponente −60%":
+        events.indexOf("mana-own")>=0?"❄️ Seu ganho de mana +60%":
+        events.indexOf("ice-path-opponent")>=0?"🧊 Caminho inimigo com gelo!":
+        events.indexOf("ice-path-own")>=0?"🧊 Seu caminho com gelo!":
+        events.indexOf("shield-opponent")>=0?"🛡️ Monstros inimigos protegidos":
+        events.indexOf("armor-break-own")>=0?"🛡️ Armadura reduzida em 40%":"❄️ Sinal de Gelo!";
+      addFloat(360,BY+118,txt,"#bdeaff",16);
+      sfx("ability");
+    }};
+}
+function triggerPlayerArticunoFusion(sourceStage){
+  if(!G||!G.articuno)return [];
+  var events=resolveArticunoFusion(playerArticunoSide(sourceStage));
+  if(events.length){
+    updateHUD();
+    if(window.PVP)PVP.notifyLocalChange();
+    if(window.COOP)COOP.notifyLocalChange();
+  }
+  return events;
+}
+function receiveArticunoEffect(event){
+  if(!G||G.mode!=="pvp")return 0;
+  if(!G.articuno)G.articuno=createArticunoState(META.deck);
+  return applyArticunoRecipientEffect({
+    time:G.time,state:G.articuno,board:G.board,enemies:G.enemies,
+    onEvent:function(ev,count){
+      var txt=ev.kind==="mana"?"❄️ Seu ganho de mana −60% por 4s":
+        ev.kind==="icePath"?"🧊 Gelo no seu caminho: monstros +35% de velocidade":
+        ev.kind==="shield"?"🛡️ Monstros protegidos pelo gelo":
+        ev.kind==="kingUnits"?"👑 Rei do Gelo congelou "+count+" unidade(s) suas":"❄️ Sinal de Gelo";
+      addFloat(360,BY+118,txt,"#fda4af",16);
+      updateHUD();
+    }},event);
+}
+
 /* Bônus finais por casa: {dmgMul,rateMul,supportDmg,supportRate,align} */
 var BOARD_BONUS_CACHE={};
 function boardBonusSignature(board,heroDef,opts){
@@ -689,7 +1132,8 @@ function applyBlessMerge(board,fromKey,toKey,tb,time,rng){
   }
   return {from:src,to:tgt,fromStage:fromStage,toStage:tgt.stage,
     gain:tgt.stage-fromStage,survived:survived,
-    mana:5+((tb&&tb.blessMana)||0)};
+    mana:5+((tb&&tb.blessMana)||0),
+    articunoSign:!!(isBlizzardSpecies(tgt.species)&&tgt.iceSign)};
 }
 /* Mana de suporte (Zubat): +1 a cada 5s por espécie em campo,
    escalando com o nível de fusão, teto +3 por tick. */
@@ -705,7 +1149,7 @@ function unitStats(u){
   var cardLevel=battleCardLevel(u.species);
   /* Auras de chefe do PvP: Snorlax silencia suporte/Sincronia,
      Muk reduz o dano dos Pokémon do tabuleiro. */
-  var aura=(G&&G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies)
+  var aura=(G&&G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies,G.time)
     :{silenced:false,unitDmgMul:1};
   var equip=(G&&G.hero&&G.hero.equip)||{teamDmg:0,teamRate:0};
   var heroBuff=(G&&G.time<(G.heroBuffUntil||0))?(G.heroBuffDmg||0):0;
@@ -729,7 +1173,8 @@ function unitStats(u){
     bonus:bonus, talentFx:tb,
     fusionLevel:fusionLevel(u.stage), evoStage:evoStageOf(u.stage),
     fusionMul:FUSION_ABILITY_MUL[u.stage],
-    dmg: sp.dmg*FUSION_DMG_MUL[u.stage]*levelMul(META.cards[u.species].level)*
+    dmg: speciesCollectionDamage(u.species,META.cards[u.species].level)*
+      FUSION_DMG_MUL[u.stage]*
       battleCardDmgMul(cardLevel)*tb.dmgMul*(sp.shortRange?1:FREE_RANGE_DMG_MUL)*
       (bonus?bonus.dmgMul:1)*aura.unitDmgMul,
     rate: sp.rate*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
@@ -743,8 +1188,8 @@ function unitStats(u){
     furyCritChance:bonus?bonus.furyCritChance||0:0,
     critChance:Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
       (bonus?bonus.furyCritChance||0:0)),
-    bonusDmg:(sp.bonusDmg||0)*FUSION_DMG_MUL[u.stage]*
-      levelMul(META.cards[u.species].level)*tb.dmgMul,
+    bonusDmg:speciesCollectionBonusDamage(u.species,META.cards[u.species].level)*
+      FUSION_DMG_MUL[u.stage]*tb.dmgMul,
     furySplash:bonus?bonus.furySplash:null,
     target: sp.target||"first",
     shortRange: sp.shortRange?sp.shortRange+u.stage*6+(cardLevel-1)*4:0
@@ -817,18 +1262,21 @@ function pickTargets(enemies,mode,x,y,shortRange,count){
 function enemyStatusIcons(e,time){
   var icons="";
   if(time<e.stunUntil)icons+="💫";
-  else if(time<e.slowUntil)icons+="❄";
+  if(frostActive(e,time))icons+="🧊"+(e.frostStacks||0);
+  else if(time<e.slowUntil||time<(e.frostSlowUntil||0))icons+="❄";
+  if(time<(e.iceShieldUntil||0))icons+="🛡️";
+  if(time<(e.iceArmorBreakUntil||0))icons+="💔";
   (e.dots||[]).forEach(function(d){icons+=d.kind==="fire"?"🔥":d.kind==="ghost"?"👻":"☠";});
   return icons;
 }
-function damageEnemy(e,amount,atkType){
+function damageEnemy(e,amount,atkType,opts){
   if(e.hp<=0||e.dead)return;
   var eff=effectiveness(atkType,e.type);
   var vulnBonus=G.time<e.vulnUntil?(e.vulnRate||0.08)*e.vulnStacks:0;
   var vulnRule=bossResistance(e);
   if(vulnRule)vulnBonus=Math.min(vulnBonus,vulnRule.vulnCap);
   var vuln=1+vulnBonus;
-  var dealt=amount*eff*vuln;
+  var dealt=amount*eff*vuln*articunoDamageFactor(e,atkType,G.time,opts);
   G.totalDamage+=Math.min(e.hp,dealt); /* dano real, sem contar excesso */
   e.hp-=dealt; e.flash=0.12;
   if(eff>1 && Math.random()<0.3) addFloat(e.x,e.y-e.size-14,"Super eficaz!","#ffc93c",13);
@@ -836,7 +1284,7 @@ function damageEnemy(e,amount,atkType){
 }
 function killEnemy(e){
   if(e.dead)return; e.dead=true;
-  G.kills++; G.mana+=e.reward;
+  G.kills++; gainMana(e.reward);
   if(e.guardian&&e.guardianDemote){
     var demoted=demoteRandomUnit(G.board);
     if(demoted){
@@ -896,6 +1344,13 @@ function applyHit(e,proj){
     if(Math.random()<(mastery?0.20:0.09*m)&&applyHardControl(e,0.6*fdur,G.time)>0)addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
   }
   else if(ab==="water") applySlow(e,Math.max(0.35,(mastery?0.5:0.65)-fstage*0.03),(mastery?2.4:1.6)*fdur);
+  else if(ab==="ice"&&proj.species!==undefined&&isBlizzardSpecies(proj.species)){
+    /* Acerto básico do Articuno: desaceleração do alvo (a nevasca
+       periódica é que aplica os acúmulos de Congelamento). */
+    var aStats=articunoStats(META.cards[proj.species].level);
+    applyFrostSlow(e,aStats.slowPct*(1+fstage*0.18),
+      Math.min(50,20+fstage*5),1.6*fdur,G.time);
+  }
   else if(ab==="ice"){
     applySlow(e,Math.max(0.28,0.45-fstage*0.025),1.8*fdur);
     if(Math.random()<(mastery?0.20:0.11*m)&&applyHardControl(e,0.8*fdur,G.time)>0)addFloat(e.x,e.y-e.size-16,"❄ Congelado!","#bdeaff",13);
@@ -958,7 +1413,7 @@ function applyHit(e,proj){
   }
   else if(ab==="poison"){
     addDot(e,"poison",dmg*0.16*tb.abilityMul*Math.sqrt(fm)*(mastery?1.5:1),3.5*fdur,true,(mastery?8:5)+fstage);
-    if(Math.random()<(mastery?0.25:0.1)&&tryStealMana(e,G.time)){G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();}
+    if(Math.random()<(mastery?0.25:0.1)&&tryStealMana(e,G.time)){gainMana(1);addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();}
   }
   else if(ab==="normal"){
     if(Math.random()<Math.min(0.55,(mastery?0.35:0.2)*m)){
@@ -1014,7 +1469,7 @@ function applyHit(e,proj){
        applyHardControl(e,0.9,G.time)>0)
       addFloat(e.x,e.y-e.size-16,"⚡ Paralisado!","#ffe94d",13);
     if(tb.manaChance&&Math.random()<tb.manaChance&&tryStealMana(e,G.time)){
-      G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();
+      gainMana(1);addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();
     }
   }
   /* Talento do Moltres: abater pode invocar guardião veloz. */
@@ -1119,7 +1574,7 @@ function useSacrifice(){
     updateSacrificeBtn();
     return false;
   }
-  G.mana+=ev.mana;
+  gainMana(ev.mana);
   ev.corners.forEach(function(u){
     var ctr=cellCenter(u.c,u.r);
     burst(ctr.x,ctr.y,"#ff7b3c",24);
@@ -1177,7 +1632,9 @@ function heroAbilityCdTotal(){
   var tb=heroTalentBonuses(G.hero.def.id);
   var equip=G.hero.equip||heroEquipmentBonuses(G.hero.def.id);
   /* Recarga do herói das cartas: vale a maior do deck (não soma). */
-  return G.hero.def.cd*tb.cdMul*(1-(equip.cd||0))*deckHeroCdMul(META.deck);
+  var deckLevels={};
+  META.deck.forEach(function(idx){deckLevels[idx]=META.cards[idx].level;});
+  return G.hero.def.cd*tb.cdMul*(1-(equip.cd||0))*deckHeroCdMul(META.deck,deckLevels);
 }
 function heroScale(){
   var equip=G.hero.equip||heroEquipmentBonuses(G.hero.def.id);
@@ -1321,7 +1778,7 @@ function update(dt){
     G.supportManaTimer=0;
     var supportMana=supportManaPerTick(G.board);
     if(supportMana>0){
-      G.mana+=supportMana;
+      gainMana(supportMana);
       Object.keys(G.board).forEach(function(k){
         var su=G.board[k];
         if(SPECIES[su.species].support&&
@@ -1342,20 +1799,24 @@ function update(dt){
     if(G.spawnTimer<=0){spawnEnemy(G.spawnQueue.shift());
       G.spawnTimer=G.mode==="pvp"?0.45:0.5;}
   }
-  var bossAura=(G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies)
+  if(G.articuno)stepArticunoSide(playerArticunoSide(0),dt);
+  var bossAura=(G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies,G.time)
     :{enemySpeedMul:1};
   for(var i=G.enemies.length-1;i>=0;i--){
     var e=G.enemies[i];
     if(e.flash>0)e.flash-=dt;
     for(var d=e.dots.length-1;d>=0;d--){
       if(G.time>e.dots[d].until){e.dots.splice(d,1);continue;}
-      var dotDmg=e.dots[d].dps*dt;
+      var dotDmg=e.dots[d].dps*dt*
+        articunoDamageFactor(e,e.dots[d].kind,G.time);
       G.totalDamage+=Math.min(Math.max(e.hp,0),dotDmg);
       e.hp-=dotDmg;
       if(e.hp<=0){killEnemy(e);break;}
     }
     if(e.dead){G.enemies.splice(i,1);continue;}
     var slow=G.time<e.slowUntil?e.slowFactor:1;
+    var iceSpeed=articunoEnemySpeedFactor(e,G.articuno,G.time);
+    slow=Math.min(slow,iceSpeed.frost)*iceSpeed.path;
     if(G.time<e.stunUntil)slow=0;
     e.dist+=e.speed*slow*(e.bossId?(bossAura.bossSpeedMul||1):bossAura.enemySpeedMul)*dt;
     var pos=posAt(e.dist); e.x=pos.x; e.y=pos.y;
@@ -1455,7 +1916,7 @@ function update(dt){
     G.completedWaveDurations++;
     if(G.mode==="campaign"&&G.wave>=PHASES[G.phase].waves){endBattle(true);return;}
     var bonus=14+G.wave*2;
-    G.mana+=bonus;
+    gainMana(bonus);
     G.nextWaveTimer=2.2;
     addFloat(360,BY+150,"✅ Onda "+G.wave+" vencida! +✨"+bonus,"#7bf0a8",17);
     sfx("coin");

@@ -719,7 +719,7 @@ var COOP={
       G.wavesSurvived=this.wave;
       if(this.wave>=def.waves){this.finish(true,"cleared");return;}
       var bonus=14+this.wave*2;
-      G.mana+=bonus;
+      gainMana(bonus);
       this.nextWaveTimer=2.5;
       addFloat(360,BY+150,"✅ Onda "+this.wave+" vencida! +✨"+bonus,
         "#7bf0a8",17);
@@ -762,6 +762,7 @@ var COOP={
           fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
           talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
           blessFx:(u.blessFxUntil||0)>G.time,
+          iceSign:!!u.iceSign,iceKing:!!u.iceKing,
           atkAgo:(u.atkAt!==undefined&&G.time-u.atkAt<FX_ATK_DUR)
             ?Math.round((G.time-u.atkAt)*100)/100:null,
           atkDx:u.atkDx||0,atkDy:u.atkDy||0,atkKind:u.atkKind||"shot",
@@ -772,7 +773,10 @@ var COOP={
           distFrac:pathLen?e.dist/pathLen:0,
           hpFrac:e.maxHp?Math.max(0,e.hp/e.maxHp):0,
           hp:Math.ceil(e.hp),maxHp:Math.ceil(e.maxHp),
-          icons:enemyStatusIcons(e,G.time),wob:e.wob};
+          icons:enemyStatusIcons(e,G.time),wob:e.wob,
+          frostStacks:frostActive(e,G.time)?(e.frostStacks||0):0,
+          iceShield:G.time<(e.iceShieldUntil||0),
+          iceArmorBreak:G.time<(e.iceArmorBreakUntil||0)};
       }),
       projectiles:G.projectiles.slice(-24).map(function(pr){
         return {x:Math.round(pr.x),y:Math.round(pr.y-BY),
@@ -783,6 +787,7 @@ var COOP={
           harmony:!!pr.harmony};
       }),
       cardLevels:META.deck.map(function(idx){return G.cardLevels[idx]||1;}),
+      articuno:articunoSnapshot(G.articuno,G.time),
       moltres:G.moltres?{inDeck:G.moltres.inDeck,souls:G.moltres.souls||0,
         threshold:moltresSoulsThreshold(talentBonuses(furySpeciesIdx())),
         cdIn:Math.max(0,(G.moltres.cdUntil||0)-G.time),
@@ -917,13 +922,16 @@ var COOP={
             alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
             fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
             talentRows:speciesHasTalents(u.species)?talentUnlockedCount({talents:botTalentStateFor(bot.profile,u.species)}):null,
-            blessFx:(u.blessFxUntil||0)>bot.time,atk:attackAnimState(u,bot.time),
+            blessFx:(u.blessFxUntil||0)>bot.time,
+            iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+            atk:attackAnimState(u,bot.time),
             fallback:TYPES[SPECIES[u.species].type].icon};
         }),
         enemies:bot.enemies,lines:bonuses._lines,
         moltres:bot.moltres?{inDeck:bot.moltres.inDeck,souls:bot.moltres.souls||0,
           threshold:moltresSoulsThreshold(botTalentBonuses(bot.profile,furySpeciesIdx()))}:null,
         guardians:bot.guardians||[],
+        articuno:articunoView(bot.articuno,bot.time),
         hero:{x:OPP_GEO.heroX,y:OPP_GEO.heroY,
           dex:this.partner.heroDex||bot.hero.def.dex,aura:null,
           atk:attackAnimState(bot.hero,bot.time),
@@ -982,6 +990,7 @@ var COOP={
       u.talentRows=raw.talentRows!=null?raw.talentRows:null;
       u.furyNeighbors=raw.furyNeighbors!=null?raw.furyNeighbors:(b.furyNeighbors||0);
       u.blessFx=!!raw.blessFx;
+      u.iceSign=!!raw.iceSign;u.iceKing=!!raw.iceKing;
       u.formId=raw.formId||null;
       var ma=mf.unitAtk[u.c+","+u.r];
       u.atk=ma?attackAnimState({atkAt:ma.at,atkDx:ma.dx,atkDy:ma.dy,
@@ -991,6 +1000,7 @@ var COOP={
       boardId:"coop-mirror",
       phase:phase,time:G?G.time:0,units:units,lines:bonuses2._lines,
       moltres:st.moltres||null,
+      articuno:articunoSnapshotView(st.articuno),
       guardians:(st.guardians||[]).map(function(g){
         return {swift:!!g.swift,pop:0,seed:1};
       }),
@@ -999,7 +1009,9 @@ var COOP={
           dist:(e.distFrac||0)*OPP_GEO.pathLen,hpFrac:e.hpFrac,
           hp:e.hp,maxHp:e.maxHp,bossId:null,
           abilityIcon:null,abilityShort:null,
-          icons:e.icons||"",wob:e.wob||0,flash:0};
+          icons:e.icons||"",wob:e.wob||0,flash:0,
+          frostStacks:e.frostStacks||0,iceShield:!!e.iceShield,
+          iceArmorBreak:!!e.iceArmorBreak};
       }),
       hero:{x:OPP_GEO.heroX,y:OPP_GEO.heroY,
         dex:(st.hero&&st.hero.dex)||this.partner.heroDex||partnerHeroDef.dex,

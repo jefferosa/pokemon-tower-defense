@@ -17,14 +17,18 @@
 function fmt1(n){return (Math.round(n*10)/10).toString().replace(".",",");}
 function speciesDisplayStats(idx,level){
   var sp=SPECIES[idx], tb=talentBonuses(idx);
+  var a=isBlizzardSpecies(idx)?articunoStats(level):null;
   return {
-    dmg: sp.dmg*levelMul(level)*tb.dmgMul,
+    dmg: speciesCollectionDamage(idx,level)*tb.dmgMul,
     rate: sp.rate*tb.rateMul,
     targeting: targetingText(sp),
     abilityMul: tb.abilityMul, mastery: tb.mastery,
     critChance: Math.min(0.75,(sp.crit||0)+(tb.critChance||0)),
-    bonusDmg: (sp.bonusDmg||0)*levelMul(level)*tb.dmgMul,
-    heroCd: sp.heroCd||0
+    bonusDmg: speciesCollectionBonusDamage(idx,level)*tb.dmgMul,
+    heroCd: speciesHeroCd(idx,level),
+    activation:a?a.activation:null,
+    slowPct:a?a.slowPct:null,
+    frostDmg:a?a.frostDmg:null
   };
 }
 function heroDisplayStats(hero,level){
@@ -47,6 +51,16 @@ function heroDisplayStats(hero,level){
 function abilityDetailText(idx){
   var sp=SPECIES[idx], st=speciesDisplayStats(idx,META.cards[idx].level);
   var form=speciesForm(idx);
+  if(isBlizzardSpecies(idx)){
+    var a=articunoStats(META.cards[idx].level);
+    return "Tempestade de Neve a cada "+fmt1(a.activation)+"s em todos os monstros do caminho. "+
+      "Desaceleração do alvo "+fmt1(a.slowPct).replace(",0","")+"% · dano de geladura "+
+      fmt1(a.frostDmg)+" por tique de 0,4s, por acúmulo de Congelamento · "+
+      "recarga do herói −"+fmt1(a.heroCd).replace(",0","")+"%. "+
+      "Cada acúmulo adicional aumenta o dano de Congelamento em 100% e destrói a armadura; "+
+      "a lentidão da nevasca acumula até 50% conforme a fusão, com resistência de chefes."+
+      (form?" Forma ativa: "+form.name+" — "+form.desc:"");
+  }
   if(form)return form.desc+" (habilidade da forma "+form.name+")";
   var m=st.abilityMul, base=st.dmg;
   switch(sp.type){
@@ -185,7 +199,15 @@ var CardDetail={
       '<div class="detail-stat"><span class="ds-icon">👑</span><span class="ds-label">Dano bônus</span>'+
         '<b>'+fmt1(d.stats.bonusDmg||0)+gain(d.stats.bonusDmg,d.next&&d.next.bonusDmg,fmt1)+'</b></div>'+
       '<div class="detail-stat"><span class="ds-icon">⭐</span><span class="ds-label">Recarga do herói</span>'+
-        '<b>−'+(d.stats.heroCd||0)+'%</b></div>'+
+        '<b>−'+fmt1(d.stats.heroCd||0).replace(",0","")+'%'+gain(d.stats.heroCd,d.next&&d.next.heroCd,fmt1)+'</b></div>'+
+      (d.stats.activation?
+        '<div class="detail-stat"><span class="ds-icon">❄️</span><span class="ds-label">Ativação da nevasca</span>'+
+          '<b>'+fmt1(d.stats.activation)+'s</b></div>'+
+        '<div class="detail-stat"><span class="ds-icon">🐌</span><span class="ds-label">Desaceleração</span>'+
+          '<b>'+fmt1(d.stats.slowPct).replace(",0","")+'%'+gain(d.stats.slowPct,d.next&&d.next.slowPct,fmt1)+'</b></div>'+
+        '<div class="detail-stat"><span class="ds-icon">🧊</span><span class="ds-label">Geladura / tique</span>'+
+          '<b>'+fmt1(d.stats.frostDmg)+gain(d.stats.frostDmg,d.next&&d.next.frostDmg,fmt1)+'</b></div>'
+        :"")+
     '</div>';
   },
   actionsHTML:function(d){
@@ -229,6 +251,7 @@ var CardDetail={
     if(this.kind==="species"&&isAlignmentSpecies(this.idx))body+='<p>'+alignmentText()+'</p>';
     if(this.kind==="species"&&isFurySpecies(this.idx))body+='<p>'+furyText()+'</p>';
     if(this.kind==="species"&&isBlessSpecies(this.idx))body+='<p>'+blessText()+'</p>';
+    if(this.kind==="species"&&isBlizzardSpecies(this.idx))body+='<p>'+articunoText()+'</p>';
     return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
   },
   cardTabHTML:function(d){
@@ -259,7 +282,9 @@ var CardDetail={
           '<p>'+heroObtainText(d.hero)+'</p>',false)
         :expandBoxHTML("🔒 Onde conseguir",
           '<p>'+speciesObtainText(this.idx)+'</p>',false))+
-      (d.next?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +12% de dano</b> permanente</p>'
+      (d.next?(this.kind==="species"&&isBlizzardSpecies(this.idx)
+        ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +20% de dano</b>, <b>🐌 +0,5% de desaceleração</b>, <b>🧊 +3 de geladura</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
+        :'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +12% de dano</b> permanente</p>')
              :'<p class="detail-up-note">⭐ Coleção no nível máximo</p>')+
       this.actionsHTML(d);
   },
@@ -311,13 +336,16 @@ var CardDetail={
         tile("🎯","Alvo / prioridade",d.stats.targeting,"wide")+
         tile("💥","Crítico",fmt1((d.stats.critChance||0)*100).replace(",0","")+"% (dano dobrado; Machamp 2,5×)","hot")+
         tile("👑","Dano bônus",fmt1(d.stats.bonusDmg||0)+gain(d.stats.bonusDmg,d.next&&d.next.bonusDmg)+" contra mini-chefe/chefão","hot")+
-        tile("⭐","Recarga do herói","−"+(d.stats.heroCd||0)+"% (vale a maior do deck, não soma)","hot")+
+        tile("⭐","Recarga do herói","−"+fmt1(d.stats.heroCd||0).replace(",0","")+"%"+gain(d.stats.heroCd,d.next&&d.next.heroCd)+" (vale a maior do deck, não soma)","hot")+
+        (d.stats.activation?tile("❄️","Intervalo de ativação",fmt1(d.stats.activation)+"s (Tempestade de Neve em todos os monstros)","hot"):"")+
+        (d.stats.activation?tile("🐌","Desaceleração do alvo",fmt1(d.stats.slowPct).replace(",0","")+"%"+gain(d.stats.slowPct,d.next&&d.next.slowPct)+" no acerto; nevasca acumula até 50% com a fusão","hot"):"")+
+        (d.stats.activation?tile("🧊","Dano de geladura",fmt1(d.stats.frostDmg)+gain(d.stats.frostDmg,d.next&&d.next.frostDmg)+" por tique de 0,4s, por acúmulo de Congelamento","hot"):"")+
         tile("💨","Dano por segundo","≈ "+fmt1(d.stats.dmg*d.stats.rate),"hot")+
         tile("✨","Habilidade exclusiva",d.ability,"wide")+
         tile("📖","Efeito completo",d.abilityDesc+" "+d.abilityNumbers,"wide")+
         (d.support?tile("💚","Suporte ao time",d.support,"wide"):"")+
         tile("🧩","Talentos",talentTxt,"wide")+
-        tile("🎴","Na partida",(isFurySpecies(this.idx)?"Moltres NÃO tem nível de mana na partida: usa Sacrifício Ígneo nos cantos marcados, almas e Fúria. As outras cartas do deck sobem até o nível 5 pagando mana. ":"Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). ")+fusionText()+" Fundir só arrastando uma carta para cima de outra IGUAL (mesma carta e mesma forma): o resultado é uma carta aleatória do deck no nível seguinte. Clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (10 de mana, recarga 8s).":"")+(isBlessSpecies(this.idx)?" Esta carta sobe outra ao fundir: arraste o Celebi para cima de outra carta aliada e ela sobe +1 nível de fusão, com o Celebi consumido.":"")+"","wide")+
+        tile("🎴","Na partida",(isFurySpecies(this.idx)?"Moltres NÃO tem nível de mana na partida: usa Sacrifício Ígneo nos cantos marcados, almas e Fúria. As outras cartas do deck sobem até o nível 5 pagando mana. ":"Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). ")+fusionText()+" Fundir só arrastando uma carta para cima de outra IGUAL (mesma carta e mesma forma): o resultado é uma carta aleatória do deck no nível seguinte. Clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (10 de mana, recarga 8s).":"")+(isBlessSpecies(this.idx)?" Esta carta sobe outra ao fundir: arraste o Celebi para cima de outra carta aliada e ela sobe +1 nível de fusão, com o Celebi consumido.":"")+(isBlizzardSpecies(this.idx)?" Com talento, o Articuno pode surgir com o Sinal de Gelo ❄️: fundir um Articuno com Sinal com outro Articuno igual dispara o efeito do caminho ativo; o Celebi sobre um Articuno com Sinal também dispara.":"")+"","wide")+
       '</div>'+
       this.actionsHTML(d);
   },
@@ -364,6 +392,14 @@ var CardDetail={
       (this.kind==="species"&&isSwapSpecies(this.idx)
         ?expandBoxHTML("🔮 Teletransporte (troca de lugar do Abra)",
           '<p>'+swapAbilityText()+'</p>',true):"")+
+      (this.kind==="species"&&isBlizzardSpecies(this.idx)
+        ?expandBoxHTML("❄️ Tempestade de Neve, Sinal e Rei do Gelo (Articuno)",
+          '<p>'+articunoText()+'</p>'+
+          '<p>Com a primeira fileira de talentos, o Articuno tem <b>50% de chance de surgir com o Sinal de Gelo ❄️</b>. '+
+          'Fundir um Articuno com Sinal com outro Articuno igual dispara os efeitos dos caminhos ativos; '+
+          'o Celebi sobre um Articuno com Sinal também dispara. No PvP os efeitos de penalidade mexem no oponente; '+
+          'em campanha/cooperativo eles beneficiam você. Na fileira final, um Articuno vira o <b>Rei do Gelo 👑</b> '+
+          'após 10s e pulsa a cada 10s.</p>',true):"")+
       (this.kind==="hero"
         ?expandBoxHTML(heroRarity(d.hero).icon+" Raridade e onde conseguir",
           '<p><b>'+heroRarityText(d.hero)+'</b> · poder da habilidade <b>'+d.stats.power+'</b>. '+

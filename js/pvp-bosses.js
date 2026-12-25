@@ -149,10 +149,12 @@ function pvpBossSpec(n,seed,arenaN,timeline,absorption){
   };
 }
 /* Auras ativas num tabuleiro (chefes vivos com habilidade de aura). */
-function pvpBossAura(enemies){
+function pvpBossAura(enemies,time){
   var aura={silenced:false,unitDmgMul:1,enemySpeedMul:1,bossSpeedMul:1,active:[]};
   (enemies||[]).forEach(function(e){
     if(!e||e.dead||e.hp<=0||!e.bossId)return;
+    /* Congelamento do Articuno impede a habilidade/aura do chefe. */
+    if(typeof frostActive==="function"&&frostActive(e,time||0))return;
     var def=pvpBossById(e.bossId);
     if(!def||!def.aura)return;
     aura.active.push(def);
@@ -182,6 +184,12 @@ function applyPvpBossAbilities(side){
     if(!def||def.aura||!def.cooldown)return;
     if(boss.nextAbilityAt===undefined)
       boss.nextAbilityAt=side.time+(def.firstDelay||6);
+    /* Congelamento do Articuno: chefe/mini-chefe não usa habilidade
+       enquanto os acúmulos duram (adia, não acumula disparos). */
+    if(typeof frostActive==="function"&&frostActive(boss,side.time)){
+      if(boss.nextAbilityAt<side.time+0.5)boss.nextAbilityAt=side.time+0.5;
+      return;
+    }
     var guard=0;
     while(side.time>=boss.nextAbilityAt&&!boss.dead&&boss.hp>0&&guard++<4){
       castPvpBossAbility(side,boss,def);

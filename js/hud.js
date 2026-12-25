@@ -225,6 +225,8 @@ function mergeUnits(fromC,fromR,toC,toR){
   if(clicked.stage!==sel.stage||sel.stage>=FUSION_MAX-1)return false;
   var newSpecies=pick(META.deck);
   var newStage=sel.stage+1;
+  var articunoSignFusion=isBlizzardSpecies(sel.species)&&
+    (sel.iceSign||clicked.iceSign);
   if(isFurySpecies(sel.species)&&G.moltres){
     var soulsGained=gainMoltresSouls(G.moltres,
       moltresMergeSouls(sel.stage,talentBonuses(sel.species)));
@@ -244,7 +246,8 @@ function mergeUnits(fromC,fromR,toC,toR){
   addFloat(ctr.x,ctr.y-62,
     (evolved?"EVOLUIU! ":"")+"Fusão "+fusionLevel(newStage)+" · "+
     fusionShape(newStage).name+" ✨","#ffc93c",18);
-  G.mana+=5+(talentBonuses(newSpecies).mergeMana||0);
+  gainMana(5+(talentBonuses(newSpecies).mergeMana||0));
+  if(articunoSignFusion)triggerPlayerArticunoFusion(newStage);
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
@@ -256,6 +259,9 @@ function mergeUnits(fromC,fromR,toC,toR){
    o Celebi, liberando a casa dele. +5 de mana como a fusão normal
    (talentos podem dar +2 níveis, mana extra ou não consumir). */
 function blessMergeUnits(fromC,fromR,toC,toR){
+  var blessTarget=G.board[key(toC,toR)];
+  var articunoSignBless=!!(blessTarget&&isBlizzardSpecies(blessTarget.species)&&
+    blessTarget.iceSign);
   var ev=applyBlessMerge(G.board,key(fromC,fromR),key(toC,toR),
     talentBonuses(G.board[key(fromC,fromR)]?G.board[key(fromC,fromR)].species:-1),
     G.time);
@@ -270,7 +276,8 @@ function blessMergeUnits(fromC,fromR,toC,toR){
     fusionShape(ev.toStage).name,"#7bf0a8",18);
   if(ev.survived)
     addFloat(fctr.x,fctr.y-62,"🍃 Celebi ficou!","#7bf0a8",16);
-  G.mana+=ev.mana;
+  gainMana(ev.mana);
+  if(articunoSignBless)triggerPlayerArticunoFusion(ev.toStage);
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();

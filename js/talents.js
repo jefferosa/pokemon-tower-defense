@@ -299,18 +299,18 @@ FORM_PATHS.snorlax=[
 /* Lendários: talento exclusivo próprio (sem Mega/Gigantamax, a forma
    é a manifestação lendária dele, com aura e habilidade novas). */
 FORM_PATHS.articuno=[
-  {id:"nevasca", name:"Articuno Nevasca Eterna", dex:144, types:["ice","flying"], type:"ice",
-   ability:"Nevasca Eterna", abilityKind:"ice",
-   desc:"A nevasca lendária cobre o campo: desacelera tudo e congela o bando em área.",
-   specName:"Zero Absoluto", specDesc:"Chance de congelar sobe para 25% (maestria).",
+  {id:"rei-nevasca", name:"Articuno Rei do Gelo", dex:144, types:["ice","flying"], type:"ice",
+   ability:"Marca de Gelo", abilityKind:"ice",
+   desc:"Rei do Gelo da nevasca: depois de 10s em batalha, um Articuno recebe a Marca de Gelo e vira o Rei do Gelo. A cada 10s ele pulsa: no PvP congela unidades inimigas por 5s (o número de alvos cresce com a fusão), destrói monstros comuns/invocados do seu caminho, causa 30% da vida máxima a um mini-chefe uma vez e congela chefe/mini-chefe uma vez por 1s (resistências reduzem). Em campanha/cooperativo, congela monstros do caminho, exceto o chefão. A Tempestade de Neve continua valendo.",
+   specName:"Marca de Gelo", specDesc:"Um Articuno vira Rei do Gelo após 10s e pulsa a cada 10s.",
    specFx:{},
-   fx:{dmgMul:1.42, mastery:true, splash:{radius:104,factor:0.55}, aura:"#8fd8f2"}},
-  {id:"voo", name:"Articuno Voo Glacial", dex:144, types:["ice","flying"], type:"flying",
-   ability:"Voo Glacial", abilityKind:"flying",
-   desc:"Voa sobre a horda empurrando todos para trás com rajadas congelantes.",
-   specName:"Asas de Gelo", specDesc:"+15% de velocidade de ataque já na especialização.",
-   specFx:{rateMul:1.15},
-   fx:{dmgMul:1.28, rateMul:1.2, mastery:true, push:34, slowOnHit:{factor:0.65,dur:1.6}, aura:"#38bdf8"}}
+   fx:{dmgMul:1.10, abilityMul:1.25, articunoKing:true, aura:"#8fd8f2"}},
+  {id:"rei-cristal", name:"Articuno Rei do Gelo", dex:144, types:["ice","flying"], type:"ice",
+   ability:"Marca de Gelo", abilityKind:"ice",
+   desc:"Rei do Gelo de cristal: depois de 10s em batalha, um Articuno recebe a Marca de Gelo e vira o Rei do Gelo. A cada 10s ele pulsa: no PvP congela unidades inimigas por 5s (o número de alvos cresce com a fusão), destrói monstros comuns/invocados do seu caminho, causa 30% da vida máxima a um mini-chefe uma vez e congela chefe/mini-chefe uma vez por 1s (resistências reduzem). Em campanha/cooperativo, congela monstros do caminho, exceto o chefão. A Tempestade de Neve continua valendo.",
+   specName:"Marca de Gelo", specDesc:"Um Articuno vira Rei do Gelo após 10s e pulsa a cada 10s.",
+   specFx:{},
+   fx:{dmgMul:1.15, abilityMul:1.15, articunoKing:true, aura:"#38bdf8"}}
 ];
 FORM_PATHS.zapdos=[
   {id:"tempestade", name:"Zapdos Tempestade Viva", dex:145, types:["electric","flying"], type:"electric",
@@ -443,12 +443,12 @@ var TALENT_TREES={
      T("👁️","Olhos do Caçador","+10% de velocidade e +10% de crítico.",{rateMul:1.10,critChance:0.10})]
   ]},
   articuno:{formKey:"articuno",rows:[
-    [T("🧊","Plumas Congelantes","Habilidade 15% mais forte e cada acerto desacelera 35% por 1,6s.",{abilityMul:1.15,slowOnHit:{factor:0.65,dur:1.6}}),
-     T("💨","Vento Polar","+12% de velocidade e empurrão leve ao acertar.",{rateMul:1.12,push:14})],
-    [T("❄️","Zero Absoluto","Chance de congelar sobe para 25%.",{mastery:true}),
-     T("🌀","Nevasca Cortante","Ataques explodem em gelo: vizinhos recebem 42% do dano.",{splash:{radius:88,factor:0.42}})],
-    [T("🌌","Aurora Glacial","+14% de dano e explosão de gelo maior (50% nos vizinhos).",{dmgMul:1.14,splash:{radius:100,factor:0.50}}),
-     T("🕊️","Voo da Nevasca","+12% de velocidade, empurrão forte e desaceleração ao acertar.",{rateMul:1.12,push:28,slowOnHit:{factor:0.70,dur:1.6}})]
+    [T("❄️","Sopro Congelante","O Articuno tem 50% de chance de surgir com o Sinal de Gelo. Fundir um Articuno com Sinal com outro Articuno igual reduz o ganho de mana do oponente em 60% por 4s no PvP. Em campanha/cooperativo, aumenta o seu ganho de mana em 60% por 4s.",{articunoSign:true,articunoManaFusion:true}),
+     T("⛓️","Correntes Congelantes","O Articuno tem 50% de chance de surgir com o Sinal de Gelo. Fundir um Articuno com Sinal com outro Articuno igual congela todos os monstros do seu caminho por 3s e aplica 8 acúmulos de Congelamento. Enquanto o Congelamento dura, chefes e mini-chefes não usam habilidades. Resistência/imunidade de controle reduz a parada, principalmente em chefes.",{articunoSign:true,articunoFreezeFusion:true})],
+    [T("🌨️","Frio Extremo","Articuno com Sinal de Gelo em fusão 4 ou maior tem 15% de chance de disparar os efeitos de fusão do Sinal quando a Tempestade de Neve dele aparece no seu lado do campo.",{articunoBlizzardFusionChance:0.15}),
+     T("🩸","Sangue Frio","Aumenta em 33% a duração dos efeitos de fusão do Sinal de Gelo do Articuno.",{articunoFusionDurationMul:1.33})],
+    [T("🧊","Caminhada Congelante","Fundir um Articuno com Sinal cobre o caminho do oponente de gelo por 5s no PvP: os monstros nele andam 35% mais rápido (não há armadilhas para destruir neste jogo). Em campanha/cooperativo, o gelo cobre o seu caminho e os monstros andam até 35% mais devagar por 5s, com resistência de tanque/mini-chefe/chefão.",{articunoIcePath:true}),
+     T("🛡️","Escudo de Gelo","Fundir um Articuno com Sinal protege os monstros do caminho do oponente de 40% do dano por 5s no PvP, e eles recebem 15% menos dano de Fantasma. Em campanha/cooperativo, em vez disso os monstros do seu caminho têm a armadura reduzida em 40% por 5s (teto menor em chefes).",{articunoShieldFusion:true})]
   ]},
   zapdos:{formKey:"zapdos",rows:[
     [T("⚡","Penas Carregadas","Habilidade 15% mais forte: o raio em cadeia bate mais.",{abilityMul:1.15}),
@@ -701,7 +701,11 @@ function emptyTalentBonuses(){
     soulsToSuperior:0,sacrificeCdDelta:0,sacrificeCleanse:false,
     sacrificeBuffBonus:0,furyDmgPerMoltres:0,moltresPulse:false,
     moltresArmorBreak:false,guardianDemote:false,guardianSwiftChance:0,
-    guardianPower:1,guardianSwift:false};
+    guardianPower:1,guardianSwift:false,
+    articunoSign:false,articunoManaFusion:false,
+    articunoFreezeFusion:false,articunoBlizzardFusionChance:0,
+    articunoFusionDurationMul:1,articunoIcePath:false,
+    articunoShieldFusion:false,articunoKing:false};
 }
 function applyTalentFx(b,fx){
   if(!fx)return b;
@@ -749,6 +753,17 @@ function applyTalentFx(b,fx){
   if(fx.guardianSwiftChance)b.guardianSwiftChance=Math.min(0.35,b.guardianSwiftChance+fx.guardianSwiftChance);
   if(fx.guardianPower)b.guardianPower*=fx.guardianPower;
   if(fx.guardianSwift)b.guardianSwift=true;
+  if(fx.articunoSign)b.articunoSign=true;
+  if(fx.articunoManaFusion)b.articunoManaFusion=true;
+  if(fx.articunoFreezeFusion)b.articunoFreezeFusion=true;
+  if(fx.articunoBlizzardFusionChance)
+    b.articunoBlizzardFusionChance=Math.min(0.45,
+      b.articunoBlizzardFusionChance+fx.articunoBlizzardFusionChance);
+  if(fx.articunoFusionDurationMul)
+    b.articunoFusionDurationMul*=fx.articunoFusionDurationMul;
+  if(fx.articunoIcePath)b.articunoIcePath=true;
+  if(fx.articunoShieldFusion)b.articunoShieldFusion=true;
+  if(fx.articunoKing)b.articunoKing=true;
   return b;
 }
 function bonusesFromTalentState(state,idx){

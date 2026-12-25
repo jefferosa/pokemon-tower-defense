@@ -501,6 +501,56 @@ function drawBoard(c,geo,view){
     c.fillText(pill,geo.BX+6+pw/2,geo.BY-10.5);
     c.restore();
   }
+
+  /* Articuno: caminho de gelo + Tempestade de Neve legíveis, sem
+     tampar casas/monstros (camada translúcida + neve caindo). */
+  if(view.articuno&&(view.articuno.pathIceActive||view.articuno.blizzardActive||
+     view.articuno.kingActive)){
+    c.save();
+    if(view.articuno.pathIceActive){
+      c.lineCap="round";c.lineJoin="round";
+      c.strokeStyle=view.articuno.pathIceKind==="hostile"
+        ?"rgba(125,211,252,.55)":"rgba(186,230,253,.62)";
+      c.lineWidth=38;
+      c.beginPath();geo.path.forEach(function(pt,i){
+        i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
+      c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=3;c.setLineDash([10,14]);
+      c.beginPath();geo.path.forEach(function(pt,i){
+        i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
+      c.setLineDash([]);
+      c.font="17px Nunito,sans-serif";c.textAlign="center";
+      for(var pi=0;pi<14;pi++){
+        var pp=posAtGeo(geo,(pi+0.5)/14*geo.pathLen);
+        c.fillText(pi%2?"❄️":"🧊",pp.x,pp.y+6);
+      }
+    }
+    if(view.articuno.blizzardActive||view.articuno.kingActive){
+      c.fillStyle=view.articuno.kingActive
+        ?"rgba(56,189,248,.16)":"rgba(186,230,253,.20)";
+      roundRectOn(c,geo.BX-10,geo.BY-10,COLS*geo.CW+20,ROWS*geo.CH+20,22);
+      c.fill();
+      c.font="18px Nunito,sans-serif";c.textAlign="center";
+      var flakes=fxReduced()?14:30;
+      for(var fi=0;fi<flakes;fi++){
+        var fx3=geo.BX+((fi*97+time*(55+(fi%5)*9))%(COLS*geo.CW));
+        var fy3=geo.BY-8+((fi*61+time*(95+(fi%4)*17))%(ROWS*geo.CH+24));
+        c.globalAlpha=0.55+((fi*37)%40)/100;
+        c.fillText(fi%4?"❄":"✦",fx3,fy3);
+      }
+      c.globalAlpha=1;
+      var icePill=view.articuno.kingActive?"👑 REI DO GELO":"❄️ TEMPESTADE DE NEVE";
+      c.font="900 14px Nunito,sans-serif";
+      var ipw=c.measureText(icePill).width+24;
+      var ipx=Math.max(8,Math.min(720-ipw-8,360-ipw/2));
+      var ipy=Math.max(8,geo.BY-28);
+      c.fillStyle="rgba(8,47,73,.88)";
+      roundRectOn(c,ipx,ipy,ipw,22,11);c.fill();
+      c.strokeStyle="rgba(125,211,252,.95)";c.lineWidth=1.8;
+      roundRectOn(c,ipx,ipy,ipw,22,11);c.stroke();
+      c.fillStyle="#e0f2fe";c.fillText(icePill,ipx+ipw/2,ipy+15.5);
+    }
+    c.restore();
+  }
   /* Guardiões aliados temporários ao lado do cristal. */
   (view.guardians||[]).forEach(function(g,gi){
     var gx=hero?hero.x-52-gi*26:geo.heroX-52-gi*26;
@@ -677,7 +727,7 @@ function drawBoard(c,geo,view){
        explosão da transformação por cima do brilho da casa. */
     drawFuryForm(c,ctr,u,time,furyAnim.amount);
     drawFuryBurst(c,ctr,time,furyAnim.burst);
-    var w=((u.aura?86:76)+u.stage*3.5)*(1+0.16*furyAnim.amount)*(u.superior?1.18:1)*(1+(u.pop||0)*0.35);
+    var w=((u.aura?86:76)+u.stage*3.5)*(1+0.16*furyAnim.amount)*(u.superior?1.18:1)*(u.iceKing?1.14:1)*(1+(u.pop||0)*0.35);
     var uAnim=attackAnimTransform(u.atk||null);
     if(uAnim.flash>0.02){
       c.save();c.globalAlpha=uAnim.flash*0.55;
@@ -752,6 +802,39 @@ function drawBoard(c,geo,view){
       /* Gengar (chefe do PvP): dormindo, não ataca. */
       c.font="19px Nunito,sans-serif";c.textAlign="center";
       c.fillText("💤",ctr.x,ctr.y-geo.CH/2+24);
+    }
+    if(u.iceKing){
+      /* Marca de Gelo: coroa + anel de cristal + selo do Rei. */
+      c.save();
+      c.strokeStyle="rgba(56,189,248,"+(0.8+Math.sin(time*7)*0.2)+")";
+      c.lineWidth=5;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,54,49,0,0,6.29);c.stroke();
+      c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=2.5;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,59,54,0,0,6.29);c.stroke();
+      c.font="24px Nunito,sans-serif";c.textAlign="center";
+      c.fillText("👑",ctr.x,ctr.y-geo.CH/2+25);
+      c.font="900 12px Nunito,sans-serif";
+      var kingTxt="❄️ REI DO GELO";
+      var kw=c.measureText(kingTxt).width+18;
+      c.fillStyle="rgba(8,47,73,.88)";
+      roundRectOn(c,ctr.x-kw/2,ctr.y+geo.CH/2-24,kw,19,9);c.fill();
+      c.strokeStyle="rgba(125,211,252,.95)";c.lineWidth=1.6;
+      roundRectOn(c,ctr.x-kw/2,ctr.y+geo.CH/2-24,kw,19,9);c.stroke();
+      c.fillStyle="#e0f2fe";c.fillText(kingTxt,ctr.x,ctr.y+geo.CH/2-10.5);
+      c.restore();
+    }else if(u.iceSign){
+      /* Sinal de Gelo: floco em círculo azul no canto superior
+         direito + anel fino — dá para ver quem fundir. */
+      c.save();
+      c.strokeStyle="rgba(125,211,252,"+(0.65+Math.sin(time*6)*0.3)+")";
+      c.lineWidth=3.5;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,50,45,0,0,6.29);c.stroke();
+      var signX=ctr.x+geo.CW/2-17, signY=ctr.y-geo.CH/2+18;
+      c.fillStyle="#0369a1";c.strokeStyle="#e0f2fe";c.lineWidth=2.5;
+      c.beginPath();c.arc(signX,signY,14,0,6.29);c.fill();c.stroke();
+      c.font="17px Nunito,sans-serif";c.textAlign="center";
+      c.fillText("❄️",signX,signY+6);
+      c.restore();
     }
     if(u.swapCd>0){
       c.font="900 14px Nunito,sans-serif";c.textAlign="center";
@@ -835,12 +918,29 @@ function drawBoard(c,geo,view){
     drawFusionFrame(c,du.x,du.y-4,du.stage,1.08,time);
     drawPokemonOn(c,du.x,du.y-6,(du.aura?96:86)+du.stage*3.5,du.dex,
       {wob:time*3,tilt:true,fallback:du.fallback||"❓"});
+    if(du.iceKing||du.iceSign){
+      c.font="22px Nunito,sans-serif";c.textAlign="center";
+      c.fillText(du.iceKing?"👑":"❄️",du.x+38,du.y-34);
+    }
     c.restore();
   }
   /* inimigos */
   (view.enemies||[]).forEach(function(e){
     var pos=(e.x!==undefined&&e.y!==undefined)?{x:e.x,y:e.y}:posAtGeo(geo,e.dist||0);
     var w=e.size*2.5;
+    var frostStacks=e.frostStacks!==undefined?e.frostStacks:
+      (typeof frostActive==="function"&&frostActive(e,time)?(e.frostStacks||0):0);
+    if(frostStacks>0||e.iceShield||(e.iceShieldUntil||0)>time){
+      c.save();
+      c.strokeStyle=e.iceShield||(e.iceShieldUntil||0)>time
+        ?"rgba(125,211,252,.95)":"rgba(56,189,248,.8)";
+      c.lineWidth=e.iceShield||(e.iceShieldUntil||0)>time?4.5:3.5;
+      c.beginPath();c.ellipse(pos.x,pos.y-2,e.size*1.05,e.size*0.92,0,0,6.29);
+      c.stroke();
+      c.font="16px Nunito,sans-serif";c.textAlign="center";
+      c.fillText("❄️",pos.x-e.size*0.72,pos.y-e.size*0.55);
+      c.restore();
+    }
     drawPokemonOn(c,pos.x,pos.y-4,w,e.dex,{wob:time*7+(e.wob||0),tilt:true,flash:e.flash||0,fallback:TYPES[e.type]?TYPES[e.type].icon:"❓"});
     var pct=e.hpFrac!==undefined?Math.max(0,Math.min(1,e.hpFrac))
       :Math.max(0,e.hp/e.maxHp);
@@ -917,7 +1017,7 @@ function draw(){
     var sm=talentBonuses(di).supportMul;
     if(sm&&sm!==1)supportMulBySpecies[di]=sm;
   });
-  var bonusOpts={silenced:G.mode==="pvp"&&window.pvpBossAura?pvpBossAura(G.enemies).silenced:false,
+  var bonusOpts={silenced:G.mode==="pvp"&&window.pvpBossAura?pvpBossAura(G.enemies,G.time).silenced:false,
      alignMul:alignIdx>=0?talentBonuses(alignIdx).alignMul:1,
      supportMulBySpecies:supportMulBySpecies};
   var moltresIdx=furySpeciesIdx();
@@ -934,7 +1034,8 @@ function draw(){
       alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
       fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
       talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
-      blessFx:(u.blessFxUntil||0)>G.time,atk:attackAnimState(u,G.time),
+      blessFx:(u.blessFxUntil||0)>G.time,
+      iceSign:!!u.iceSign,iceKing:!!u.iceKing,atk:attackAnimState(u,G.time),
       frozen:(u.frozenUntil||0)>G.time,swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
   });
@@ -958,6 +1059,7 @@ function draw(){
         x:BoardDrag.x,y:BoardDrag.y,stage:du2.stage,
         dex:ddisp.form?ddisp.dex:fusionDex(du2.species,du2.stage),
         aura:ddisp.form?ddisp.form.fx.aura:null,
+        iceSign:!!du2.iceSign,iceKing:!!du2.iceKing,
         fallback:TYPES[ddisp.type].icon,
         hoverCell:hover?hover.cell:null,
         hoverKind:hover?hover.kind:null,hoverLabel:hover?hover.label:null};
@@ -977,6 +1079,7 @@ function draw(){
     moltres:G.moltres?{inDeck:G.moltres.inDeck,souls:G.moltres.souls||0,
       threshold:moltresIdx>=0?moltresSoulsThreshold(talentBonuses(moltresIdx)):20}:null,
     guardians:G.guardians||[],
+    articuno:articunoView(G.articuno,G.time),
     projectiles:G.projectiles,particles:G.particles,floats:G.floats,
     shake:G.shake,flash:G.flash,paused:G.paused,over:G.over
   });

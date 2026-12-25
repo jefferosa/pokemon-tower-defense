@@ -132,7 +132,7 @@ var SPECIES = [
   {arena:8,type:"fairy",    rarity:"lendario", cat:"suporte", support:[{kind:"dmg",value:0.10},{kind:"rate",value:0.05}], target:"near",   dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:255, rate:1.35, crit:0.06, bonusDmg:77, heroCd:7, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo. Controle tem retorno decrescente; chefes resistem ainda mais."},
   /* Articuno jogável (também é o chefão da Fase 6). Anexado no fim
      para não deslocar os índices do save. */
-  {arena:2, type:"ice",      rarity:"lendario", cat:"controle", target:"boss",   dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:275, rate:1.05, crit:0.05, bonusDmg:83, heroCd:6, ability:"Nevasca Lendária", desc:"Desacelera muito e pode congelar de vez. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:2, type:"ice",      rarity:"lendario", cat:"controle", target:"first", blizzard:true, dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:54, rate:0.833333, crit:0.05, bonusDmg:16, heroCd:4.5, ability:"Tempestade de Neve", desc:"Ataca o primeiro da fila a cada 1,2s e, a cada 7s, conjura uma Tempestade de Neve em TODOS os monstros do caminho: aplica Congelamento acumulável, que causa dano a cada 0,4s, destrói a armadura e desacelera. Cada acúmulo adicional aumenta o dano de Congelamento em 100%; a lentidão cresce com a fusão, até 50% (chefes resistem)."},
   /* Charizard LENDÁRIO: carta separada da linha comum do Charmander
      (índice 0, que continua comum e evoluindo em batalha). Entra no
      fim do elenco (índice 33) para não deslocar o save. Obtenção
@@ -277,6 +277,69 @@ function blessText(){
 function alignmentShortText(){
   return "🧠 Sincronia Mental: só Mewtwo alinhado ganha bônus — horizontal +35%/+55%/+85% de dano (3/4/5), "+
     "vertical +35% de velocidade e cruzamento em ✦ Harmonia (+50% de dano e ataque em área).";
+}
+
+/* ===== TEMPESTADE DE NEVE (habilidade de UMA lendária: Articuno) =====
+   Controle/penalidade de dano baixo: ataca o primeiro alvo e, a
+   cada 7s, cada Articuno em campo conjura a nevasca em TODOS os
+   monstros do tabuleiro do dono. Congelamento acumula (dano a cada
+   0,4s; cada acúmulo adicional = +100% desse dano) e destrói a
+   armadura (o monstro passa a receber mais dano). A lentidão da
+   nevasca cresce com o nível de fusão e acumula entre aplicações,
+   com teto de 50% — chefes/mini-chefes resistem a parte dela.
+   Escala de coleção própria, na faixa dos atributos exibidos:
+   nível 7 = 160 de dano, nível 8 = 192 (+38 para o 9), desaceleração
+   e recarga do herói de 4,5% no nível 8 (+0,5% por nível) e dano de
+   geladura 12 no nível 8 (+3 por nível). */
+var ARTICUNO_ACTIVATION=7;
+var FROST_TICK=0.4;
+var FROST_DURATION=6;
+var FROST_SLOW_DURATION=4;
+var FROST_MAX_STACKS=12;
+var FROST_ARMOR_PER_STACK=0.04;
+function isBlizzardSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].blizzard);}
+function blizzardSpeciesIdx(){
+  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].blizzard)return i;
+  return -1;
+}
+function articunoStats(level){
+  level=Math.max(1,Math.min(15,level||7));
+  var dmg=160*Math.pow(1.2,level-7);
+  return {dmg:dmg,bonusDmg:dmg*0.30,interval:1.2,rate:1/1.2,
+    activation:ARTICUNO_ACTIVATION,
+    slowPct:0.5+0.5*level,
+    frostDmg:Math.max(2,3*level-12),
+    heroCd:0.5+0.5*level};
+}
+/* Dano/recarga exibidos e usados na batalha: Articuno tem escala
+   própria; as outras cartas seguem dano base × nível de coleção. */
+function speciesCollectionDamage(idx,level){
+  if(isBlizzardSpecies(idx))return articunoStats(level).dmg;
+  return SPECIES[idx].dmg*(typeof levelMul==="function"?levelMul(level):1);
+}
+function speciesCollectionBonusDamage(idx,level){
+  if(isBlizzardSpecies(idx))return articunoStats(level).bonusDmg;
+  return (SPECIES[idx].bonusDmg||0)*(typeof levelMul==="function"?levelMul(level):1);
+}
+function speciesHeroCd(idx,level){
+  if(isBlizzardSpecies(idx))return articunoStats(level).heroCd;
+  return (SPECIES[idx]&&SPECIES[idx].heroCd)||0;
+}
+function articunoText(){
+  return "❄️ <b>Tempestade de Neve (só do Articuno):</b> lendário de "+
+    "<b>controle</b> da Arena 2, de dano baixo. Ataca o <b>primeiro da fila</b> "+
+    "a cada <b>1,2s</b> e o acerto desacelera o alvo. A cada <b>7s</b>, cada "+
+    "Articuno em campo conjura uma <b>Tempestade de Neve em todos os monstros</b> "+
+    "do seu caminho, aplicando <b>Congelamento</b>. Aplicações de vários "+
+    "Articuno <b>acumulam</b>: o Congelamento causa dano a cada <b>0,4s</b>, "+
+    "cada acúmulo adicional aumenta esse dano em <b>100%</b> e a geladura "+
+    "<b>destrói a armadura</b> (o monstro recebe mais dano, com teto menor em "+
+    "mini-chefe/chefão). A <b>lentidão da nevasca cresce com o nível de fusão</b> "+
+    "e acumula entre aplicações, até <b>50%</b>; tanque, mini-chefe e chefão "+
+    "resistem a parte dela, então a nevasca atrasa sem travar o chefe. "+
+    "No nível de coleção 8: <b>192 de dano</b> (+38 no próximo), "+
+    "<b>4,5% de desaceleração</b> (+0,5%), <b>12 de dano de geladura</b> (+3) "+
+    "e <b>4,5% de recarga do herói</b> (+0,5%).";
 }
 /* Onde conseguir uma carta (texto do detalhe). */
 function legendaryCharizardIdx(){

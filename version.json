@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "PvP espelhado: os monstros do oponente agora nascem em cima e descem, os seus sobem. Nova lista de Amigos: pesquise pelo nome escolhido no jogo, aceite pedidos e convide um amigo para o Cooperativo — ou busque aleatório. Repetir andar paga ouro; baú só na primeira vitória.",
-  "contentVersion": 35,
-  "contentVersionName": "1.34",
+  "changelog": "Masmorras do Cooperativo refeitas: capítulos em faixas coloridas, cada andar como sala com botão Jogar grande — inclusive repetir andar já concluído para farmar ouro (baú só na 1ª vitória). Toque em Jogar para escolher o deck e buscar aleatório ou convidar amigo naquele andar.",
+  "contentVersion": 36,
+  "contentVersionName": "1.35",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.34"
+  "version": "1.35"
 }

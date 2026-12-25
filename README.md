@@ -342,11 +342,21 @@ http://localhost:8000.
   desabilitado. Os decks persistem no save da conta; save antigo (um
   deck só) vira o **Deck 1** e os demais começam como cópia dele,
   prontos para editar — nada do progresso é apagado.
-- **Cooperativo 🤝🏰 — Masmorras em mapa único (1.33):** a tela do
-  modo tem cabeçalho de temporada/modificador, capítulos
-  expansíveis e cada andar como sala com monstros/chefes do
-  andar, baú/recompensa, poder recomendado, botão **▶ Jogar**
-  grande e ✓ nos concluídos, rolando por dentro no celular.
+- **Cooperativo 🤝🏰 — Masmorras em mapa único (1.35):** a tela do
+  modo abre direto nas Masmorras: cabeçalho de temporada com
+  tempo restante, faixa do modificador e **capítulos em faixas
+  coloridas fechadas** (um aberto por vez). Capítulo aberto
+  mostra cada andar como **sala** com monstros/chefes, baú à
+  direita (✓ verde quando já ganho), poder recomendado e botão
+  **▶ Jogar** grande em todo andar liberado — concluído vira
+  **▶ Jogar de novo** para repetir/farmar; bloqueado mostra
+  cadeado e requisito. Só depois do Jogar vem a tela de deck +
+  **🔎 Buscar aleatório**/**👥 Convidar amigo** daquele andar
+  exato, com **◀ Voltar aos andares** restaurando capítulo e
+  rolagem. (Correção da 1.35: antes a lista ficava abaixo de
+  cabeçalho/chips/deck/time e as salas só tinham Buscar/
+  Convidar direto, sem Jogar — ele não achava como escolher
+  nem repetir andar.)
   Progressão preservada: **5 capítulos** — 15 andares/2 chefes →
   20/3 → 20/4 → 20/5 → 25/5 (100 andares) — e depois o **♾️
   Andar Infinito**; baú lendário no Andar 6 e múltiplos de 6 uma

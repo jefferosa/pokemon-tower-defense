@@ -268,12 +268,16 @@ http://localhost:8000.
   liberada não há marca; carta sem árvore nunca tem. Vale só
   fora da batalha: detalhe, coleção/deck, hub e modal de
   preparação — em campo (unidade no tabuleiro, dock e faixa do
-  oponente/parceiro) não aparece. A aba **Talentos** virou árvore vertical
-  clara: descrição do talento selecionado fixa no topo, nós dos
-  dois caminhos ligados por linhas a um eixo central com os
-  marcos 9/11/13/15 no meio, cadeado nos bloqueados, caminho
-  ativo aceso em verde e as formas finais (15) em destaque no
-  fim — regras, custos (🧩 2/3/5/8) e alternância grátis iguais.
+  oponente/parceiro) não aparece. A aba **Talentos** é uma árvore
+  vertical clara **numa tela só, sem rolagem** (1.43, após o layout
+  quebrar no aparelho por falta dos estilos-base da grade):
+  descrição compacta do talento selecionado no topo do painel
+  claro, nós dos dois caminhos ligados por linhas a um eixo
+  central com os marcos 9/11/13/15 no meio, cadeado nos
+  bloqueados, caminho ativo aceso em verde, formas finais (15)
+  em destaque na última fileira e rodapé curto com a próxima
+  fileira/reset — regras, custos (🧩 2/3/5/8) e alternância
+  grátis iguais.
   **Rebalanceamento 1.29:** dano/intervalo/crítico/dano bônus contra
   chefes/recarga do herói de todas as cartas na nova escala (comum
   de referência ~195 de dano; Moltres 522 de dano e 0,8s no nível de

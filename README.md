@@ -22,7 +22,7 @@ js/
   trophy-road.js      Trilha de Troféus subindo de baixo pra cima, marcos e baú lendário
   career.js           Missões de Carreira: capítulos de 10 missões em ordem
   card-detail.js      Detalhe da carta: abas Carta/Atributos/Talentos/Info, Atualizar
-  phase-modal.js      Modal da fase/Onda Infinita/PvP: chefão, deck, Iniciar sempre visível
+  phase-modal.js      Modal da fase/Onda Infinita/PvP/Cooperativo: chefão, deck, Iniciar sempre visível
   admin.js            Conta ADM separada (testes): infinita/desbloqueada, sem botão e sem gravar no save
   home.js             Tela inicial (hub): modos de jogo e atalhos
   shop-chests.js      Baús e loja
@@ -31,6 +31,7 @@ js/
   endless.js          Modo Onda Infinita (só recompensas): ondas sem fim
   pvp-bosses.js       Chefes do PvP: agenda de 1 min, absorção do campo, habilidades
   pvp.js              PvP ranqueado online (Realtime) + bot por arena
+  coop.js             Cooperativo por andares (farm de ouro) + bot aliado
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
@@ -262,6 +263,27 @@ http://localhost:8000.
   desabilitado. Os decks persistem no save da conta; save antigo (um
   deck só) vira o **Deck 1** e os demais começam como cópia dele,
   prontos para editar — nada do progresso é apagado.
+- **Cooperativo 🤝 (farm de ouro):** dois treinadores defendem juntos,
+  cada um no seu tabuleiro (parceiro em cima, jogador embaixo), subindo
+  **andares sem teto** (8–12 ondas por andar, mini-chefe no meio e
+  chefão na última onda). **6 corações compartilhados** pela dupla:
+  monstro que passa em qualquer tabuleiro tira do mesmo coração
+  (chefão tira 2). As ondas nascem iguais dos dois lados (seed da
+  partida) e a próxima só começa quando os dois limparam a atual.
+  Vencer paga **ouro na escala atual** (Andar 1: 1.500 ao repetir,
+  3.000 na primeira conclusão; Andar 5: 6.100/12.200; Andar 10:
+  35.200/70.400), crescendo por andar, mais algumas cópias
+  comuns/raras — **nada de lendária** e **nenhum troféu**: subir de
+  arena continua sendo só no PvP Ranqueado. Completar um andar libera
+  o próximo (progresso salvo na conta; save antigo entra no Andar 1).
+  Pareamento online pelo mesmo Realtime do PvP: mesmo andar primeiro,
+  amplia para um andar acima ou abaixo (a partida roda no menor dos
+  dois) e, sem parceiro em ~18s, entra **bot aliado** com deck/níveis
+  adequados ao andar, limitados pela força do deck do jogador para
+  não carregar a dupla sozinho. Se o parceiro online cair no meio,
+  um bot aliado assume o tabuleiro dele. Batalhas cooperativas contam
+  para missões/passe/carreira genéricas (batalhas jogadas/vencidas,
+  dano, monstros), sem obrigar o modo para progredir no PvP.
 - **Onda Infinita (só recompensas):** ondas sem fim, cada vez mais fortes
   (vida ~+18% por onda, tipos novos conforme avança), **mini-chefe a cada
   5 ondas** e **chefão a cada 10**. O jogador tem **3 corações**: monstro

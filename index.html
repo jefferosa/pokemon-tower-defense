@@ -138,6 +138,10 @@
           <span class="mode-caption" id="homeEndlessInfo"></span>
         </div>
       </div>
+      <div class="mode-coop-row">
+        <button class="mode-big mode-big-coop" id="modeCoopBtn">🤝 Cooperativo · Farm de Ouro</button>
+        <span class="mode-caption" id="homeCoopInfo"></span>
+      </div>
     </div>
 
     <!-- Campanha: tocar numa fase abre o modal da fase (chefão, deck, iniciar) -->
@@ -336,6 +340,7 @@
       <li><b>Subir o nível da coleção ⬆️:</b> no detalhe da carta ou do herói, <b>Atualizar</b> paga <b>cópias + moedas</b>. No começo atualizar é barato (até o Nv. 6, no máximo <b>1.000 de ouro</b>); nos níveis altos o ouro sobe forte — do Nv. 11 para o 12 são <b>25.000</b> (comum), <b>30.000</b> (rara) e <b>40.000</b> (épica). Quanto mais rara a carta, <b>menos cópias</b> ela pede e mais ouro custa. Partidas, missões, passe, trilha e carreira pagam ouro nessa nova escala. <b>Lendária já vem no Nv. 7</b> e sobe com poucas cópias: <b>Nv. 8 pede 1 cópia, Nv. 9 pede 2, Nv. 10 pede 3</b> e assim por diante, até o <b>Nv. 15 pedir 8</b>. Cada lendária repetida que você ganhar ou comprar entrega <b>exatamente 1 cópia</b>.</li>
       <li><b>Trilha de Troféus 🏆:</b> toque na sua arena no início ou no botão <b>Trilha</b>. Ela sobe <b>de baixo pra cima</b> e abre na sua altura; toque num prêmio para ver as informações e resgatar. A cada <b>30 troféus</b> há um prêmio (moedas, cópias, cristais, equipamento, Fragmento, baú), e cada faixa de arena mostra o <b>poder recomendado</b> e as <b>cartas que ela desbloqueia</b>. Resgate é <b>uma vez só pelo seu recorde de troféus</b> — descer de arena não libera de novo, e quem já tem troféus resgata os marcos atrasados. A partir do marco da <b>Arena 7</b> (e 8, 9, 10 e prestígio), o prêmio é um <b>👑 baú de carta lendária</b>: uma lendária aleatória entre as liberadas naquela arena.</li>
       <li><b>Campanha e Onda Infinita</b> são só para <b>recompensas</b> (moedas e cópias; gemas/Fragmentos só em marcos raros) — não dão troféus.</li>
+      <li><b>Cooperativo 🤝🏰:</b> defenda <b>junto com um parceiro</b>, cada um no seu tabuleiro, subindo <b>andares sem teto</b> — é o modo de <b>farmar ouro</b>. Vocês dividem <b>6 corações</b>: monstro que passa em qualquer tabuleiro tira do mesmo coração (chefão tira 2). As ondas nascem iguais dos dois lados e a próxima só começa quando <b>os dois limparam</b> a atual; tem mini-chefe no meio do andar e chefão na última onda. Vencer paga <b>muito ouro</b> (mais a cada andar; <b>primeira conclusão paga o dobro</b>, repetir paga o valor normal de farm) e algumas cópias comuns/raras — <b>nada de lendária</b> aqui. Completar um andar <b>libera o próximo</b>. A busca procura parceiro no <b>mesmo andar</b>, amplia para um andar acima ou abaixo se ninguém aparecer e, por fim, entra um <b>bot aliado</b> adequado ao andar. Cooperativo <b>não dá troféu nem sobe arena</b> — o foco de progressão continua sendo o PvP Ranqueado.</li>
       <li><b>Invocar:</b> botão abaixo do tabuleiro traz um Pokémon do deck (custo de mana sobe a cada invocação).</li>
       <li><b>Cartas na partida (mana):</b> toque nas 5 cartas embaixo para subir até o <b>nível 5</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível).</li>
       <li><b>7 níveis de fusão 🔷:</b> a unidade nasce no <b>nível 1, com um círculo</b> ao redor. Cada fusão muda a forma ao redor dela: <b>círculo → triângulo → quadrado → pentágono → hexágono → estrela → coroa dourada</b> (nível 7, máximo, com o número no selo). Cada nível aumenta <b>dano</b> (×1 / ×2,2 / ×4,6 / ×9,2 / ×17,5 / ×32 / ×56), <b>velocidade de ataque</b> (+7% por nível) e a <b>força da habilidade</b> (+18% por nível). A espécie evolui nos marcos: fusão 1–2 forma base, 3–5 forma intermediária, 6–7 forma final.</li>
@@ -373,8 +378,8 @@
 <!-- ===== PVP: BUSCA DE OPONENTE ===== -->
 <div class="overlay" id="pvpSearchOverlay" role="dialog" aria-modal="true" aria-label="Procurando oponente para o PvP">
   <div class="modal pvp-search-modal">
-    <div class="pvp-search-icon" aria-hidden="true">⚔️</div>
-    <h2>PvP Ranqueado</h2>
+    <div class="pvp-search-icon" id="pvpSearchIcon" aria-hidden="true">⚔️</div>
+    <h2 id="pvpSearchTitle">PvP Ranqueado</h2>
     <p id="pvpSearchText" role="status">Procurando um treinador da sua arena…</p>
     <p class="pvp-search-meta" id="pvpSearchMeta"></p>
     <div class="pvp-search-spinner" aria-hidden="true"></div>
@@ -482,6 +487,7 @@
 <script src="js/endless.js"></script>
 <script src="js/pvp-bosses.js"></script>
 <script src="js/pvp.js"></script>
+<script src="js/coop.js"></script>
 <script src="js/render.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/save.js"></script>

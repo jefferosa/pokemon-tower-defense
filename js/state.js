@@ -1,7 +1,7 @@
 /* Estado global (META), regras de nível, som e toast. */
 /* ================= META (coleção, moedas, deck) ================= */
 var META = {
-  coins: 1000, gems: 60, talentShards: 3,
+  coins: 3000, gems: 60, talentShards: 3,
   cards: SPECIES.map(function(sp,idx){return {unlocked:idx<5, level:1, copies:0, talents:{}};}),
   heroes: {},
   /* 5 decks montáveis (slots 1–5). META.deck é
@@ -60,24 +60,26 @@ function applyLegendaryStartLevel(idx,st){
   return st;
 }
 /* Tabelas de subida de nível de coleção (índice = nível atual,
-   valor = custo para o próximo). Cópias pedidas caem conforme a
-   raridade, porque cópia rara custa a aparecer; o ouro sobe com
-   raridade e nível, sem virar o gargalo.
+   valor = custo para o próximo). Começo barato (até o Nv. 6,
+   no máximo 1.000 de ouro); depois o ouro sobe forte: do Nv. 11
+   para o 12 são 25.000 (comum), 30.000 (rara) e 40.000 (épica),
+   e continua subindo até o 15. Cópias seguem a mesma ideia:
+   comum pede muitas, rara menos e épica bem menos.
    Lendária já nasce no Nv. 7 e sobe com poucas cópias:
    Nv. 8 pede 1, Nv. 9 pede 2, e assim por diante até o Nv. 15
-   pedir 8 (36 cópias do 7 ao 15). Cada lendária repetida que o
-   jogador ganha/comprar entrega exatamente 1 cópia (grantCard). */
+   pedir 8 (36 cópias do 7 ao 15), com ouro acima da épica.
+   Cada lendária repetida entrega exatamente 1 cópia (grantCard). */
 var CARD_COPIES_TO_NEXT={
-  comum:   [0,2,4,8,15,25,40,60,80,110,150,200,260,340,440],
-  raro:    [0,1,2,4,8,13,20,30,40,55,75,100,130,170,220],
-  epico:   [0,1,1,2,4,6,10,15,20,28,38,50,65,85,110],
+  comum:   [0,5,10,20,40,80,150,300,500,800,1200,2000,2500,3000,4000],
+  raro:    [0,2,5,10,20,40,75,150,250,400,500,600,800,1000,1300],
+  epico:   [0,1,2,4,8,15,25,40,50,60,70,80,120,160,220],
   lendario:[0,1,1,1,1,1,1,1,2,3,4,5,6,7,8]
 };
 var UPGRADE_GOLD_COST={
-  comum:   [0,20,40,70,110,160,220,300,400,520,680,880,1150,1500,2000],
-  raro:    [0,30,60,100,160,240,330,450,600,780,1020,1320,1700,2250,3000],
-  epico:   [0,45,90,160,250,360,500,675,900,1170,1530,1980,2600,3400,4500],
-  lendario:[0,60,120,200,300,420,550,700,900,1200,1600,2100,2700,3500,4500]
+  comum:   [0,50,100,200,400,700,1000,2500,5000,10000,16000,25000,35000,50000,70000],
+  raro:    [0,60,120,240,480,850,1200,3000,6000,12000,19200,30000,42000,60000,85000],
+  epico:   [0,80,160,320,640,1000,1600,4000,8000,16000,25600,40000,56000,80000,110000],
+  lendario:[0,100,200,400,800,1200,2000,5000,10000,18000,30000,50000,70000,95000,130000]
 };
 function copiesToNext(level,idx){
   if(level>=COLLECTION_MAX)return 0;

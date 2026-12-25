@@ -84,7 +84,7 @@ var PhaseModal={
         "♾️ Sem limite de tempo — acaba só nos corações",
         "👑 Chefe a cada 1 min, com habilidade única (Mr. Mime embaralha, Mewtwo baixa nível…)",
         "🌀 Chefe absorve os monstros do campo e vira HP — só ele fica em campo até cair",
-        "🎁 Subir de arena paga 💎 gemas + 🧩 Fragmentos + 🎒 equipamento (1 vez por arena) · herói raro na Arena 3, épico na 6 e herói 👑 lendário na 10 · carta lendária não vem por subir de arena: é sorte em baú ou compra cara na loja · depois da 10, a Liga continua a cada +300 troféus (11 aos 2.900, 12 aos 3.200…)",
+        "🎁 Subir de arena paga 🪙 moedas + 💎 gemas + 🧩 Fragmentos + 🎒 equipamento (1 vez por arena) · herói raro na Arena 3, épico na 6 e herói 👑 lendário na 10 · carta lendária não vem por subir de arena: é sorte em baú ou compra cara na loja · depois da 10, a Liga continua a cada +300 troféus (11 aos 2.900, 12 aos 3.200…)",
         epicLegendaryUnlockText(),
         "📊 "+pvpSt.wins+" vitórias · "+pvpSt.losses+" derrotas"+
           (pvpSt.best?" · recorde 🏆 "+formatNumber(pvpSt.best):""),
@@ -103,11 +103,11 @@ var PhaseModal={
       desc=p.desc;
       bossImg=imgSrc(p.bossDex); bossAlt="Chefão final: "+p.boss;
       var typeNames=p.types.map(function(t){return TYPES[t].icon+" "+TYPES[t].label;}).join(" · ");
-      var rewardCoins=180+this.phase*70+(clearedPhases[this.phase]?0:150);
+      var rewardCoins=600+this.phase*300+(clearedPhases[this.phase]?0:1000);
       var rewardGems=clearedPhases[this.phase]?0:2+Math.floor(this.phase/2);
       var rewardShards=!clearedPhases[this.phase]&&this.phase>=3?1:0;
       chips=[p.waves+" ondas","❤️❤️❤️ 3 corações (chefão tira 2)","Inimigos: "+typeNames,"👑 Chefão final: "+p.boss,
-        "Recompensa: 🪙 "+rewardCoins+(rewardGems?" + 💎 "+rewardGems:"")+(rewardShards?" + 🧩 "+rewardShards:"")+(clearedPhases[this.phase]?" (gemas/Fragmentos só na 1ª vitória)":""),
+        "Recompensa: 🪙 "+formatNumber(rewardCoins)+(rewardGems?" + 💎 "+rewardGems:"")+(rewardShards?" + 🧩 "+rewardShards:"")+(clearedPhases[this.phase]?" (gemas/Fragmentos só na 1ª vitória)":""),
         clearedPhases[this.phase]?"✓ Fase vencida · "+starTxt:"Estrelas: "+starTxt];
     }
     var deckValid=META.deck.length>=5;

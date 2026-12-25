@@ -16,9 +16,9 @@ var CAREER_TEMPLATES=[
   {event:"endlessWaves",icon:"♾️",base:20,label:function(n){return "Sobreviva a "+n+" ondas na Onda Infinita";}},
   {event:"kills",icon:"☠️",base:90,label:function(n){return "Derrote "+formatNumber(n)+" monstros";}},
   {event:"damage",icon:"💥",base:25000,label:function(n){return "Cause "+formatNumber(n)+" de dano em batalhas";}},
-  {event:"cardsObtained",icon:"🃏",base:35,label:function(n){return "Obtenha "+n+" cópias de cartas";}},
+  {event:"cardsObtained",icon:"🃏",base:1000,label:function(n){return "Obtenha "+n+" cópias de cartas";}},
   {event:"cardUpgrade",icon:"⬆️",base:2,label:function(n){return "Atualize cartas ou heróis "+n+" vezes";}},
-  {event:"coinsSpent",icon:"🪙",base:500,label:function(n){return "Gaste "+formatNumber(n)+" moedas";}},
+  {event:"coinsSpent",icon:"🪙",base:10000,label:function(n){return "Gaste "+formatNumber(n)+" moedas";}},
   {event:"missionClaimed",icon:"📋",base:3,label:function(n){return "Resgate "+n+" missões diárias ou semanais";}},
   {event:"pvpWon",icon:"👑",base:2,label:function(n){return "Vença "+n+" partidas de PvP ranqueado";}},
   {event:"trophiesGained",icon:"🏆",base:60,label:function(n){return "Ganhe "+n+" troféus no PvP";}}
@@ -38,19 +38,19 @@ function careerScale(chapter){
 function careerTarget(tpl,chapter,finale){
   var raw=tpl.base*careerScale(chapter)*(finale?1.35:1);
   if(tpl.event==="damage")return Math.round(raw/1000)*1000;
-  if(tpl.event==="coinsSpent")return Math.round(raw/50)*50;
+  if(tpl.event==="coinsSpent")return Math.round(raw/500)*500;
   return Math.max(1,Math.round(raw));
 }
 function careerMissionReward(chapter,index){
   var c=chapter, i=index;
   switch((i+c)%6){
-    case 0:return [{kind:"coins",qty:220+c*70+i*25}];
-    case 1:return [{kind:"card",rarity:c>=5?"epico":"raro",qty:c>=5?3:6+Math.floor(c/2)}];
+    case 0:return [{kind:"coins",qty:1500+c*500+i*250}];
+    case 1:return [{kind:"card",rarity:c>=5?"epico":"raro",qty:c>=5?30:120+Math.floor(c/2)*20}];
     case 2:return [{kind:"gems",qty:4+Math.floor(c/2)}];
-    case 3:return [{kind:"coins",qty:320+c*80},{kind:"card",rarity:"comum",qty:10+c}];
+    case 3:return [{kind:"coins",qty:2000+c*500},{kind:"card",rarity:"comum",qty:250+c*50}];
     case 4:return [{kind:"equipment",rarity:c>=7?"epico":c>=3?"raro":"comum",seedHint:c*10+i}];
     default:return c>=4&&i>=6
-      ?[{kind:"shards",qty:1},{kind:"coins",qty:250+c*50}]
+      ?[{kind:"shards",qty:1},{kind:"coins",qty:2000+c*500}]
       :[{kind:"chest",chestId:c>=6?"grande":"poke",name:c>=6?"Grande Baú":"Poké Baú"}];
   }
 }
@@ -65,7 +65,7 @@ function careerFinalReward(chapter){
     case 1:return [{kind:"chest",chestId:"grande",name:"Grande Baú"},{kind:"gems",qty:8+chapter}];
     case 2:return [{kind:"equipment",rarity:chapter>=7?"epico":"raro",seedHint:chapter*31},
       {kind:"gems",qty:10+chapter}];
-    case 3:return [{kind:"shards",qty:2+Math.floor(chapter/4)},{kind:"coins",qty:700+chapter*120}];
+    case 3:return [{kind:"shards",qty:2+Math.floor(chapter/4)},{kind:"coins",qty:10000+chapter*1000}];
     case 4:return [{kind:"chest",chestId:"mestre",name:"Baú Mestre"}];
     default:return [{kind:"equipment",rarity:"epico",seedHint:chapter*47},
       {kind:"shards",qty:2},{kind:"gems",qty:15+chapter}];

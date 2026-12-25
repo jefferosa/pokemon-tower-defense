@@ -1149,7 +1149,7 @@ function endBattle(won){
   var phase=PHASES[G.phase], coins, gems, shards=0;
   if(won){
     var firstClear=!clearedPhases[G.phase];
-    coins=180+G.phase*70+(firstClear?150:0);
+    coins=600+G.phase*300+(firstClear?1000:0);
     /* Gemas/Fragmentos raros: campanha repetida não farma. Primeira
        vitória paga pouco; o grosso vem de arena, missões e passe. */
     gems=firstClear?2+Math.floor(G.phase/2):0;
@@ -1166,7 +1166,7 @@ function endBattle(won){
     $("nextBtn").style.display=G.phase+1<PHASES.length?"":"none";
     sfx("win");
   }else{
-    coins=G.wave*12; gems=0;
+    coins=G.wave*60; gems=0;
     $("resultTitle").textContent="💔 Sem corações...";
     $("resultStars").textContent="";
     $("resultText").textContent="As hordas venceram na onda "+G.wave+" de "+phase.waves+". Funda Pokémon mais cedo, use a habilidade do herói e tente de novo!";
@@ -1181,7 +1181,7 @@ function endBattle(won){
   $("resultStats").classList.add("hidden");
   $("retryBtn").textContent="↻ Jogar de novo";
   $("menuBtn").textContent="Voltar ao início";
-  $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+coins+"</b>"+(gems?" · <b>💎 +"+gems+"</b>":"")+
+  $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+formatNumber(coins)+"</b>"+(gems?" · <b>💎 +"+gems+"</b>":"")+
     (shards?" · <b>🧩 +"+shards+" Fragmentos</b>":"");
   setTimeout(function(){$("resultOverlay").classList.add("show");},650);
   updateHUD(); renderWallet(); SaveManager.persistLocal();

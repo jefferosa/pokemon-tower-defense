@@ -1876,7 +1876,7 @@ var PVP={
     var arenaBefore=currentArena();
     var res=applyPvpTrophies(won,opp.trophies);
     var arenaN=arenaPowerLevel(arenaBefore.n);
-    var coins=won?100+arenaN*25:35+arenaN*5;
+    var coins=won?700+arenaN*250:250+arenaN*50;
     /* Vitória comum não farma gema/Fragmento: prêmio grande é
        SUBIR de arena (uma vez por arena), missões e passe. */
     var gems=0, shards=0;
@@ -1898,9 +1898,9 @@ var PVP={
       var pool=poolForRarity(rarity);
       if(pool.length){
         var rewards=[];
-        var qty=rarity==="lendario"?1:3;
+        var qty=rarity==="epico"?20:rarity==="raro"?80:200;
         grantCard(pick(pool),qty,rewards);
-        copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+rewards[0].qty+
+        copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+formatNumber(rewards[0].qty)+
           (rarity==="lendario"?" 👑 LENDÁRIO!":"")+
           (rewards[0].isNew?(rewards[0].rarity==="lendario"?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
       }
@@ -1968,7 +1968,7 @@ var PVP={
       '<div class="versus-record">📊 Seu PvP: '+pvpState().wins+"V · "+
       pvpState().losses+"D</div>";
     $("resultStats").classList.remove("hidden");
-    $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+coins+"</b>"+
+    $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+formatNumber(coins)+"</b>"+
       (gems?" · <b>💎 +"+gems+"</b>":"")+
       (shards?" · <b>🧩 +"+shards+" Fragmento</b>":"")+copiesTxt;
     $("nextBtn").style.display="none";

@@ -151,10 +151,10 @@ function equipmentLabel(it){
 function rewardText(rw){
   if(!rw)return "";
   switch(rw.kind){
-    case "coins":return "🪙 "+rw.qty+" moedas";
+    case "coins":return "🪙 "+formatNumber(rw.qty)+" moedas";
     case "gems":return "💎 "+rw.qty+" gemas";
     case "shards":return "🧩 "+rw.qty+" Fragmento"+(rw.qty>1?"s":"")+" de Talento";
-    case "card":return "🎴 "+rw.qty+" cópias ("+RARITY_LABEL[rw.rarity||"comum"]+")";
+    case "card":return "🎴 "+formatNumber(rw.qty)+" cópias ("+RARITY_LABEL[rw.rarity||"comum"]+")";
     case "cardSpecific":return "👑 "+SPECIES[rw.idx].names[0]+" ×"+rw.qty+" (carta lendária — já vem no Nv. "+LEGENDARY_START_LEVEL+"!)";
     case "heroCopies":return (rw.rarity?heroRarity({rarity:rw.rarity}).icon+" ":"⭐ ")+rw.qty+" cópias de herói"+(rw.rarity?" "+RARITY_LABEL[rw.rarity].toLowerCase():"");
     case "equipment":return "🎒 Equipamento "+EQUIP_RARITIES[rw.rarity||"comum"].label+
@@ -189,7 +189,7 @@ function grantReward(rw){
   if(rw.kind==="card"){
     var pool=poolForRarity(rw.rarity||"comum",rw.source);
     var rewards=[];grantCard(pick(pool),rw.qty,rewards);
-    return "🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+rewards[0].qty+
+    return "🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+formatNumber(rewards[0].qty)+
       (rewards[0].isNew?(rewards[0].rarity==="lendario"
         ?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
   }
@@ -216,11 +216,11 @@ function grantReward(rw){
         epicoW:rw.chestId==="mestre"?0.32:0.14,raroW:0.38});
       parts.push(grantReward({kind:"card",rarity:rarity,
         source:rw.chestId==="mestre"?"mestre":null,
-        qty:rarity==="lendario"?1:rarity==="epico"?3:rarity==="raro"?6:10}));
+        qty:rarity==="lendario"?1:rarity==="epico"?20:rarity==="raro"?80:200}));
     }
     if(Math.random()<(rw.chestId==="mestre"?0.7:rw.chestId==="grande"?0.4:0.15))
       parts.push(grantReward({kind:"equipment",rarity:rollEquipmentRarity(rw.chestId==="mestre"?1:0.4)}));
-    parts.push(grantReward({kind:"coins",qty:rw.chestId==="mestre"?300:rw.chestId==="grande"?180:100}));
+    parts.push(grantReward({kind:"coins",qty:rw.chestId==="mestre"?6000:rw.chestId==="grande"?2500:1000}));
     return "🧰 "+(rw.name||"Baú")+": "+parts.join(" · ");
   }
   return rewardText(rw);
@@ -361,24 +361,24 @@ function seededRng(seed){
 
 /* ================= MISSÕES ================= */
 var MISSION_POOL=[
-  {id:"play3",event:"battlePlayed",target:3,icon:"⚔️",label:"Jogue 3 batalhas",xp:30,reward:{kind:"coins",qty:180}},
-  {id:"win2",event:"battleWon",target:2,icon:"🏆",label:"Vença 2 batalhas",xp:40,reward:{kind:"coins",qty:260}},
+  {id:"play3",event:"battlePlayed",target:3,icon:"⚔️",label:"Jogue 3 batalhas",xp:30,reward:{kind:"coins",qty:1000}},
+  {id:"win2",event:"battleWon",target:2,icon:"🏆",label:"Vença 2 batalhas",xp:40,reward:{kind:"coins",qty:1500}},
   {id:"pvp1",event:"pvpPlayed",target:1,icon:"🥊",label:"Jogue 1 PvP ranqueado",xp:35,reward:{kind:"gems",qty:3}},
   {id:"pvpwin1",event:"pvpWon",target:1,icon:"👑",label:"Vença 1 PvP ranqueado",xp:50,reward:{kind:"gems",qty:5}},
-  {id:"campaign1",event:"campaignWon",target:1,icon:"🗺️",label:"Vença 1 fase da campanha",xp:30,reward:{kind:"card",rarity:"raro",qty:6}},
-  {id:"summon25",event:"summon",target:25,icon:"🎴",label:"Invoque 25 Pokémon",xp:25,reward:{kind:"coins",qty:150}},
-  {id:"merge8",event:"merge",target:8,icon:"🔀",label:"Funda 8 vezes (arrastando)",xp:35,reward:{kind:"card",rarity:"comum",qty:12}},
-  {id:"hero3",event:"heroAbility",target:3,icon:"⭐",label:"Ative a habilidade do herói 3 vezes",xp:30,reward:{kind:"coins",qty:170}},
+  {id:"campaign1",event:"campaignWon",target:1,icon:"🗺️",label:"Vença 1 fase da campanha",xp:30,reward:{kind:"card",rarity:"raro",qty:120}},
+  {id:"summon25",event:"summon",target:25,icon:"🎴",label:"Invoque 25 Pokémon",xp:25,reward:{kind:"coins",qty:800}},
+  {id:"merge8",event:"merge",target:8,icon:"🔀",label:"Funda 8 vezes (arrastando)",xp:35,reward:{kind:"card",rarity:"comum",qty:300}},
+  {id:"hero3",event:"heroAbility",target:3,icon:"⭐",label:"Ative a habilidade do herói 3 vezes",xp:30,reward:{kind:"coins",qty:900}},
   {id:"waves15",event:"endlessWaves",target:15,icon:"♾️",label:"Sobreviva a 15 ondas na Onda Infinita",xp:40,reward:{kind:"equipment",rarity:"comum"}},
-  {id:"chest1",event:"chestOpened",target:1,icon:"🧰",label:"Abra 1 baú",xp:20,reward:{kind:"coins",qty:120}},
-  {id:"upgrade2",event:"cardUpgrade",target:2,icon:"⬆️",label:"Atualize cartas/herói 2 vezes",xp:30,reward:{kind:"card",rarity:"raro",qty:5}},
+  {id:"chest1",event:"chestOpened",target:1,icon:"🧰",label:"Abra 1 baú",xp:20,reward:{kind:"coins",qty:700}},
+  {id:"upgrade2",event:"cardUpgrade",target:2,icon:"⬆️",label:"Atualize cartas/herói 2 vezes",xp:30,reward:{kind:"card",rarity:"raro",qty:100}},
   {id:"boss3",event:"bossKill",target:3,icon:"👹",label:"Derrote 3 mini-chefes/chefões",xp:45,reward:{kind:"gems",qty:4}}
 ];
 var WEEKLY_MISSIONS=[
-  {id:"w-play15",event:"battlePlayed",target:15,icon:"⚔️",label:"Jogue 15 batalhas na semana",xp:120,reward:{kind:"coins",qty:900}},
+  {id:"w-play15",event:"battlePlayed",target:15,icon:"⚔️",label:"Jogue 15 batalhas na semana",xp:120,reward:{kind:"coins",qty:6000}},
   {id:"w-pvp5",event:"pvpWon",target:5,icon:"👑",label:"Vença 5 PvP ranqueados",xp:160,reward:{kind:"gems",qty:18}},
   {id:"w-merge40",event:"merge",target:40,icon:"🔀",label:"Funda 40 vezes na semana",xp:120,reward:{kind:"equipment",rarity:"raro"}},
-  {id:"w-hero15",event:"heroAbility",target:15,icon:"⭐",label:"Ative a habilidade do herói 15 vezes",xp:110,reward:{kind:"card",rarity:"epico",qty:4}},
+  {id:"w-hero15",event:"heroAbility",target:15,icon:"⭐",label:"Ative a habilidade do herói 15 vezes",xp:110,reward:{kind:"card",rarity:"epico",qty:40}},
   {id:"w-waves60",event:"endlessWaves",target:60,icon:"♾️",label:"Sobreviva a 60 ondas na Onda Infinita",xp:150,reward:{kind:"shards",qty:1}},
   {id:"w-boss12",event:"bossKill",target:12,icon:"👹",label:"Derrote 12 mini-chefes/chefões",xp:140,reward:{kind:"gems",qty:12}}
 ];
@@ -486,21 +486,21 @@ function passRewardsForMonth(monthKey){
       {kind:"cardSpecific",idx:legendaryCharizardIdx(),qty:1},
       {kind:"equipment",rarity:"lendario",slot:slots[Math.floor(rng()*3)],seedHint:level},
       {kind:"gems",qty:30},{kind:"shards",qty:3}];
-    else if(level===14)rw=[{kind:"heroCopies",rarity:"epico",qty:1},{kind:"coins",qty:600}];
-    else if(level===7)rw=[{kind:"heroCopies",rarity:"raro",qty:2},{kind:"coins",qty:350}];
+    else if(level===14)rw=[{kind:"heroCopies",rarity:"epico",qty:1},{kind:"coins",qty:10000}];
+    else if(level===7)rw=[{kind:"heroCopies",rarity:"raro",qty:2},{kind:"coins",qty:5000}];
     else if(level===25)rw=[{kind:"equipment",rarity:"epico",slot:slots[Math.floor(rng()*3)],seedHint:level},
       {kind:"shards",qty:2}];
     else if(level===20)rw=[{kind:"shards",qty:2},{kind:"gems",qty:15}];
     else if(level===15)rw=[{kind:"gems",qty:20},{kind:"equipment",rarity:"raro",slot:slots[Math.floor(rng()*3)],seedHint:level}];
     else if(level===10)rw=[{kind:"equipment",rarity:"raro",slot:slots[Math.floor(rng()*3)],seedHint:level},
-      {kind:"coins",qty:500}];
+      {kind:"coins",qty:8000}];
     else if(level%5===0)rw=[{kind:"chest",chestId:level>=20?"mestre":"grande",
       name:level>=20?"Baú Mestre":"Grande Baú"}];
     else if(level%4===0)rw=[{kind:"gems",qty:4+Math.floor(rng()*5)}];
     else if(level%3===0)rw=[{kind:"card",rarity:level>=18?"epico":"raro",
-      qty:level>=18?3+Math.floor(rng()*3):6+Math.floor(rng()*5)}];
+      qty:level>=18?30+Math.floor(rng()*3)*10:120+Math.floor(rng()*5)*20}];
     else if(level%7===0)rw=[{kind:"heroCopies",rarity:"raro",qty:2}];
-    else rw=[{kind:"coins",qty:180+level*18+Math.floor(rng()*120)}];
+    else rw=[{kind:"coins",qty:1000+level*250+Math.floor(rng()*10)*100}];
     out.push({level:level,rewards:rw});
   }
   return out;
@@ -560,11 +560,13 @@ function arenaReward(arenaN){
      troféus, sem herói/Charizard de novo e sem farmar (uma vez por
      arena, registrado em arenaRewardsClaimed). */
   if(arenaN>ARENA_BASE_MAX)return [
+    {kind:"coins",qty:20000},
     {kind:"gems",qty:20},
     {kind:"shards",qty:1},
     {kind:"equipment",rarity:"epico",seedHint:arenaN}
   ];
   var rw=[
+    {kind:"coins",qty:arenaN*2500},
     {kind:"gems",qty:10+arenaN*5},
     {kind:"shards",qty:Math.max(1,Math.floor(arenaN/2))},
     {kind:"equipment",rarity:arenaN>=9?"epico":arenaN>=6?"raro":"comum",

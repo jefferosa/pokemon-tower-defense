@@ -202,12 +202,12 @@ var CardDetail={
            (d.inDeck?"✓ Herói ativo":"⭐ Usar este herói")+'</button>';
       var missing=[];
       if(d.state.level<COLLECTION_MAX){
-        if(d.state.copies<d.need)missing.push("faltam "+(d.need-d.state.copies)+" cópias");
-        if(META.coins<d.cost)missing.push("faltam 🪙 "+(d.cost-META.coins));
+        if(d.state.copies<d.need)missing.push("faltam "+formatNumber(d.need-d.state.copies)+" cópias");
+        if(META.coins<d.cost)missing.push("faltam 🪙 "+formatNumber(d.cost-META.coins));
       }
       upBtn='<button class="btn detail-action" id="detailUpgradeBtn" '+(this.canUpgrade(d)?"":"disabled")+'>'+
         (d.state.level>=COLLECTION_MAX?"⭐ Nível máximo (15)":
-          "⬆ Atualizar p/ Nv. "+(d.state.level+1)+"<br><span>🪙 "+d.cost+" · "+d.need+" cópias"+
+          "⬆ Atualizar p/ Nv. "+(d.state.level+1)+"<br><span>🪙 "+formatNumber(d.cost)+" · "+formatNumber(d.need)+" cópias"+
           (missing.length?" · "+missing.join(" · "):"")+"</span>")+'</button>';
     }
     return '<div class="detail-actions">'+mainBtn+upBtn+'</div>';
@@ -240,7 +240,7 @@ var CardDetail={
         '<div class="detail-level-row">'+
           '<span class="detail-level-badge">Coleção<br><b>Nv. '+st.level+'</b></span>'+
           '<div class="detail-copies"><div class="level-track"><div class="level-fill" style="width:'+pct+'%"></div></div>'+
-          '<span>'+(st.level>=COLLECTION_MAX?"Nível máximo ⭐ (15)":st.copies+"/"+d.need+" cópias para o Nv. "+(st.level+1))+'</span></div>'+
+          '<span>'+(st.level>=COLLECTION_MAX?"Nível máximo ⭐ (15)":formatNumber(st.copies)+"/"+formatNumber(d.need)+" cópias para o Nv. "+(st.level+1))+'</span></div>'+
         '</div>'+
       '</div>'+
       this.statTilesHTML(d)+

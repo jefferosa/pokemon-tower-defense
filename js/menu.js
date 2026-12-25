@@ -120,7 +120,7 @@ function deckSynergyHTML(deck){
 function levelRowHTML(level,copies,need){
   var pct=level>=COLLECTION_MAX?100:Math.min(100,copies/need*100);
   return '<div class="level-row"><span>Coleção Nv. '+level+'</span><div class="level-track"><div class="level-fill" style="width:'+pct+'%"></div></div><span>'+
-    (level>=COLLECTION_MAX?"MÁX":copies+"/"+need+" cópias")+'</span></div>';
+    (level>=COLLECTION_MAX?"MÁX":formatNumber(copies)+"/"+formatNumber(need)+" cópias")+'</span></div>';
 }
 var collectionFilter="all"; /* filtro da grade: all|dano|suporte|controle|tanque|lendario */
 function renderCollection(){
@@ -205,7 +205,7 @@ function renderCollection(){
       (st.unlocked
         ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+talentProgressText(st,talentDefsFor(sp,idx))+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
-         '<span class="tile-copies">'+(st.level>=COLLECTION_MAX?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
+         '<span class="tile-copies">'+(st.level>=COLLECTION_MAX?"MÁX ⭐":formatNumber(st.copies)+"/"+formatNumber(need)+" cópias")+'</span>'
         :arenaLocked?'<span class="tile-level">🔒 Arena '+speciesArena(idx)+'</span>'
         :'<span class="tile-level">Baús/loja</span>');
     card.addEventListener("click",function(){CardDetail.openSpecies(idx);});
@@ -272,7 +272,7 @@ function renderHeroes(){
       (st.unlocked
         ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+talentProgressText(st,heroTalentDefs(h))+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
-         '<span class="tile-copies">'+(st.level>=COLLECTION_MAX?"MÁX ⭐":st.copies+"/"+need+" cópias")+'</span>'
+         '<span class="tile-copies">'+(st.level>=COLLECTION_MAX?"MÁX ⭐":formatNumber(st.copies)+"/"+formatNumber(need)+" cópias")+'</span>'
         :'<span class="tile-level">🔒 '+heroObtainShort(h)+'</span>');
     card.addEventListener("click",function(){CardDetail.openHero(h.id);});
     grid.appendChild(card);

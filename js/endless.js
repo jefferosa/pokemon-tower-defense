@@ -88,13 +88,13 @@ function startEndlessWave(){
    de sobrevivência pagam um pouco, sem farm fácil. */
 function endlessRewards(){
   var survived=G.wavesSurvived;
-  var coins=30+survived*14+Math.min(250,Math.floor(G.totalDamage/250));
+  var coins=200+survived*80+Math.min(1500,Math.floor(G.totalDamage/100));
   var gems=survived>=30?3:survived>=20?2:0;
   var shards=survived>=40?2:survived>=25?1:0;
   var copies=[];
-  if(survived>=10)copies.push(grantEndlessCopies(5));
-  if(survived>=20)copies.push(grantEndlessCopies(8));
-  if(survived>=30)copies.push(grantEndlessCopies(12));
+  if(survived>=10)copies.push(grantEndlessCopies(100));
+  if(survived>=20)copies.push(grantEndlessCopies(160));
+  if(survived>=30)copies.push(grantEndlessCopies(240));
   return {coins:coins,gems:gems,shards:shards,copies:copies};
 }
 function grantEndlessCopies(qty){
@@ -102,8 +102,8 @@ function grantEndlessCopies(qty){
   var pool=poolForRarity(rarity);
   var idx=pick(pool);
   var rewards=[];
-  /* Lendário vem em poucas cópias, mesmo em corrida longa. */
-  grantCard(idx,rarity==="lendario"?Math.max(1,Math.round(qty/5)):qty,rewards);
+  var scaled=rarity==="epico"?Math.round(qty/5):rarity==="raro"?Math.round(qty*0.4):qty;
+  grantCard(idx,scaled,rewards);
   return rewards[0];
 }
 
@@ -146,9 +146,9 @@ function endEndless(){
   }).join("");
   $("resultStats").classList.remove("hidden");
   var copiesTxt=rw.copies.map(function(c){
-    return "🎴 "+SPECIES[c.idx].names[0]+" ×"+c.qty+(c.isNew?(c.rarity==="lendario"?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
+    return "🎴 "+SPECIES[c.idx].names[0]+" ×"+formatNumber(c.qty)+(c.isNew?(c.rarity==="lendario"?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
   }).join(" · ");
-  $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+rw.coins+" Gold</b>"+
+  $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+formatNumber(rw.coins)+" Gold</b>"+
     (rw.gems?" · <b>💎 +"+rw.gems+"</b>":"")+
     (rw.shards?" · <b>🧩 +"+rw.shards+" Fragmentos</b>":"")+
     (copiesTxt?"<br>"+copiesTxt:"");

@@ -18,7 +18,7 @@
    incomum e lendário só no Baú Mestre, com chance baixíssima.
    heroRarityW = pesos da raridade quando o herói sai. */
 var CHESTS=[
-  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:200, slots:3,  lendarioW:0.001, epicoW:0.10, raroW:0.32, heroChance:0.03, heroRarityW:{comum:75,raro:25}, qtyMul:1,   shardChance:0.03, shardQty:1, equipChance:0.18, equipBoost:0,   desc:"3 cartas · 🎒 às vezes · herói raro 3% · 🧩 3%"},
+  {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:1000, slots:3,  lendarioW:0.001, epicoW:0.10, raroW:0.32, heroChance:0.03, heroRarityW:{comum:75,raro:25}, qtyMul:1,   shardChance:0.03, shardQty:1, equipChance:0.18, equipBoost:0,   desc:"3 cartas · 🎒 às vezes · herói raro 3% · 🧩 3%"},
   {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  lendarioW:0.004, epicoW:0.24, raroW:0.40, heroChance:0.12, heroRarityW:{comum:25,raro:65,epico:10}, qtyMul:1.6, shardChance:0.12, shardQty:1, equipChance:0.45, equipBoost:0.5, desc:"6 cartas · 1 épico garantido (Arena 2+) · 🎒 provável · herói 12% · 🧩 12%"},
   {id:"lendario",name:"Baú Lendário",art:"💎", currency:"gems", price:250, slots:6, lendarioW:0, epicoW:0.30, raroW:0.42, heroChance:0, heroRarityW:{comum:100}, qtyMul:1.6, shardChance:0.20, shardQty:1, equipChance:0.60, equipBoost:0.8, minArena:2, legendaryChestChance:0.08, desc:"6 cartas · 1 épico garantido · 🎒 provável · 🧩 20%"},
   {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:80,  slots:10, lendarioW:0.008,  epicoW:0.40, raroW:0.42, heroChance:0.35, heroRarityW:{comum:10,raro:50,epico:37,lendario:3}, qtyMul:2.4, shardChance:0.35, shardQty:2, equipChance:0.85, equipBoost:1,   desc:"10 cartas · 2 épicos (Arena 2+) · 🎒 quase certo · herói 35% (única chance de herói 👑) · 🧩 35%"}
@@ -61,7 +61,7 @@ function renderChests(){
     var btn=document.createElement("button");
     btn.className="btn"; btn.disabled=!afford||arenaLocked;
     btn.textContent=arenaLocked?("🔒 Arena "+ch.minArena)
-      :("Abrir · "+(ch.currency==="coins"?"🪙 ":"💎 ")+ch.price);
+      :("Abrir · "+(ch.currency==="coins"?"🪙 ":"💎 ")+formatNumber(ch.price));
     btn.addEventListener("click",function(){openChest(ch);});
     card.appendChild(btn);
     grid.appendChild(card);
@@ -128,7 +128,7 @@ function openChest(ch){
     var pool=poolForRarity(rarity,ch.id);
     var idx=(legendaryHit&&i===ch.slots-1)?pickSpecialLegendary():pick(pool);
     var realRarity=SPECIES[idx].rarity;
-    var baseQty=realRarity==="lendario"?1:realRarity==="comum"?10:realRarity==="raro"?6:3;
+    var baseQty=realRarity==="lendario"?1:realRarity==="comum"?200:realRarity==="raro"?80:20;
     grantCard(idx,Math.round(baseQty*ch.qtyMul),rewards);
   }
   if(Math.random()<ch.heroChance)grantHero(rewards,ch);
@@ -142,8 +142,8 @@ function openChest(ch){
   }
   if(ch.id==="mestre"){
     /* Sem gemas de bônus: gema é prêmio de arena/missão/passe. */
-    META.coins+=250;
-    rewards.push({kind:"coins",qty:250,rarity:"comum"});
+    META.coins+=5000;
+    rewards.push({kind:"coins",qty:5000,rarity:"comum"});
   }
   trackMission("chestOpened",1);
   sfx("chest");
@@ -157,14 +157,14 @@ function openChest(ch){
       d.innerHTML=(rw.isNew?'<span class="new-tag">NOVO!</span>':"")+
         '<img src="'+imgSrc(SPECIES[rw.idx].dex[0])+'" alt="'+SPECIES[rw.idx].names[0]+'">'+
         '<div class="rname">'+SPECIES[rw.idx].names[0]+'</div>'+
-        '<div class="rqty">×'+rw.qty+" cópias</div>"+
+        '<div class="rqty">×'+formatNumber(rw.qty)+" cópias</div>"+
         '<div class="stats">'+RARITY_LABEL[rw.rarity]+(rw.isNew?" · desbloqueado!":"")+
         (rw.isNew&&rw.rarity==="lendario"?" · já vem no Nv. "+LEGENDARY_START_LEVEL+"!":"")+'</div>';
     }else if(rw.kind==="hero"){
       d.innerHTML=(rw.isNew?'<span class="new-tag">NOVO HERÓI!</span>':"")+
         '<img src="'+imgSrc(rw.hero.dex)+'" alt="'+rw.hero.name+'">'+
         '<div class="rname">'+heroRarity(rw.hero).icon+" "+rw.hero.name+'</div>'+
-        '<div class="rqty">'+(rw.isNew?"Desbloqueado!":"×"+rw.qty+" cópias")+'</div>'+
+        '<div class="rqty">'+(rw.isNew?"Desbloqueado!":"×"+formatNumber(rw.qty)+" cópias")+'</div>'+
         '<div class="stats">'+heroRarityText(rw.hero)+" · "+rw.hero.ability+'</div>';
     }else if(rw.kind==="equipment"){
       d.innerHTML='<div class="reveal-emoji">'+rw.item.icon+'</div>'+
@@ -174,7 +174,7 @@ function openChest(ch){
     }else{
       d.innerHTML='<div class="reveal-emoji">'+(rw.kind==="coins"?"🪙":rw.kind==="shards"?"🧩":"💎")+'</div>'+
         '<div class="rname">'+(rw.kind==="coins"?"Moedas":rw.kind==="shards"?"Fragmentos de Talento":"Gemas")+'</div>'+
-        '<div class="rqty">+'+rw.qty+'</div>';
+        '<div class="rqty">+'+formatNumber(rw.qty)+'</div>';
     }
     grid.appendChild(d);
   });
@@ -199,8 +199,8 @@ function genShop(){
     var pool=poolForRarity(rarity);
     var idx=pick(pool);
     rarity=SPECIES[idx].rarity;
-    var qty=rarity==="lendario"?1:rarity==="epico"?5:10;
-    var price=rarity==="lendario"?600:rarity==="comum"?120:rarity==="raro"?260:520;
+    var qty=rarity==="lendario"?1:rarity==="epico"?50:rarity==="raro"?200:500;
+    var price=rarity==="lendario"?600:rarity==="comum"?2500:rarity==="raro"?4000:8000;
     offers.push({kind:"card",idx:idx,qty:qty,
       currency:rarity==="lendario"?"gems":"coins",price:price,sold:false});
   }
@@ -226,13 +226,13 @@ function genShop(){
     offers.push({kind:"herocopies",hero:hc,qty:heroCopiesQty(hc.rarity),
       currency:"gems",price:copyPrice,sold:false});
   }
-  offers.push({kind:"coins",qty:600,currency:"gems",price:20,sold:false});
+  offers.push({kind:"coins",qty:10000,currency:"gems",price:20,sold:false});
   /* Sem gemas por moedas: 💎 é prêmio de arena/missão/passe.
      Fragmento na loja é caro e limitado (1 por vitrine). */
   offers.push({kind:"shards",qty:1,currency:"gems",price:50,sold:false});
   var equipRarity=Math.random()<0.25?"raro":"comum";
   offers.push({kind:"equipment",item:makeEquipment(null,equipRarity),
-    currency:"coins",price:equipRarity==="raro"?1400:800,sold:false});
+    currency:"coins",price:equipRarity==="raro"?15000:8000,sold:false});
   META.shop=offers;
 }
 function renderShop(){
@@ -242,18 +242,18 @@ function renderShop(){
     var card=document.createElement("div");
     var rarity="comum", title="", artHTML="", sub="";
     if(off.kind==="card"){
-      var sp=SPECIES[off.idx]; rarity=sp.rarity; title=sp.names[0]+" ×"+off.qty;
+      var sp=SPECIES[off.idx]; rarity=sp.rarity; title=sp.names[0]+" ×"+formatNumber(off.qty);
       artHTML='<div class="art"><img src="'+imgSrc(sp.dex[0])+'" alt="'+sp.names[0]+'"></div>';
       sub=(rarity==="lendario"?"👑 ":"")+RARITY_LABEL[rarity]+" · "+categoryText(sp)+" · "+
         targetingText(sp)+(META.cards[off.idx].unlocked
-          ?" · você tem "+META.cards[off.idx].copies+" cópias"
+          ?" · você tem "+formatNumber(META.cards[off.idx].copies)+" cópias"
           :" · 🔓 DESBLOQUEIA este Pokémon!"+(rarity==="lendario"?" Já vem no Nv. "+LEGENDARY_START_LEVEL+".":""));
     }else if(off.kind==="hero"){
       rarity=off.hero.rarity; title=heroRarity(off.hero).icon+" Herói "+off.hero.name;
       artHTML='<div class="art"><img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'"></div>';
       sub=heroRarityText(off.hero)+" · "+off.hero.ability+": "+off.hero.desc+" Onde conseguir: "+heroObtainText(off.hero);
     }else if(off.kind==="herocopies"){
-      rarity=off.hero.rarity; title=heroRarity(off.hero).icon+" "+off.hero.name+" ×"+off.qty+" cópias";
+      rarity=off.hero.rarity; title=heroRarity(off.hero).icon+" "+off.hero.name+" ×"+formatNumber(off.qty)+" cópias";
       artHTML='<div class="art"><img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'"></div>';
       sub=heroRarityText(off.hero)+" · cópias para subir o nível do herói.";
     }else if(off.kind==="shards"){
@@ -264,7 +264,7 @@ function renderShop(){
       artHTML='<div class="chest-art">'+off.item.icon+'</div>';
       sub=EQUIP_RARITIES[off.item.rarity].label+" · "+EQUIP_SLOTS[off.item.slot].label+" do herói · "+equipmentBonusText(off.item);
     }else if(off.kind==="coins"){
-      rarity="raro"; title="🪙 "+off.qty+" moedas";
+      rarity="raro"; title="🪙 "+formatNumber(off.qty)+" moedas";
       artHTML='<div class="chest-art">🪙</div>'; sub="Para baús, cartas e melhorias.";
     }else{
       rarity="raro"; title="💎 "+off.qty+" gemas";
@@ -275,7 +275,7 @@ function renderShop(){
       '<h3>'+title+'</h3><div class="ability"><span>'+sub+'</span></div><div class="spacer"></div>';
     var btn=document.createElement("button");
     btn.className="btn small"; btn.disabled=off.sold||!afford;
-    btn.textContent=off.sold?"Comprado ✓":("Comprar · "+(off.currency==="coins"?"🪙 ":"💎 ")+off.price);
+    btn.textContent=off.sold?"Comprado ✓":("Comprar · "+(off.currency==="coins"?"🪙 ":"💎 ")+formatNumber(off.price));
     btn.addEventListener("click",function(){buyOffer(off);});
     card.appendChild(btn);
     grid.appendChild(card);
@@ -295,18 +295,18 @@ function buyOffer(off){
     if(window.trackCareer)trackCareer("cardsObtained",qty);
     toast(isNew?("🎉 "+SPECIES[off.idx].names[0]+" desbloqueado"+
       (isLegendaryCard(off.idx)?" já no Nv. "+LEGENDARY_START_LEVEL:"")+"!")
-      :("+"+qty+(qty===1?" cópia":" cópias")+" de "+SPECIES[off.idx].names[0]+"!"));
+      :("+"+formatNumber(qty)+(qty===1?" cópia":" cópias")+" de "+SPECIES[off.idx].names[0]+"!"));
   }else if(off.kind==="hero"){
     META.heroes[off.hero.id].unlocked=true; META.heroId=off.hero.id;
     toast("🎉 "+off.hero.name+" desbloqueado!");
   }else if(off.kind==="herocopies"){
     META.heroes[off.hero.id].copies+=off.qty;
-    toast("+"+off.qty+" cópias do herói "+off.hero.name+"!");
+    toast("+"+formatNumber(off.qty)+" cópias do herói "+off.hero.name+"!");
   }else if(off.kind==="equipment"){
     var granted=grantEquipment(off.item);
     toast("🎒 "+equipmentLabel(granted)+" no inventário!");
   }else if(off.kind==="shards"){grantTalentShards(off.qty);toast("+"+off.qty+" Fragmentos de Talento 🧩");}
-  else if(off.kind==="coins"){META.coins+=off.qty;toast("+"+off.qty+" moedas 🪙");}
+  else if(off.kind==="coins"){META.coins+=off.qty;toast("+"+formatNumber(off.qty)+" moedas 🪙");}
   else{META.gems+=off.qty;toast("+"+off.qty+" gemas 💎");}
   sfx("coin"); renderMeta();
 }

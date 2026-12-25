@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Cooperativo mais difícil: monstros com mais vida e em maior número, um pouco mais rápidos e chefes mais resistentes, apertando mais nos capítulos altos. O ouro de farm aumentou junto e o poder recomendado de cada andar foi atualizado.",
-  "contentVersion": 39,
-  "contentVersionName": "1.38",
+  "changelog": "Cooperativo: cada andar agora tem seus chefes fixos — Andar 1 com 2 chefes, Andar 2 com 3, Andar 3 com 4 e Andar 4 em diante com 5. A sala do andar mostra a imagem e o nome de cada chefe, com coroa no chefão final.",
+  "contentVersion": 40,
+  "contentVersionName": "1.39",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.38"
+  "version": "1.39"
 }

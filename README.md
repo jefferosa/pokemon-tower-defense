@@ -342,11 +342,12 @@ http://localhost:8000.
   desabilitado. Os decks persistem no save da conta; save antigo (um
   deck só) vira o **Deck 1** e os demais começam como cópia dele,
   prontos para editar — nada do progresso é apagado.
-- **Cooperativo 🤝🏰 — Masmorras em mapa único (1.38):** a tela do
+- **Cooperativo 🤝🏰 — Masmorras em mapa único (1.39):** a tela do
   modo abre direto nas Masmorras: cabeçalho de temporada com
   tempo restante, faixa do modificador e **capítulos em faixas
   coloridas fechadas** (um aberto por vez). Capítulo aberto
-  mostra cada andar como **sala** com monstros/chefes, baú à
+  mostra cada andar como **sala** com os chefes fixos do
+  andar (imagem, nome e onda; 👑 no chefão final), baú à
   direita (✓ verde quando já ganho), poder recomendado e botão
   **▶ Jogar** grande em todo andar liberado — concluído vira
   **▶ Jogar de novo** para repetir/farmar; bloqueado mostra
@@ -362,13 +363,18 @@ http://localhost:8000.
   de 6 uma vez por marco, ouro de farm e save antigo legível.
   **Ondas por andar (1.37): Andar 1 = 15 ondas, Andares 2–4 =
   20 ondas, Andar 5 em diante = 25 ondas** (Infinito: base de
-  25 e continua sem fim, chefe a cada 5 ondas). **Chefes por
-  andar sobem com o capítulo: Cap. 1 (andares 1–15) = 2,
-  Cap. 2 (16–35) = 3, Cap. 3 (36–55) = 4, Cap. 4 (56–75) e
-  Cap. 5 (76–100) = 5**, distribuídos ao longo das ondas
-  (mini-chefes + chefão final na última onda, nunca na
-  primeira). A sala do andar e a tela de preparação mostram
-  ondas/chefes; a faixa da batalha mostra **Onda X/Y** com o
+  25 e continua sem fim, chefe a cada 5 ondas, rotacionando).
+  **Chefes fixos por andar (1.39, correção do print dele:
+  todos os andares mostravam 2 chefes e monstros comuns na
+  sala): Andar 1 = 2 chefes, Andar 2 = 3, Andar 3 = 4,
+  Andar 4 em diante = 5** — conjunto fixo e determinístico
+  de cada andar (`coopFixedBosses`, elenco de 13 em
+  `coop-enemies.js`, sem repetir no andar e diferente do
+  vizinho), distribuídos ao longo das ondas (mini-chefes +
+  chefão final na última onda, nunca na primeira). A sala
+  mostra **só as imagens/nomes/ondas desses chefes** (chip
+  👑 N chefes = imagens = partida); a tela de preparação
+  lista os mesmos; a faixa da batalha mostra **Onda X/Y** com o
   novo total. Ouro de farm é proporcional às ondas do andar
   (base 15 ondas; 20 = 4/3, 25 = 5/3 do valor-base do
   capítulo) e a derrota paga parcial pelas ondas vencidas.

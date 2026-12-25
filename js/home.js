@@ -61,6 +61,8 @@ function renderHome(){
   $("homeEndlessInfo").textContent=best.wave>0
     ?"Recorde: onda "+best.wave
     :"Faça sua primeira corrida!";
+  var coop=ensureCoop();
+  $("homeCoopInfo").textContent="Andar "+coop.unlocked+" liberado · farm de ouro 🪙";
 }
 function formatNumber(n){
   return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
@@ -69,6 +71,7 @@ function formatNumber(n){
 $("modePvpBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openPvp();});
 $("modeCampaignBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("campaign");});
 $("modeEndlessBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openEndless();});
+$("modeCoopBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openCoop();});
 $("homeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});
 $("modeMissionsBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("missions");});
 $("modePassBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("pass");});

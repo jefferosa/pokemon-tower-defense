@@ -56,6 +56,8 @@ function adminApply(){
     equipItem(META.heroId,it.uid);
   });
   META.battlePass.xp=99999;
+  /* ADM testa andares altos do cooperativo (snapshot restaura). */
+  if(window.ensureCoop){ensureCoop();META.coop.unlocked=Math.max(META.coop.unlocked,30);}
 }
 /* Chamado após carregar o save da conta (auth.js): só a conta ADM
    ativa, automaticamente e sem botão. */

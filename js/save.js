@@ -8,7 +8,7 @@ function exportSave(){
     endlessBest:META.endlessBest,pvp:META.pvp,
     equipment:META.equipment,missions:META.missions,
     battlePass:META.battlePass,arenaRewardsClaimed:META.arenaRewardsClaimed,
-    trophyRoad:META.trophyRoad,career:META.career};
+    trophyRoad:META.trophyRoad,career:META.career,coop:META.coop};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
 }
 function importSave(code){
@@ -108,6 +108,12 @@ function importSave(code){
     ?{chapter:state.career.chapter,mission:state.career.mission,
       progress:state.career.progress}
     :{chapter:1,mission:0,progress:0};
+  /* Cooperativo: save antigo entra no Andar 1, sem perder nada. */
+  META.coop=state.coop&&typeof state.coop==="object"
+    ?{unlocked:state.coop.unlocked,cleared:state.coop.cleared,
+      wins:state.coop.wins,plays:state.coop.plays}
+    :{unlocked:1,cleared:{},wins:0,plays:0};
+  if(window.ensureCoop)ensureCoop();
   ensureProgression();
   selectedPhase=unlockedUpTo;
   genShop();
@@ -150,6 +156,8 @@ function progressScore(state){
     score+=state.trophyRoad.claimed.length*10;
   if(state.career)score+=((state.career.chapter||1)-1)*1000+
     (state.career.mission||0)*100;
+  if(state.coop)score+=Math.min(state.coop.unlocked||1,60)*120+
+    Math.min(state.coop.wins||0,200)*5;
   return score;
 }
 

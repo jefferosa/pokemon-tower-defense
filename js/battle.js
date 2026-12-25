@@ -7,7 +7,7 @@ function startBattle(phaseIdx,mode){
   }
   if(window.PhaseModal)PhaseModal.close();
   hideBossAnnounce();
-  mode=(mode==="endless"||mode==="pvp")?mode:"campaign";
+  mode=(mode==="endless"||mode==="pvp"||mode==="coop")?mode:"campaign";
   var p=PHASES[phaseIdx], hero=heroById(META.heroId);
   ensureProgression();
   var equip=heroEquipmentBonuses(hero.id);
@@ -35,16 +35,18 @@ function startBattle(phaseIdx,mode){
   $("battleScreen").classList.remove("hidden");
   $("resultOverlay").classList.remove("show");
   document.body.classList.add("battle-open");
-  if(window.PVP&&mode!=="pvp")PVP.hideOppPanel();
+  if(window.PVP&&mode!=="pvp"&&mode!=="coop")PVP.hideOppPanel();
+  if(window.COOP&&mode!=="coop")COOP.hidePanel();
   layoutBattleArena(); /* arena enche a tela, sem distorcer */
   G.hero.x=HERO_X; G.hero.y=HERO_Y;
   $("quitBtn").textContent=mode==="campaign"?"←":"🏳️";
   $("quitBtn").title=mode==="pvp"?"Desistir da partida (derrota)":
+    mode==="coop"?"Encerrar a defesa (derrota da dupla)":
     mode==="endless"?"Encerrar corrida":"Voltar ao início";
   $("quitBtn").setAttribute("aria-label",$("quitBtn").title);
   /* PvP é em tempo real: sem pausa nem velocidade (justo p/ os dois). */
-  $("speedBtn").disabled=mode==="pvp";
-  $("pauseBtn").disabled=mode==="pvp";
+  $("speedBtn").disabled=mode==="pvp"||mode==="coop";
+  $("pauseBtn").disabled=mode==="pvp"||mode==="coop";
   $("speedBtn").textContent="1x";
   $("pauseBtn").textContent="⏸";
   var heroDisp=heroDisplay(hero);
@@ -79,6 +81,7 @@ function summon(){
   burst(ctr.x,ctr.y,TYPES[SPECIES[sp].type].color,14);
   sfx("summon"); updateHUD(); trackMission("summon",1);
   if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
 }
 /* ===== NÍVEL DE MANA DA CARTA NA PARTIDA (máx. 5) =====
    Começa no nível 1 a cada batalha e sobe até o nível 5 pagando
@@ -153,6 +156,7 @@ function upgradeBattleCard(idx){
   sfx("merge");
   updateHUD();
   if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
 }
 
 /* ================= ONDAS ================= */
@@ -981,6 +985,7 @@ function useAbility(){
   }
   updateHUD(); updateAbilityBtn();
   if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
 }
 function updateAbilityBtn(){
   if(!G)return;
@@ -1001,6 +1006,7 @@ function updateAbilityBtn(){
 function update(dt){
   G.time+=dt;
   if(G.mode==="pvp"&&window.PVP){PVP.tick(dt);if(G.over)return;}
+  if(G.mode==="coop"&&window.COOP){COOP.tick(dt);if(G.over)return;}
   if(G.flash>0)G.flash-=dt;
   if(G.shake>0)G.shake=Math.max(0,G.shake-dt*22);
   if(G.hero.abilityCd>0)G.hero.abilityCd=Math.max(0,G.hero.abilityCd-dt);
@@ -1056,6 +1062,7 @@ function update(dt){
       addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"-"+e.leak+" ❤️","#ff8fa3",20);
       if(G.lives>0)toast("💔 "+e.name+" passou! Restam "+"❤️".repeat(G.lives));
       if(G.mode==="pvp"&&window.PVP)PVP.onLocalLeak(e);
+      if(G.mode==="coop"&&window.COOP)COOP.onLocalLeak(e);
       sfx("leak"); updateHUD();
       if(G.lives<=0){G.lives=0;endBattle(false);return;}
     }
@@ -1119,7 +1126,7 @@ function update(dt){
   /* PvP é POR TEMPO: limpar o campo não acelera nada nem paga
      bônus de onda — a próxima leva nasce no relógio da partida
      (js/pvp.js), igual dos dois lados. */
-  if(G.mode!=="pvp"&&G.waveActive&&!G.spawnQueue.length&&!G.enemies.length&&!G.over&&!pvpBossGate){
+  if(G.mode!=="pvp"&&G.mode!=="coop"&&G.waveActive&&!G.spawnQueue.length&&!G.enemies.length&&!G.over&&!pvpBossGate){
     G.waveActive=false;
     G.wavesSurvived=G.wave;
     var duration=Math.max(4,G.time-G.waveStartedAt);
@@ -1135,7 +1142,7 @@ function update(dt){
     updateHUD();
   }
   /* Todas as ondas, inclusive a primeira, começam automaticamente. */
-  if(G.mode!=="pvp"&&!G.waveActive&&!G.over&&!pvpBossGate&&(G.mode!=="campaign"||G.wave<PHASES[G.phase].waves)){
+  if(G.mode!=="pvp"&&G.mode!=="coop"&&!G.waveActive&&!G.over&&!pvpBossGate&&(G.mode!=="campaign"||G.wave<PHASES[G.phase].waves)){
     G.nextWaveTimer-=dt;
     if(G.nextWaveTimer<=0)startWave();
   }
@@ -1145,6 +1152,7 @@ function endBattle(won){
   if(G.over)return;
   if(G.mode==="endless"){endEndless();return;}
   if(G.mode==="pvp"){PVP.finish(won,won?"opponent-hearts":"hearts");return;}
+  if(G.mode==="coop"){COOP.finish(won,won?"cleared":"hearts");return;}
   G.over=true; G.active=false;
   var phase=PHASES[G.phase], coins, gems, shards=0;
   if(won){

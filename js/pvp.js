@@ -2007,6 +2007,9 @@ var PVP={
     var ov=$("pvpSearchOverlay");
     if(!ov)return;
     ov.classList.add("show");
+    var title=$("pvpSearchTitle"), icon=$("pvpSearchIcon");
+    if(title)title.textContent="PvP Ranqueado";
+    if(icon)icon.textContent="⚔️";
     $("pvpSearchText").textContent=text;
     var arena=currentArena();
     var next=nextArena();
@@ -2024,5 +2027,9 @@ var PVP={
 /* Botão de cancelar a busca de oponente. */
 (function(){
   var btn=$("pvpCancelBtn");
-  if(btn)btn.addEventListener("click",function(){PVP.cancelSearch();});
+  if(btn)btn.addEventListener("click",function(){
+    if(window.COOP&&(COOP.state==="searching"||COOP.state==="matched"||
+       COOP.state==="countdown")){COOP.cancelSearch();return;}
+    PVP.cancelSearch();
+  });
 })();

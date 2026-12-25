@@ -6,10 +6,16 @@
    O herói é global (aba Heróis) e aparece junto do time. */
 
 var PhaseModal={
-  mode:"campaign", phase:0,
+  mode:"campaign", phase:0, coopFloor:1,
   openPhase:function(idx){this.mode="campaign";this.phase=idx;selectedPhase=idx;this.show();},
   openEndless:function(){this.mode="endless";this.show();},
   openPvp:function(){this.mode="pvp";this.show();},
+  openCoop:function(floor){
+    this.mode="coop";
+    var unlocked=ensureCoop().unlocked;
+    this.coopFloor=Math.max(1,Math.min(unlocked,floor|0||unlocked));
+    this.show();
+  },
   show:function(){$("phaseOverlay").classList.add("show");this.render();},
   close:function(){$("phaseOverlay").classList.remove("show");},
   isOpen:function(){return $("phaseOverlay").classList.contains("show");},
@@ -59,9 +65,27 @@ var PhaseModal={
     '<p>Troque o herói na aba Heróis. Toque numa carta do time para ver atributos, talentos e a descrição completa.</p></div></details>'+
     deckSynergyHTML(META.deck);
   },
+  coopFloorTabsHTML:function(){
+    var unlocked=ensureCoop().unlocked;
+    var tabs="";
+    for(var f=1;f<=unlocked+1;f++){
+      var locked=f>unlocked;
+      tabs+='<button type="button" class="coop-floor-tab'+
+        (f===this.coopFloor?" on":"")+(locked?" locked":"")+
+        '" data-coop-floor="'+f+'" '+(locked?"disabled":"")+
+        ' aria-label="Andar '+f+(locked?" (bloqueado)":
+          coopFloorCleared(f)?" (vencido)":"")+'">'+
+        (locked?"🔒 "+f:f+(coopFloorCleared(f)?" ✓":""))+'</button>';
+    }
+    return '<div class="phase-deck-head"><b>🏰 Escolha o andar</b>'+
+      '<span>liberado até o '+unlocked+' · vença p/ subir</span></div>'+
+      '<div class="coop-floor-tabs" role="tablist" aria-label="Andares do cooperativo">'+
+      tabs+'</div>';
+  },
   render:function(){
-    var endless=this.mode==="endless", pvp=this.mode==="pvp";
-    var p=PHASES[endless||pvp?0:this.phase];
+    var endless=this.mode==="endless", pvp=this.mode==="pvp",
+        coop=this.mode==="coop";
+    var p=PHASES[endless||pvp||coop?0:this.phase];
     var locked=this.mode==="campaign"&&this.phase>unlockedUpTo;
     var stars=endless?0:(starsByPhase[this.phase]||0);
     var starTxt="★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars);
@@ -91,6 +115,22 @@ var PhaseModal={
         newCards.length?"🎴 Arena "+next.n+" libera: "+
           newCards.map(function(idx){return SPECIES[idx].names[0];}).join(", ")
           :"🎴 Cartas liberadas por arena (151 de Kanto)"];
+    }else if(coop){
+      var cdef=coopFloorDef(this.coopFloor);
+      var cleared=coopFloorCleared(this.coopFloor);
+      title="🤝 Cooperativo · Andar "+cdef.floor;
+      desc="Defenda junto com um parceiro (ou bot aliado) e farme ouro. "+
+        "Sem troféus — subir de arena continua sendo no PvP.";
+      bossImg=imgSrc(cdef.bossDex); bossAlt="Chefão do andar: "+cdef.bossName;
+      chips=["🏰 Andar "+cdef.floor+" · "+cdef.name+" · "+cdef.waves+" ondas",
+        "❤️❤️❤️❤️❤️❤️ 6 corações compartilhados com o parceiro",
+        "⭐ Mini-chefe na onda "+cdef.miniWave+" · 👑 Chefão final: "+cdef.bossName,
+        "🪙 Ouro: "+formatNumber(cdef.goldRepeat)+" por vitória"+
+          (cleared?" (repetir)":" · 1ª conclusão paga "+formatNumber(cdef.goldFirst)+"!"),
+        "💪 Poder recomendado: deck com nível médio ~"+cdef.powerLevel,
+        "🔎 Parceiro no mesmo andar; se ninguém aparecer, amplia ±1 andar e depois entra bot aliado",
+        cleared?"✓ Andar vencido — repita para farmar ouro"
+          :"🔓 Vença para liberar o Andar "+(cdef.floor+1)];
     }else if(endless){
       title="♾️ Onda Infinita";
       desc="Ondas sem fim, cada vez mais fortes. Sobreviva o máximo que puder!";
@@ -115,7 +155,7 @@ var PhaseModal={
       ?'<p class="phase-locked-note">🔒 Vença a <b>Fase '+this.phase+" · "+PHASES[this.phase-1].name+
         '</b> para liberar esta fase.</p>'
       :'<button class="btn green phase-start-btn" id="phaseStartBtn" '+(deckValid?"":"disabled")+'>'+
-        (pvp?"🏆 Procurar oponente":endless?"♾️ Iniciar Onda Infinita":"⚔️ Iniciar batalha")+'</button>'+
+        (pvp?"🏆 Procurar oponente":coop?"🤝 Procurar parceiro":endless?"♾️ Iniciar Onda Infinita":"⚔️ Iniciar batalha")+'</button>'+
         (deckValid?"":'<p class="phase-locked-note">⚠️ Deck '+(META.activeDeck+1)+' incompleto ('+
           META.deck.length+'/5) — complete na Coleção ou escolha outro deck.</p>');
     $("phaseModalBody").innerHTML=
@@ -125,11 +165,12 @@ var PhaseModal={
           (this.mode==="campaign"?'<span class="phase-modal-stars">'+starTxt+'</span>':"")+
           '<p>'+desc+'</p></div>'+
         '<figure class="phase-boss-fig"><img src="'+bossImg+'" alt="'+bossAlt+'">'+
-          '<figcaption>'+(pvp?"🏆 Suba de arena!":endless?"👑 Chefões rotativos":"👑 "+p.boss)+'</figcaption></figure>'+
+          '<figcaption>'+(pvp?"🏆 Suba de arena!":coop?"👑 "+coopFloorDef(this.coopFloor).bossName:endless?"👑 Chefões rotativos":"👑 "+p.boss)+'</figcaption></figure>'+
       '</div>'+
       '<div class="chips phase-chips">'+chips.map(function(txt){
         return '<span class="chip">'+txt+'</span>';
       }).join("")+'</div>'+
+      (coop?this.coopFloorTabsHTML():"")+
       this.deckTabsHTML()+
       this.teamHTML()+
       '</div>'+
@@ -154,6 +195,13 @@ var PhaseModal={
     });
     var heroSlot=$("phaseHeroSlot");
     if(heroSlot)heroSlot.addEventListener("click",function(){CardDetail.openHero(META.heroId);});
+    $("phaseModalBody").querySelectorAll("[data-coop-floor]").forEach(function(b){
+      b.addEventListener("click",function(){
+        self.coopFloor=+b.getAttribute("data-coop-floor");
+        beep(880,.08,"sine",.05);
+        self.render();
+      });
+    });
     $("phaseEditDeckBtn").addEventListener("click",function(){
       self.close(); showTab("collection");
     });
@@ -163,6 +211,7 @@ var PhaseModal={
       beep(880,.08,"sine",.05);
       self.close();
       if(self.mode==="pvp")PVP.startSearch();
+      else if(self.mode==="coop")COOP.startSearch(self.coopFloor);
       else if(self.mode==="endless")startEndless();
       else startBattle(self.phase);
     });

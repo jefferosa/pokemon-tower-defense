@@ -23,7 +23,9 @@ var META = {
   battlePass: null,
   arenaRewardsClaimed: [1],
   trophyRoad: {claimed:[]},
-  career: {chapter:1, mission:0, progress:0}
+  career: {chapter:1, mission:0, progress:0},
+  /* Cooperativo: andares liberados/concluídos (farm de ouro). */
+  coop: {unlocked:1, cleared:{}, wins:0, plays:0}
 };
 HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.rarity==="comum", level:1, copies:0, talents:{}};});
 META.deck=META.decks[META.activeDeck];

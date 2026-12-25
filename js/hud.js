@@ -52,6 +52,19 @@ function bossCountdownInfo(){
       bossImminent:!!activeDef
     };
   }
+  if(G.mode==="coop"){
+    var def=coopFloorDef(COOP.matchFloor);
+    var bossInFieldC=G.enemies.some(function(e){return e.kind==="boss";});
+    var miniInFieldC=G.enemies.some(function(e){return e.kind==="miniboss";});
+    return {
+      mini:miniInFieldC?"⭐ em campo!":
+        (G.wave<def.miniWave?"⭐ onda "+def.miniWave:""),
+      boss:bossInFieldC?"👑 em campo!":
+        "👑 "+def.bossName+" · onda "+def.waves,
+      miniImminent:miniInFieldC,
+      bossImminent:bossInFieldC||G.wave>=def.waves-1
+    };
+  }
   if(G.mode==="campaign"){
     var bossWave=phase.waves;
     var bossInField=G.enemies.some(function(e){return e.kind==="boss";});
@@ -92,7 +105,8 @@ function updateBossCountdown(){
 }
 function updateHUD(){
   if(!G)return;
-  var phase=PHASES[G.phase], endless=G.mode!=="campaign", pvp=G.mode==="pvp";
+  var phase=PHASES[G.phase], endless=G.mode==="endless", pvp=G.mode==="pvp",
+      coop=G.mode==="coop";
   /* Corações sempre visíveis, em todos os modos (campanha incluída). */
   $("hudLivesPill").innerHTML="<b>"+("❤️".repeat(Math.max(0,G.lives))+
     "🖤".repeat(Math.max(0,G.maxLives-G.lives)))+"</b>";
@@ -100,10 +114,13 @@ function updateHUD(){
   $("hudMana").textContent=Math.floor(G.mana);
   $("hudWave").textContent=pvp
     ?("⏱ "+formatCountdown(window.PVP?PVP.timeline:G.time))
+    :coop
+    ?("🏰 "+COOP.matchFloor+" · 🌊 "+Math.max(1,G.wave)+"/"+coopFloorDef(COOP.matchFloor).waves)
     :endless
     ?("🌊 "+G.wave+(META.endlessBest.wave?" · 🏆"+META.endlessBest.wave:""))
     :("🌊 "+G.wave+"/"+phase.waves);
   $("hudWave").title=pvp?"Relógio da partida (monstros ficam mais fortes pelo tempo, igual dos dois lados)":
+    coop?"Andar e onda do cooperativo — corações compartilhados com o parceiro":
     endless?"Onda atual da Onda Infinita":"Onda atual da fase";
   var cost=summonCost(), empties=emptyCells().length;
   var summonLocked=pvp&&G.time<(G.summonLockUntil||0);
@@ -119,12 +136,15 @@ function updateHUD(){
   /* Banner só entre ondas (contagem) — durante a onda, a arena fica limpa. */
   var banner=$("waveBanner");
   var bannerWasHidden=banner.classList.contains("hidden");
-  if(pvp||G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
+  if(pvp||G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)||
+     (coop&&G.wave>=coopFloorDef(COOP.matchFloor).waves)){
     /* PvP não tem banner de onda: só relógio e espera do chefe. */
     banner.classList.add("hidden");
   }else{
     var next=G.wave+1, secs=Math.max(1,Math.ceil(G.nextWaveTimer));
+    var coopDef=coop?coopFloorDef(COOP.matchFloor):null;
     var label=G.mode==="endless"&&next%10===0?"👑 Onda do CHEFÃO":G.mode==="endless"&&next%5===0?"⭐ Onda do mini-chefe":
+      coop&&next>=coopDef.waves?"👑 Onda do chefão":coop&&next===coopDef.miniWave?"⭐ Onda do mini-chefe":
       G.mode==="campaign"&&next===phase.waves?"👑 Onda do chefão":"🌊 Onda";
     banner.textContent=label+" "+next+" em "+secs+"s";
     banner.classList.remove("hidden");
@@ -221,6 +241,7 @@ function mergeUnits(fromC,fromR,toC,toR){
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
   return true;
 }
 /* Bênção do Tempo: arrastar o Celebi sobre outra carta aliada faz
@@ -246,6 +267,7 @@ function blessMergeUnits(fromC,fromR,toC,toR){
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
   return true;
 }
 function swapUnits(fromC,fromR,toC,toR){
@@ -269,6 +291,7 @@ function swapUnits(fromC,fromR,toC,toR){
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();
   if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
   return true;
 }
 function dragHoverState(drag){
@@ -406,7 +429,7 @@ function loop(ts){
     if(frameCount%10===0){updateAbilityBtn();updateHUD();}
   }
   draw();
-  if(G.mode==="pvp")drawOpponentBoard();
+  if(G.mode==="pvp"||G.mode==="coop")drawOpponentBoard();
 }
 requestAnimationFrame(loop);
 
@@ -414,6 +437,7 @@ function backToMenu(tab){
   BoardDrag=null;
   if(G)G.active=false;
   if(window.PVP){PVP.cleanup();PVP.hideOppPanel();}
+  if(window.COOP){COOP.cleanup();COOP.hidePanel();}
   document.body.classList.remove("battle-open");
   $("resultOverlay").classList.remove("show");
   if(window.PhaseModal)PhaseModal.close();
@@ -426,12 +450,12 @@ $("closeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList
 $("summonBtn").addEventListener("click",summon);
 $("abilityBtn").addEventListener("click",useAbility);
 $("speedBtn").addEventListener("click",function(){
-  if(!G||G.mode==="pvp")return;
+  if(!G||G.mode==="pvp"||G.mode==="coop")return;
   G.speed=G.speed>=3?1:G.speed+1;
   this.textContent=G.speed+"x";
 });
 $("pauseBtn").addEventListener("click",function(){
-  if(!G||G.over||G.mode==="pvp")return;
+  if(!G||G.over||G.mode==="pvp"||G.mode==="coop")return;
   G.paused=!G.paused;
   this.textContent=G.paused?"▶":"⏸";
 });
@@ -443,18 +467,24 @@ $("soundBtn").addEventListener("click",function(){
 $("quitBtn").addEventListener("click",function(){
   /* No PvP, sair é desistir (derrota e perda de troféus). */
   if(G&&G.mode==="pvp"&&!G.over){PVP.surrender();return;}
+  if(G&&G.mode==="coop"&&!G.over){COOP.surrender();return;}
   /* Na Onda Infinita, encerrar a corrida mostra o resultado e as recompensas. */
   if(G&&G.mode==="endless"&&!G.over&&G.wave>0){endEndless();return;}
   backToMenu("home");
 });
 $("nextBtn").addEventListener("click",function(){
   $("resultOverlay").classList.remove("show");
+  if(G&&G.mode==="coop"){
+    var nextFloor=COOP.matchFloor+1;
+    backToMenu("home"); PhaseModal.openCoop(nextFloor); return;
+  }
   startBattle(Math.min(PHASES.length-1,G.phase+1));
 });
 $("chestsBtn").addEventListener("click",function(){backToMenu("chests");});
 $("retryBtn").addEventListener("click",function(){
   $("resultOverlay").classList.remove("show");
   if(G&&G.mode==="pvp"){backToMenu("home");PhaseModal.openPvp();}
+  else if(G&&G.mode==="coop"){var f=COOP.matchFloor;backToMenu("home");PhaseModal.openCoop(f);}
   else if(G&&G.mode==="endless")startEndless();
   else startBattle(G.phase);
 });

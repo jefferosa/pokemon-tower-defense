@@ -902,8 +902,9 @@ function draw(){
 /* Tabuleiro do oponente no PvP (espelho vivo: bot simulado ou
    snapshot recebido pelo Realtime), mesmo sentido do caminho. */
 function drawOpponentBoard(){
-  if(!oppCtx||!window.PVP)return;
-  var view=PVP.oppView();
+  if(!oppCtx||!G)return;
+  var view=G.mode==="coop"?(window.COOP?COOP.oppView():null)
+    :(window.PVP?PVP.oppView():null);
   if(!view)return;
   fitCanvas(oppCanvas,oppCtx,OPP_GEO.H,view.phase?view.phase.bg[1]:null);
   drawBoard(oppCtx,OPP_GEO,view);

@@ -31,6 +31,7 @@ function renderHome(){
       slot.setAttribute("aria-label","Detalhes de "+dd.name);
       slot.innerHTML=(dd.form?'<span class="deck-form-star">🌟</span>':"")+
         '<img src="'+imgSrc(dd.dex)+'" alt="">'+
+        talentStonesHTML(META.cards[idx],idx,"slot-stones")+
         '<span class="slot-name">'+dd.name+'</span>'+
         '<span class="slot-level">Nv.'+META.cards[idx].level+"</span>";
       (function(openIdx){slot.addEventListener("click",function(){CardDetail.openSpecies(openIdx);});})(idx);

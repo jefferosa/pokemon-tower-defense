@@ -20,7 +20,8 @@ function startBattle(phaseIdx,mode){
     avgWaveDuration:18, completedWaveDurations:0,
     summons:0, board:{}, enemies:[], projectiles:[], particles:[], floats:[],
     spawnQueue:[], spawnTimer:0, selected:null, flash:0, shake:0,
-    cardLevels:{}, kills:0, leaked:0, supportManaTimer:0, summonLockUntil:0, /* nível de mana de cada carta NESTA partida (1 a 5) */
+    cardLevels:{}, kills:0, leaked:0, supportManaTimer:0, summonLockUntil:0, /* nível de mana de cada carta NESTA partida (1 a 5; Moltres fica fora) */
+    moltres:null, guardians:[], /* Sacrifício Ígneo/almas e guardiões aliados temporários */
     totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
     hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0,
       /* Herói não ataca constantemente: só a habilidade, com recarga.
@@ -29,6 +30,7 @@ function startBattle(phaseIdx,mode){
     heroBuffUntil:0, heroBuffDmg:0
   };
   META.deck.forEach(function(idx){G.cardLevels[idx]=1;});
+  G.moltres=createMoltresState(META.deck);
   placeUnit(1,1,pick(META.deck),0);
   placeUnit(3,1,pick(META.deck),0);
   $("menuScreen").classList.add("hidden");
@@ -92,7 +94,19 @@ function summon(){
    invocações. É separado do nível de coleção (cópias, permanente,
    até 15) e do nível de fusão da unidade em campo (1 a 7). */
 var BATTLE_CARD_MAX=5;
-function battleCardLevel(speciesIdx){return (G&&G.cardLevels[speciesIdx])||1;}
+function battleCardLevel(speciesIdx){
+  /* Moltres não tem nível de mana: sempre 1, sem bônus, mesmo se um
+     chefe/snapshot antigo tentar mexer no nível dele. */
+  if(isFurySpecies(speciesIdx))return 1;
+  return (G&&G.cardLevels[speciesIdx])||1;
+}
+function deckHeroCdMul(deck){
+  var best=0;
+  (deck||[]).forEach(function(idx){
+    best=Math.max(best,(SPECIES[idx]&&SPECIES[idx].heroCd)||0);
+  });
+  return 1-Math.min(10,best)/100;
+}
 function battleCardCost(level){return [0,50,80,120,175][level]||0;}
 function battleCardDmgMul(level){return Math.pow(1.38,level-1);}
 function battleCardRateMul(level){return Math.pow(1.12,level-1);}
@@ -104,11 +118,13 @@ function buildBattleCards(){
     b.type="button";
     b.className="dm r-"+sp.rarity;
     b.id="battleCard-"+idx;
-    b.innerHTML='<span class="dm-level">L.1</span>'+
+    var isMoltres=isFurySpecies(idx);
+    b.innerHTML='<span class="dm-level">'+(isMoltres?"🔥":"L.1")+'</span>'+
       '<img src="'+imgSrc(disp.dex)+'" alt="">'+
       (disp.form?'<span class="dm-form">🌟</span>':"")+
-      '<span class="dm-up" aria-hidden="true">⬆</span>'+
-      '<span class="dm-cost">🧪 '+battleCardCost(1)+'</span>';
+      talentStonesHTML(META.cards[idx],idx,"dm-stones")+
+      (isMoltres?"":'<span class="dm-up" aria-hidden="true">⬆</span>')+
+      '<span class="dm-cost">'+(isMoltres?"sem mana":"🧪 "+battleCardCost(1))+'</span>';
     b.addEventListener("click",function(){upgradeBattleCard(idx);});
     dm.appendChild(b);
   });
@@ -119,19 +135,28 @@ function updateBattleCards(){
   META.deck.forEach(function(idx){
     var b=$("battleCard-"+idx); if(!b)return;
     var sp=SPECIES[idx], level=battleCardLevel(idx), maxed=level>=BATTLE_CARD_MAX;
-    var cost=maxed?0:battleCardCost(level);
-    b.querySelector(".dm-level").textContent="L."+level;
-    b.querySelector(".dm-cost").textContent=maxed?"Nv. 5 MÁX":"🧪 "+cost;
-    b.classList.toggle("maxed",maxed);
-    b.classList.toggle("can-up",!maxed&&!G.over&&G.mana>=cost);
-    b.setAttribute("aria-label",speciesDisplay(idx).name+" ("+targetingText(sp)+") — carta nível "+level+" de "+BATTLE_CARD_MAX+
+    var isMoltres=isFurySpecies(idx);
+    var cost=maxed||isMoltres?0:battleCardCost(level);
+    b.querySelector(".dm-level").textContent=isMoltres?"🔥":"L."+level;
+    b.querySelector(".dm-cost").textContent=isMoltres?"sem mana":maxed?"Nv. 5 MÁX":"🧪 "+cost;
+    b.classList.toggle("maxed",maxed&&!isMoltres);
+    b.classList.toggle("no-mana-level",isMoltres);
+    b.classList.toggle("can-up",!isMoltres&&!maxed&&!G.over&&G.mana>=cost);
+    b.setAttribute("aria-label",isMoltres
+      ?speciesDisplay(idx).name+" — sem nível de mana na partida. Use o botão Sacrifício Ígneo com Moltres nos cantos marcados."
+      :speciesDisplay(idx).name+" ("+targetingText(sp)+") — carta nível "+level+" de "+BATTLE_CARD_MAX+
       (maxed?". Nível máximo na partida.":
        ". Toque para subir ao nível "+(level+1)+" por "+cost+" de mana: +38% de dano e +12% de velocidade de ataque."));
-    b.title=speciesDisplay(idx).name+" · "+targetingText(sp)+" · L."+level+(maxed?" (Nv. 5 MÁX)":" · ⬆ 🧪"+cost+" → +38% dano, +12% velocidade");
+    b.title=isMoltres?speciesDisplay(idx).name+" · sem nível de mana · Sacrifício Ígneo nos cantos"
+      :speciesDisplay(idx).name+" · "+targetingText(sp)+" · L."+level+(maxed?" (Nv. 5 MÁX)":" · ⬆ 🧪"+cost+" → +38% dano, +12% velocidade");
   });
 }
 function upgradeBattleCard(idx){
   if(!G||G.over||G.paused)return;
+  if(isFurySpecies(idx)){
+    toast("🔥 Moltres não tem nível de mana — use o Sacrifício Ígneo");
+    return;
+  }
   if(G.mode==="pvp"&&G.time<(G.summonLockUntil||0)){
     toast("🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s");
     return;
@@ -171,7 +196,7 @@ function startWave(){
   G.wave++; G.waveActive=true; G.spawnTimer=0;
   var isBossWave = G.wave===p.waves;
   var count = isBossWave ? 6+G.wave : 7+G.wave*2;
-  var baseHp = (20 + G.wave*15) * p.hpMul;
+  var baseHp = (520 + G.wave*390) * p.hpMul; /* escala nova de dano (×26) */
   G.spawnQueue=[];
   for(var i=0;i<count;i++){
     var roll=Math.random(), kind="normal";
@@ -203,6 +228,10 @@ function spawnEnemy(spec){
   };
   /* Chefe do PvP: identidade/habilidade para a barra, o espelho do
      oponente e o motor de habilidades (js/pvp-bosses.js). */
+  if(spec.guardian){
+    e.guardian=true;e.guardianDemote=!!spec.guardianDemote;
+    e.guardianSwift=!!spec.guardianSwift;
+  }
   if(spec.bossId){
     e.bossId=spec.bossId;e.bossN=spec.bossN;e.baseHp=spec.baseHp;
     e.absorbedCount=spec.absorbedCount||0;e.absorbedHp=spec.absorbedHp||0;
@@ -328,11 +357,11 @@ function tryStealMana(e,now){
   return true;
 }
 
-/* Balanceamento da mira nova: sem limite de alcance a unidade acerta
-   o tempo todo, então o dano das cartas de alcance livre é 0,65x do
-   valor da carta. Carta de CURTO alcance mantém o dano cheio (já
-   reforçado nos dados) porque só acerta quem passa perto dela. */
-var FREE_RANGE_DMG_MUL=0.65;
+/* Escala nova de atributos: o dano da carta é o dano do acerto
+   (sem penalidade oculta de alcance livre). Carta de CURTO alcance
+   já vem com dano maior nos dados, porque só acerta quem passa
+   perto dela. A constante fica só por compatibilidade de leitura. */
+var FREE_RANGE_DMG_MUL=1;
 /* Herói não tem dano constante: só a habilidade (useAbility). */
 
 /* ===== SUPORTE + SINCRONIA MENTAL (alinhamento do Mewtwo) =====
@@ -393,13 +422,126 @@ function activeSupportBuffs(board,heroDef,opts){
   });
   return buffs;
 }
+
+/* ===== MOLTRES: SACRIFÍCIO ÍGNEO, ALMAS E GUARDIÃO =====
+   Estado por tabuleiro (jogador, bot e espelho separados):
+   souls (almas), cdUntil/buffUntil no relógio daquele tabuleiro.
+   O Moltres não usa nível de mana; a força dele vem de almas,
+   vizinhos/Fúria, fusão, coleção e talentos. */
+function createMoltresState(deck){
+  return {inDeck:(deck||[]).some(function(idx){return isFurySpecies(idx);}),
+    souls:0,cdUntil:0,buffUntil:0,buff:0,sacrifices:0,guardians:0};
+}
+function moltresSoulCap(){return MOLTRES_SOULS_CAP;}
+function gainMoltresSouls(state,amount){
+  if(!state||!(amount>0))return 0;
+  var before=state.souls||0;
+  state.souls=Math.min(MOLTRES_SOULS_CAP,before+Math.round(amount));
+  return state.souls-before;
+}
+function moltresCornerUnits(board){
+  var out=[];
+  MOLTRES_CORNERS.forEach(function(cell){
+    var u=board&&board[key(cell[0],cell[1])];
+    if(u&&isFurySpecies(u.species))out.push(u);
+  });
+  return out;
+}
+function moltresCount(board){
+  var n=0;
+  Object.keys(board||{}).forEach(function(k){
+    if(isFurySpecies(board[k].species))n++;
+  });
+  return n;
+}
+function moltresSacrificeCd(tb){
+  return Math.max(5,MOLTRES_SACRIFICE_CD+((tb&&tb.sacrificeCdDelta)||0));
+}
+function moltresSoulsThreshold(tb){
+  return (tb&&tb.soulsToSuperior)||MOLTRES_SOULS_TO_SUPERIOR;
+}
+function moltresSoulDmg(tb){
+  return (tb&&tb.soulDmg)||MOLTRES_SOUL_DMG;
+}
+/* Opções do Moltres para computeBoardBonuses (assinatura do cache
+   inclui almas/bônus/talentos, então o bônus nunca fica velho). */
+function moltresBoardOpts(state,tb,time){
+  if(!state)return {};
+  return {
+    moltresSouls:state.souls||0,
+    moltresBuff:time<(state.buffUntil||0)?(state.buff||0):0,
+    moltresFuryNeed:(tb&&tb.furyNeed)||4,
+    moltresSoulDmg:moltresSoulDmg(tb),
+    moltresSoulsToSuperior:moltresSoulsThreshold(tb),
+    moltresFurySpeedWithFive:(tb&&tb.furySpeedWithFive)||0,
+    moltresFuryDmgPerMoltres:(tb&&tb.furyDmgPerMoltres)||0
+  };
+}
+/* Ativa o Sacrifício num tabuleiro qualquer. Sem Moltres nos
+   cantos ou em recarga: devolve {ok:false,reason} sem consumir
+   nada. Com sucesso: absorve os cantos, almas, bônus e quantos
+   guardiões nascem (1 a cada 2 sacrificados). A mana devolvida é
+   100% do custo atual de Invocar por Moltres sacrificado. */
+function applyMoltresSacrifice(board,state,tb,time,summonCostValue){
+  if(!state||!state.inDeck)return {ok:false,reason:"no-moltres"};
+  if(time<(state.cdUntil||0))
+    return {ok:false,reason:"cooldown",cdLeft:state.cdUntil-time};
+  var corners=moltresCornerUnits(board);
+  if(!corners.length)return {ok:false,reason:"empty-corners"};
+  var souls=0;
+  corners.forEach(function(u){
+    souls+=(tb&&tb.soulsByFusion)?fusionLevel(u.stage):1;
+    delete board[key(u.c,u.r)];
+  });
+  var gained=gainMoltresSouls(state,souls);
+  state.cdUntil=time+moltresSacrificeCd(tb);
+  state.buff=MOLTRES_SACRIFICE_BUFF+((tb&&tb.sacrificeBuffBonus)||0);
+  state.buffUntil=time+MOLTRES_SACRIFICE_BUFF_DUR;
+  state.sacrifices=(state.sacrifices||0)+corners.length;
+  var guardians=Math.floor(corners.length/2);
+  state.guardians=(state.guardians||0)+guardians;
+  return {ok:true,count:corners.length,corners:corners,
+    mana:Math.round((summonCostValue||0)*corners.length),
+    soulsGained:gained,souls:state.souls,guardians:guardians,
+    buff:state.buff,buffUntil:state.buffUntil,cdUntil:state.cdUntil};
+}
+/* Almas ao fundir dois Moltres (resultado aleatório do deck). */
+function moltresMergeSouls(stage,tb){
+  return (tb&&tb.soulsByFusion)?fusionLevel(stage):1;
+}
+/* Guardião Ígneo como monstro (PvP, campo do oponente): tanque,
+   resistente a controle como os outros tanques/chefes. */
+function guardianEnemySpec(hp,opts){
+  opts=opts||{};
+  return {type:"fire",name:opts.swift?"Guardião Ígneo Veloz":"Guardião Ígneo",
+    dex:146,kind:"tank",hp:hp,speed:opts.swift?62:44,reward:6,leak:1,size:34,
+    guardian:true,guardianDemote:!!opts.demote,guardianSwift:!!opts.swift};
+}
+/* Reduz 1 nível de fusão de uma unidade aleatória (morte do
+   guardião com talento). Devolve a unidade ou null. */
+function demoteRandomUnit(board,rng){
+  var cands=Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){return u.stage>0;});
+  if(!cands.length)return null;
+  var u=cands[Math.floor((rng||Math.random)()*cands.length)];
+  u.stage--; u.pop=Math.max(u.pop||0,0.8);
+  return u;
+}
+
 /* Bônus finais por casa: {dmgMul,rateMul,supportDmg,supportRate,align} */
 var BOARD_BONUS_CACHE={};
 function boardBonusSignature(board,heroDef,opts){
   var parts=[heroDef?heroDef.id:"-",opts&&opts.silenced?1:0,
     Math.round(((opts&&opts.teamDmg)||0)*1000),
     Math.round(((opts&&opts.teamRate)||0)*1000),
-    Math.round(((opts&&opts.alignMul)||1)*1000)];
+    Math.round(((opts&&opts.alignMul)||1)*1000),
+    (opts&&opts.moltresSouls)||0,
+    Math.round(((opts&&opts.moltresBuff)||0)*1000),
+    (opts&&opts.moltresFuryNeed)||4,
+    Math.round(((opts&&opts.moltresSoulDmg)||0)*10000),
+    (opts&&opts.moltresSoulsToSuperior)||20,
+    Math.round(((opts&&opts.moltresFurySpeedWithFive)||0)*1000),
+    Math.round(((opts&&opts.moltresFuryDmgPerMoltres)||0)*1000)];
   if(opts&&opts.supportMulBySpecies)
     Object.keys(opts.supportMulBySpecies).forEach(function(k){
       parts.push(k+"x"+Math.round(opts.supportMulBySpecies[k]*100));
@@ -431,6 +573,12 @@ function computeBoardBonusesFresh(board,heroDef,opts){
      trocar, embaralhar) — saiu um vizinho, a Fúria apaga na hora.
      Não é suporte nem Sincronia: o silêncio do Snorlax não apaga. */
   var furyNeighbors={}, furyCenters={};
+  var furyNeed=(opts&&opts.moltresFuryNeed)||4;
+  var moltresTotal=moltresCount(board);
+  var souls=(opts&&opts.moltresSouls)||0;
+  var soulMul=1+souls*((opts&&opts.moltresSoulDmg)||MOLTRES_SOUL_DMG);
+  var sacrificeMul=1+((opts&&opts.moltresBuff)||0);
+  var superiorReady=souls>=((opts&&opts.moltresSoulsToSuperior)||MOLTRES_SOULS_TO_SUPERIOR);
   Object.keys(board).forEach(function(k){
     var u=board[k];
     if(!isFurySpecies(u.species))return;
@@ -440,7 +588,7 @@ function computeBoardBonusesFresh(board,heroDef,opts){
       if(nb&&isFurySpecies(nb.species))n++;
     });
     furyNeighbors[k]=n;
-    if(n>=4)furyCenters[k]=true;
+    if(n>=furyNeed)furyCenters[k]=true;
   });
   var out={};
   Object.keys(board).forEach(function(k){
@@ -471,6 +619,20 @@ function computeBoardBonusesFresh(board,heroDef,opts){
     var harmony=alignH>=3&&alignV;
     if(harmony)alignDmg+=HARMONY_EXTRA_DMG*alignMul;
     var fury=!!furyCenters[k];
+    var superior=fury&&superiorReady;
+    var isMoltres=isFurySpecies(u.species);
+    var moltresDmgMul=isMoltres?soulMul*sacrificeMul:1;
+    var moltresRateMul=1;
+    if(fury){
+      moltresDmgMul*=(1+FURY_DMG_BONUS)*
+        (1+((opts&&opts.moltresFuryDmgPerMoltres)||0)*moltresTotal);
+      if(superior){
+        moltresDmgMul*=1+MOLTRES_SUPERIOR_BONUS;
+        moltresRateMul*=1+MOLTRES_SUPERIOR_BONUS;
+      }
+      if(moltresTotal>=5)
+        moltresRateMul*=1+((opts&&opts.moltresFurySpeedWithFive)||0);
+    }
     var furyCrit=0;
     if(isFurySpecies(u.species)){
       [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dir){
@@ -478,11 +640,12 @@ function computeBoardBonusesFresh(board,heroDef,opts){
       });
     }
     out[k]={
-      fury:fury, furyNeighbors:furyNeighbors[k]||0,
+      fury:fury, superior:superior, souls:isMoltres?souls:0,
+      furyNeighbors:furyNeighbors[k]||0,
       extraTargets:furyNeighbors[k]||0, furyCritChance:furyCrit,
       furySplash:fury?FURY_SPLASH:null,
-      dmgMul:(1+supportDmg)*(1+alignDmg)*(fury?(1+FURY_DMG_BONUS):1),
-      rateMul:(1+supportRate)*(1+alignRate),
+      dmgMul:(1+supportDmg)*(1+alignDmg)*moltresDmgMul,
+      rateMul:(1+supportRate)*(1+alignRate)*moltresRateMul,
       supportDmg:supportDmg,supportRate:supportRate,
       alignDmg:alignDmg,alignRate:alignRate,alignSize:alignSize,
       alignH:alignH,alignV:alignV,harmony:harmony,
@@ -554,14 +717,18 @@ function unitStats(u){
     var sm=talentBonuses(di).supportMul;
     if(sm&&sm!==1)supportMulBySpecies[di]=sm;
   });
-  var bonus=(G&&G.board)?computeBoardBonuses(G.board,G.hero?G.hero.def:null,
-    {silenced:aura.silenced,teamDmg:(equip.teamDmg||0)+heroBuff,
+  var moltresIdx=furySpeciesIdx();
+  var bonusOpts={silenced:aura.silenced,teamDmg:(equip.teamDmg||0)+heroBuff,
      teamRate:equip.teamRate||0,
      alignMul:alignIdx>=0?talentBonuses(alignIdx).alignMul:1,
-     supportMulBySpecies:supportMulBySpecies})[key(u.c,u.r)]:null;
+     supportMulBySpecies:supportMulBySpecies};
+  if(G&&G.moltres&&moltresIdx>=0)
+    Object.assign(bonusOpts,moltresBoardOpts(G.moltres,talentBonuses(moltresIdx),G.time));
+  var bonus=(G&&G.board)?computeBoardBonuses(G.board,G.hero?G.hero.def:null,
+    bonusOpts)[key(u.c,u.r)]:null;
   return {
     type:disp.type, abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type), form:tb.form,
-    bonus:bonus,
+    bonus:bonus, talentFx:tb,
     fusionLevel:fusionLevel(u.stage), evoStage:evoStageOf(u.stage),
     fusionMul:FUSION_ABILITY_MUL[u.stage],
     dmg: sp.dmg*FUSION_DMG_MUL[u.stage]*levelMul(META.cards[u.species].level)*
@@ -571,9 +738,15 @@ function unitStats(u){
       (bonus?bonus.rateMul:1),
     harmony:!!(bonus&&bonus.harmony),
     harmonySplash:bonus?bonus.harmonySplash:null,
-    fury:!!(bonus&&bonus.fury), furyNeighbors:bonus?bonus.furyNeighbors||0:0,
+    fury:!!(bonus&&bonus.fury), superior:!!(bonus&&bonus.superior),
+    souls:bonus?bonus.souls||0:0,
+    furyNeighbors:bonus?bonus.furyNeighbors||0:0,
     extraTargets:bonus?bonus.extraTargets||0:0,
     furyCritChance:bonus?bonus.furyCritChance||0:0,
+    critChance:Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
+      (bonus?bonus.furyCritChance||0:0)),
+    bonusDmg:(sp.bonusDmg||0)*FUSION_DMG_MUL[u.stage]*
+      levelMul(META.cards[u.species].level)*tb.dmgMul,
     furySplash:bonus?bonus.furySplash:null,
     target: sp.target||"first",
     shortRange: sp.shortRange?sp.shortRange+u.stage*6+(cardLevel-1)*4:0
@@ -666,6 +839,14 @@ function damageEnemy(e,amount,atkType){
 function killEnemy(e){
   if(e.dead)return; e.dead=true;
   G.kills++; G.mana+=e.reward;
+  if(e.guardian&&e.guardianDemote){
+    var demoted=demoteRandomUnit(G.board);
+    if(demoted){
+      var dctr=cellCenter(demoted.c,demoted.r);
+      addFloat(dctr.x,dctr.y-62,"🦅 Guardião: fusão −1","#fda4af",15);
+      burst(dctr.x,dctr.y,"#e0563c",14);
+    }
+  }
   if(e.kind==="miniboss")G.minibossesKilled++;
   if(e.kind==="boss")G.bossesKilled++;
   if(e.kind==="boss"||e.kind==="miniboss")trackMission("bossKill",1);
@@ -681,6 +862,10 @@ function killEnemy(e){
 }
 function applyHit(e,proj){
   var type=proj.type, dmg=proj.dmg;
+  var killsBefore=G.kills;
+  /* Dano bônus da carta: acerto extra contra mini-chefe/chefão. */
+  if((e.kind==="boss"||e.kind==="miniboss")&&proj.bonusDmg)
+    dmg+=proj.bonusDmg;
   /* Talentos da espécie que atirou (bônus reais na batalha). */
   var tb=proj.species!==undefined?talentBonuses(proj.species)
     :(proj.heroId?heroTalentBonuses(proj.heroId)
@@ -831,6 +1016,11 @@ function applyHit(e,proj){
       G.mana+=1;addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();
     }
   }
+  /* Talento do Moltres: abater pode invocar guardião veloz. */
+  if(G.kills>killsBefore&&proj.species!==undefined&&
+     isFurySpecies(proj.species)&&tb.guardianSwiftChance&&
+     Math.random()<tb.guardianSwiftChance)
+    summonGuardianFromMoltres(true);
 }
 /* Raio da área da Maldição (linha Gastly/Haunter/Gengar): cresce
    com a fusão e com a maestria. */
@@ -891,11 +1081,102 @@ function addFloat(x,y,text,color,size){
   G.floats.push({x:x,y:y,text:text,color:color,size:size||14,life:1});
 }
 
+
+/* ===== SACRIFÍCIO ÍGNEO (jogador) =====
+   PvP: guardião nasce no campo do oponente (bot ou online).
+   Campanha/Onda Infinita/Cooperativo: guardião aliado temporário
+   ao lado do cristal, atacando o primeiro da fila por 12s. */
+function summonGuardianFromMoltres(swift){
+  if(!G||G.over)return false;
+  var idx=furySpeciesIdx(), tb=idx>=0?talentBonuses(idx):emptyTalentBonuses();
+  if(G.mode==="pvp"){
+    if(window.PVP&&PVP.sendGuardian)return PVP.sendGuardian(1,!!swift);
+    return false;
+  }
+  var lvl=idx>=0?META.cards[idx].level:7;
+  G.guardians=G.guardians||[];
+  G.guardians.push({
+    until:G.time+(swift?9:12),cool:0.2,swift:!!swift,
+    dmg:SPECIES[idx].dmg*levelMul(lvl)*(tb.dmgMul||1)*
+      (tb.guardianPower||1)*(swift?0.8:1),
+    rate:swift?1.6:1.1,pop:1,seed:rand(0,6.28)
+  });
+  addFloat(G.hero.x-40,G.hero.y-86,
+    swift?"🦅 Guardião veloz!":"🦅 Guardião Ígneo aliado!","#ffb03c",16);
+  burst(G.hero.x-52,G.hero.y-30,"#ff7b3c",18);
+  return true;
+}
+function useSacrifice(){
+  if(!G||G.over||G.paused||!G.moltres||!G.moltres.inDeck)return false;
+  var idx=furySpeciesIdx(), tb=talentBonuses(idx);
+  var ev=applyMoltresSacrifice(G.board,G.moltres,tb,G.time,summonCost());
+  if(!ev.ok){
+    if(ev.reason==="empty-corners")
+      toast("🔥 Sem Moltres nos cantos marcados");
+    else if(ev.reason==="cooldown")
+      toast("🔥 Sacrifício em recarga: "+Math.ceil(ev.cdLeft)+"s");
+    updateSacrificeBtn();
+    return false;
+  }
+  G.mana+=ev.mana;
+  ev.corners.forEach(function(u){
+    var ctr=cellCenter(u.c,u.r);
+    burst(ctr.x,ctr.y,"#ff7b3c",24);
+    ringFx(G.particles,ctr.x,ctr.y,"moltres",52);
+    addFloat(ctr.x,ctr.y-58,"🔥 +"+Math.round(ev.mana/ev.count)+" 🧪","#ffb03c",15);
+  });
+  if(G.selected&&!G.board[key(G.selected.c,G.selected.r)])G.selected=null;
+  if(tb.sacrificeCleanse){
+    Object.keys(G.board).forEach(function(k){
+      var u=G.board[k];
+      if(isFurySpecies(u.species))u.frozenUntil=0;
+    });
+  }
+  for(var i=0;i<ev.guardians;i++)
+    summonGuardianFromMoltres(!!tb.guardianSwift);
+  addFloat(360,BY+120,"🔥 Sacrifício ×"+ev.count+" · almas "+ev.souls+
+    " · Moltres +"+Math.round(ev.buff*100)+"% por 10s","#ffd93c",16);
+  sfx("ability");
+  updateHUD(); updateSacrificeBtn();
+  if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
+  return true;
+}
+function updateSacrificeBtn(){
+  var btn=$("sacrificeBtn");
+  if(!btn)return;
+  if(!G||!G.moltres||!G.moltres.inDeck){
+    btn.classList.add("hidden");
+    return;
+  }
+  btn.classList.remove("hidden");
+  var idx=furySpeciesIdx(), tb=talentBonuses(idx);
+  var threshold=moltresSoulsThreshold(tb);
+  var cdLeft=Math.max(0,(G.moltres.cdUntil||0)-G.time);
+  var corners=moltresCornerUnits(G.board).length;
+  var souls=G.moltres.souls||0;
+  btn.disabled=G.over||cdLeft>0;
+  btn.classList.toggle("ready",cdLeft<=0&&corners>0);
+  btn.classList.toggle("empty",cdLeft<=0&&corners===0);
+  btn.innerHTML='<span class="sacrifice-title">🔥 Sacrifício</span>'+
+    '<span class="sacrifice-sub">'+
+    (cdLeft>0?Math.ceil(cdLeft)+"s · almas "+souls+"/"+threshold
+      :corners>0?corners+" no canto · almas "+souls+"/"+threshold
+      :"cantos vazios · almas "+souls+"/"+threshold)+'</span>';
+  btn.title="Sacrifício Ígneo: absorve Moltres dos quatro cantos marcados, "+
+    "devolve 100% do custo de Invocar por Moltres, +"+
+    Math.round((MOLTRES_SACRIFICE_BUFF+(tb.sacrificeBuffBonus||0))*100)+
+    "% de dano dos Moltres por 10s, almas e guardião a cada 2. Recarga "+
+    moltresSacrificeCd(tb)+"s.";
+  btn.setAttribute("aria-label",btn.title+" Almas atuais: "+souls+" de "+threshold+".");
+}
+
 /* ================= HABILIDADE DO HERÓI ================= */
 function heroAbilityCdTotal(){
   var tb=heroTalentBonuses(G.hero.def.id);
   var equip=G.hero.equip||heroEquipmentBonuses(G.hero.def.id);
-  return G.hero.def.cd*tb.cdMul*(1-(equip.cd||0));
+  /* Recarga do herói das cartas: vale a maior do deck (não soma). */
+  return G.hero.def.cd*tb.cdMul*(1-(equip.cd||0))*deckHeroCdMul(META.deck);
 }
 function heroScale(){
   var equip=G.hero.equip||heroEquipmentBonuses(G.hero.def.id);
@@ -937,7 +1218,7 @@ function useAbility(){
     alive.forEach(function(e){
       heroImpactFx(G.particles,e.x,e.y,"charizard");
       damageEnemy(e,h.abilityBase*s,hType);
-      if(!e.dead)addDot(e,"fire",(h.dotBase||52)*s,4.5,false);
+      if(!e.dead)addDot(e,"fire",(h.dotBase||1352)*s,4.5,false);
     });
   }else if(h.id==="blastoise"){
     /* Escorregão: empurra de volta, lentidão forte e dano. */
@@ -956,7 +1237,7 @@ function useAbility(){
       damageEnemy(e,h.abilityBase*s,hType);
       if(!e.dead){
         var rooted=applyHardControl(e,h.control||2.3,G.time,{hero:true})>0;
-        addDot(e,"plant",(h.dotBase||38)*s,4,false);
+        addDot(e,"plant",(h.dotBase||988)*s,4,false);
         if(rooted)addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
       }
     });
@@ -973,7 +1254,7 @@ function useAbility(){
         pushBack(e,h.push||55);
         var heroGhostRule=bossResistance(e);
         var heroPct=heroGhostRule?Math.min(0.014,heroGhostRule.dotPctCap):0.014;
-        addDot(e,"ghost",Math.max((h.dotBase||36)*s,Math.min(e.maxHp*heroPct,72*s)),4,false);
+        addDot(e,"ghost",Math.max((h.dotBase||936)*s,Math.min(e.maxHp*heroPct,1872*s)),4,false);
       }
     });
   }else if(h.id==="dragonite"){
@@ -1011,6 +1292,27 @@ function update(dt){
   if(G.shake>0)G.shake=Math.max(0,G.shake-dt*22);
   if(G.hero.abilityCd>0)G.hero.abilityCd=Math.max(0,G.hero.abilityCd-dt);
   if(G.hero.pop>0)G.hero.pop=Math.max(0,G.hero.pop-dt*2.2);
+  /* Guardiões aliados temporários (fora do PvP). */
+  if(G.guardians&&G.guardians.length){
+    G.guardians=G.guardians.filter(function(g){return G.time<g.until;});
+    G.guardians.forEach(function(g,gi){
+      if(g.pop>0)g.pop=Math.max(0,g.pop-dt*2.5);
+      g.cool-=dt;
+      if(g.cool<=0&&G.enemies.length){
+        var gt=pickTarget(G.enemies,"first",G.hero.x-52-gi*26,G.hero.y-24,0,null);
+        if(gt){
+          g.cool=1/g.rate;
+          G.projectiles.push({x:G.hero.x-52-gi*26,y:G.hero.y-44,target:gt,
+            type:"fire",ability:"fire",stage:2,fusionMul:1.36,dmg:g.dmg,
+            speed:620,species:furySpeciesIdx(),style:"moltres",
+            ang:Math.atan2((gt.y-6)-(G.hero.y-44),gt.x-(G.hero.x-52-gi*26)),
+            seed:rand(0,6.28),critChance:0.05,bonusDmg:g.dmg*0.4,
+            harmony:false,harmonySplash:null,fury:false,superior:false,
+            furySplash:null});
+        }
+      }
+    });
+  }
 
   /* Suporte de economia (Zubat): mana periódica enquanto em campo. */
   G.supportManaTimer=(G.supportManaTimer||0)+dt;
@@ -1073,6 +1375,23 @@ function update(dt){
   Object.keys(G.board).forEach(function(k){
     var u=G.board[k], ctr=cellCenter(u.c,u.r), st=unitStats(u);
     if(u.pop>0)u.pop=Math.max(0,u.pop-dt*3);
+    /* Forma final Chama Eterna: pulso de fogo periódico em área
+       ao redor do Moltres em Fúria, reduzindo a defesa. */
+    if(st.fury&&st.talentFx&&st.talentFx.moltresPulse&&
+       G.time>=(u.pulseAt||0)){
+      u.pulseAt=G.time+4;
+      ringFx(G.particles,ctr.x,ctr.y-8,"moltres",150);
+      burstFx(G.particles,ctr.x,ctr.y-8,"moltres",16,{speed:230,size:6});
+      G.enemies.slice().forEach(function(e){
+        if(e.dead||Math.hypot(e.x-ctr.x,e.y-ctr.y)>165)return;
+        if(st.talentFx.moltresArmorBreak&&!e.dead){
+          e.vulnRate=0.08;
+          e.vulnStacks=G.time<e.vulnUntil?Math.min(5,(e.vulnStacks||0)+2):2;
+          e.vulnUntil=G.time+4;
+        }
+        damageEnemy(e,st.dmg*0.35,"fire");
+      });
+    }
     u.cool-=dt;
     /* Mira só quando a unidade está pronta para atirar: escolher
        alvo (grupo maior é O(n²)) para unidade em recarga, todo
@@ -1098,9 +1417,9 @@ function update(dt){
         G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
           ability:st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,dmg:st.dmg,speed:620,species:u.species,
           style:style,ang:ang,seed:rand(0,6.28),
-          critChance:st.furyCritChance||0,
+          critChance:st.critChance||0,bonusDmg:st.bonusDmg||0,
           harmony:st.harmony,harmonySplash:st.harmonySplash,
-          fury:st.fury,furySplash:st.furySplash});
+          fury:st.fury,superior:st.superior,furySplash:st.furySplash});
       });
     }
   });

@@ -84,7 +84,7 @@ function deckSynergyHints(deck){
   if(deck.some(function(idx){return isAlignmentSpecies(idx);}))
     hints.push("🧠 Mewtwo no deck: alinhe Mewtwo na horizontal p/ dano, na vertical p/ velocidade e no cruzamento p/ Harmonia");
   if(deck.some(function(idx){return isFurySpecies(idx);}))
-    hints.push("🔥 Moltres no deck: Moltres ao lado de Moltres ganha +1 alvo por vizinho; cercado pelos quatro lados MUDA DE FORMA e entra em Fúria Ígnea (+40% de dano, área e crítico p/ os vizinhos)");
+    hints.push("🔥 Moltres no deck: sem nível de mana; cantos marcados p/ Sacrifício Ígneo (15s), almas ao fundir/sacrificar e Fúria cercado (+350% de dano, área e crítico p/ os vizinhos)");
   if(deck.some(function(idx){return isBlessSpecies(idx);}))
     hints.push("⏰ Celebi no deck: arraste o Celebi p/ cima de outra carta em campo e ela sobe +1 nível de fusão (mesmo com formas diferentes); o Celebi é consumido e devolve +5 de mana");
   if(deck.some(function(idx){return isSwapSpecies(idx);}))
@@ -133,7 +133,8 @@ function renderCollection(){
       slots+='<button class="deck-slot r-'+SPECIES[idx].rarity+(dd.form?' form-active':'')+'"'+
         (dd.form?' style="border-color:'+dd.form.fx.aura+';box-shadow:0 0 14px '+dd.form.fx.aura+'"':'')+
         ' data-deck-open="'+idx+'" aria-label="Detalhes de '+dd.name+'">'+
-        '<img src="'+imgSrc(dd.dex)+'" alt=""><span class="slot-name">'+dd.name+'</span>'+
+        '<img src="'+imgSrc(dd.dex)+'" alt="">'+talentStonesHTML(META.cards[idx],idx,"slot-stones")+
+        '<span class="slot-name">'+dd.name+'</span>'+
         '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
     }else{
       slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
@@ -200,6 +201,7 @@ function renderCollection(){
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
       '<span class="tile-rarity">'+RARITY_LABEL[sp.rarity]+" · "+categoryText(sp)+'</span>'+
       '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
+      talentStonesHTML(st,idx,"tile-stones")+
       '<span class="tile-name">'+disp.name+'</span>'+
       '<span class="tile-target">'+targetingOf(sp).icon+" "+targetingOf(sp).label+'</span>'+
       (st.unlocked
@@ -266,6 +268,7 @@ function renderHeroes(){
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
       '<span class="tile-rarity">'+heroRarityText(h)+" · "+categoryText(h)+'</span>'+
       '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
+      talentStonesHTML(st,idx,"tile-stones")+
       '<span class="tile-name">'+heroRarity(h).icon+" "+disp.name+'</span>'+
       '<span class="tile-ability">'+disp.ability+'</span>'+
       '<span class="tile-target">⭐ só habilidade · recarga '+h.cd+'s</span>'+

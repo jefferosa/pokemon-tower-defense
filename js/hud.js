@@ -153,6 +153,7 @@ function updateHUD(){
   if(bannerWasHidden!==banner.classList.contains("hidden"))layoutBattleArena();
   updateBossCountdown();
   updateBattleCards();
+  if(window.updateSacrificeBtn)updateSacrificeBtn();
 }
 function updateBossBar(){
   var boss=null;
@@ -227,6 +228,15 @@ function mergeUnits(fromC,fromR,toC,toR){
   if(clicked.stage!==sel.stage||sel.stage>=FUSION_MAX-1)return false;
   var newSpecies=pick(META.deck);
   var newStage=sel.stage+1;
+  if(isFurySpecies(sel.species)&&G.moltres){
+    var soulsGained=gainMoltresSouls(G.moltres,
+      moltresMergeSouls(sel.stage,talentBonuses(sel.species)));
+    if(soulsGained>0){
+      var sctr=cellCenter(toC,toR);
+      addFloat(sctr.x,sctr.y-88,"👻 +"+soulsGained+" alma"+
+        (soulsGained>1?"s":"")+" ("+G.moltres.souls+")","#ffb03c",15);
+    }
+  }
   delete G.board[key(sel.c,sel.r)];
   delete G.board[key(clicked.c,clicked.r)];
   placeUnit(toC,toR,newSpecies,newStage);
@@ -448,6 +458,7 @@ function backToMenu(tab){
 }
 $("closeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.remove("show");});
 $("summonBtn").addEventListener("click",summon);
+$("sacrificeBtn").addEventListener("click",useSacrifice);
 $("abilityBtn").addEventListener("click",useAbility);
 $("speedBtn").addEventListener("click",function(){
   if(!G||G.mode==="pvp"||G.mode==="coop")return;

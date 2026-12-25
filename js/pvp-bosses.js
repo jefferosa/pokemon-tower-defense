@@ -127,7 +127,7 @@ function pvpBossBaseHp(n,arenaN,timeline){
      nos corações em poucos minutos. */
   var arenaMul=1+(arenaPowerLevel(arenaN||1)-1)*0.45;
   var pair=Math.floor((n-1)/2);
-  return 3400*(tier==="boss"?2.45:1)*Math.pow(2.3,pair)*arenaMul;
+  return 88400*(tier==="boss"?2.45:1)*Math.pow(2.3,pair)*arenaMul; /* escala nova ×26 */
 }
 /* Especificação do chefe nº n para um lado da partida. O HP base
    segue a sequência do chefe e cresce a cada par, para a partida
@@ -215,6 +215,7 @@ function castPvpBossAbility(side,boss,def){
   }else if(def.id==="mewtwo"){
     var best=null,bestLevel=1;
     (side.deck||[]).forEach(function(idx){
+      if(isFurySpecies(idx))return; /* Moltres não tem nível de mana */
       var level=side.cardLevels[idx]||1;
       if(level>bestLevel){bestLevel=level;best=idx;}
     });

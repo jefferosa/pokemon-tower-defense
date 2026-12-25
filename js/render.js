@@ -464,6 +464,62 @@ function drawBoard(c,geo,view){
   c.fillStyle="#7b61c9";c.beginPath();c.ellipse(0,0,15,23,0,0,6.29);c.fill();
   c.fillStyle="#c9b8ff";c.beginPath();c.ellipse(0,0,7,14,0,0,6.29);c.fill();
   c.restore();
+  /* Cantos do Sacrifício Ígneo: marcação nos 4 cantos do
+     tabuleiro quando há Moltres no deck — borda de chama por
+     dentro da casa, sem tampar a unidade. Canto com Moltres
+     acende mais forte. */
+  if(view.moltres&&view.moltres.inDeck){
+    MOLTRES_CORNERS.forEach(function(cell){
+      var cx=geo.BX+cell[0]*geo.CW, cy=geo.BY+cell[1]*geo.CH;
+      var occupied=(view.units||[]).some(function(u){
+        return u.c===cell[0]&&u.r===cell[1]&&isFurySpecies(u.species);
+      });
+      c.save();
+      c.fillStyle=occupied?"rgba(255,123,60,.34)":"rgba(255,123,60,.14)";
+      roundRectOn(c,cx+4,cy+4,geo.CW-8,geo.CH-8,14);c.fill();
+      c.strokeStyle=occupied?"rgba(255,176,60,.98)":"rgba(255,123,60,.75)";
+      c.lineWidth=occupied?4:3;c.setLineDash([9,6]);
+      roundRectOn(c,cx+6,cy+6,geo.CW-12,geo.CH-12,13);c.stroke();
+      c.setLineDash([]);
+      c.font="17px Nunito,sans-serif";c.textAlign="center";
+      var fx2=cx+(cell[0]===0?15:geo.CW-15);
+      var fy2=cy+(cell[1]===0?20:geo.CH-8);
+      c.fillText("🔥",fx2,fy2);
+      c.restore();
+    });
+    /* Contador de almas discreto sobre a moldura do tabuleiro. */
+    var souls=view.moltres.souls||0, threshold=view.moltres.threshold||20;
+    var pill="👻 "+souls+"/"+threshold+(souls>=threshold?" ✦":"");
+    c.save();
+    c.font="900 14px Nunito,sans-serif";
+    var pw=c.measureText(pill).width+22;
+    c.fillStyle="rgba(60,18,0,.85)";
+    roundRectOn(c,geo.BX+6,geo.BY-25,pw,21,10);c.fill();
+    c.strokeStyle="rgba(255,176,60,.95)";c.lineWidth=1.8;
+    roundRectOn(c,geo.BX+6,geo.BY-25,pw,21,10);c.stroke();
+    c.fillStyle="#ffd93c";c.textAlign="center";
+    c.fillText(pill,geo.BX+6+pw/2,geo.BY-10.5);
+    c.restore();
+  }
+  /* Guardiões aliados temporários ao lado do cristal. */
+  (view.guardians||[]).forEach(function(g,gi){
+    var gx=hero?hero.x-52-gi*26:geo.heroX-52-gi*26;
+    var gy=(hero?hero.y:geo.heroY)-24;
+    c.save();
+    c.strokeStyle="rgba(255,176,60,"+(0.65+Math.sin(time*6+gi)*0.3)+")";
+    c.lineWidth=3.5;
+    c.beginPath();c.ellipse(gx,gy+34,34,10,0,0,6.29);c.stroke();
+    drawPokemonOn(c,gx,gy,72*(1+(g.pop||0)*0.25),146,
+      {wob:time*4+(g.seed||0),tilt:true,fallback:"🔥",
+       filter:"saturate(1.6) brightness(1.12)",
+       glow:"rgba(255,150,40,.9)"});
+    c.font="900 12px Nunito,sans-serif";c.textAlign="center";
+    c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
+    var gtxt=g.swift?"🦅 veloz":"🦅 guardião";
+    c.strokeText(gtxt,gx,gy-42);c.fillStyle="#ffd93c";
+    c.fillText(gtxt,gx,gy-42);
+    c.restore();
+  });
   /* Seleção (toque/clique): SEM faixa nem texto descritivo — só o
      destaque da casa, o círculo de curto alcance quando houver e
      o contorno colorido dos alvos válidos de fusão/troca/bênção.
@@ -621,7 +677,7 @@ function drawBoard(c,geo,view){
        explosão da transformação por cima do brilho da casa. */
     drawFuryForm(c,ctr,u,time,furyAnim.amount);
     drawFuryBurst(c,ctr,time,furyAnim.burst);
-    var w=((u.aura?86:76)+u.stage*3.5)*(1+0.16*furyAnim.amount)*(1+(u.pop||0)*0.35);
+    var w=((u.aura?86:76)+u.stage*3.5)*(1+0.16*furyAnim.amount)*(u.superior?1.18:1)*(1+(u.pop||0)*0.35);
     var uAnim=attackAnimTransform(u.atk||null);
     if(uAnim.flash>0.02){
       c.save();c.globalAlpha=uAnim.flash*0.55;
@@ -707,14 +763,14 @@ function drawBoard(c,geo,view){
     if(u.fury){
       /* selo pequeno em pílula no topo da casa, sem tampar o Moltres */
       c.save();
-      var bw2=58,bh2=17,bx2=ctr.x-bw2/2,by2=ctr.y-geo.CH/2+3;
+      var bw2=u.superior?92:58,bh2=17,bx2=ctr.x-bw2/2,by2=ctr.y-geo.CH/2+3;
       c.fillStyle="rgba(60,18,0,.82)";
       roundRectOn(c,bx2,by2,bw2,bh2,8);c.fill();
       c.strokeStyle="rgba(255,150,40,.95)";c.lineWidth=1.6;
       roundRectOn(c,bx2,by2,bw2,bh2,8);c.stroke();
       c.font="900 11px Nunito,sans-serif";c.textAlign="center";
       c.fillStyle="#ffd93c";
-      c.fillText("🔥 FÚRIA",ctr.x,by2+12.5);
+      c.fillText(u.superior?"✦ FÚRIA SUPERIOR":"🔥 FÚRIA",ctr.x,by2+12.5);
       c.restore();
     }else if(u.furyNeighbors>0){
       c.font="900 13px Nunito,sans-serif";c.textAlign="center";
@@ -722,6 +778,25 @@ function drawBoard(c,geo,view){
       var furyTxt="🔥+"+u.furyNeighbors;
       c.strokeText(furyTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
       c.fillStyle="#ffb03c";c.fillText(furyTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
+    }
+    if(u.talentRows!==undefined&&u.talentRows!==null&&
+       u.species!==undefined&&speciesHasTalents(u.species)){
+      /* Pedrinhas de talento na batalha: 4 pedras no canto
+         inferior esquerdo da casa, acesas por fileira liberada. */
+      c.save();
+      for(var si=0;si<4;si++){
+        var sx=ctr.x-geo.CW/2+11+si*13, sy=ctr.y+geo.CH/2-11;
+        c.beginPath();c.arc(sx,sy,5,0,6.29);
+        c.fillStyle=si<u.talentRows?"#ffd93c":"rgba(30,41,59,.75)";
+        c.fill();
+        c.lineWidth=1.6;c.strokeStyle=si<u.talentRows?"#fff7ae":"rgba(255,255,255,.75)";
+        c.stroke();
+        if(si<u.talentRows){
+          c.beginPath();c.arc(sx-1.5,sy-1.5,1.6,0,6.29);
+          c.fillStyle="rgba(255,255,255,.95)";c.fill();
+        }
+      }
+      c.restore();
     }
     if(u.harmony){
       /* Harmonia: anel duplo pulsante + selo próprio. */
@@ -842,10 +917,13 @@ function draw(){
     var sm=talentBonuses(di).supportMul;
     if(sm&&sm!==1)supportMulBySpecies[di]=sm;
   });
-  var bonuses=computeBoardBonuses(G.board,G.hero.def,
-    {silenced:G.mode==="pvp"&&window.pvpBossAura?pvpBossAura(G.enemies).silenced:false,
+  var bonusOpts={silenced:G.mode==="pvp"&&window.pvpBossAura?pvpBossAura(G.enemies).silenced:false,
      alignMul:alignIdx>=0?talentBonuses(alignIdx).alignMul:1,
-     supportMulBySpecies:supportMulBySpecies});
+     supportMulBySpecies:supportMulBySpecies};
+  var moltresIdx=furySpeciesIdx();
+  if(G.moltres&&moltresIdx>=0)
+    Object.assign(bonusOpts,moltresBoardOpts(G.moltres,talentBonuses(moltresIdx),G.time));
+  var bonuses=computeBoardBonuses(G.board,G.hero.def,bonusOpts);
   var units=Object.keys(G.board).map(function(k){
     var u=G.board[k], disp=speciesDisplay(u.species), b=bonuses[k]||{};
     return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop,
@@ -854,7 +932,8 @@ function draw(){
       formId:disp.form?disp.form.id:null,
       buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
       alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
-      fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
+      fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
+      talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
       blessFx:(u.blessFxUntil||0)>G.time,atk:attackAnimState(u,G.time),
       frozen:(u.frozenUntil||0)>G.time,swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
@@ -895,6 +974,9 @@ function draw(){
       aura:heroDisp.form?heroDisp.form.fx.aura:null,atk:attackAnimState(G.hero,G.time),
       pop:G.hero.pop,abilityReady:G.hero.abilityCd<=0},
     selected:G.selected,selectedInfo:selectedInfo,lines:bonuses._lines,
+    moltres:G.moltres?{inDeck:G.moltres.inDeck,souls:G.moltres.souls||0,
+      threshold:moltresIdx>=0?moltresSoulsThreshold(talentBonuses(moltresIdx)):20}:null,
+    guardians:G.guardians||[],
     projectiles:G.projectiles,particles:G.particles,floats:G.floats,
     shake:G.shake,flash:G.flash,paused:G.paused,over:G.over
   });

@@ -34,7 +34,7 @@ function endlessTypes(wave){
 }
 /* Vida base da onda: cresce ~18% por onda, sem teto. */
 function endlessBaseHp(wave){
-  return 26*Math.pow(1.18,wave-1)*(1+wave*0.04);
+  return 676*Math.pow(1.18,wave-1)*(1+wave*0.04); /* escala nova ×26 */
 }
 
 function startEndlessWave(){

@@ -328,17 +328,19 @@ FORM_PATHS.zapdos=[
 ];
 FORM_PATHS.moltres=[
   {id:"chama", name:"Moltres Chama Eterna", dex:146, types:["fire","flying"], type:"fire",
-   ability:"Chama Eterna", abilityKind:"fire",
-   desc:"O fogo que nunca apaga: queimadura brutal que se espalha pelos vizinhos do alvo.",
+   ability:"Pulso da Chama Eterna", abilityKind:"fire",
+   desc:"Forma final do caminho das brasas: o Moltres em Fúria solta um pulso de fogo em área a cada 4s (35% do dano dele nos monstros perto dele) e reduz a defesa de quem for atingido, fazendo o alvo receber mais dano. Queimadura suprema e área nos ataques continuam valendo.",
    specName:"Plumas Incandescentes", specDesc:"Queimadura +60% de dano e dura +1s (maestria).",
    specFx:{},
-   fx:{dmgMul:1.42, mastery:true, splash:{radius:96,factor:0.5}, aura:"#ff7b3c"}},
+   fx:{dmgMul:1.18, mastery:true, splash:{radius:96,factor:0.5}, aura:"#ff7b3c",
+       moltresPulse:true,moltresArmorBreak:true}},
   {id:"fenix", name:"Moltres Fênix Solar", dex:146, types:["fire","flying"], type:"fire",
-   ability:"Fênix Solar", abilityKind:"fire",
-   desc:"Renasce em chamas a cada ataque: dano massivo e críticos de fogo puro.",
+   ability:"Guardião da Fênix", abilityKind:"fire",
+   desc:"Forma final do caminho das almas: o Guardião Ígneo fica mais forte e veloz e, ao morrer, reduz em 1 o nível de fusão de uma unidade aleatória do dono do campo onde ele estava (no PvP, do oponente). Críticos de fogo puro continuam valendo.",
    specName:"Cinzas Vivas", specDesc:"+20% de dano já na especialização.",
    specFx:{dmgMul:1.2},
-   fx:{dmgMul:1.52, rateMul:0.94, critChance:0.15, mastery:true, aura:"#e0563c"}}
+   fx:{dmgMul:1.22, critChance:0.12, mastery:true, aura:"#e0563c",
+       guardianDemote:true,guardianPower:1.5,guardianSwift:true}}
 ];
 FORM_PATHS.mew=[
   {id:"metronome", name:"Mew Metronome Supremo", dex:151, types:["psychic","fairy"], type:"fairy",
@@ -457,12 +459,12 @@ var TALENT_TREES={
      T("🔋","Sobrecarga","+10% de velocidade, +10% de crítico e 8% de chance de roubar +1 de mana.",{rateMul:1.10,critChance:0.10,manaChance:0.08})]
   ]},
   moltres:{formKey:"moltres",rows:[
-    [T("🔥","Plumas Incandescentes","Habilidade 15% mais forte: queimadura mais pesada.",{abilityMul:1.15}),
-     T("💨","Voo em Chamas","+12% de velocidade de ataque.",{rateMul:1.12})],
-    [T("🌋","Chama Eterna","Queimadura suprema: +60% de dano e dura +1s.",{mastery:true}),
-     T("🗡️","Bico Solar","+6% de dano e +14% de chance de crítico.",{dmgMul:1.06,critChance:0.14})],
-    [T("☀️","Incêndio Celeste","Ataques incendeiam a área: vizinhos recebem 50% do dano. +10% de dano.",{splash:{radius:96,factor:0.50},dmgMul:1.10}),
-     T("🦅","Fênix em Ascensão","+16% de dano e +10% de chance de crítico.",{dmgMul:1.16,critChance:0.10})]
+    [T("🔥","Cruz de Brasas","A Fúria Ígnea acende com 3 Moltres ao redor em vez de 4. Com 5 ou mais Moltres em campo, o Moltres em Fúria ataca 20% mais rápido. Almas proporcionais à fusão: fundir/sacrificar Moltres gera almas iguais ao nível de fusão consumido.",{furyNeed:3,furySpeedWithFive:0.20,soulsByFusion:true}),
+     T("👻","Almas Ancestrais","Cada alma vale +3,5% de dano (em vez de +2,5%) e a forma superior da Fúria acende com 15 almas (em vez de 20).",{soulDmg:0.035,soulsToSuperior:15})],
+    [T("⏱️","Ritual Acelerado","A recarga do Sacrifício Ígneo cai de 15s para 10s (−5s).",{sacrificeCdDelta:-5}),
+     T("🌋","Cinzas que Curam","Ao sacrificar, os Moltres restantes acordam de sono/congelamento e o bônus do Sacrifício Ígneo sobe para +30% de dano por 10s (+10% a mais).",{sacrificeCleanse:true,sacrificeBuffBonus:0.10})],
+    [T("☀️","Sol Interior","O Moltres em Fúria ganha +7% de dano para cada Moltres em campo (contando ele).",{furyDmgPerMoltres:0.07}),
+     T("🦅","Guardião Vingativo","Quando o Guardião Ígneo morre, reduz em 1 o nível de fusão de uma unidade aleatória do dono do campo onde ele estava. Ao abater um monstro, o Moltres tem 12% de chance de invocar um Guardião Ígneo veloz (no PvP, no campo do oponente; nos outros modos, ao seu lado).",{guardianDemote:true,guardianSwiftChance:0.12})]
   ]},
   mewtwo:{formKey:"mewtwo",rows:[
     [T("🧠","Mente Expandida","+12% de dano e habilidade 10% mais forte.",{dmgMul:1.12,abilityMul:1.10}),
@@ -546,6 +548,21 @@ function talentUnlockedCount(state){
 function talentProgressText(state,defs){
   if(!defs||!defs.length)return "sem talentos";
   return "🧩 "+talentUnlockedCount(state)+"/4";
+}
+/* Pedrinhas de talento: 4 pedras, uma por fileira (Nv. 9/11/13/15);
+   acesas = fileiras liberadas. Só aparece em carta COM árvore de
+   talentos — no detalhe, na coleção/deck e na batalha. Aceita o
+   estado da carta ou só a quantidade de fileiras (bot/espelho). */
+function talentStonesHTML(stateOrRows,idx,cls){
+  if(idx!==undefined&&idx!==null&&!speciesHasTalents(idx))return "";
+  var rows=typeof stateOrRows==="number"?stateOrRows:talentUnlockedCount(stateOrRows);
+  rows=Math.max(0,Math.min(4,rows|0));
+  var stones="";
+  for(var i=1;i<=4;i++)
+    stones+='<i class="'+(i<=rows?"on":"")+'"></i>';
+  return '<span class="talent-stones '+(cls||"")+'" role="img" '+
+    'aria-label="Talentos: '+rows+' de 4 fileiras liberadas" '+
+    'title="🧩 Talentos '+rows+'/4 fileiras">'+stones+'</span>';
 }
 
 /* Definições dos 8 nós (4 fileiras × esquerda/direita). */
@@ -679,7 +696,12 @@ function emptyTalentBonuses(){
     mastery:false,form:null,pathId:null,hasSpec:false,splash:null,
     push:0,stunChance:0,manaChance:0,slowOnHit:null,supportMul:1,
     alignMul:1,mergeMana:0,swapCdMul:1,swapCostMul:1,rows:0,
-    blessDoubleChance:0,blessSurviveChance:0,blessMana:0};
+    blessDoubleChance:0,blessSurviveChance:0,blessMana:0,
+    furyNeed:4,furySpeedWithFive:0,soulsByFusion:false,soulDmg:0,
+    soulsToSuperior:0,sacrificeCdDelta:0,sacrificeCleanse:false,
+    sacrificeBuffBonus:0,furyDmgPerMoltres:0,moltresPulse:false,
+    moltresArmorBreak:false,guardianDemote:false,guardianSwiftChance:0,
+    guardianPower:1,guardianSwift:false};
 }
 function applyTalentFx(b,fx){
   if(!fx)return b;
@@ -712,6 +734,21 @@ function applyTalentFx(b,fx){
   if(fx.blessDoubleChance)b.blessDoubleChance=Math.min(0.45,b.blessDoubleChance+fx.blessDoubleChance);
   if(fx.blessSurviveChance)b.blessSurviveChance=Math.min(0.35,b.blessSurviveChance+fx.blessSurviveChance);
   if(fx.blessMana)b.blessMana+=fx.blessMana;
+  if(fx.furyNeed)b.furyNeed=Math.min(b.furyNeed,fx.furyNeed);
+  if(fx.furySpeedWithFive)b.furySpeedWithFive=Math.max(b.furySpeedWithFive,fx.furySpeedWithFive);
+  if(fx.soulsByFusion)b.soulsByFusion=true;
+  if(fx.soulDmg)b.soulDmg=Math.max(b.soulDmg,fx.soulDmg);
+  if(fx.soulsToSuperior)b.soulsToSuperior=b.soulsToSuperior?Math.min(b.soulsToSuperior,fx.soulsToSuperior):fx.soulsToSuperior;
+  if(fx.sacrificeCdDelta)b.sacrificeCdDelta+=fx.sacrificeCdDelta;
+  if(fx.sacrificeCleanse)b.sacrificeCleanse=true;
+  if(fx.sacrificeBuffBonus)b.sacrificeBuffBonus+=fx.sacrificeBuffBonus;
+  if(fx.furyDmgPerMoltres)b.furyDmgPerMoltres+=fx.furyDmgPerMoltres;
+  if(fx.moltresPulse)b.moltresPulse=true;
+  if(fx.moltresArmorBreak)b.moltresArmorBreak=true;
+  if(fx.guardianDemote)b.guardianDemote=true;
+  if(fx.guardianSwiftChance)b.guardianSwiftChance=Math.min(0.35,b.guardianSwiftChance+fx.guardianSwiftChance);
+  if(fx.guardianPower)b.guardianPower*=fx.guardianPower;
+  if(fx.guardianSwift)b.guardianSwift=true;
   return b;
 }
 function bonusesFromTalentState(state,idx){

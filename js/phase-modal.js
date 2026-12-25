@@ -41,7 +41,9 @@ var PhaseModal={
         slots+='<button type="button" class="deck-slot r-'+SPECIES[idx].rarity+'" data-phase-card="'+idx+
           '" aria-label="Detalhes de '+dd.name+'">'+
           (dd.form?'<span class="deck-form-star">🌟</span>':"")+
-          '<img src="'+imgSrc(dd.dex)+'" alt=""><span class="slot-name">'+dd.name+'</span>'+
+          '<img src="'+imgSrc(dd.dex)+'" alt="">'+
+          talentStonesHTML(META.cards[idx],idx,"slot-stones")+
+          '<span class="slot-name">'+dd.name+'</span>'+
           '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
       }else{
         slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
@@ -127,7 +129,7 @@ var PhaseModal={
         "⭐ Mini-chefe na onda "+cdef.miniWave+" · 👑 Chefão final: "+cdef.bossName,
         "🪙 Ouro: "+formatNumber(cdef.goldRepeat)+" por vitória"+
           (cleared?" (repetir)":" · 1ª conclusão paga "+formatNumber(cdef.goldFirst)+"!"),
-        "💪 Poder recomendado: deck com nível médio ~"+cdef.powerLevel,
+        "💪 Poder recomendado: deck com nível médio ~"+cdef.powerLevel+" · DPS ~"+formatNumber(cdef.recommendedDps),
         "🔎 Parceiro no mesmo andar; se ninguém aparecer, amplia ±1 andar e depois entra bot aliado",
         cleared?"✓ Andar vencido — repita para farmar ouro"
           :"🔓 Vença para liberar o Andar "+(cdef.floor+1)];
@@ -147,6 +149,7 @@ var PhaseModal={
       var rewardGems=clearedPhases[this.phase]?0:2+Math.floor(this.phase/2);
       var rewardShards=!clearedPhases[this.phase]&&this.phase>=3?1:0;
       chips=[p.waves+" ondas","❤️❤️❤️ 3 corações (chefão tira 2)","Inimigos: "+typeNames,"👑 Chefão final: "+p.boss,
+        "💪 Poder recomendado: DPS do deck ~"+formatNumber(Math.round(650*Math.pow(1.45,this.phase))),
         "Recompensa: 🪙 "+formatNumber(rewardCoins)+(rewardGems?" + 💎 "+rewardGems:"")+(rewardShards?" + 🧩 "+rewardShards:"")+(clearedPhases[this.phase]?" (gemas/Fragmentos só na 1ª vitória)":""),
         clearedPhases[this.phase]?"✓ Fase vencida · "+starTxt:"Estrelas: "+starTxt];
     }

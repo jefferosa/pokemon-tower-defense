@@ -89,50 +89,50 @@ function supportText(card){
    carta nova entra SEMPRE no fim da lista (foi assim com o Articuno,
    índice 32), para não deslocar índices e quebrar saves/decks. */
 var SPECIES = [
-  {arena:1, type:"fire",     rarity:"comum", cat:"dano", target:"first",  dex:[4,5,6],       names:["Charmander","Charmeleon","Charizard"], dmg:14, rate:0.95, ability:"Chama Viva",       desc:"Queima os inimigos ao longo do tempo."},
-  {arena:1, type:"water",    rarity:"comum", cat:"controle", target:"first",  dex:[7,8,9],       names:["Squirtle","Wartortle","Blastoise"],    dmg:12, rate:1.05, ability:"Jato d'Água",      desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:1, type:"plant",    rarity:"comum", cat:"controle", target:"group",  dex:[1,2,3],       names:["Bulbasaur","Ivysaur","Venusaur"],      dmg:11, rate:1.1,  ability:"Semente Drenante", desc:"Envenena e pode prender o inimigo com cipós. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:1, type:"electric", rarity:"comum", cat:"suporte", support:[{kind:"rate",types:["electric"],value:0.12}], target:"group",  dex:[172,25,26],   names:["Pichu","Pikachu","Raichu"],            dmg:10, rate:1.45, ability:"Choque em Cadeia", desc:"O raio salta para alvos vizinhos."},
-  {arena:1, type:"rock",     rarity:"comum", cat:"tanque", target:"group",  dex:[74,75,76],    names:["Geodude","Graveler","Golem"],          dmg:20, rate:0.6,  ability:"Desmoronamento",   desc:"Dano em área ao redor do alvo."},
-  {arena:2, type:"ice",      rarity:"raro",  cat:"controle", target:"boss",   dex:[220,221,473], names:["Swinub","Piloswine","Mamoswine"],      dmg:15, rate:0.85, ability:"Congelamento",     desc:"Desacelera muito e pode congelar de vez. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:3, type:"fighting", rarity:"raro",  cat:"dano", target:"short", shortRange:165, dex:[66,67,68], names:["Machop","Machoke","Machamp"], dmg:21, rate:0.9, ability:"Soco Crítico", desc:"25% de chance de crítico com 2,5× de dano. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
-  {arena:2, type:"poison",   rarity:"raro",  cat:"suporte", support:[{kind:"mana",value:1}], target:"near",   dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:8,  rate:1.7,  ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:4, type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:12, rate:1.2,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:3, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:255, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:21, rate:1.05, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo e a maldição espalha para os monstros ao redor dele. Alcance médio-curto: cobre uma faixa boa do caminho ao redor dela, mas não o tabuleiro todo."},
-  {arena:2, type:"psychic",  rarity:"epico", cat:"controle", target:"boss", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:17, rate:0.8, ability:"Confusão + Teletransporte", desc:"Pode atordoar e empurrar o inimigo para trás. Controle tem retorno decrescente; chefes resistem ainda mais. No tabuleiro, é a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de posição, por 10 de mana e recarga de 8s. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente (resultado aleatório do deck)."},
-  {arena:5, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:18, rate:0.85, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
+  {arena:1, type:"fire",     rarity:"comum", cat:"dano", target:"first",  dex:[4,5,6],       names:["Charmander","Charmeleon","Charizard"], dmg:210, rate:1.15, crit:0.05, bonusDmg:84, heroCd:5, ability:"Chama Viva",       desc:"Queima os inimigos ao longo do tempo."},
+  {arena:1, type:"water",    rarity:"comum", cat:"controle", target:"first",  dex:[7,8,9],       names:["Squirtle","Wartortle","Blastoise"],    dmg:150, rate:1.05, crit:0.04, bonusDmg:45, heroCd:4, ability:"Jato d'Água",      desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:1, type:"plant",    rarity:"comum", cat:"controle", target:"group",  dex:[1,2,3],       names:["Bulbasaur","Ivysaur","Venusaur"],      dmg:145, rate:1.0, crit:0.04, bonusDmg:44, heroCd:4,  ability:"Semente Drenante", desc:"Envenena e pode prender o inimigo com cipós. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:1, type:"electric", rarity:"comum", cat:"suporte", support:[{kind:"rate",types:["electric"],value:0.12}], target:"group",  dex:[172,25,26],   names:["Pichu","Pikachu","Raichu"],            dmg:135, rate:1.55, crit:0.06, bonusDmg:41, heroCd:6, ability:"Choque em Cadeia", desc:"O raio salta para alvos vizinhos."},
+  {arena:1, type:"rock",     rarity:"comum", cat:"tanque", target:"group",  dex:[74,75,76],    names:["Geodude","Graveler","Golem"],          dmg:330, rate:0.62, crit:0.05, bonusDmg:132, heroCd:4,  ability:"Desmoronamento",   desc:"Dano em área ao redor do alvo."},
+  {arena:2, type:"ice",      rarity:"raro",  cat:"controle", target:"boss",   dex:[220,221,473], names:["Swinub","Piloswine","Mamoswine"],      dmg:235, rate:0.95, crit:0.05, bonusDmg:71, heroCd:5, ability:"Congelamento",     desc:"Desacelera muito e pode congelar de vez. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:3, type:"fighting", rarity:"raro",  cat:"dano", target:"short", shortRange:165, dex:[66,67,68], names:["Machop","Machoke","Machamp"], dmg:390, rate:0.95, crit:0.25, bonusDmg:156, heroCd:5, ability:"Soco Crítico", desc:"25% de chance de crítico com 2,5× de dano. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  {arena:2, type:"poison",   rarity:"raro",  cat:"suporte", support:[{kind:"mana",value:1}], target:"near",   dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:120, rate:1.85, crit:0.06, bonusDmg:36, heroCd:6,  ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:4, type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:190, rate:1.25, crit:0.05, bonusDmg:57, heroCd:6,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:3, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:255, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:430, rate:1.05, crit:0.08, bonusDmg:172, heroCd:5, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo e a maldição espalha para os monstros ao redor dele. Alcance médio-curto: cobre uma faixa boa do caminho ao redor dela, mas não o tabuleiro todo."},
+  {arena:2, type:"psychic",  rarity:"epico", cat:"controle", target:"boss", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:300, rate:0.95, crit:0.07, bonusDmg:90, heroCd:6, ability:"Confusão + Teletransporte", desc:"Pode atordoar e empurrar o inimigo para trás. Controle tem retorno decrescente; chefes resistem ainda mais. No tabuleiro, é a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, triângulo com triângulo, até coroa com coroa) e as duas trocam de posição, por 10 de mana e recarga de 8s. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente (resultado aleatório do deck)."},
+  {arena:5, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:360, rate:0.95, crit:0.15, bonusDmg:144, heroCd:5, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
   /* ===== Cartas de Kanto liberadas por arena (PvP) =====
      Só os 151 de Kanto nesta fase. Linhas de 1–2 estágios repetem a
      arte no estágio de fusão seguinte (nome "Alfa/Supremo"). */
-  {arena:1, type:"flying",   rarity:"comum", cat:"controle", target:"first",  dex:[16,17,18],    names:["Pidgey","Pidgeotto","Pidgeot"],        dmg:11, rate:1.25, ability:"Vendaval",         desc:"Rajadas empurram o inimigo para trás. Empurrão tem retorno decrescente; chefes quase não recuam."},
-  {arena:1, type:"bug",      rarity:"comum", cat:"suporte", support:[{kind:"rate",value:0.08}], target:"weak",   dex:[10,11,12],    names:["Caterpie","Metapod","Butterfree"],     dmg:10, rate:1.15, ability:"Pó do Sono",       desc:"Pode fazer o inimigo dormir por um instante. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:2, type:"plant",    rarity:"comum", cat:"suporte", support:[{kind:"dmg",types:["plant"],value:0.12}], target:"first",  dex:[43,44,45],    names:["Oddish","Gloom","Vileplume"],          dmg:12, rate:1.0,  ability:"Dança das Pétalas",desc:"Envenena e pode prender com cipós. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:2, type:"bug",      rarity:"comum", cat:"dano", target:"near",   dex:[13,14,15],    names:["Weedle","Kakuna","Beedrill"],          dmg:11, rate:1.35, ability:"Ferrão Venenoso",  desc:"Veneno que acumula a cada picada. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:3, type:"poison",   rarity:"comum", cat:"dano", target:"strong", dex:[32,33,34],    names:["Nidoran♂","Nidorino","Nidoking"],      dmg:14, rate:0.95, ability:"Chifre Venenoso",  desc:"Veneno acumulável e chance de roubar mana. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:3, type:"water",    rarity:"raro",  cat:"controle", target:"first",  dex:[60,61,62],    names:["Poliwag","Poliwhirl","Poliwrath"],     dmg:14, rate:1.0,  ability:"Hipnose Aquática", desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:4, type:"plant",    rarity:"raro",  cat:"controle", target:"near",   dex:[69,70,71],    names:["Bellsprout","Weepinbell","Victreebel"],dmg:15, rate:0.95, ability:"Chicote de Cipó",  desc:"Envenena e pode prender com cipós. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:4, type:"water",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["water"],value:0.12}], target:"weak",   dex:[72,73,73],    names:["Tentacool","Tentacruel","Tentacruel Alfa"],dmg:13, rate:1.15, ability:"Tentáculos Tóxicos",desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:5, type:"fire",     rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["fire"],value:0.12}], target:"first",  dex:[77,78,78],    names:["Ponyta","Rapidash","Rapidash Alfa"],   dmg:16, rate:1.1,  ability:"Crina em Chamas",  desc:"Queima os inimigos ao longo do tempo."},
-  {arena:5, type:"ground",   rarity:"raro",  cat:"tanque", target:"group",  dex:[111,112,112], names:["Rhyhorn","Rhydon","Rhydon Alfa"],       dmg:19, rate:0.65, ability:"Tremor de Terra",  desc:"Dano em área ao redor do alvo."},
-  {arena:4, type:"bug",      rarity:"epico", cat:"dano", target:"short", shortRange:170, dex:[123,123,123], names:["Scyther","Scyther Alfa","Scyther Supremo"], dmg:23, rate:1.3, ability:"Lâminas Gêmeas", desc:"Cortes críticos em sequência. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
-  {arena:6, type:"normal",   rarity:"raro",  cat:"suporte", support:[{kind:"dmg",value:0.07}], target:"weak",   dex:[133,134,135], names:["Eevee","Vaporeon","Jolteon"],          dmg:14, rate:1.2,  ability:"Adaptabilidade",   desc:"Críticos frequentes, evolui para tudo."},
-  {arena:6, type:"ice",      rarity:"epico", cat:"controle", target:"boss",   dex:[131,131,131], names:["Lapras","Lapras Alfa","Lapras Supremo"],dmg:17, rate:0.9,  ability:"Canção de Gelo",   desc:"Desacelera muito e pode congelar de vez. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:7, type:"normal",   rarity:"epico", cat:"tanque", target:"short", shortRange:180, dex:[143,143,143], names:["Snorlax","Snorlax Alfa","Snorlax Supremo"], dmg:30, rate:0.55, ability:"Impacto Corporal", desc:"Dano em área ao redor do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
-  {arena:8, type:"flying",   rarity:"epico", cat:"dano", target:"strong", dex:[142,142,142], names:["Aerodactyl","Aerodactyl Alfa","Aerodactyl Supremo"],dmg:19, rate:1.05, ability:"Presas Antigas", desc:"Rajadas empurram o inimigo para trás. Empurrão tem retorno decrescente; chefes quase não recuam."},
-  {arena:9, type:"water",    rarity:"epico", cat:"tanque", target:"group",  dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:18, rate:0.9,  ability:"Fúria do Lago",    desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:1, type:"flying",   rarity:"comum", cat:"controle", target:"first",  dex:[16,17,18],    names:["Pidgey","Pidgeotto","Pidgeot"],        dmg:140, rate:1.45, crit:0.05, bonusDmg:42, heroCd:5, ability:"Vendaval",         desc:"Rajadas empurram o inimigo para trás. Empurrão tem retorno decrescente; chefes quase não recuam."},
+  {arena:1, type:"bug",      rarity:"comum", cat:"suporte", support:[{kind:"rate",value:0.08}], target:"weak",   dex:[10,11,12],    names:["Caterpie","Metapod","Butterfree"],     dmg:125, rate:1.35, crit:0.04, bonusDmg:38, heroCd:6, ability:"Pó do Sono",       desc:"Pode fazer o inimigo dormir por um instante. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:2, type:"plant",    rarity:"comum", cat:"suporte", support:[{kind:"dmg",types:["plant"],value:0.12}], target:"first",  dex:[43,44,45],    names:["Oddish","Gloom","Vileplume"],          dmg:165, rate:1.1, crit:0.04, bonusDmg:50, heroCd:5,  ability:"Dança das Pétalas",desc:"Envenena e pode prender com cipós. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:2, type:"bug",      rarity:"comum", cat:"dano", target:"near",   dex:[13,14,15],    names:["Weedle","Kakuna","Beedrill"],          dmg:150, rate:1.65, crit:0.07, bonusDmg:60, heroCd:5, ability:"Ferrão Venenoso",  desc:"Veneno que acumula a cada picada. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:3, type:"poison",   rarity:"comum", cat:"dano", target:"strong", dex:[32,33,34],    names:["Nidoran♂","Nidorino","Nidoking"],      dmg:205, rate:1.15, crit:0.06, bonusDmg:82, heroCd:5, ability:"Chifre Venenoso",  desc:"Veneno acumulável e chance de roubar mana. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:3, type:"water",    rarity:"raro",  cat:"controle", target:"first",  dex:[60,61,62],    names:["Poliwag","Poliwhirl","Poliwrath"],     dmg:215, rate:1.05, crit:0.04, bonusDmg:65, heroCd:5,  ability:"Hipnose Aquática", desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:4, type:"plant",    rarity:"raro",  cat:"controle", target:"near",   dex:[69,70,71],    names:["Bellsprout","Weepinbell","Victreebel"],dmg:230, rate:1.0, crit:0.05, bonusDmg:69, heroCd:5, ability:"Chicote de Cipó",  desc:"Envenena e pode prender com cipós. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:4, type:"water",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["water"],value:0.12}], target:"weak",   dex:[72,73,73],    names:["Tentacool","Tentacruel","Tentacruel Alfa"],dmg:200, rate:1.25, crit:0.05, bonusDmg:60, heroCd:6, ability:"Tentáculos Tóxicos",desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:5, type:"fire",     rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["fire"],value:0.12}], target:"first",  dex:[77,78,78],    names:["Ponyta","Rapidash","Rapidash Alfa"],   dmg:255, rate:1.15, crit:0.06, bonusDmg:102, heroCd:5,  ability:"Crina em Chamas",  desc:"Queima os inimigos ao longo do tempo."},
+  {arena:5, type:"ground",   rarity:"raro",  cat:"tanque", target:"group",  dex:[111,112,112], names:["Rhyhorn","Rhydon","Rhydon Alfa"],       dmg:360, rate:0.68, crit:0.05, bonusDmg:144, heroCd:4, ability:"Tremor de Terra",  desc:"Dano em área ao redor do alvo."},
+  {arena:4, type:"bug",      rarity:"epico", cat:"dano", target:"short", shortRange:170, dex:[123,123,123], names:["Scyther","Scyther Alfa","Scyther Supremo"], dmg:380, rate:1.45, crit:0.18, bonusDmg:152, heroCd:5, ability:"Lâminas Gêmeas", desc:"Cortes críticos em sequência. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  {arena:6, type:"normal",   rarity:"raro",  cat:"suporte", support:[{kind:"dmg",value:0.07}], target:"weak",   dex:[133,134,135], names:["Eevee","Vaporeon","Jolteon"],          dmg:225, rate:1.3, crit:0.15, bonusDmg:68, heroCd:7,  ability:"Adaptabilidade",   desc:"Críticos frequentes, evolui para tudo."},
+  {arena:6, type:"ice",      rarity:"epico", cat:"controle", target:"boss",   dex:[131,131,131], names:["Lapras","Lapras Alfa","Lapras Supremo"],dmg:330, rate:0.95, crit:0.05, bonusDmg:99, heroCd:6,  ability:"Canção de Gelo",   desc:"Desacelera muito e pode congelar de vez. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:7, type:"normal",   rarity:"epico", cat:"tanque", target:"short", shortRange:180, dex:[143,143,143], names:["Snorlax","Snorlax Alfa","Snorlax Supremo"], dmg:620, rate:0.58, crit:0.06, bonusDmg:248, heroCd:4, ability:"Impacto Corporal", desc:"Dano em área ao redor do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  {arena:8, type:"flying",   rarity:"epico", cat:"dano", target:"strong", dex:[142,142,142], names:["Aerodactyl","Aerodactyl Alfa","Aerodactyl Supremo"],dmg:390, rate:1.15, crit:0.1, bonusDmg:156, heroCd:5, ability:"Presas Antigas", desc:"Rajadas empurram o inimigo para trás. Empurrão tem retorno decrescente; chefes quase não recuam."},
+  {arena:9, type:"water",    rarity:"epico", cat:"tanque", target:"group",  dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:350, rate:0.95, crit:0.06, bonusDmg:140, heroCd:5,  ability:"Fúria do Lago",    desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
   /* ===== LENDÁRIOS: raridade acima de épico, liberando aos poucos =====
      A partir da Arena 2 já pode vir lendário: Articuno (2), Zapdos (4),
      Moltres (6), Celebi (7), Mew (8), Mewtwo (9) e Charizard
      Lendário (10, só fontes difíceis). Épicos: +1 por arena a partir
      da 2 (Abra, Gastly, Scyther, Dratini, Lapras, Snorlax,
      Aerodactyl, Magikarp). */
-  {arena:4, type:"electric", rarity:"lendario", cat:"dano", target:"group",  dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:22, rate:1.1,  ability:"Tempestade Lendária",desc:"O raio salta para alvos vizinhos."},
-  {arena:6, type:"fire",     rarity:"lendario", cat:"dano", target:"strong", fury:true, dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:22, rate:0.95, ability:"Chama Lendária + Fúria Ígnea", desc:"Queima os inimigos ao longo do tempo. Fúria Ígnea: ganha +1 alvo adicional para cada outro Moltres ao lado (cima, baixo, esquerda ou direita). Cercado pelos quatro lados, ele MUDA DE FORMA — asas de chama abertas, crista de fogo e corpo dourado — e entra em Fúria: +40% de dano, ataques explodem em área e os Moltres ao lado ganham +15% de chance de crítico. Desfez a cruz, volta à forma normal."},
-  {arena:9,type:"psychic",  rarity:"lendario", cat:"dano", target:"boss", alignment:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:26, rate:0.9,  ability:"Psíquico Supremo + Sincronia Mental", desc:"Pode atordoar e empurrar o inimigo para trás. Controle tem retorno decrescente; chefes resistem ainda mais. É a única carta com Sincronia Mental: Mewtwo alinhados na horizontal ganham dano, na vertical ganham velocidade e, no cruzamento das duas linhas, entram em Harmonia com ataque em área."},
-  {arena:8,type:"fairy",    rarity:"lendario", cat:"suporte", support:[{kind:"dmg",value:0.10},{kind:"rate",value:0.05}], target:"near",   dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:21, rate:1.25, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:4, type:"electric", rarity:"lendario", cat:"dano", target:"group",  dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:285, rate:1.15, crit:0.06, bonusDmg:114, heroCd:5,  ability:"Tempestade Lendária",desc:"O raio salta para alvos vizinhos."},
+  {arena:6, type:"fire",     rarity:"lendario", cat:"dano", target:"first", fury:true, dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:304, rate:1.25, crit:0.05, bonusDmg:122, heroCd:5, ability:"Sacrifício Ígneo + Fúria Ígnea", desc:"Queima os inimigos ao longo do tempo e ataca o primeiro da fila, com +1 alvo adicional para cada outro Moltres ao lado. Não sobe de nível de mana na partida: em vez disso, os quatro cantos do tabuleiro ficam marcados para o Sacrifício Ígneo. Cercado pelos quatro lados, MUDA DE FORMA e entra em Fúria com +350% de dano, área e crítico para os vizinhos."},
+  {arena:9,type:"psychic",  rarity:"lendario", cat:"dano", target:"boss", alignment:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:330, rate:1.05, crit:0.07, bonusDmg:132, heroCd:5,  ability:"Psíquico Supremo + Sincronia Mental", desc:"Pode atordoar e empurrar o inimigo para trás. Controle tem retorno decrescente; chefes resistem ainda mais. É a única carta com Sincronia Mental: Mewtwo alinhados na horizontal ganham dano, na vertical ganham velocidade e, no cruzamento das duas linhas, entram em Harmonia com ataque em área."},
+  {arena:8,type:"fairy",    rarity:"lendario", cat:"suporte", support:[{kind:"dmg",value:0.10},{kind:"rate",value:0.05}], target:"near",   dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:255, rate:1.35, crit:0.06, bonusDmg:77, heroCd:7, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo. Controle tem retorno decrescente; chefes resistem ainda mais."},
   /* Articuno jogável (também é o chefão da Fase 6). Anexado no fim
      para não deslocar os índices do save. */
-  {arena:2, type:"ice",      rarity:"lendario", cat:"controle", target:"boss",   dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:21, rate:1.0, ability:"Nevasca Lendária", desc:"Desacelera muito e pode congelar de vez. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:2, type:"ice",      rarity:"lendario", cat:"controle", target:"boss",   dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:275, rate:1.05, crit:0.05, bonusDmg:83, heroCd:6, ability:"Nevasca Lendária", desc:"Desacelera muito e pode congelar de vez. Controle tem retorno decrescente; chefes resistem ainda mais."},
   /* Charizard LENDÁRIO: carta separada da linha comum do Charmander
      (índice 0, que continua comum e evoluindo em batalha). Entra no
      fim do elenco (índice 33) para não deslocar o save. Obtenção
@@ -140,7 +140,7 @@ var SPECIES = [
      nível 30 — não aparece em loja nem em recompensa comum. */
   {arena:10,type:"fire",     rarity:"lendario", cat:"dano", target:"group", masterOnly:true,
    dex:[6,6,6], names:["Charizard Lendário","Charizard Lendário Alfa","Charizard Lendário Supremo"],
-   dmg:28, rate:0.92, ability:"Chama do Campeão",
+   dmg:350, rate:1.0, crit:0.08, bonusDmg:175, heroCd:5, ability:"Chama do Campeão",
    desc:"Carta lendária separada do Charmander comum: chama muito mais forte, queima os inimigos ao longo do tempo e mira onde há mais monstros agrupados. Os talentos dele levam a formas finais diferentes."},
   /* Celebi LENDÁRIO (suporte Planta/Psíquico): entra no fim do
      elenco (índice 34) para não deslocar o save. Habilidade
@@ -150,7 +150,7 @@ var SPECIES = [
   {arena:7, type:"plant", rarity:"lendario", cat:"suporte",
    support:[{kind:"dmg",value:0.06}], target:"near", bless:true,
    dex:[251,251,251], names:["Celebi","Celebi Alfa","Celebi Supremo"],
-   dmg:16, rate:1.0, ability:"Bênção do Tempo",
+   dmg:230, rate:1.1, crit:0.05, bonusDmg:69, heroCd:7, ability:"Bênção do Tempo",
    desc:"Guardião da floresta: envenena e pode prender com cipós, e a aura dele dá +6% de dano para todo o time em campo. Bênção do Tempo: arraste o Celebi para cima de outra carta aliada em campo e ela sobe +1 nível de fusão na hora (círculo → triângulo → ... → coroa), mesmo com níveis de fusão diferentes — o Celebi é consumido na fusão e libera a casa dele. Não funciona em carta já na coroa (nível 7)."}
 ];
 /* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
@@ -197,11 +197,11 @@ function alignmentText(){
    casa adjacente em cruz (cima/baixo/esquerda/direita, sem
    diagonais) — alvos distintos, seguindo a prioridade de mira.
    Cercado pelos QUATRO lados, o Moltres do meio entra em Fúria:
-   +40% de dano, ataques explodem em área (raio 88, vizinhos do
+   +350% de dano, ataques explodem em área (raio 88, vizinhos do
    alvo recebem 45% do dano) e os Moltres adjacentes ganham +15
    pontos percentuais de chance de crítico (dano dobrado). Saiu um
    vizinho, a Fúria apaga na hora. Exige 5 Moltres em cruz. */
-var FURY_DMG_BONUS=0.40;
+var FURY_DMG_BONUS=3.50; /* +350% de dano na forma cercada */
 var FURY_SPLASH={radius:88,factor:0.45};
 var FURY_CRIT_BONUS=0.15;
 function isFurySpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].fury);}
@@ -209,21 +209,34 @@ function furySpeciesIdx(){
   for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].fury)return i;
   return -1;
 }
+var MOLTRES_CORNERS=[[0,0],[4,0],[0,2],[4,2]];
+var MOLTRES_SACRIFICE_CD=15;
+var MOLTRES_SACRIFICE_BUFF=0.20;
+var MOLTRES_SACRIFICE_BUFF_DUR=10;
+var MOLTRES_SOUL_DMG=0.025;
+var MOLTRES_SOULS_TO_SUPERIOR=20;
+var MOLTRES_SOULS_CAP=40;
+var MOLTRES_SUPERIOR_BONUS=0.30;
+function isMoltresCorner(c,r){
+  return MOLTRES_CORNERS.some(function(cell){return cell[0]===c&&cell[1]===r;});
+}
 function furyText(){
-  return "🔥 <b>Fúria Ígnea (só do Moltres):</b> cada Moltres em campo ganha "+
-    "<b>+1 alvo adicional</b> para cada outro Moltres numa casa ao lado — "+
-    "<b>cima, baixo, esquerda ou direita</b> (diagonal não conta). Os alvos extras são "+
-    "monstros diferentes, escolhidos pela prioridade de mira da carta; com poucos monstros, "+
-    "ele ataca os que houver. Quando um Moltres fica <b>cercado por Moltres nos quatro lados</b>, "+
-    "ele <b>MUDA DE FORMA</b> — asas de chama abertas e erguidas, crista de fogo e corpo maior e dourado — "+
-    "e entra em <b>🔥 Fúria</b>: ganha <b>+40% de dano</b>, "+
-    "os ataques dele <b>explodem em área</b> (monstros perto do alvo recebem 45% do dano) e os "+
-    "<b>Moltres ao lado ganham +15% de chance de crítico</b> (dano dobrado). "+
-    "Se um vizinho sair, fundir ou for embaralhado, a Fúria apaga e ele <b>volta à forma normal</b> na hora; "+
-    "cercou de novo, transforma de novo. A forma de talento (Chama Eterna/Fênix Solar) continua reconhecível "+
-    "pelo anel e pelo selo na base, mesmo transformado. "+
-    "Carta em campo não se move livremente: a cruz se monta invocando e fundindo — só Abra/Kadabra/Alakazam "+
-    "troca de lugar com outra carta do mesmo nível de fusão/forma (10 de mana, recarga de 8s).";
+  return "🔥 <b>Sacrifício Ígneo + Fúria Ígnea (só do Moltres):</b> o Moltres <b>não tem nível de mana na partida</b> — "+
+    "ele não aparece para subir com mana e não recebe esse bônus; as outras cartas do deck continuam até o nível 5. "+
+    "Com Moltres no deck, os <b>quatro cantos do tabuleiro</b> ficam marcados com chamas. "+
+    "O botão <b>🔥 Sacrifício Ígneo</b> (recarga de <b>15s</b>) absorve todos os Moltres nesses cantos: "+
+    "devolve <b>100% do custo atual de Invocar por Moltres sacrificado</b>, os Moltres restantes ganham "+
+    "<b>+20% de dano por 10s</b> e cada <b>2 sacrificados</b> invocam um <b>Guardião Ígneo</b> — no PvP ele nasce "+
+    "no campo do oponente; nos outros modos, luta ao seu lado por 12s. Sem Moltres nos cantos, o botão avisa e a recarga não é consumida. "+
+    "Fundir ou sacrificar Moltres gera <b>almas</b>: cada alma dá <b>+2,5% de dano</b> para todos os Moltres da partida "+
+    "(até 40 almas). Com <b>20 almas</b>, a forma cercada vira a <b>forma superior</b>, maior e dourada, com "+
+    "<b>+30% de dano e +30% de velocidade</b> além da Fúria. "+
+    "Cada Moltres ataca o <b>primeiro da fila</b> e ganha <b>+1 alvo adicional</b> para cada outro Moltres ao lado "+
+    "(cima, baixo, esquerda ou direita; diagonal não conta). Cercado pelos <b>quatro lados</b>, ele <b>MUDA DE FORMA</b> — "+
+    "asas de chama abertas, crista de fogo e corpo maior e dourado — e entra em <b>🔥 Fúria</b>: <b>+350% de dano</b>, "+
+    "ataques <b>explodem em área</b> (vizinhos do alvo recebem 45% do dano) e os <b>Moltres ao lado ganham +15% de chance de crítico</b>. "+
+    "Se um vizinho sair, fundir ou for sacrificado, a Fúria apaga e ele volta à forma normal na hora. "+
+    "A forma de talento continua reconhecível pelo anel e pelo selo na base, mesmo transformado.";
 }
 /* ===== BÊNÇÃO DO TEMPO (habilidade de UMA lendária: Celebi) =====
    Fusão especial: ARRASTAR o Celebi para cima de outra carta
@@ -328,12 +341,12 @@ var HEROES = [
      heróis não têm árvore de talentos. abilityBase é o dano base;
      o dano efetivo multiplica
      pela raridade (heroPowerMul). */
-  {id:"pikachu",   name:"Pikachu",   dex:25,  type:"electric", rarity:"comum",    cat:"dano",     weapon:"Cajado do Trovão", price:0,   dmg:24, rate:0, cd:21, abilityBase:155, utility:18, control:1.3, ability:"Descarga em Cadeia", desc:"Não ataca sozinho. Ao ativar: descarga em cadeia em TODOS os inimigos, com dano elétrico e atordoamento de até 1s (chefes resistem: até 0,32s no chefão). Recarga 21s."},
-  {id:"venusaur",  name:"Venusaur",  dex:3,   type:"plant",    rarity:"raro",     cat:"suporte",  weapon:"Cajado da Floresta", price:140, dmg:26, rate:0, cd:27, abilityBase:145, utility:34, control:2.3, dotBase:38, buff:0.25, buffDur:6, ability:"Raízes Ancestrais", desc:"Não ataca sozinho. Ao ativar: raízes prendem TODOS os inimigos por até 1s (chefes resistem), envenenam, seu time ganha +25% de dano por 6s e o cristal recupera vida. Recarga 27s."},
-  {id:"blastoise", name:"Blastoise", dex:9,   type:"water",    rarity:"raro",     cat:"controle", weapon:"Canhão de Água", price:140, dmg:28, rate:0, cd:23, abilityBase:135, utility:32, push:125, slowFactor:0.35, slowDur:3.8, ability:"Hidro Escorregão", desc:"Não ataca sozinho. Ao ativar: jato faz TODOS os monstros escorregarem para trás no caminho, com dano e lentidão (até −35% por ~2s; chefes resistem) — atrasa a horda inteira. Recarga 23s."},
-  {id:"charizard", name:"Charizard", dex:6,   type:"fire",     rarity:"epico",    cat:"dano",     weapon:"Espada de Fogo", price:450, dmg:32, rate:0, cd:25, abilityBase:150, utility:22, dotBase:52, ability:"Explosão Ígnea", desc:"Não ataca sozinho. Ao ativar: explosão de fogo em área em TODOS os inimigos, com dano alto e queimadura forte por 4,5s. Recarga 25s."},
-  {id:"gengar",    name:"Gengar",    dex:94,  type:"ghost",    rarity:"epico",    cat:"controle", weapon:"Cajado Sombrio", price:450, dmg:30, rate:0, cd:29, abilityBase:130, utility:42, control:3.8, push:55, dotBase:36, ability:"Pesadelo", desc:"Não ataca sozinho. Ao ativar: TODOS dormem por até 1s (chefes resistem), são empurrados para trás e sofrem maldição sombria. Recarga 29s."},
-  {id:"dragonite", name:"Dragonite", dex:149, type:"dragon",   rarity:"lendario", cat:"dano",     weapon:"Lança do Vendaval", price:999, dmg:36, rate:0, cd:31, abilityBase:165, utility:30, push:85, slowFactor:0.55, slowDur:2.5, ability:"Vendaval de Meteoros", desc:"Não ataca sozinho. Ao ativar: vendaval com meteoros em TODOS os inimigos — dano pesado, empurrão para trás e lentidão. Recarga 31s."}
+  {id:"pikachu",   name:"Pikachu",   dex:25,  type:"electric", rarity:"comum",    cat:"dano",     weapon:"Cajado do Trovão", price:0,   dmg:624, rate:0, cd:21, abilityBase:4030, utility:18, control:1.3, ability:"Descarga em Cadeia", desc:"Não ataca sozinho. Ao ativar: descarga em cadeia em TODOS os inimigos, com dano elétrico e atordoamento de até 1s (chefes resistem: até 0,32s no chefão). Recarga 21s."},
+  {id:"venusaur",  name:"Venusaur",  dex:3,   type:"plant",    rarity:"raro",     cat:"suporte",  weapon:"Cajado da Floresta", price:140, dmg:676, rate:0, cd:27, abilityBase:3770, utility:34, control:2.3, dotBase:988, buff:0.25, buffDur:6, ability:"Raízes Ancestrais", desc:"Não ataca sozinho. Ao ativar: raízes prendem TODOS os inimigos por até 1s (chefes resistem), envenenam, seu time ganha +25% de dano por 6s e o cristal recupera vida. Recarga 27s."},
+  {id:"blastoise", name:"Blastoise", dex:9,   type:"water",    rarity:"raro",     cat:"controle", weapon:"Canhão de Água", price:140, dmg:728, rate:0, cd:23, abilityBase:3510, utility:32, push:125, slowFactor:0.35, slowDur:3.8, ability:"Hidro Escorregão", desc:"Não ataca sozinho. Ao ativar: jato faz TODOS os monstros escorregarem para trás no caminho, com dano e lentidão (até −35% por ~2s; chefes resistem) — atrasa a horda inteira. Recarga 23s."},
+  {id:"charizard", name:"Charizard", dex:6,   type:"fire",     rarity:"epico",    cat:"dano",     weapon:"Espada de Fogo", price:450, dmg:832, rate:0, cd:25, abilityBase:3900, utility:22, dotBase:1352, ability:"Explosão Ígnea", desc:"Não ataca sozinho. Ao ativar: explosão de fogo em área em TODOS os inimigos, com dano alto e queimadura forte por 4,5s. Recarga 25s."},
+  {id:"gengar",    name:"Gengar",    dex:94,  type:"ghost",    rarity:"epico",    cat:"controle", weapon:"Cajado Sombrio", price:450, dmg:780, rate:0, cd:29, abilityBase:3380, utility:42, control:3.8, push:55, dotBase:936, ability:"Pesadelo", desc:"Não ataca sozinho. Ao ativar: TODOS dormem por até 1s (chefes resistem), são empurrados para trás e sofrem maldição sombria. Recarga 29s."},
+  {id:"dragonite", name:"Dragonite", dex:149, type:"dragon",   rarity:"lendario", cat:"dano",     weapon:"Lança do Vendaval", price:999, dmg:936, rate:0, cd:31, abilityBase:4290, utility:30, push:85, slowFactor:0.55, slowDur:2.5, ability:"Vendaval de Meteoros", desc:"Não ataca sozinho. Ao ativar: vendaval com meteoros em TODOS os inimigos — dano pesado, empurrão para trás e lentidão. Recarga 31s."}
 ];
 var ENEMIES = {
   plant:   [{name:"Caterpie",dex:10},{name:"Oddish",dex:43},{name:"Bellsprout",dex:69},{name:"Tangela",dex:114}],

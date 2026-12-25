@@ -66,8 +66,10 @@ function coopFloorDef(floor){
     hpMul:Math.pow(1.38,f-1),
     goldRepeat:coopGoldRepeat(f),
     goldFirst:coopGoldRepeat(f)*2,
-    /* Poder recomendado: nível médio de coleção do deck. */
-    powerLevel:Math.min(COLLECTION_MAX,Math.round(1+f*1.1))
+    /* Poder recomendado: nível médio de coleção do deck e DPS
+       aproximado do deck na escala nova de atributos. */
+    powerLevel:Math.min(COLLECTION_MAX,Math.round(1+f*1.1)),
+    recommendedDps:Math.round(900*Math.pow(1.38,f-1))
   };
 }
 /* Tipos do andar: liberam conforme o andar sobe (só Kanto). */
@@ -81,7 +83,7 @@ function coopWaveSpecs(floor,wave,seed){
   var rng=mulberry32((seed^Math.imul(floor,2246822519)^
     Math.imul(wave,2654435761))>>>0);
   var types=coopTypes(floor);
-  var baseHp=(16+12*wave)*def.hpMul;
+  var baseHp=(416+312*wave)*def.hpMul; /* escala nova ×26 */
   var count=Math.min(26,7+wave+Math.floor(floor/2));
   var specs=[];
   var speedMul=1+Math.min(0.6,(floor-1)*0.04);
@@ -184,7 +186,8 @@ var COOP={
       deckDisp:META.deck.map(function(idx){
         var disp=speciesDisplay(idx);
         return {idx:idx,dex:disp.dex,rarity:SPECIES[idx].rarity,
-          name:disp.name,cat:SPECIES[idx].cat,target:SPECIES[idx].target};
+          name:disp.name,cat:SPECIES[idx].cat,target:SPECIES[idx].target,
+          talentRows:speciesHasTalents(idx)?talentUnlockedCount(META.cards[idx]):null};
       }),
       heroId:META.heroId, heroDex:heroDisp.dex,
       heroRarity:heroById(META.heroId).rarity,
@@ -481,6 +484,7 @@ var COOP={
       }
     });
     this.bot.arena=profile.arena||Math.min(10,Math.max(1,this.matchFloor));
+    this.bot.guardianMode="coop"; /* guardião do bot luta ao lado dele */
     this.bot.hearts=this.sharedHearts();
     this.lastPartnerLeakedSync=this.bot.leaked||0;
     this.lastDisplayHearts=this.sharedHearts();
@@ -624,7 +628,8 @@ var COOP={
           aura:disp.form?disp.form.fx.aura:null,
           formId:disp.form?disp.form.id:null,pop:u.pop,
           alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
-          fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
+          fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
+          talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
           blessFx:(u.blessFxUntil||0)>G.time,
           atkAgo:(u.atkAt!==undefined&&G.time-u.atkAt<FX_ATK_DUR)
             ?Math.round((G.time-u.atkAt)*100)/100:null,
@@ -647,6 +652,13 @@ var COOP={
           harmony:!!pr.harmony};
       }),
       cardLevels:META.deck.map(function(idx){return G.cardLevels[idx]||1;}),
+      moltres:G.moltres?{inDeck:G.moltres.inDeck,souls:G.moltres.souls||0,
+        threshold:moltresSoulsThreshold(talentBonuses(furySpeciesIdx())),
+        cdIn:Math.max(0,(G.moltres.cdUntil||0)-G.time),
+        buffIn:Math.max(0,(G.moltres.buffUntil||0)-G.time)}:null,
+      guardians:(G.guardians||[]).map(function(g){
+        return {swift:!!g.swift,left:Math.max(0,g.until-G.time)};
+      }),
       hero:{id:G.hero.def.id,level:G.hero.level,dex:heroDisp.dex,
         aura:heroDisp.form?heroDisp.form.fx.aura:null,
         atkAgo:(G.hero.atkAt!==undefined&&G.time-G.hero.atkAt<FX_ATK_DUR)
@@ -705,10 +717,12 @@ var COOP={
           name:SPECIES[idx].names[0]};
       });
       $("oppDeck").innerHTML=disp.map(function(d,i){
+        var isMoltres=isFurySpecies(d.idx);
         return '<span class="opp-card r-'+d.rarity+'" title="'+d.name+
-          " · carta nível de mana "+(levels[i]||1)+" de 5"+'">'+
+          (isMoltres?" · sem nível de mana":" · carta nível de mana "+(levels[i]||1)+" de 5")+'">'+
           '<img src="'+imgSrc(d.dex)+'" alt="">'+
-          '<b>L.'+(levels[i]||1)+"</b></span>";
+          talentStonesHTML(d.talentRows,d.idx,"opp-stones")+
+          '<b>'+(isMoltres?"🔥":"L."+(levels[i]||1))+"</b></span>";
       }).join("");
       $("oppAvatar").src=imgSrc(partner.heroDex||
         (heroById(partner.heroId||"pikachu").dex));
@@ -749,10 +763,14 @@ var COOP={
         var sm=botTalentBonuses(bot.profile,di).supportMul;
         if(sm&&sm!==1)supportMulBySpecies[di]=sm;
       });
-      var bonuses=computeBoardBonuses(bot.board,bot.hero.def,
-        {silenced:pvpBossAura(bot.enemies).silenced,
+      var botBonusOpts={silenced:pvpBossAura(bot.enemies).silenced,
          alignMul:alignIdx>=0?botTalentBonuses(bot.profile,alignIdx).alignMul:1,
-         supportMulBySpecies:supportMulBySpecies});
+         supportMulBySpecies:supportMulBySpecies};
+      var botMoltresIdx=furySpeciesIdx();
+      if(bot.moltres&&botMoltresIdx>=0)
+        Object.assign(botBonusOpts,moltresBoardOpts(bot.moltres,
+          botTalentBonuses(bot.profile,botMoltresIdx),bot.time));
+      var bonuses=computeBoardBonuses(bot.board,bot.hero.def,botBonusOpts);
       return {
         boardId:"coop-bot",
         phase:phase,time:bot.time,
@@ -766,11 +784,15 @@ var COOP={
             frozen:(u.frozenUntil||0)>bot.time,
             buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
             alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
-            fury:!!b.fury,furyNeighbors:b.furyNeighbors||0,
+            fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
+            talentRows:speciesHasTalents(u.species)?talentUnlockedCount({talents:botTalentStateFor(bot.profile,u.species)}):null,
             blessFx:(u.blessFxUntil||0)>bot.time,atk:attackAnimState(u,bot.time),
             fallback:TYPES[SPECIES[u.species].type].icon};
         }),
         enemies:bot.enemies,lines:bonuses._lines,
+        moltres:bot.moltres?{inDeck:bot.moltres.inDeck,souls:bot.moltres.souls||0,
+          threshold:moltresSoulsThreshold(botTalentBonuses(bot.profile,furySpeciesIdx()))}:null,
+        guardians:bot.guardians||[],
         hero:{x:OPP_GEO.heroX,y:OPP_GEO.heroY,
           dex:this.partner.heroDex||bot.hero.def.dex,aura:null,
           atk:attackAnimState(bot.hero,bot.time),
@@ -825,6 +847,8 @@ var COOP={
       u.alignV=raw.alignV!=null?raw.alignV:!!b.alignV;
       u.harmony=raw.harmony!=null?raw.harmony:!!b.harmony;
       u.fury=raw.fury!=null?raw.fury:!!b.fury;
+      u.superior=!!raw.superior;
+      u.talentRows=raw.talentRows!=null?raw.talentRows:null;
       u.furyNeighbors=raw.furyNeighbors!=null?raw.furyNeighbors:(b.furyNeighbors||0);
       u.blessFx=!!raw.blessFx;
       u.formId=raw.formId||null;
@@ -835,6 +859,10 @@ var COOP={
     return {
       boardId:"coop-mirror",
       phase:phase,time:G?G.time:0,units:units,lines:bonuses2._lines,
+      moltres:st.moltres||null,
+      guardians:(st.guardians||[]).map(function(g){
+        return {swift:!!g.swift,pop:0,seed:1};
+      }),
       enemies:(st.enemies||[]).map(function(e){
         return {dex:e.dex,type:e.type,kind:e.kind,name:e.name,size:e.size,
           dist:(e.distFrac||0)*OPP_GEO.pathLen,hpFrac:e.hpFrac,

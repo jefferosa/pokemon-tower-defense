@@ -18,10 +18,13 @@ function fmt1(n){return (Math.round(n*10)/10).toString().replace(".",",");}
 function speciesDisplayStats(idx,level){
   var sp=SPECIES[idx], tb=talentBonuses(idx);
   return {
-    dmg: sp.dmg*levelMul(level)*tb.dmgMul*(sp.shortRange?1:FREE_RANGE_DMG_MUL),
+    dmg: sp.dmg*levelMul(level)*tb.dmgMul,
     rate: sp.rate*tb.rateMul,
     targeting: targetingText(sp),
-    abilityMul: tb.abilityMul, mastery: tb.mastery, critChance: tb.critChance
+    abilityMul: tb.abilityMul, mastery: tb.mastery,
+    critChance: Math.min(0.75,(sp.crit||0)+(tb.critChance||0)),
+    bonusDmg: (sp.bonusDmg||0)*levelMul(level)*tb.dmgMul,
+    heroCd: sp.heroCd||0
   };
 }
 function heroDisplayStats(hero,level){
@@ -169,15 +172,20 @@ var CardDetail={
       return ' <span class="stat-gain">+'+fmt(diff)+'</span>';
     };
     var interval=1/d.stats.rate, nextInterval=d.next?1/d.next.rate:null;
-    return '<div class="detail-stats">'+
+    var pct=function(v){return fmt1(v*100).replace(",0","")+"%";};
+    return '<div class="detail-stats species-stats">'+
       '<div class="detail-stat"><span class="ds-icon">⚔️</span><span class="ds-label">Dano</span>'+
         '<b>'+fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg,fmt1)+'</b></div>'+
       '<div class="detail-stat"><span class="ds-icon">⏱️</span><span class="ds-label">Intervalo</span>'+
         '<b>'+fmt1(interval)+'s'+(nextInterval&&nextInterval<interval?' <span class="stat-gain">−'+fmt1(interval-nextInterval)+'s</span>':"")+'</b></div>'+
-      '<div class="detail-stat"><span class="ds-icon">💨</span><span class="ds-label">Ataques/s</span>'+
-        '<b>'+fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate,fmt1)+'</b></div>'+
-      '<div class="detail-stat"><span class="ds-icon">🎯</span><span class="ds-label">Mira</span>'+
+      '<div class="detail-stat"><span class="ds-icon">🎯</span><span class="ds-label">Alvo</span>'+
         '<b class="ds-ability">'+d.stats.targeting+'</b></div>'+
+      '<div class="detail-stat"><span class="ds-icon">💥</span><span class="ds-label">Crítico</span>'+
+        '<b>'+pct(d.stats.critChance||0)+'</b></div>'+
+      '<div class="detail-stat"><span class="ds-icon">👑</span><span class="ds-label">Dano bônus</span>'+
+        '<b>'+fmt1(d.stats.bonusDmg||0)+gain(d.stats.bonusDmg,d.next&&d.next.bonusDmg,fmt1)+'</b></div>'+
+      '<div class="detail-stat"><span class="ds-icon">⭐</span><span class="ds-label">Recarga do herói</span>'+
+        '<b>−'+(d.stats.heroCd||0)+'%</b></div>'+
     '</div>';
   },
   actionsHTML:function(d){
@@ -237,6 +245,7 @@ var CardDetail={
           (this.kind==="species"?' · ⚔️ Arena '+speciesArena(this.idx):'')+
           (d.form?' · 🌟 forma de talento':'')+'</p>'+
         '<img class="detail-img" src="'+d.img+'" alt="'+d.name+'">'+
+        (this.kind==="species"?talentStonesHTML(st,this.idx,"detail-stones"):"")+
         '<div class="detail-level-row">'+
           '<span class="detail-level-badge">Coleção<br><b>Nv. '+st.level+'</b></span>'+
           '<div class="detail-copies"><div class="level-track"><div class="level-fill" style="width:'+pct+'%"></div></div>'+
@@ -263,7 +272,8 @@ var CardDetail={
       return nxt?' <span class="stat-gain">+'+fmt1(nxt-cur)+'</span>':"";
     };
     var talentTxt=d.hasTalents
-      ?talentUnlockedCount(st)+"/4 fileiras · "+(d.form?"🌟 "+d.form.name:"sem forma final ainda")
+      ?talentStonesHTML(st,this.kind==="species"?this.idx:null,"attr-stones")+" "+
+       talentUnlockedCount(st)+"/4 fileiras · "+(d.form?"🌟 "+d.form.name:"sem forma final ainda")
       :(this.kind==="hero"?"heróis sem talentos por enquanto":"sem talentos por enquanto");
     if(this.kind==="hero"){
       var eq=d.stats.equip;
@@ -298,12 +308,16 @@ var CardDetail={
         tile("⏱️","Intervalo de ataque",fmt1(1/d.stats.rate)+"s","hot")+
         tile("💨","Ataques por segundo",fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate),"hot")+
         tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre (qualquer distância)","hot")+
-        tile("🎯","Mira / prioridade",d.stats.targeting,"wide")+
+        tile("🎯","Alvo / prioridade",d.stats.targeting,"wide")+
+        tile("💥","Crítico",fmt1((d.stats.critChance||0)*100).replace(",0","")+"% (dano dobrado; Machamp 2,5×)","hot")+
+        tile("👑","Dano bônus",fmt1(d.stats.bonusDmg||0)+gain(d.stats.bonusDmg,d.next&&d.next.bonusDmg)+" contra mini-chefe/chefão","hot")+
+        tile("⭐","Recarga do herói","−"+(d.stats.heroCd||0)+"% (vale a maior do deck, não soma)","hot")+
+        tile("💨","Dano por segundo","≈ "+fmt1(d.stats.dmg*d.stats.rate),"hot")+
         tile("✨","Habilidade exclusiva",d.ability,"wide")+
         tile("📖","Efeito completo",d.abilityDesc+" "+d.abilityNumbers,"wide")+
         (d.support?tile("💚","Suporte ao time",d.support,"wide"):"")+
         tile("🧩","Talentos",talentTxt,"wide")+
-        tile("🎴","Na partida","Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). "+fusionText()+" Fundir só arrastando uma carta para cima de outra IGUAL (mesma carta e mesma forma): o resultado é uma carta aleatória do deck no nível seguinte. Clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (10 de mana, recarga 8s).":"")+(isBlessSpecies(this.idx)?" Esta carta sobe outra ao fundir: arraste o Celebi para cima de outra carta aliada e ela sobe +1 nível de fusão, com o Celebi consumido.":"")+"","wide")+
+        tile("🎴","Na partida",(isFurySpecies(this.idx)?"Moltres NÃO tem nível de mana na partida: usa Sacrifício Ígneo nos cantos marcados, almas e Fúria. As outras cartas do deck sobem até o nível 5 pagando mana. ":"Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). ")+fusionText()+" Fundir só arrastando uma carta para cima de outra IGUAL (mesma carta e mesma forma): o resultado é uma carta aleatória do deck no nível seguinte. Clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (10 de mana, recarga 8s).":"")+(isBlessSpecies(this.idx)?" Esta carta sobe outra ao fundir: arraste o Celebi para cima de outra carta aliada e ela sobe +1 nível de fusão, com o Celebi consumido.":"")+"","wide")+
       '</div>'+
       this.actionsHTML(d);
   },
@@ -322,6 +336,7 @@ var CardDetail={
   infoTabHTML:function(d){
     var talentInfo=d.hasTalents
       ?"Tem <b>talentos</b> em dois caminhos e quatro fileiras (coleção Nv. 9/11/13/15). "+
+        "As <b>pedrinhas</b> na carta mostram as fileiras liberadas. "+
         "Em cada fileira liberada dá para <b>alternar de lado grátis</b>; a última fileira "+
         "muda a aparência para <b>"+d.paths.map(function(p){return p.name;}).join("</b> ou <b>")+
         "</b>, conforme o lado ativo. Veja na aba 🧩 Talentos."
@@ -360,7 +375,8 @@ var CardDetail={
           '<p>'+d.evo+'</p>'+
           '<p>'+fusionText()+'</p>'+
           '<p>Na batalha, fusão normal é <b>só entre cartas iguais</b>: arraste uma carta para cima de <b>outra igual, com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até estrela com estrela) e solte — o resultado é uma <b>carta aleatória do seu deck</b> no nível de fusão seguinte, na casa do alvo. <b>Carta diferente ou nível diferente não funde.</b> <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, carta/forma diferente, coroa (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana. Exceções só por habilidade própria de fusão ou reposicionamento, descritas na seção da carta que a tem.</p>'+
-          '<p>A carta do deck sobe até o <b>nível 5 de mana na partida</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível), separado do nível de coleção e do nível de fusão da unidade.</p>',false))+
+          '<p>A carta do deck sobe até o <b>nível 5 de mana na partida</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível), separado do nível de coleção e do nível de fusão da unidade.'+
+          (isFurySpecies(this.idx)?' <b>Exceção: o Moltres não tem nível de mana</b> — ele usa o Sacrifício Ígneo, as almas e a Fúria.':"")+'</p>',false))+
       expandBoxHTML("🧩 Talentos",'<p>'+talentInfo+'</p>',false)+
       this.actionsHTML(d);
   },

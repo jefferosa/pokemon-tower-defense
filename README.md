@@ -33,7 +33,7 @@ js/
   pvp.js              PvP ranqueado online (Realtime) + bot por arena + PvP amistoso entre amigos
   coop.js             Cooperativo em mapa único (lotes, ajuda mútua, 3 corações da dupla, mana dividida) + bot aliado
   friends.js          Amigos: busca por nome, pedidos, presença online, convite p/ Cooperativo e desafio amistoso
-  anim-sprites.js     Visual de batalha: sprites animados quadro a quadro (GIF oficial decodificado no jogo), plataforma por raridade
+  anim-sprites.js     Visual de batalha: pose parada imóvel; sprites animados quadro a quadro só no ataque/caminhada (GIF oficial decodificado no jogo), plataforma por raridade
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
@@ -468,7 +468,7 @@ no do bot e no espelho online (projéteis em voo vão no snapshot). É só
 visual: nenhuma regra de batalha muda. Há teto de partículas por
 tabuleiro e a configuração de efeitos visuais reduz as partículas.
 
-## Visual de batalha (1.53)
+## Visual de batalha (1.54)
 
 A batalha é no estilo cartoon de frente: câmera de cima com
 leve inclinação, Pokémon **de frente, grandes na casa
@@ -479,18 +479,21 @@ base — e **animados de verdade, quadro a quadro**: o ciclo
 animado oficial de frente de cada espécie (sprites animados da
 geração V) é decodificado no próprio jogo
 (`decodeGifFrames` em `js/anim-sprites.js`, sem biblioteca
-externa) e tocado no canvas, com pixel art ampliada sem borrar.
-Todos os 115 dex do jogo têm esse ciclo — inclusive lendários,
-Celebi e o Charizard Lendário (dex 6) — então **nenhuma espécie
-fica em reserva permanente**; a arte oficial parada só aparece
-enquanto o GIF da espécie ainda está baixando (sob demanda, só
-espécies em cena, cache com teto de 36 espécies) ou se a rede
-falhar, e o jogo nunca quebra por causa do visual. Parado, o
-ciclo roda sempre (asas, cauda e respiração do próprio desenho,
-sem imagem virando de um lado para o outro); ao atacar, avança/
-recua mirando o alvo com flash e o ciclo acelera no golpe; ao
-tomar dano, flash branco, recuo e amassada; ao morrer, cai de
-lado e some. O tabuleiro é **grama verde-amarelada** com casas
+externa) e tocado no canvas, com pixel art ampliada sem borrar —
+**só durante a ação**. Todos os 115 dex do jogo têm esse ciclo —
+inclusive lendários, Celebi e o Charizard Lendário (dex 6).
+**Parado no tabuleiro, o Pokémon fica imóvel** na pose de frente
+da arte oficial grande sobre a plataforma: sem ciclo idle, sem
+balanço, sem virada, e sem nem baixar/decodificar o GIF. A
+**animação acontece só no ataque** (unidade) ou na habilidade
+(herói): o ciclo quadro a quadro toca durante o golpe, do quadro
+inicial ao fim do gesto, com avanço/recuo mirando o alvo e flash,
+e volta à pose parada ao terminar; enquanto o GIF da espécie
+ainda baixa (sob demanda, só de quem ataca ou anda, cache com
+teto de 36 espécies) ou se a rede falhar, o golpe sai com a arte
+oficial + avanço/flash, e o jogo nunca quebra por causa do
+visual. Ao tomar dano, flash branco, recuo e amassada; ao morrer,
+cai de lado e some. O tabuleiro é **grama verde-amarelada** com casas
 quadradas de cantos arredondados e **caminho largo de areia
 bege-alaranjada** emoldurando a grade, com **portal brilhante**
 na entrada e cristal legível na saída; o tema da fase entra

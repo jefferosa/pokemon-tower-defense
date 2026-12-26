@@ -183,7 +183,7 @@ function coopChapterOfFloor(floor){
 function coopMilestoneChestDef(floor){
   var f=Math.max(3,floor|0);
   if(f%6===0)return {kind:"legendary",icon:"👑",name:"Baú Lendário",
-    desc:"Uma carta lendária aleatória entre as liberadas na sua arena (1 cópia; nova entra no Nv. 7)."};
+    desc:"1 carta lendária garantida — pode vir qualquer lendária do jogo, de qualquer arena (inclusive Charizard Lendário), e mais nada: sem equipamento, herói, outras cartas ou ouro. Repetida vira 1 cópia; nova entra no Nv. 7."};
   if(f>=15)return {kind:"mestre",icon:"🎁",name:"Baú Mestre",
     desc:"Cartas, equipamento provável e moedas."};
   return {kind:"grande",icon:"🧰",name:"Grande Baú",
@@ -207,6 +207,25 @@ function coopPendingMilestoneChests(){
 function coopPendingChapterChests(){
   return coopPendingMilestoneChests().map(function(f){return f/3;});
 }
+/* Baú lendário do Cooperativo: exatamente 1 carta lendária,
+   100% de chance, e mais nada. O sorteio cobre TODAS as cartas
+   lendárias do jogo, sem filtro de arena — inclusive lendárias
+   de arenas acima da do jogador e o Charizard Lendário, também
+   na Arena 1. Nada de equipamento, herói, outras cartas, ouro,
+   cristais ou fragmentos neste baú. */
+function coopLegendaryPool(){
+  return SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){
+    return SPECIES[idx].rarity==="lendario";
+  });
+}
+function grantCoopLegendaryChest(){
+  var rewards=[];
+  grantCard(pick(coopLegendaryPool()),1,rewards);
+  var rw=rewards[0];
+  return "1 carta lendária garantida: "+SPECIES[rw.idx].names[0]+
+    (rw.isNew?" (NOVO! Carta lendária desbloqueada já no Nv. "+
+      LEGENDARY_START_LEVEL+"!)":" ×1 cópia");
+}
 /* Entrega o baú do marco uma única vez (Andar 6/12/18... = lendário). */
 function claimCoopMilestoneChest(floor){
   var f=floor|0;
@@ -214,8 +233,7 @@ function claimCoopMilestoneChest(floor){
   ensureCoop().chapterChests[f/3]=true;
   var chest=coopMilestoneChestDef(f), text;
   if(chest.kind==="legendary"){
-    var arenaN=Math.max(2,currentArena().n);
-    text=grantReward({kind:"legendaryChest",arenaN:arenaN,qty:1});
+    text=grantCoopLegendaryChest();
   }else{
     text=grantReward({kind:"chest",chestId:chest.kind,name:chest.name});
   }

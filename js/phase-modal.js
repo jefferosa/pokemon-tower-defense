@@ -103,7 +103,8 @@ var PhaseModal={
     return '<div class="coop-room-chest'+(claimed?" claimed":"")+'">'+
       '<span class="coop-chest-art">'+def.milestoneChest.icon+'</span>'+
       (claimed?'<span class="coop-chest-check" aria-label="Baú já ganho">✓</span>':"")+
-      '<small>'+def.milestoneChest.name+
+      '<small>'+(def.milestoneChest.kind==="legendary"
+          ?"1 lendária<br>garantida":def.milestoneChest.name)+
         (claimed?"<br>já ganho ✓":pending?"<br>resgatar!":"<br>1ª vitória")+
       '</small></div>';
   },
@@ -224,7 +225,9 @@ var PhaseModal={
         (cleared?" ao repetir (baú só na 1ª vitória ✓)"
           :" na 1ª conclusão")+
         (def.isMilestone?" · "+def.milestoneChest.icon+" "+
-          def.milestoneChest.name:""),
+          def.milestoneChest.name+
+          (def.milestoneChest.kind==="legendary"
+            ?" — "+def.milestoneChest.desc:""):""),
       "💪 Poder recomendado: nível médio ~"+def.powerLevel+" · DPS ~"+
         formatNumber(def.recommendedDps),
       "✨ Mana das eliminações dividida entre a dupla"

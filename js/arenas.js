@@ -4,8 +4,10 @@
      Campanha e Cooperativo são só recompensas (moedas, gemas,
      Fragmentos e cópias) — não mexem em troféus.
    - Cartas são liberadas conforme a arena alcançada (ver campo
-     "arena" de cada espécie em data.js); baús, loja, campanha e
-     Cooperativo só entregam cartas da arena atual para baixo.
+     "arena" de cada espécie em data.js); baús comuns, loja e
+     campanha só entregam cartas da arena atual para baixo.
+     Exceção: o Baú Lendário do Cooperativo (Andar 6 e múltiplos
+     de 6) sorteia qualquer lendária, sem filtro de arena.
      Carta já desbloqueada antes desta versão continua sua para
      sempre (nada do deck salvo quebra). */
 
@@ -209,7 +211,7 @@ function epicLegendaryUnlockText(arenaN){
   var txt="🔮 "+c.epico+" épico"+(c.epico===1?"":"s")+" e 👑 "+
     c.lendarioSorteio+" lendário"+(c.lendarioSorteio===1?"":"s")+
     " já podem vir na Arena "+n;
-  if(n>=10)txt+=" (+ Charizard Lendário só no Baú Lendário da loja, oferta raríssima da loja e Passe Nv. 30)";
+  if(n>=10)txt+=" (+ Charizard Lendário no Baú Lendário da loja, oferta raríssima da loja, Passe Nv. 30 e Baú Lendário do Cooperativo)";
   return txt;
 }
 /* Chance de épico/lendário sobe com a arena: os pesos-base de cada

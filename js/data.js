@@ -349,14 +349,18 @@ function legendaryCharizardIdx(){
 function speciesObtainText(idx){
   var sp=SPECIES[idx];
   if(sp.masterOnly)
-    return "👑 Carta lendária raríssima, a partir da Arena 10: chance bem pequena no Baú Lendário da loja "+
-      "(💎 1.000, 25% de vir um lendário — ele é a parte mais rara desse sorteio), oferta direta raríssima "+
-      "e caríssima na loja (💎 1.500) e recompensa do Passe de Batalha nível 30. "+
+    return "👑 Carta lendária raríssima: pode vir no Baú Lendário do Cooperativo "+
+      "(Andar 6 e múltiplos de 6 — 1 carta lendária garantida, pode vir qualquer lendária), "+
+      "com chance bem pequena no Baú Lendário da loja a partir da Arena 10 "+
+      "(💎 1.000, 25% de vir um lendário — ele é a parte mais rara desse sorteio), em oferta direta raríssima "+
+      "e caríssima na loja (💎 1.500) e como recompensa do Passe de Batalha nível 30. "+
       "Não é recompensa por subir de arena e não sai em baú comum. "+
       "É uma carta separada do Charmander comum, que continua evoluindo em batalha. "+
       "Como toda carta lendária, já vem no nível de coleção 7 ao ser adquirida.";
   if(sp.rarity==="lendario")
-    return "👑 Carta lendária: a partir da Arena "+sp.arena+" pode ser adquirida por sorte em baú "+
+    return "👑 Carta lendária: pode vir no Baú Lendário do Cooperativo "+
+      "(Andar 6 e múltiplos de 6 — 1 carta lendária garantida, pode vir qualquer lendária, de qualquer arena). "+
+      "Nos baús comuns, a partir da Arena "+sp.arena+" pode ser adquirida por sorte "+
       "(chance pequena, que sobe com a arena e com a qualidade do baú; o Baú Lendário da loja, 💎 1.000, "+
       "tem 25% de chance de trazer um lendário) ou comprando na loja por preço alto (💎 600, oferta rara). "+
       "Não é recompensa por subir de arena. "+

@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Marca de talento pequena no canto da carta, sem a estrela de forma. Em campo continua sem marca.",
-  "contentVersion": 46,
-  "contentVersionName": "1.45",
+  "changelog": "Baús rebalanceados: Baú Lendário 💎 1.000 com 25% de lendário, Baú Mestre 💎 500 com 5%, e bem menos cópias por carta.",
+  "contentVersion": 47,
+  "contentVersionName": "1.46",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.45"
+  "version": "1.46"
 }

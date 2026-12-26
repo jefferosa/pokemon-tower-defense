@@ -800,15 +800,19 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   adquire-se por **sorte em baú** (chance pequena por carta, subindo
   com a arena e a qualidade do baú — pesos da Arena 10 por carta:
   Poké Baú 🔮 10%/👑 0,1%, Grande 🔮 24%/👑 0,4% + 1 épico
-  garantido, Mestre 🔮 40%/👑 0,8% + 2 épicos garantidos; na Arena 2
+  garantido, Mestre (💎 500) 🔮 35% + 2 épicos garantidos e
+  👑 5% por baú; na Arena 2
   valem 35% do peso épico e 20% do lendário, crescendo até 100% na
   Arena 10; Arena 1 zero) ou **comprando na loja por preço alto**
   (oferta direta rara de lendário liberado por **💎 600**). O
-  **Baú Lendário** da loja (**💎 250**, a partir da Arena 2, 6
-  cartas com 1 épico garantido) tem **8% de chance por baú** de
-  trazer 1 lendário liberado na arena. Charizard Lendário é o mais
+  **Baú Lendário** da loja (**💎 1.000**, a partir da Arena 2, 8
+  cartas com 2 épicos garantidos) tem **25% de chance por baú** de
+  trazer 1 lendário liberado na arena. Cópias por carta nos baús
+  pagos são poucas (Poké comum ×20/rara ×8/épica ×2, Grande
+  ×30/×12/×3, Lendário ×40/×16/×4, Mestre ×50/×20/×5; lendária
+  sempre ×1), com no máximo 2 espaços da mesma carta por abertura. Charizard Lendário é o mais
   difícil: só Arena 10+, como 5% dos acertos do Baú Lendário
-  (0,4% por baú), oferta direta raríssima de **💎 1.500** ou
+  (1,25% por baú), oferta direta raríssima de **💎 1.500** ou
   **Passe nível 30** — nunca em baú comum, prêmio de arena,
   PvP ou repetindo andar do cooperativo. **Toda carta lendária já vem no nível de
   coleção 7 ao ser adquirida**, pela

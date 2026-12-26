@@ -381,7 +381,12 @@ http://localhost:8000.
   nem repetir andar.)
   Progressão preservada: **5 capítulos** (100 andares) e depois
   o **♾️ Andar Infinito**; baú lendário no Andar 6 e múltiplos
-  de 6 uma vez por marco, ouro de farm e save antigo legível.
+  de 6 uma vez por marco (**1.50:** exatamente **1 carta
+  lendária garantida**, sorteada entre **todas as lendárias do
+  jogo, sem filtro de arena** — inclusive Charizard Lendário e
+  na Arena 1 — e mais nada: sem equipamento, herói, outras
+  cartas ou ouro; repetida = 1 cópia, nova entra no Nv. 7),
+  ouro de farm e save antigo legível.
   **Ondas por andar (1.37): Andar 1 = 15 ondas, Andares 2–4 =
   20 ondas, Andar 5 em diante = 25 ondas** (Infinito: base de
   25 e continua sem fim, chefe a cada 5 ondas, rotacionando).
@@ -786,7 +791,9 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   Ou seja: a partir da Arena 2 já pode vir épico e lendário — +1
   épico por arena até todos na 9 e lendários liberando aos poucos
   (1 na A2/A3, 2 na A4/A5, 3 na A6, 4 na A7, 5 na A8, 6 na A9/A10,
-  + Charizard Lendário só em fontes difíceis na A10).
+  + Charizard Lendário em fontes difíceis na A10; exceção: o
+  Baú Lendário do Cooperativo sorteia qualquer lendária sem
+  filtro de arena).
 - **Trilha de Troféus 🏆:** tela própria pelo hub (tocar na arena
   ou botão Trilha), subindo **de baixo pra cima** e abrindo na altura
   do jogador, com plataformas visuais de prêmio e modal de
@@ -825,10 +832,14 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   pagos são poucas (Poké comum ×20/rara ×8/épica ×2, Grande
   ×30/×12/×3, Lendário ×40/×16/×4, Mestre ×50/×20/×5; lendária
   sempre ×1), com no máximo 2 espaços da mesma carta por abertura. Charizard Lendário é o mais
-  difícil: só Arena 10+, como 5% dos acertos do Baú Lendário
-  (1,25% por baú), oferta direta raríssima de **💎 1.500** ou
-  **Passe nível 30** — nunca em baú comum, prêmio de arena,
-  PvP ou repetindo andar do cooperativo. **Toda carta lendária já vem no nível de
+  difícil nos baús da loja: só Arena 10+, como 5% dos acertos
+  do Baú Lendário da loja (1,25% por baú), oferta direta
+  raríssima de **💎 1.500** ou **Passe nível 30** — nunca em
+  baú comum, prêmio de arena ou PvP. **Exceção do
+  Cooperativo (1.50):** o baú lendário do Andar 6 e múltiplos
+  de 6 sorteia **qualquer lendária, sem filtro de arena**
+  (Charizard Lendário incluído, também na Arena 1), sempre
+  exatamente 1 carta e mais nada. **Toda carta lendária já vem no nível de
   coleção 7 ao ser adquirida**, pela
   raridade de obtenção; quem já tinha uma abaixo do 7 sobe para o 7
   ao carregar o save, mantendo cópias/talentos. Repetida entrega

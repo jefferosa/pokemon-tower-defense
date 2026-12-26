@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Novo: PvP amistoso entre amigos! Na lista de amigos, desafie quem está online para uma batalha sem troféus e sem recompensa — com revanche no resultado.",
-  "contentVersion": 50,
-  "contentVersionName": "1.49",
+  "changelog": "Baú Lendário do Cooperativo: 1 carta lendária garantida — pode vir qualquer lendária do jogo, de qualquer arena, e mais nada.",
+  "contentVersion": 51,
+  "contentVersionName": "1.50",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.49"
+  "version": "1.50"
 }

@@ -51,6 +51,8 @@ var COOP_DISCONNECT_MS=25000;  /* silêncio + fora da presença = queda */
 var COOP_PRESENT_SILENCE_MS=45000; /* presente mas sem ping = queda */
 var COOP_WARN_MS=8000;         /* avisa conexão instável */
 var COOP_HANDSHAKE_MS=900;     /* reenvio de ready/start até confirmar */
+var COOP_PRESENCE_FRESH_MS=15000; /* presença sem heartbeat = saiu da busca */
+var COOP_MATCHED_TIMEOUT_MS=20000; /* "conectando" nunca passa disso */
 var COOP_SESSION_KEY="ptd-coop-session-v1";
 var COOP_SESSION_TTL_MS=30*60*1000;
 
@@ -465,6 +467,7 @@ var COOP={
   countdownTimer:null, countdownEnd:0, guestReady:false,
   startAcked:false, startSentAt:0, handshakeDeadline:0,
   inviteResendTimer:null, rejoinTimer:null, joinAttempts:0,
+  matchedTimer:null, lastLobbyTrackAt:0, ignoredPartners:{},
   snapshotSeq:0, lastSnapshotSeq:0, lastActionSeq:0,
   partnerPresent:false, partnerLeftAt:0, partnerWarned:false,
   sessionDeck:null, pendingResumeSnapshot:null, resultResendTimer:null,
@@ -536,6 +539,7 @@ var COOP={
     clearInterval(this.countdownTimer); this.countdownTimer=null;
     clearInterval(this.inviteResendTimer); this.inviteResendTimer=null;
     clearTimeout(this.rejoinTimer); this.rejoinTimer=null;
+    clearTimeout(this.matchedTimer); this.matchedTimer=null;
     clearInterval(this.resultResendTimer); this.resultResendTimer=null;
     this.guestReady=false; this.startAcked=false; this.startSentAt=0;
     this.countdownEnd=0; this.snapshotSeq=0; this.lastSnapshotSeq=0;
@@ -633,6 +637,7 @@ var COOP={
     this.searchStartedAt=Date.now();
     this.searchDeadline=this.searchStartedAt+COOP_SEARCH_MS;
     this.searchPhase=1;
+    this.ignoredPartners={}; this.lastLobbyTrackAt=0;
     this.showSearch("Procurando parceiro no "+coopFloorLabel(this.floor)+"…");
     var self=this;
     this.searchTimer=setInterval(function(){
@@ -640,13 +645,12 @@ var COOP={
       var now=Date.now();
       var left=Math.max(0,Math.ceil((self.searchDeadline-now)/1000));
       var phase=(now-self.searchStartedAt>=COOP_MATCH_PHASE1_MS)?2:1;
-      if(phase!==self.searchPhase){
-        self.searchPhase=phase;
-        if(self.lobbyChannel){
-          try{self.lobbyChannel.track({profile:self.profile(),
-            looking:true,phase:phase,ts:now});}catch(e){}
-        }
-      }
+      if(phase!==self.searchPhase)self.searchPhase=phase;
+      /* Heartbeat da presença (e aviso da fase): quem já entrou
+         em partida para de renovar e some dos candidatos dos
+         outros — partida alheia nunca bloqueia a busca. */
+      if(self.lobbyChannel&&now-self.lastLobbyTrackAt>=3000)
+        self.trackLobby(now);
       self.showSearch(phase===1||coopIsInfinite(self.floor)
         ?"Procurando parceiro no "+coopFloorLabel(self.floor)+"…"
         :"Ampliando a busca… (um andar acima ou abaixo)");
@@ -656,6 +660,20 @@ var COOP={
       }
       self.onLobbySync();
     },250);
+    this.joinLobby();
+  },
+  trackLobby:function(now){
+    if(!this.lobbyChannel)return;
+    this.lastLobbyTrackAt=now||Date.now();
+    try{this.lobbyChannel.track({profile:this.profile(),
+      looking:true,phase:this.searchPhase||1,
+      ts:this.lastLobbyTrackAt});}catch(e){}
+  },
+  /* Entra (ou volta) ao lobby de busca após um pareamento que
+     não confirmou — procurar de novo sem ficar fora do lobby. */
+  joinLobby:function(){
+    if(this.lobbyChannel)return;
+    var self=this;
     var client=window.Account&&Account.client;
     if(!client||!Account.user){
       setTimeout(function(){
@@ -674,9 +692,7 @@ var COOP={
       });
       ch.subscribe(function(status){
         if(status==="SUBSCRIBED"){
-          ch.track({profile:self.profile(),looking:true,
-            phase:self.searchPhase||1,ts:Date.now()});
-          self.onLobbySync();
+          if(self.state==="searching"){self.trackLobby();self.onLobbySync();}
         }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
           if(self.state==="searching")
             self.startBotMatch("Servidor de partidas indisponível — bot aliado entra com você!");
@@ -689,14 +705,50 @@ var COOP={
       },1200);
     }
   },
+  /* Pareou mas não confirmou (parceiro caiu/foi p/ o bot): ignora
+     esse parceiro por um tempo e volta a procurar — ou entra o
+     bot aliado se o prazo da busca já passou. Sem travar em
+     "conectando" nem reparear em loop com presença velha. */
+  failMatched:function(){
+    if(this.state!=="matched")return;
+    clearTimeout(this.matchedTimer); this.matchedTimer=null;
+    clearInterval(this.inviteResendTimer); this.inviteResendTimer=null;
+    clearInterval(this.handshakeTimer); this.handshakeTimer=null;
+    if(this.partner&&this.partner.userId)
+      this.ignoredPartners[this.partner.userId]=Date.now()+30000;
+    this.leaveMatchChannel();
+    this.partner=null; this.matchId=null; this.isHost=false;
+    this.guestReady=false; this.startAcked=false;
+    this.clearSession();
+    if(Date.now()>=this.searchDeadline){
+      this.state="searching";
+      this.startBotMatch("O parceiro não respondeu — bot aliado entra com você!");
+      return;
+    }
+    this.state="searching";
+    this.showSearch("O parceiro não respondeu — procurando outro…");
+    this.joinLobby();
+    this.trackLobby();
+    this.onLobbySync();
+  },
+  armMatchedTimeout:function(){
+    var self=this, matchId=this.matchId;
+    clearTimeout(this.matchedTimer);
+    this.matchedTimer=setTimeout(function(){
+      if(self.state==="matched"&&self.matchId===matchId&&!self.guestReady)
+        self.failMatched();
+    },COOP_MATCHED_TIMEOUT_MS);
+  },
   lobbyCandidates:function(){
     if(!this.lobbyChannel)return [];
-    var me=this.profile(), out=[];
+    var me=this.profile(), out=[], now=Date.now(), self=this;
     var state=this.lobbyChannel.presenceState()||{};
     Object.keys(state).forEach(function(key){
       (state[key]||[]).forEach(function(entry){
         var p=entry&&entry.profile;
         if(!p||!entry.looking||!p.userId||p.userId===me.userId)return;
+        if(entry.ts&&now-entry.ts>COOP_PRESENCE_FRESH_MS)return;
+        if((self.ignoredPartners[p.userId]||0)>now)return;
         var oppPhase=entry.phase||p.phase||1;
         if(!coopMatchCompatible(me.floor,me.phase,p.floor,oppPhase))return;
         var cand={}; for(var k in p)cand[k]=p[k];
@@ -715,6 +767,10 @@ var COOP={
   },
   onLobbySync:function(){
     if(this.state!=="searching"||!this.lobbyChannel)return;
+    if(Date.now()>=this.searchDeadline){
+      this.startBotMatch("Ninguém online agora — bot aliado entra com você!");
+      return;
+    }
     var me=this.profile();
     var candidates=this.lobbyCandidates();
     if(!candidates.length)return;
@@ -750,14 +806,12 @@ var COOP={
       else clearInterval(self.inviteResendTimer);
     },2000);
     this.joinMatchChannel();
-    setTimeout(function(){
-      if(self.state==="matched"&&self.matchId===matchId&&!self.guestReady){
-        clearInterval(self.inviteResendTimer);
-        self.inviteResendTimer=null;
-        self.state="searching"; self.partner=null; self.matchId=null;
-        self.leaveMatchChannel();
-        self.onLobbySync();
-      }
+    /* Sem confirmação: volta a procurar ignorando esse parceiro
+       (e de volta ao lobby) — ver failMatched. */
+    clearTimeout(this.matchedTimer);
+    this.matchedTimer=setTimeout(function(){
+      if(self.state==="matched"&&self.matchId===matchId&&!self.guestReady)
+        self.failMatched();
     },15000);
   },
   onInvite:function(payload){
@@ -780,6 +834,8 @@ var COOP={
     this.showSearch("Parceiro encontrado: "+payload.host.name+
       " · "+coopFloorLabel(this.matchFloor)+" — conectando…");
     this.joinMatchChannel();
+    /* Convidado também tem prazo p/ voltar a procurar. */
+    this.armMatchedTimeout();
   },
   /* Handshake confirmado: convidado reenvia "ready" até receber o
      "start"; anfitrião reenvia "start" até o convidado confirmar
@@ -856,6 +912,26 @@ var COOP={
       if(!self.isHost&&self.state==="matched")self.sendReady();
       if(!self.isHost&&self.state==="rejoining")
         self.sendMatch("rejoin",{profile:self.profile(),role:"guest"});
+    });
+    ch.on("broadcast",{event:"abort"},function(msg){
+      if(!self.validMsg(msg&&msg.payload))return;
+      /* O outro lado cancelou antes de começar. */
+      if(self.state==="matched"||self.state==="countdown"){
+        if(self.state==="countdown"){
+          clearInterval(self.countdownTimer); self.countdownTimer=null;
+          clearInterval(self.handshakeTimer); self.handshakeTimer=null;
+          self.state="matched";
+        }
+        if(Date.now()>=self.searchDeadline)
+          self.searchDeadline=Date.now()+8000;
+        self.failMatched();
+      }else if(self.state==="inviting"){
+        clearTimeout(self.friendInviteTimer);
+        self.friendInviteTimer=null;
+        self.state="idle"; self.cleanup(); self.hideSearch();
+        toast("👥 Seu amigo não pôde jogar agora.");
+        if(window.PhaseModal)PhaseModal.openCoop(self.floor);
+      }
     });
     ch.on("broadcast",{event:"ready"},function(msg){
       var p=msg&&msg.payload;
@@ -1104,6 +1180,7 @@ var COOP={
     this.state="countdown";
     this.countdownEnd=startAt;
     clearInterval(this.searchTimer); this.searchTimer=null;
+    clearTimeout(this.matchedTimer); this.matchedTimer=null;
     clearInterval(this.countdownTimer);
     var partner=this.partner, self=this;
     var tick=function(){
@@ -1136,6 +1213,7 @@ var COOP={
   startBotMatch:function(note){
     if(this.state==="playing"||this.state==="countdown")return;
     clearInterval(this.searchTimer); this.searchTimer=null;
+    clearTimeout(this.matchedTimer); this.matchedTimer=null;
     this.leaveLobby();
     this.isBot=true; this.isHost=true;
     this.matchFloor=this.floor;
@@ -1148,7 +1226,11 @@ var COOP={
     setTimeout(function(){if(self.state==="countdown")self.startMatch();},1400);
   },
   cancelSearch:function(){
-    if(this.state==="playing")return;
+    if(this.state==="playing"||this.state==="finished")return;
+    if((this.state==="matched"||this.state==="countdown"||
+        this.state==="inviting")&&!this.isBot)
+      this.sendMatch("abort",{});
+    this.state="idle";
     this.clearSession();
     this.cleanup(); this.resetOnlineState();
     this.hideSearch();
@@ -2506,8 +2588,17 @@ var COOP={
   /* ----- limpeza / overlay de busca ----- */
   leaveLobby:function(){
     if(this.lobbyChannel){
-      try{Account.client.removeChannel(this.lobbyChannel);}catch(e){}
+      var ch=this.lobbyChannel;
       this.lobbyChannel=null;
+      try{
+        var r=ch.untrack();
+        var drop=function(){
+          try{Account.client.removeChannel(ch);}catch(e){}
+        };
+        if(r&&r.then)r.then(drop,drop); else drop();
+      }catch(e){
+        try{Account.client.removeChannel(ch);}catch(e2){}
+      }
     }
   },
   leaveMatchChannel:function(){
@@ -2525,6 +2616,7 @@ var COOP={
     clearInterval(this.resultResendTimer); this.resultResendTimer=null;
     clearTimeout(this.friendInviteTimer); this.friendInviteTimer=null;
     clearTimeout(this.rejoinTimer); this.rejoinTimer=null;
+    clearTimeout(this.matchedTimer); this.matchedTimer=null;
     if(this.state==="finished")this.clearSession();
     this.leaveLobby(); this.leaveMatchChannel();
     this.partnerSim=null;
@@ -2539,6 +2631,10 @@ var COOP={
     var title=$("pvpSearchTitle"), icon=$("pvpSearchIcon");
     if(title)title.textContent="Cooperativo 🤝";
     if(icon)icon.textContent="🏰";
+    if(this.state==="searching"&&this.searchDeadline){
+      var leftS=Math.max(0,Math.ceil((this.searchDeadline-Date.now())/1000));
+      text=text+" ("+leftS+"s p/ o bot aliado)";
+    }
     $("pvpSearchText").textContent=text;
     var def=coopFloorDef(this.floor);
     $("pvpSearchMeta").textContent=def.infinite

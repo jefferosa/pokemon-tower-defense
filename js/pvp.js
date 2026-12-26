@@ -47,6 +47,8 @@
 
 var PVP_SEARCH_MS=18000;      /* tempo procurando jogador antes do bot */
 var PVP_MATCH_PHASE1_MS=8000; /* fase 1: só mesma arena; depois ±1 */
+var PVP_PRESENCE_FRESH_MS=15000; /* presença sem heartbeat = saiu da busca */
+var PVP_MATCHED_TIMEOUT_MS=8000; /* "conectando" nunca passa disso */
 
 /* Pareamento justo por arena, respeitando a fase dos DOIS lados:
    mesma arena sempre pode; uma arena de diferença só quando os
@@ -1093,6 +1095,8 @@ var PVP={
   lobbyChannel:null, matchChannel:null,
   searchDeadline:0, searchStartedAt:0, searchPhase:1,
   searchTimer:null, heartbeatTimer:null,
+  matchedTimer:null, handshakeTimer:null, countdownTimer:null,
+  countdownStartAt:0, lastLobbyTrackAt:0, ignoredOpponents:{},
   lastOppSeen:0, oppState:null, resultApplied:false, oppDeckSig:"", oppPanelSig:"",
   bossN:0, nextBossAt:PVP_BOSS_FIRST_AT_S,
   /* Agendador único da partida: um relógio, um índice interno de
@@ -1136,6 +1140,7 @@ var PVP={
     this.searchStartedAt=Date.now();
     this.searchDeadline=this.searchStartedAt+PVP_SEARCH_MS;
     this.searchPhase=1;
+    this.ignoredOpponents={}; this.lastLobbyTrackAt=0;
     this.showSearch("Procurando na sua arena…");
     var self=this;
     this.searchTimer=setInterval(function(){
@@ -1143,15 +1148,13 @@ var PVP={
       var now=Date.now();
       var left=Math.max(0,Math.ceil((self.searchDeadline-now)/1000));
       var phase=(now-self.searchStartedAt>=PVP_MATCH_PHASE1_MS)?2:1;
-      if(phase!==self.searchPhase){
-        self.searchPhase=phase;
-        /* Avisa o lobby da nova fase: o outro lado só pareia
-           ±1 arena se ele também já tiver ampliado. */
-        if(self.lobbyChannel){
-          try{self.lobbyChannel.track({profile:self.profile(),
-            looking:true,phase:phase,ts:now});}catch(e){}
-        }
-      }
+      if(phase!==self.searchPhase)self.searchPhase=phase;
+      /* Heartbeat da presença (e aviso da fase): quem já entrou
+         em partida para de renovar e some dos candidatos dos
+         outros em segundos — partida alheia nunca bloqueia a
+         busca de ninguém. */
+      if(self.lobbyChannel&&now-self.lastLobbyTrackAt>=3000)
+        self.trackLobby(now);
       self.showSearch(phase===1
         ?"Procurando na sua arena…"
         :"Ampliando a busca… (uma arena acima ou abaixo)");
@@ -1163,6 +1166,21 @@ var PVP={
          oponente ±1 que já estava esperando no lobby. */
       self.onLobbySync();
     },250);
+    this.joinLobby();
+  },
+  trackLobby:function(now){
+    if(!this.lobbyChannel)return;
+    this.lastLobbyTrackAt=now||Date.now();
+    try{this.lobbyChannel.track({profile:this.profile(),
+      looking:true,phase:this.searchPhase||1,
+      ts:this.lastLobbyTrackAt});}catch(e){}
+  },
+  /* Entra (ou volta) ao lobby de busca. Voltar importa: quem
+     pareou com alguém que sumiu precisa procurar de novo sem
+     ficar preso fora do lobby. */
+  joinLobby:function(){
+    if(this.lobbyChannel)return;
+    var self=this;
     var client=window.Account&&Account.client;
     if(!client||!Account.user){
       /* Sem Realtime: bot direto (login continua obrigatório). */
@@ -1182,9 +1200,7 @@ var PVP={
       });
       ch.subscribe(function(status){
         if(status==="SUBSCRIBED"){
-          ch.track({profile:self.profile(),looking:true,
-            phase:self.searchPhase||1,ts:Date.now()});
-          self.onLobbySync();
+          if(self.state==="searching"){self.trackLobby();self.onLobbySync();}
         }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
           if(self.state==="searching")
             self.startBotMatch("Servidor de partidas indisponível — bot da sua arena!");
@@ -1197,14 +1213,51 @@ var PVP={
       },1200);
     }
   },
+  /* Pareou mas a partida não confirmou (o outro lado caiu, foi
+     para o bot ou o handshake se perdeu): ignora esse oponente
+     por um tempo e volta a procurar — ou entra o bot se o prazo
+     da busca já passou. Nunca fica preso em "conectando" nem
+     repareia em loop com a mesma presença velha. */
+  failMatched:function(){
+    if(this.state!=="matched")return;
+    clearTimeout(this.matchedTimer); this.matchedTimer=null;
+    clearInterval(this.handshakeTimer); this.handshakeTimer=null;
+    if(this.opponent&&this.opponent.userId)
+      this.ignoredOpponents[this.opponent.userId]=Date.now()+30000;
+    this.leaveMatchChannel();
+    this.opponent=null; this.matchId=null; this.isHost=false;
+    if(Date.now()>=this.searchDeadline){
+      this.state="searching";
+      this.startBotMatch("O oponente não respondeu — bot da sua arena!");
+      return;
+    }
+    this.state="searching";
+    this.showSearch("O oponente não respondeu — procurando outro…");
+    this.joinLobby();
+    this.trackLobby();
+    this.onLobbySync();
+  },
+  armMatchedTimeout:function(){
+    var self=this, matchId=this.matchId;
+    clearTimeout(this.matchedTimer);
+    this.matchedTimer=setTimeout(function(){
+      if(self.state==="matched"&&self.matchId===matchId)
+        self.failMatched();
+    },PVP_MATCHED_TIMEOUT_MS);
+  },
   lobbyCandidates:function(){
     if(!this.lobbyChannel)return [];
-    var me=this.profile(), out=[];
+    var me=this.profile(), out=[], now=Date.now(), self=this;
     var state=this.lobbyChannel.presenceState()||{};
     Object.keys(state).forEach(function(key){
       (state[key]||[]).forEach(function(entry){
         var p=entry&&entry.profile;
         if(!p||!entry.looking||!p.userId||p.userId===me.userId)return;
+        /* Presença velha (já em partida contra bot/online, ou
+           aparelho fechado) não é candidato: sem heartbeat
+           recente, não pareia nem segura a busca dos outros. */
+        if(entry.ts&&now-entry.ts>PVP_PRESENCE_FRESH_MS)return;
+        if((self.ignoredOpponents[p.userId]||0)>now)return;
         /* Fase do outro lado vem do presence (e do perfil, como
            reserva); cliente antigo sem fase conta como fase 1. */
         var oppPhase=entry.phase||p.phase||1;
@@ -1224,6 +1277,10 @@ var PVP={
   },
   onLobbySync:function(){
     if(this.state!=="searching"||!this.lobbyChannel)return;
+    if(Date.now()>=this.searchDeadline){
+      this.startBotMatch("Ninguém online agora — bot da sua arena!");
+      return;
+    }
     var me=this.profile();
     var candidates=this.lobbyCandidates();
     if(!candidates.length)return;
@@ -1247,15 +1304,9 @@ var PVP={
       matchArena:this.matchArena
     }});
     this.joinMatchChannel();
-    /* Se o oponente não responder, volta a procurar (prazo continua). */
-    var self=this, matchId=this.matchId;
-    setTimeout(function(){
-      if(self.state==="matched"&&self.matchId===matchId){
-        self.state="searching"; self.opponent=null; self.matchId=null;
-        self.leaveMatchChannel();
-        self.onLobbySync();
-      }
-    },6000);
+    /* Se o oponente não responder, volta a procurar (prazo
+       continua) ignorando esse oponente — ver failMatched. */
+    this.armMatchedTimeout();
   },
   onInvite:function(payload){
     if(this.state!=="searching"||!payload)return;
@@ -1276,6 +1327,9 @@ var PVP={
     this.showSearch("Oponente encontrado: "+payload.host.name+" · Arena "+
       payload.host.arena+" · 🏆 "+payload.host.trophies+" — conectando…");
     this.joinMatchChannel();
+    /* Convidado também tem prazo: se o anfitrião sumir (foi para
+       o bot, caiu), volta a procurar em vez de travar aqui. */
+    this.armMatchedTimeout();
   },
   joinMatchChannel:function(){
     var client=Account.client, me=this.profile(), self=this;
@@ -1284,8 +1338,17 @@ var PVP={
       {config:{presence:{key:me.userId}}});
     this.matchChannel=ch;
     ch.on("broadcast",{event:"ready"},function(msg){
-      if(!self.isHost||self.state!=="matched")return;
+      if(!self.isHost)return;
       var guest=msg&&msg.payload&&msg.payload.profile;
+      if(self.state==="countdown"){
+        /* "start" se perdeu: reenvia o mesmo, sem mudar o relógio. */
+        ch.send({type:"broadcast",event:"start",payload:{
+          seed:self.seed,startAt:self.countdownStartAt,
+          host:self.profile(),matchArena:self.matchArena
+        }});
+        return;
+      }
+      if(self.state!=="matched")return;
       if(guest)self.opponent=guest;
       var startAt=Date.now()+3000;
       ch.send({type:"broadcast",event:"start",payload:{
@@ -1293,6 +1356,21 @@ var PVP={
         matchArena:self.matchArena
       }});
       self.beginCountdown(startAt);
+    });
+    ch.on("broadcast",{event:"abort"},function(){
+      /* O outro lado cancelou antes de começar: volta a procurar
+         na hora, sem esperar o prazo do "conectando". */
+      if(self.state==="matched"||self.state==="countdown"){
+        if(self.state==="countdown"){
+          clearInterval(self.countdownTimer); self.countdownTimer=null;
+          self.state="matched";
+          /* Prazo da busca recomeça curto p/ não cair no bot por
+             cancelamento alheio se já tinha passado. */
+          if(Date.now()>=self.searchDeadline)
+            self.searchDeadline=Date.now()+8000;
+        }
+        self.failMatched();
+      }
     });
     ch.on("broadcast",{event:"start"},function(msg){
       if(self.isHost||self.state!=="matched")return;
@@ -1399,26 +1477,46 @@ var PVP={
       if(status!=="SUBSCRIBED")return;
       ch.track({profile:me});
       if(!self.isHost){
-        ch.send({type:"broadcast",event:"ready",payload:{profile:me}});
+        /* Reenvia o "ready" até o "start" chegar: um broadcast
+           perdido não pode deixar um lado no bot e o outro preso
+           em "conectando". */
+        var sendReady=function(){
+          if(self.state==="matched"&&self.matchChannel===ch)
+            ch.send({type:"broadcast",event:"ready",
+              payload:{profile:self.profile()}});
+        };
+        sendReady();
+        clearInterval(self.handshakeTimer);
+        self.handshakeTimer=setInterval(sendReady,1200);
       }
     });
   },
   beginCountdown:function(startAt){
     if(this.state==="countdown"||this.state==="playing")return;
     this.state="countdown";
+    this.countdownStartAt=startAt;
     clearInterval(this.searchTimer); this.searchTimer=null;
+    clearTimeout(this.matchedTimer); this.matchedTimer=null;
+    clearInterval(this.handshakeTimer); this.handshakeTimer=null;
     var opp=this.opponent, self=this;
     var tick=function(){
+      if(self.state!=="countdown")return;
       var left=Math.max(0,Math.ceil((startAt-Date.now())/1000));
       self.showSearch("⚔️ "+opp.name+
         (left>0?" — a batalha começa em "+left+"s…":" — valendo!"));
-      if(left<=0){clearInterval(iv);self.startMatch();}
+      if(left<=0){
+        clearInterval(self.countdownTimer); self.countdownTimer=null;
+        self.startMatch();
+      }
     };
-    var iv=setInterval(tick,200); tick();
+    clearInterval(this.countdownTimer);
+    this.countdownTimer=setInterval(tick,200); tick();
   },
   startBotMatch:function(note){
     if(this.state==="playing"||this.state==="countdown")return;
     clearInterval(this.searchTimer); this.searchTimer=null;
+    clearTimeout(this.matchedTimer); this.matchedTimer=null;
+    clearInterval(this.handshakeTimer); this.handshakeTimer=null;
     this.leaveLobby();
     this.isBot=true; this.isHost=true;
     this.matchArena=currentArena().n;
@@ -1430,7 +1528,14 @@ var PVP={
     setTimeout(function(){if(self.state==="countdown")self.startMatch();},1400);
   },
   cancelSearch:function(){
-    if(this.state==="playing")return;
+    if(this.state==="playing"||this.state==="finished")return;
+    /* Avisa o outro lado p/ ele voltar a procurar na hora. */
+    if((this.state==="matched"||this.state==="countdown")&&
+       !this.isBot&&this.matchChannel){
+      try{this.matchChannel.send({type:"broadcast",event:"abort",
+        payload:{}});}catch(e){}
+    }
+    this.state="idle";
     this.cleanup();
     this.hideSearch();
     toast("Busca de oponente cancelada.");
@@ -2310,8 +2415,19 @@ var PVP={
   /* ----- limpeza / overlay de busca ----- */
   leaveLobby:function(){
     if(this.lobbyChannel){
-      try{Account.client.removeChannel(this.lobbyChannel);}catch(e){}
+      var ch=this.lobbyChannel;
       this.lobbyChannel=null;
+      /* untrack antes de sair: a presença some do lobby dos
+         outros na hora, sem segurar vaga de quem está buscando. */
+      try{
+        var r=ch.untrack();
+        var drop=function(){
+          try{Account.client.removeChannel(ch);}catch(e){}
+        };
+        if(r&&r.then)r.then(drop,drop); else drop();
+      }catch(e){
+        try{Account.client.removeChannel(ch);}catch(e2){}
+      }
     }
   },
   leaveMatchChannel:function(){
@@ -2323,6 +2439,9 @@ var PVP={
   cleanup:function(){
     clearInterval(this.searchTimer); this.searchTimer=null;
     clearInterval(this.heartbeatTimer); this.heartbeatTimer=null;
+    clearTimeout(this.matchedTimer); this.matchedTimer=null;
+    clearInterval(this.handshakeTimer); this.handshakeTimer=null;
+    clearInterval(this.countdownTimer); this.countdownTimer=null;
     this.leaveLobby(); this.leaveMatchChannel();
     this.bot=null; this.bossGate=null;
     this.pendingOppBossDone={}; this.pendingPressure=[];
@@ -2336,6 +2455,10 @@ var PVP={
     var title=$("pvpSearchTitle"), icon=$("pvpSearchIcon");
     if(title)title.textContent="PvP Ranqueado";
     if(icon)icon.textContent="⚔️";
+    if(this.state==="searching"&&this.searchDeadline){
+      var leftS=Math.max(0,Math.ceil((this.searchDeadline-Date.now())/1000));
+      text=text+" ("+leftS+"s p/ o bot da sua arena)";
+    }
     $("pvpSearchText").textContent=text;
     var arena=currentArena();
     var next=nextArena();
@@ -2355,7 +2478,8 @@ var PVP={
   var btn=$("pvpCancelBtn");
   if(btn)btn.addEventListener("click",function(){
     if(window.COOP&&(COOP.state==="searching"||COOP.state==="matched"||
-       COOP.state==="countdown")){COOP.cancelSearch();return;}
+       COOP.state==="countdown"||COOP.state==="inviting"||
+       COOP.state==="rejoining")){COOP.cancelSearch();return;}
     PVP.cancelSearch();
   });
 })();

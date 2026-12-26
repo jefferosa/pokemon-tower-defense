@@ -147,7 +147,7 @@ function fitCanvas(cnv,c,logicalH,bg){
   };
   canvasViews[cnv.id]=view;
   c.setTransform(1,0,0,1,0,0);
-  c.fillStyle=bg||"#79b657";
+  c.fillStyle=bg||"#8fce4e";
   c.fillRect(0,0,bw,bh);
   c.setTransform(scale,0,0,scale,view.offsetX,view.offsetY);
   c.imageSmoothingEnabled=true;
@@ -209,11 +209,12 @@ function spriteFor(dex,dw,filter){
 }
 function drawPokemonOn(c,x,y,w,dex,opts){
   opts=opts||{};
-  /* Personagem do lote animado: desenho cartoon de cima com ciclo
-     de andar/atacar/dano (js/anim-sprites.js). Sem opts.anim ou
-     fora do lote, segue a arte oficial abaixo (fallback). */
-  if(opts.anim&&typeof drawAnimatedPokemon==="function"&&
-     drawAnimatedPokemon(c,x,y,w,dex,opts.facing||0,opts.anim))
+  /* Batalha: Pokémon DE FRENTE, grande na casa, com squash-and-
+     stretch, contorno/brilho e flash (js/anim-sprites.js). Vale
+     para todas as espécies. Sem opts.front (menus/coleção), segue
+     a arte oficial simples abaixo. */
+  if(opts.front&&typeof drawFrontPokemon==="function"&&
+     drawFrontPokemon(c,x,y,w,dex,opts))
     return;
   var im=imgFor(dex);
   var bob=Math.sin(opts.wob||0)*3;
@@ -292,8 +293,8 @@ function drawFusionFrame(c,x,y,stage,scale,time){
     c.shadowColor=f.color;c.shadowBlur=12+Math.sin((time||0)*5)*3;
   }
   fusionFramePath(c,x,y,stage,rx,ry);
-  c.fillStyle=f.color+"33";c.fill();
-  c.lineWidth=f.level>=6?5:4;c.strokeStyle=f.dark;c.stroke();
+  c.fillStyle=f.color+"22";c.fill();
+  c.lineWidth=f.level>=6?4:3;c.strokeStyle=f.dark;c.stroke();
   fusionFramePath(c,x,y,stage,rx-3,ry-3);
   c.lineWidth=2.5;c.strokeStyle=f.color;c.stroke();
   c.shadowBlur=0;
@@ -484,7 +485,7 @@ function drawFuryBurst(c,ctr,time,burst){
    desenho por tabuleiro por quadro, nos dois lados do PvP. */
 var BOARD_BG_CACHE={};
 function drawCoopLot(c,geo,by,partner){
-  c.fillStyle=partner?"rgba(30,27,75,.78)":"rgba(43,32,24,.78)";
+  c.fillStyle=partner?"rgba(46,36,92,.82)":"rgba(58,74,26,.82)";
   roundRectOn(c,geo.BX-12,by-12,COLS*geo.CW+24,ROWS*geo.CH+24,24);c.fill();
   c.strokeStyle=partner?"rgba(167,139,250,.95)":"rgba(255,217,60,.95)";
   c.lineWidth=5;
@@ -492,8 +493,8 @@ function drawCoopLot(c,geo,by,partner){
   for(var cc=0;cc<COLS;cc++)for(var rr=0;rr<ROWS;rr++){
     var x=geo.BX+cc*geo.CW,y=by+rr*geo.CH;
     c.fillStyle=partner
-      ?((cc+rr)%2?"rgba(124,58,237,.46)":"rgba(167,139,250,.50)")
-      :((cc+rr)%2?"rgba(132,204,22,.52)":"rgba(190,242,100,.58)");
+      ?((cc+rr)%2?"rgba(150,130,220,.62)":"rgba(178,162,238,.66)")
+      :((cc+rr)%2?"rgba(163,217,92,.78)":"rgba(183,226,107,.82)");
     roundRectOn(c,x+3,y+3,geo.CW-6,geo.CH-6,14);c.fill();
     c.strokeStyle=partner?"rgba(76,29,149,.45)":"rgba(54,83,20,.28)";
     c.lineWidth=2;c.stroke();
@@ -512,10 +513,18 @@ function boardBackground(geo,phase){
   cv.width=Math.round(748*S); cv.height=Math.round((geo.H+28)*S);
   var c=cv.getContext("2d");
   c.scale(S,S); c.translate(14,14);
+  /* Grama verde-amarelada de base (contraste com o caminho de
+     areia claro e quente); o tema da fase entra como véu por cima,
+     sem apagar a leitura do campo. */
   var bg=c.createLinearGradient(0,0,0,geo.H);
-  bg.addColorStop(0,phase.bg[0]);bg.addColorStop(1,phase.bg[1]);
+  bg.addColorStop(0,"#b5dd5e");bg.addColorStop(0.55,"#93cc4c");
+  bg.addColorStop(1,"#74b23e");
   c.fillStyle=bg;c.fillRect(-14,-14,748,geo.H+28);
-  c.fillStyle="rgba(255,255,255,.09)";
+  var tint=c.createLinearGradient(0,0,0,geo.H);
+  tint.addColorStop(0,phase.bg[0]);tint.addColorStop(1,phase.bg[1]);
+  c.globalAlpha=0.30;c.fillStyle=tint;
+  c.fillRect(-14,-14,748,geo.H+28);c.globalAlpha=1;
+  c.fillStyle="rgba(255,255,210,.10)";
   for(var gx=0;gx<12;gx++)for(var gy=0;gy*60<geo.H;gy++){
     if((gx+gy)%2===0)c.fillRect(gx*60,gy*60,60,60);
   }
@@ -551,12 +560,14 @@ function boardBackground(geo,phase){
       c.beginPath();path.forEach(function(pt,i){
         i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
     };
-    strokePath(geo.partnerPath,"rgba(0,0,0,.24)",56);
-    strokePath(geo.path,"rgba(0,0,0,.24)",56);
-    strokePath(geo.partnerPath,"#ddd6fe",48);
-    strokePath(geo.path,phase.path,48);
+    strokePath(geo.partnerPath,"#b98a52",58);
+    strokePath(geo.path,"#b98a52",58);
+    strokePath(geo.partnerPath,"#e9d8b8",50);
+    strokePath(geo.path,"#f2c98a",50);
+    strokePath(geo.partnerPath,"#f4ead2",38);
+    strokePath(geo.path,"#f7d9a0",38);
     /* faixa do meio: os dois fluxos juntos */
-    c.strokeStyle="#fef3c7";c.lineWidth=50;
+    c.strokeStyle="#f7d9a0";c.lineWidth=52;
     c.beginPath();c.moveTo(48,geo.midY);c.lineTo(790,geo.midY);c.stroke();
     c.strokeStyle="rgba(124,58,237,.55)";c.lineWidth=5;
     c.beginPath();c.moveTo(48,geo.midY-13);c.lineTo(664,geo.midY-13);c.stroke();
@@ -630,11 +641,25 @@ function boardBackground(geo,phase){
   /* caminho: nasce embaixo-esquerda, sobe, atravessa o topo, desce e
      termina embaixo-direita (cristal/limite do coração) */
   c.lineCap="round";c.lineJoin="round";
-  c.strokeStyle="rgba(0,0,0,.22)";c.lineWidth=54;
-  c.beginPath();geo.path.forEach(function(pt,i){i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
-  c.strokeStyle=phase.path;c.lineWidth=46;
-  c.beginPath();geo.path.forEach(function(pt,i){i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
-  c.strokeStyle="rgba(0,0,0,.16)";c.lineWidth=4;c.setLineDash([16,20]);
+  var strokeGeoPath=function(color,width){
+    c.strokeStyle=color;c.lineWidth=width;
+    c.beginPath();geo.path.forEach(function(pt,i){
+      i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
+  };
+  /* pista larga de areia/terra bege-alaranjada emoldurando a grade:
+     borda escura, areia quente e miolo claro */
+  strokeGeoPath("#b98a52",58);
+  strokeGeoPath("#eebd7d",50);
+  strokeGeoPath("#f7d9a0",38);
+  /* grãozinhos de areia ao longo da pista (determinístico) */
+  c.fillStyle="rgba(160,110,55,.5)";
+  for(var sp2=0;sp2<90;sp2++){
+    var spt=posAtGeo(geo,(sp2+0.5)/90*geo.pathLen);
+    var off=((sp2*37)%29)-14;
+    c.beginPath();
+    c.arc(spt.x+off,spt.y+((sp2*53)%25)-12,2.2+(sp2%3),0,6.29);c.fill();
+  }
+  c.strokeStyle="rgba(146,96,40,.35)";c.lineWidth=4;c.setLineDash([16,20]);
   c.beginPath();geo.path.forEach(function(pt,i){i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
   c.setLineDash([]);
   /* cristal embaixo-direita (limite: monstro que chega tira coração) */
@@ -650,15 +675,17 @@ function boardBackground(geo,phase){
   c.beginPath();c.moveTo(0,-46);c.lineTo(9,-14);c.lineTo(0,30);c.lineTo(-9,-14);c.closePath();c.fill();
   c.restore();
   /* tabuleiro em destaque, com moldura e casas alternadas */
-  c.fillStyle="rgba(43,32,24,.72)";
+  c.fillStyle="rgba(58,74,26,.82)";
   roundRectOn(c,geo.BX-12,geo.BY-12,COLS*geo.CW+24,ROWS*geo.CH+24,24);c.fill();
-  c.strokeStyle="rgba(255,255,255,.72)";c.lineWidth=5;
+  c.strokeStyle="rgba(255,255,230,.85)";c.lineWidth=5;
   roundRectOn(c,geo.BX-9,geo.BY-9,COLS*geo.CW+18,ROWS*geo.CH+18,21);c.stroke();
   for(var cc=0;cc<COLS;cc++)for(var rr=0;rr<ROWS;rr++){
     var x=geo.BX+cc*geo.CW,y=geo.BY+rr*geo.CH;
-    c.fillStyle=(cc+rr)%2?"rgba(132,204,22,.52)":"rgba(190,242,100,.58)";
+    c.fillStyle=(cc+rr)%2?"rgba(163,217,92,.85)":"rgba(190,232,116,.88)";
     roundRectOn(c,x+3,y+3,geo.CW-6,geo.CH-6,14);c.fill();
-    c.strokeStyle="rgba(54,83,20,.28)";c.lineWidth=2;c.stroke();
+    c.strokeStyle="rgba(74,110,32,.45)";c.lineWidth=2;c.stroke();
+    c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=1.6;
+    roundRectOn(c,x+5,y+5,geo.CW-10,geo.CH-14,12);c.stroke();
     c.fillStyle="rgba(255,255,255,.72)";
     c.save();c.translate(x+geo.CW/2,y+geo.CH/2);c.rotate(Math.PI/4);c.fillRect(-3,-3,6,6);c.restore();
   }
@@ -668,7 +695,21 @@ function boardBackground(geo,phase){
 
 function drawPortalOn(c,x,y,time,partner){
   var pulse=1+Math.sin(time*4+(partner?2:0))*0.08;
-  c.save();c.translate(x,y);c.scale(pulse,pulse);
+  c.save();c.translate(x,y);
+  /* halo brilhante do portal de entrada */
+  var halo=c.createRadialGradient(0,0,4,0,0,52);
+  halo.addColorStop(0,partner?"rgba(196,181,253,.85)":"rgba(165,243,252,.9)");
+  halo.addColorStop(0.55,partner?"rgba(139,92,246,.38)":"rgba(56,189,248,.36)");
+  halo.addColorStop(1,"rgba(56,189,248,0)");
+  c.fillStyle=halo;
+  c.beginPath();c.arc(0,0,52,0,6.29);c.fill();
+  /* anel girando */
+  c.strokeStyle=partner?"rgba(221,214,254,.95)":"rgba(207,250,254,.95)";
+  c.lineWidth=3.5;c.setLineDash([12,9]);
+  c.lineDashOffset=-time*36;
+  c.beginPath();c.ellipse(0,0,30,38,0,0,6.29);c.stroke();
+  c.setLineDash([]);
+  c.scale(pulse,pulse);
   c.fillStyle=partner?"#2e1065":"#3b2f7a";
   c.beginPath();c.ellipse(0,0,24,32,0,0,6.29);c.fill();
   c.fillStyle=partner?"#8b5cf6":"#7b61c9";
@@ -763,8 +804,9 @@ function drawGuardiansOn(c,guardians,heroX,heroY,time){
     c.strokeStyle="rgba(255,176,60,"+(0.65+Math.sin(time*6+gi)*0.3)+")";
     c.lineWidth=3.5;
     c.beginPath();c.ellipse(gx,gy+34,34,10,0,0,6.29);c.stroke();
-    drawPokemonOn(c,gx,gy,72*(1+(g.pop||0)*0.25),146,
-      {wob:time*4+(g.seed||0),tilt:true,fallback:"🔥",
+    drawPokemonOn(c,gx,gy,78*(1+(g.pop||0)*0.25),146,
+      {front:true,state:"idle",time:time,seed:g.seed||0,fallback:"🔥",
+       rim:"rgba(255,150,40,.9)",facing:-Math.PI/2,
        filter:"saturate(1.6) brightness(1.12)",
        glow:"rgba(255,150,40,.9)"});
     c.font="900 12px Nunito,sans-serif";c.textAlign="center";
@@ -793,13 +835,13 @@ function drawHeroOn(c,hero,time){
     c.strokeStyle=hero.aura;c.lineWidth=4;
     c.beginPath();c.ellipse(hero.x,hero.y+36,48,14,0,0,6.29);c.stroke();
   }
-  var heroW=(hero.aura?118:104)*(1+(hero.pop||0)*0.25);
+  var heroW=(hero.aura?124:112)*(1+(hero.pop||0)*0.25);
   var hAnim=attackAnimTransform(hero.atk||null);
-  drawPokemonOn(c,hero.x+hAnim.x,hero.y-6+hAnim.y,heroW*hAnim.scale,hero.dex,
-    {wob:time*3,tilt:true,flash:hAnim.flash,fallback:"⭐",
-     facing:hero.atk?Math.atan2(hero.atk.dy||0,hero.atk.dx||0):Math.PI,
-     anim:{state:"idle",time:time,
-       atk:hero.atk?hero.atk.p:null,hurt:0}});
+  drawPokemonOn(c,hero.x+hAnim.x,hero.y-10+hAnim.y,heroW*hAnim.scale,hero.dex,
+    {front:true,state:"idle",time:time,seed:3,flash:hAnim.flash,
+     atk:hero.atk?hero.atk.p:null,fallback:"⭐",
+     rim:rarityPlatform("heroi").rim,
+     facing:hero.atk?Math.atan2(hero.atk.dy||0,hero.atk.dx||0):-Math.PI/2});
 }
 function drawAlignmentLinesOn(c,geo,by,lines,time){
   (lines||[]).forEach(function(line){
@@ -967,12 +1009,16 @@ function drawBoard(c,geo,view){
       });
       c.restore();
     }
-    drawFusionFrame(c,ctr.x,ctr.y-2,u.stage,geo.coop?0.86:1,time);
+    /* plataforma colorida por raridade + pontinhos de rank */
+    drawUnitPlatform(c,ctr.x,ctr.y,geo.CW,geo.CH,
+      (u.species!==undefined&&SPECIES[u.species])
+        ?SPECIES[u.species].rarity:"comum",u.stage,time);
+    drawFusionFrame(c,ctr.x,ctr.y-6,u.stage,geo.coop?0.82:0.94,time);
     /* Forma transformada atrás do corpo (asas/crista/cauda), com a
        explosão da transformação por cima do brilho da casa. */
     drawFuryForm(c,ctr,u,time,furyAnim.amount);
     drawFuryBurst(c,ctr,time,furyAnim.burst);
-    var w=((u.aura?86:76)+u.stage*3.5)*(geo.coop?0.88:1)*(1+0.16*furyAnim.amount)*(u.superior?1.18:1)*(u.iceKing?1.14:1)*(1+(u.pop||0)*0.35);
+    var w=((u.aura?104:96)+u.stage*3.5)*(geo.coop?0.80:1)*(1+0.16*furyAnim.amount)*(u.superior?1.18:1)*(u.iceKing?1.14:1)*(1+(u.pop||0)*0.35);
     var uAnim=attackAnimTransform(u.atk||null);
     if(uAnim.flash>0.02){
       c.save();c.globalAlpha=uAnim.flash*0.55;
@@ -982,16 +1028,16 @@ function drawBoard(c,geo,view){
     }
     /* Corpo da forma: erguido, maior e dourado (cores quentes
        intensas + brilho dourado), bem diferente do Moltres normal. */
-    drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-4-7*furyAnim.amount+uAnim.y,
+    drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-10-7*furyAnim.amount+uAnim.y,
       w*uAnim.scale,u.dex,
-      {wob:time*3+u.c+u.r*2+(uAnim.tilt||0)*8,tilt:true,fallback:u.fallback||"❓",
-       /* parado respirando, mirando o alvo ao atacar; parceiro do
-          coop (lote de cima) olha para baixo, jogador para cima */
+      {front:true,state:"idle",time:time,seed:u.c+u.r*2,
+       atk:u.frozen?null:(u.atk?u.atk.p:null),fallback:u.fallback||"❓",
+       rim:rarityPlatform((u.species!==undefined&&SPECIES[u.species])
+         ?SPECIES[u.species].rarity:"comum").rim,
+       /* de frente, plantado na plataforma; vira para o alvo ao
+          atacar, parceiro do coop olha para baixo */
        facing:u.atk?Math.atan2(u.atk.dy||0,u.atk.dx||0)
          :(u.owner==="partner"?Math.PI/2:-Math.PI/2),
-       anim:u.frozen?null:{state:"idle",
-         time:time+u.c*0.37+u.r*0.61,
-         atk:u.atk?u.atk.p:null,hurt:0},
        filter:furyAnim.amount>0.35?
          "saturate(1.75) brightness(1.14) contrast(1.08) hue-rotate(-8deg)":null,
        glow:furyAnim.amount>0.1?"rgba(255,170,40,.95)":null});
@@ -1152,10 +1198,9 @@ function drawBoard(c,geo,view){
       c.beginPath();c.ellipse(du.x,du.y+42,46,13,0,0,6.29);c.stroke();
     }
     drawFusionFrame(c,du.x,du.y-4,du.stage,1.08,time);
-    drawPokemonOn(c,du.x,du.y-6,(du.aura?96:86)+du.stage*3.5,du.dex,
-      {wob:time*3,tilt:true,fallback:du.fallback||"❓",
-       facing:-Math.PI/2,
-       anim:{state:"walk",phase:time*1.7,time:time,atk:null,hurt:0}});
+    drawPokemonOn(c,du.x,du.y-8,(du.aura?108:100)+du.stage*3.5,du.dex,
+      {front:true,state:"idle",time:time,seed:5,fallback:du.fallback||"❓",
+       facing:-Math.PI/2});
     if(du.iceKing||du.iceSign){
       c.font="22px Nunito,sans-serif";c.textAlign="center";
       c.fillText(du.iceKing?"👑":"❄️",du.x+38,du.y-34);
@@ -1170,7 +1215,7 @@ function drawBoard(c,geo,view){
   }
   (view.enemies||[]).forEach(function(e){
     var pos=(e.x!==undefined&&e.y!==undefined)?{x:e.x,y:e.y}:posAtGeo(geo,e.dist||0);
-    var w=e.size*2.5;
+    var w=e.size*((e.kind==="boss"||e.kind==="miniboss")?2.7:2.35);
     var frostStacks=e.frostStacks!==undefined?e.frostStacks:
       (typeof frostActive==="function"&&frostActive(e,time)?(e.frostStacks||0):0);
     if(frostStacks>0||e.iceShield||(e.iceShieldUntil||0)>time){
@@ -1195,16 +1240,16 @@ function drawBoard(c,geo,view){
       c.fillText("🤝",pos.x+e.size*0.82,pos.y-e.size*0.72);
       c.restore();
     }
-    drawPokemonOn(c,pos.x,pos.y-4,w,e.dex,{wob:time*7+(e.wob||0),tilt:true,flash:e.flash||0,fallback:TYPES[e.type]?TYPES[e.type].icon:"❓",
-      /* andando na direção do caminho (sobe, desce no espelho do
-         PvP e nos dois fluxos do coop); passo preso à distância
-         percorrida, então lento/congelado anda devagar ou para */
-      facing:(typeof animEnemyFacing==="function")
-        ?animEnemyFacing(geo,e):Math.PI/2,
-      anim:{state:"walk",
-        phase:(e.dist||0)*0.012+(e.wob||0),
-        time:time,atk:null,
-        hurt:Math.max(0,Math.min(1,(e.flash||0)/0.12))}});
+    drawPokemonOn(c,pos.x,pos.y-4,w,e.dex,
+      {front:true,state:"walk",time:time,seed:e.wob||0,
+       flash:e.flash||0,fallback:TYPES[e.type]?TYPES[e.type].icon:"❓",
+       /* de frente, balanço de caminhada preso à distância
+          percorrida e virado para o sentido do fluxo (sobe, desce
+          no espelho do PvP e nos dois fluxos do coop) */
+       facing:(typeof animEnemyFacing==="function")
+         ?animEnemyFacing(geo,e):Math.PI/2,
+       phase:(e.dist||0)*0.012+(e.wob||0),
+       hurt:Math.max(0,Math.min(1,(e.flash||0)/0.12))});
     var pct=e.hpFrac!==undefined?Math.max(0,Math.min(1,e.hpFrac))
       :Math.max(0,e.hp/e.maxHp);
     if(e.kind==="boss"||e.kind==="miniboss"){
@@ -1254,8 +1299,9 @@ function drawBoard(c,geo,view){
   c.globalAlpha=1;
   (view.floats||[]).forEach(function(fl){
     c.globalAlpha=Math.max(0,fl.life);
-    c.font="900 "+fl.size+"px Nunito,sans-serif";c.textAlign="center";
-    c.lineWidth=4;c.strokeStyle="rgba(0,0,0,.55)";
+    c.font="900 "+Math.round(fl.size*1.18)+"px Nunito,sans-serif";
+    c.textAlign="center";
+    c.lineWidth=5;c.strokeStyle="rgba(43,32,24,.72)";
     var flHalf=Math.min(340,c.measureText(fl.text).width/2);
     var flX=Math.max(flHalf+8,Math.min(720-flHalf-8,fl.x));
     var flY=Math.max(22,Math.min(geo.H-12,fl.y));

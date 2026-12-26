@@ -1305,6 +1305,14 @@ function damageEnemy(e,amount,atkType,opts){
   var dealt=amount*eff*vuln*articunoDamageFactor(e,atkType,G.time,opts);
   G.totalDamage+=Math.min(e.hp,dealt); /* dano real, sem contar excesso */
   e.hp-=dealt; e.flash=0.12;
+  /* número de dano grande subindo (só visual, com respiro por
+     monstro para a tela não virar massa de números) */
+  if(dealt>=20&&G.time-(e.dmgFloatAt||0)>0.4){
+    e.dmgFloatAt=G.time;
+    addFloat(e.x+rand(-14,14),e.y-e.size-18,
+      String(Math.round(dealt)),eff>1?"#ffd93c":"#ffffff",
+      dealt>=600?21:dealt>=250?18:15);
+  }
   if(eff>1 && Math.random()<0.3) addFloat(e.x,e.y-e.size-14,"Super eficaz!","#ffc93c",13);
   if(e.hp<=0) killEnemy(e);
 }

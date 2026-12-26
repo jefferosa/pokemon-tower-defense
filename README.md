@@ -30,9 +30,9 @@ js/
   battle.js           Batalha: invocação, ondas, combate, habilidade
   coop-enemies.js     Monstros/chefes dos andares do Cooperativo
   pvp-bosses.js       Chefes do PvP: agenda de 1 min, absorção do campo, habilidades
-  pvp.js              PvP ranqueado online (Realtime) + bot por arena
+  pvp.js              PvP ranqueado online (Realtime) + bot por arena + PvP amistoso entre amigos
   coop.js             Cooperativo em mapa único (lotes, ajuda mútua, 3 corações da dupla, mana dividida) + bot aliado
-  friends.js          Amigos: busca por nome, pedidos, presença online e convite p/ Cooperativo
+  friends.js          Amigos: busca por nome, pedidos, presença online, convite p/ Cooperativo e desafio amistoso
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
@@ -865,7 +865,7 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   ou recarregar restaura o save dela exatamente como estava. Os
   testes nunca gravam por cima de save nenhum.
 
-## Amigos e convite no Cooperativo (1.34)
+## Amigos, convite no Cooperativo e PvP amistoso (1.34 / 1.49)
 
 - **Botão 👥 Amigos no hub** (selo com pedidos recebidos): lista de
   amigos, pedidos recebidos (Aceitar/Recusar) e pedidos enviados
@@ -886,6 +886,27 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   (anfitrião simula, como no pareamento online). Recusado,
   expirado ou sem resposta, o anfitrião volta para a tela de
   andares sem travar; o bot aliado continua na busca aleatória.
+- **PvP amistoso entre amigos (1.49):** na lista de amigos, o
+  botão **⚔️ Desafiar** aparece para amigo **online** (offline
+  mostra ⚪ Offline e avisa que precisa estar online). Tocar abre
+  a preparação para escolher o deck e enviar o desafio pelo canal
+  de amigos (broadcast `pvp-challenge`, sem SQL novo); o amigo vê
+  quem desafiou, aceita ou recusa em **60s** (expira sozinho),
+  quem desafiou pode **cancelar** (o desafio some da tela do
+  outro) e recusar/expirar avisa quem desafiou sem travar
+  ninguém. Quem está em partida/busca ou com outro convite na
+  tela recusa automaticamente como **ocupado**. A partida é a
+  mesma batalha do PvP (tabuleiros espelhados, relógio único,
+  chefe a cada minuto, handshake ready/start no canal da
+  partida), mas **sem troféus, sem arena, sem recompensa** e sem
+  contar para ranqueada, Trilha, missões, passe ou carreira —
+  nada de farmar ouro/cristal combinando amistosa. A arena da
+  partida é a **menor dos dois**, mesmo com diferença grande de
+  arena; as cartas são as do deck de cada um. O resultado mostra
+  vencedor, dano/corações dos dois e **"partida amistosa — sem
+  troféus"**, com botão **🔁 Revanche amistosa** que volta à
+  preparação e envia novo desafio ao mesmo amigo. Busca
+  ranqueada e Cooperativo intactos.
 - **Online sincronizado (1.41):** convite aceito = mesma sessão
   (id de partida em todas as mensagens), handshake confirmado dos
   dois lados antes da contagem (ready/start reenviados até o ack;

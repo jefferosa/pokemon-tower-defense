@@ -723,7 +723,12 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
   oponente da **mesma arena**; depois a busca amplia para **uma arena
   acima ou abaixo** (nunca mais, e só pareia se os dois lados já
   tiverem ampliado; Arena 1 só abre para cima). A tela de busca mostra
-  a fase e permite cancelar em qualquer uma. Se nenhum treinador
+  a fase, a contagem até o bot e permite cancelar em qualquer uma.
+  A busca é **independente por jogador**: quem já está em partida
+  (contra bot ou online) sai do lobby e não bloqueia a busca dos
+  outros; pareamento que não confirma em poucos segundos volta a
+  procurar (ignorando quem sumiu) ou cai no bot no prazo — ninguém
+  fica preso em "conectando". O mesmo vale p/ a busca do Cooperativo. Se nenhum treinador
   aparecer em ~18s, entra um **bot da sua arena**
   (deck só com cartas liberadas até a arena, níveis e ritmo de
   invocação/fusão/upgrade compatíveis, sem mana infinita; nas arenas

@@ -744,7 +744,16 @@ tabuleiro e a configuração de efeitos visuais reduz as partículas.
 - **Arenas e troféus:** todo mundo começa na **Arena 1 com 0 troféus**.
   Vencer ganha troféus e perder tira, conforme a diferença de troféus
   entre os jogadores (base 28, entre 15 e 45; troféus nunca ficam
-  negativos). Escada: Arena 1 Pallet 0 · Arena 2 Viridian 200 · Arena 3
+  negativos). **Proteção da arena menor:** em partida online entre
+  arenas diferentes (±1 pelo pareamento), quem está na arena menor
+  **não perde troféus** ao perder para a arena maior (resultado
+  mostra 0, sem perda — sem ganho, só sem perda); se o menor vencer,
+  ganha normalmente com o bônus pela diferença. O jogador da arena
+  maior segue a regra comum: perdendo para o menor perde troféus
+  normalmente e vencendo ganha o valor reduzido pela diferença.
+  Contra bot (sempre da arena do jogador) nada muda. Sem farm: o
+  menor não ganha nada perdendo e o maior continua perdendo quando
+  perde. Escada: Arena 1 Pallet 0 · Arena 2 Viridian 200 · Arena 3
   Pewter 400 · Arena 4 Cerulean 700 · Arena 5 Vermilion 1000 · Arena 6
   Celadon 1300 · Arena 7 Fuchsia 1600 · Arena 8 Saffron 2000 · Arena 9
   Cinnabar 2300 · Arena 10 Liga Pokémon 2600. Depois da Arena 10 a

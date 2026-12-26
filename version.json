@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Busca de partida independente: quem está jogando (contra bot ou online) não bloqueia a busca dos outros — procurar oponente/parceiro sempre anda, com contagem p/ o bot.",
-  "contentVersion": 48,
-  "contentVersionName": "1.47",
+  "changelog": "PvP mais justo: contra uma arena maior, quem está na arena menor não perde troféus se perder — e ganha normalmente se vencer.",
+  "contentVersion": 49,
+  "contentVersionName": "1.48",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.47"
+  "version": "1.48"
 }

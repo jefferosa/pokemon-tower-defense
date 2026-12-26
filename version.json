@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "PvP mais justo: contra uma arena maior, quem está na arena menor não perde troféus se perder — e ganha normalmente se vencer.",
-  "contentVersion": 49,
-  "contentVersionName": "1.48",
+  "changelog": "Novo: PvP amistoso entre amigos! Na lista de amigos, desafie quem está online para uma batalha sem troféus e sem recompensa — com revanche no resultado.",
+  "contentVersion": 50,
+  "contentVersionName": "1.49",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.48"
+  "version": "1.49"
 }

@@ -188,7 +188,7 @@ function grantReward(rw){
   }
   if(rw.kind==="card"){
     var pool=poolForRarity(rw.rarity||"comum",rw.source);
-    var rewards=[];grantCard(pick(pool),rw.qty,rewards);
+    var rewards=[];grantCard(rw.idx!=null?rw.idx:pick(pool),rw.qty,rewards);
     return "🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+formatNumber(rewards[0].qty)+
       (rewards[0].isNew?(rewards[0].rarity==="lendario"
         ?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
@@ -211,12 +211,32 @@ function grantReward(rw){
     /* Baú do passe/missão: entrega o conteúdo sem cobrar preço. */
     var parts=[];
     var slots=rw.chestId==="mestre"?8:rw.chestId==="grande"?5:3;
+    var copyQty=rw.chestId==="mestre"?{comum:50,raro:20,epico:5,lendario:1}
+      :rw.chestId==="grande"?{comum:30,raro:12,epico:3,lendario:1}
+      :{comum:20,raro:8,epico:2,lendario:1};
+    var legendaryHit=rw.chestId==="mestre"&&currentArena().n>=2&&Math.random()<0.05;
+    var seen={};
     for(var i=0;i<slots;i++){
-      var rarity=rollRarity({lendarioW:rw.chestId==="mestre"?0.008:0.003,
-        epicoW:rw.chestId==="mestre"?0.32:0.14,raroW:0.38});
-      parts.push(grantReward({kind:"card",rarity:rarity,
+      var rarity=(legendaryHit&&i===slots-1)?"lendario"
+        :rollRarity({lendarioW:rw.chestId==="mestre"?0:0.003,
+          epicoW:rw.chestId==="mestre"?0.32:0.14,raroW:0.38});
+      var pool=poolForRarity(rarity,rw.chestId==="mestre"?"mestre":null);
+      var idx=pick(pool);
+      for(var t=0;t<12&&(seen[idx]||0)>=2;t++)idx=pick(pool);
+      if((seen[idx]||0)>=2&&rarity!=="lendario"){
+        var downs=rarity==="epico"?["raro","comum"]:["comum"];
+        for(var d=0;d<downs.length&&(seen[idx]||0)>=2;d++){
+          var downPool=poolForRarity(downs[d],
+            rw.chestId==="mestre"?"mestre":null)
+            .filter(function(x){return (seen[x]||0)<2;});
+          if(downPool.length)idx=pick(downPool);
+        }
+      }
+      seen[idx]=(seen[idx]||0)+1;
+      var realRarity=SPECIES[idx].rarity;
+      parts.push(grantReward({kind:"card",rarity:realRarity,idx:idx,
         source:rw.chestId==="mestre"?"mestre":null,
-        qty:rarity==="lendario"?1:rarity==="epico"?20:rarity==="raro"?80:200}));
+        qty:copyQty[realRarity]||1}));
     }
     if(Math.random()<(rw.chestId==="mestre"?0.7:rw.chestId==="grande"?0.4:0.15))
       parts.push(grantReward({kind:"equipment",rarity:rollEquipmentRarity(rw.chestId==="mestre"?1:0.4)}));

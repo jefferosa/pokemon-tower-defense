@@ -2224,7 +2224,7 @@ var PVP={
       var pool=poolForRarity(rarity);
       if(pool.length){
         var rewards=[];
-        var qty=rarity==="epico"?20:rarity==="raro"?80:200;
+        var qty=rarity==="epico"?3:rarity==="raro"?12:30;
         grantCard(pick(pool),qty,rewards);
         copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+formatNumber(rewards[0].qty)+
           (rarity==="lendario"?" 👑 LENDÁRIO!":"")+

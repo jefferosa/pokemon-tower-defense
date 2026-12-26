@@ -2383,7 +2383,7 @@ var COOP={
       if(pool.length){
         var rewards=[];
         var qtyBase=infinite?COOP_TOTAL_FLOORS:this.matchFloor;
-        var qty=rarity==="raro"?40+qtyBase*20:100+qtyBase*50;
+        var qty=rarity==="raro"?Math.min(24,8+Math.round(qtyBase/2)):Math.min(60,20+qtyBase);
         grantCard(pick(pool),qty,rewards);
         if(rewards[0])copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+
           " ×"+formatNumber(rewards[0].qty)+

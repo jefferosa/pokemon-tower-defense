@@ -33,7 +33,7 @@ js/
   pvp.js              PvP ranqueado online (Realtime) + bot por arena + PvP amistoso entre amigos
   coop.js             Cooperativo em mapa único (lotes, ajuda mútua, 3 corações da dupla, mana dividida) + bot aliado
   friends.js          Amigos: busca por nome, pedidos, presença online, convite p/ Cooperativo e desafio amistoso
-  anim-sprites.js     Personagens animados cartoon de cima (lotes por espécie)
+  anim-sprites.js     Visual de batalha: Pokémon de frente, plataforma por raridade
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
@@ -468,47 +468,33 @@ no do bot e no espelho online (projéteis em voo vão no snapshot). É só
 visual: nenhuma regra de batalha muda. Há teto de partículas por
 tabuleiro e a configuração de efeitos visuais reduz as partículas.
 
-## Personagens animados (1.51, parte 1)
+## Visual de batalha (1.52)
 
-Nova arte de batalha em lotes: os personagens animados são desenhados
-em código (`js/anim-sprites.js`), vistos de cima com traço cartoon —
-corpo, cabeça, patas/braços, cauda/asas — e ciclos de verdade:
-**andar** (patas alternando, corpo balançando, asas batendo, passo
-preso à distância percorrida), **parado** (respiração e piscada),
-**atacar** (avanço da cabeça e golpe com braço/asa/cauda, mirando o
-alvo), **dano** (flash branco, recuo e amassada) e **morrer** (cai de
-lado, afunda e some). A direção acompanha o caminho/mira nos três
-modos: campanha subindo, tabuleiro do oponente espelhado descendo no
-PvP e os dois fluxos do Cooperativo. Cada quadro é pré-renderizado
-uma vez e guardado em cache (copiar imagem girada no quadro da
-batalha), sem baixar asset novo e respeitando a qualidade adaptativa.
-Quem ainda não entrou no lote continua com a arte oficial atual
-(fallback em `drawPokemonOn`); menus/coleção/detalhe seguem com a
-arte oficial. É só visual: regras de batalha/economia intactas.
-
-**Lote 1 (1.51) — 12 linhas, 34 dex:** Bulbasaur/Ivysaur/Venusaur,
-Charmander/Charmeleon/Charizard, Squirtle/Wartortle/Blastoise,
-Caterpie/Metapod/Butterfree, Pidgey/Pidgeotto/Pidgeot,
-Rattata/Raticate, Pichu/Pikachu/Raichu, Zubat/Golbat/Crobat,
-Oddish/Gloom/Vileplume, Geodude/Graveler/Golem,
-Gastly/Haunter/Gengar e Magikarp/Gyarados. Os heróis Pikachu,
-Venusaur, Blastoise, Charizard e Gengar já entram pelo dex; falta só
-o herói Dragonite (vem com a linha do Dratini).
-
-**Fila dos próximos lotes** (nesta ordem sugerida, registrada também
-em `ANIMATED_SPRITES_QUEUE`): Swinub/Piloswine/Mamoswine,
-Machop/Machoke/Machamp, Magnemite/Magneton/Magnezone,
-Abra/Kadabra/Alakazam, Dratini/Dragonair/Dragonite,
-Weedle/Kakuna/Beedrill, Nidoran/Nidorino/Nidoking,
-Poliwag/Poliwhirl/Poliwrath, Bellsprout/Weepinbell/Victreebel,
-Tentacool/Tentacruel, Ponyta/Rapidash, Rhyhorn/Rhydon, Scyther,
-Eevee/Vaporeon/Jolteon, Lapras, Snorlax, Aerodactyl, os lendários
-(Articuno, Zapdos, Moltres, Celebi, Mew, Mewtwo, Charizard Lendário)
-e os monstros só do caminho (Ekans, Sandshrew, Diglett, Meowth,
-Psyduck, Mankey, Vulpix, Growlithe, Onix e demais chefes). Para
-animar uma espécie: escrever o pintor dela em `js/anim-sprites.js`
-(ou reusar um plano corporal com paleta/detalhes próprios) e
-registrar o dex em `ANIMATED_SPRITES`.
+A batalha foi refeita no estilo cartoon de frente: câmera de cima
+com leve inclinação, mas os Pokémon são vistos **de frente, grandes
+na casa (70–100%)**, plantados como torres sobre uma **plataforma
+colorida por raridade** (comum verde, raro azul, épico roxo,
+lendário dourado) com **pontinhos de rank** do nível de fusão na
+base. A arte oficial de cada espécie é a base (frente, cores
+certas), com contorno suave, brilho da raridade e sombra discreta —
+vale para **todas as espécies de uma vez**, sem lote parcial.
+Parado, o Pokémon respira com squash-and-stretch leve; ao atacar,
+avança/recua mirando o alvo com esticada e flash; ao tomar dano,
+flash branco, recuo e amassada; ao morrer, cai de lado e some.
+O tabuleiro é **grama verde-amarelada** com casas quadradas de
+cantos arredondados e **caminho largo de areia bege-alaranjada**
+emoldurando a grade, com **portal brilhante** na entrada e cristal
+legível na saída; o tema da fase entra como véu de cor sobre a
+grama. Monstros comuns são **menores que a casa**, em fila pelo
+perímetro com balanço de caminhada preso à distância percorrida e
+virados para o sentido do fluxo; chefões são bem maiores. Vale na
+campanha, no PvP (oponente espelhado) e no Cooperativo (dois
+fluxos). Projéteis, partículas, flashes e **números de dano
+grandes subindo** (com respiro por monstro) dão o brilho sem
+poluir. Desempenho: sprites pré-escalados e silhuetas em cache,
+qualidade adaptativa respeitada, nenhum asset novo. É só visual:
+regras de batalha/economia intactas. (`js/anim-sprites.js` +
+`js/render.js`)
 
 ## Heróis, equipamentos, missões e Passe de Batalha
 

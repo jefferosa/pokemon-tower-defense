@@ -3319,7 +3319,7 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 .friends-search .account-input{flex:1;min-width:0;margin:0}
 .friends-search .btn{width:auto;flex:0 0 auto;padding:10px 14px;font-size:15px}
 .friends-head{margin:8px 0 2px;font-size:16px}
-.friend-row{display:flex;align-items:center;gap:9px;padding:10px;
+.friend-row{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:10px;
   margin-bottom:8px;border:1px solid var(--line);border-radius:16px;
   background:rgba(255,255,255,.07)}
 .friend-dot{flex:0 0 auto;width:12px;height:12px;border-radius:50%;

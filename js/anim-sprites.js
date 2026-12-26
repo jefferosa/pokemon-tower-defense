@@ -1,20 +1,25 @@
-/* ===== VISUAL DE BATALHA (personagens de frente, estilo cartoon) =====
-   Câmera de cima com leve inclinação, mas os Pokémon são vistos DE
-   FRENTE, grandes na casa (70–100%), como torres plantadas:
-   - arte oficial de cada espécie como base (frente, cores certas),
-     com contorno suave, brilho da raridade e sombra discreta;
-   - parado: respiração com squash-and-stretch leve e balanço;
+/* ===== VISUAL DE BATALHA (personagens animados de verdade) =====
+   Câmera de cima com leve inclinação, Pokémon DE FRENTE, grandes
+   na casa (70–100%), como torres plantadas — e ANIMADOS quadro a
+   quadro: o ciclo oficial animado de frente de cada espécie
+   (sprites animados da geração V, GIF por dex) é decodificado
+   aqui mesmo, sem biblioteca externa, e tocado no canvas:
+   - parado: o ciclo animado roda sempre (asas, cauda, respiração
+     do próprio desenho — nada de imagem parada virando);
    - atacar: avanço/recuo mirando o alvo (attackAnimTransform) +
-     esticada e flash no disparo;
+     flash no disparo, com o ciclo acelerando no golpe;
    - dano: flash branco (silhueta), recuo e amassada;
    - morrer: cai de lado, afunda e some (fantasma só visual);
-   - monstros do caminho menores que a casa, balanço de caminhada
-     preso à distância percorrida e virados para o sentido do fluxo
-     (espelho horizontal); chefões bem maiores.
-   Vale para TODAS as espécies de uma vez (sem lote parcial): quem
-   desenha é drawFrontPokemon, usando o sprite oficial pré-escalado
-   (spriteFor, em render.js) e silhuetas em cache para contorno e
-   flash — no quadro da batalha é só copiar imagens. Sem asset novo.
+   - monstros do caminho menores que a casa, ciclo preso à
+     distância percorrida (parou/congelou, o ciclo para junto);
+     chefões bem maiores. Sem espelhar a imagem de um lado para
+     o outro: o personagem fica de frente, só inclina de leve.
+   Todos os dex do jogo (115) têm GIF animado nessa fonte. O GIF
+   baixa sob demanda (só espécies em cena), os quadros decodificados
+   ficam em cache com teto de espécies e, enquanto carrega ou se
+   a rede falhar, desenha a arte oficial parada como reserva —
+   o jogo nunca quebra por causa do visual. Pixel art ampliada
+   sem borrar (imageSmoothing desligado no desenho do quadro).
    A plataforma colorida por raridade + pontinhos de rank ficam em
    drawUnitPlatform. É só visual: nenhuma regra de batalha muda. */
 
@@ -28,6 +33,199 @@ var RARITY_PLATFORM={
 };
 function rarityPlatform(rarity){
   return RARITY_PLATFORM[rarity]||RARITY_PLATFORM.comum;
+}
+
+/* ---- sprites animados oficiais (GIF quadro a quadro) ---- */
+function animGifUrl(dex){
+  return "https://raw.githubusercontent.com/PokeAPI/sprites/master/"+
+    "sprites/pokemon/versions/generation-v/black-white/animated/"+
+    dex+".gif";
+}
+/* Decodificador GIF mínimo (LZW, transparência, descarte 1/2/3,
+   entrelaçado). Puro: bytes -> quadros RGBA compostos, para dar
+   para testar fora do navegador. Lança erro se não for GIF. */
+function decodeGifFrames(bytes){
+  var b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+  var p=0;
+  function u8(){return b[p++];}
+  function u16(){var v=b[p]|(b[p+1]<<8);p+=2;return v;}
+  function subBlocks(){
+    var out=[],n;
+    while((n=u8())>0){for(var i=0;i<n;i++)out.push(b[p++]);}
+    return out;
+  }
+  if(b.length<13||b[0]!==0x47||b[1]!==0x49||b[2]!==0x46)
+    throw new Error("não é GIF");
+  p=6;
+  var W=u16(),H=u16(),packed=u8();p+=2;
+  var gct=null;
+  if(packed&0x80){
+    var gn=3*(1<<((packed&7)+1));gct=b.subarray(p,p+gn);p+=gn;
+  }
+  var frames=[],delay=100,trans=-1,disposal=0;
+  var canvas=new Uint8ClampedArray(W*H*4),prevRect=null,prevDisp=0,
+      restore=null;
+  while(p<b.length){
+    var marker=u8();
+    if(marker===0x3B)break;
+    if(marker===0x21){
+      var label=u8();
+      if(label===0xF9){
+        var sz=u8(),gp=u8();
+        disposal=(gp>>2)&7;
+        delay=u16()*10;if(delay<20)delay=100;
+        var ti=u8();trans=(gp&1)?ti:-1;
+        p+=sz-4;u8();
+      }else subBlocks();
+      continue;
+    }
+    if(marker!==0x2C)throw new Error("GIF inválido");
+    var left=u16(),top=u16(),w=u16(),h=u16(),ip=u8();
+    var pal=gct;
+    if(ip&0x80){
+      var ln=3*(1<<((ip&7)+1));pal=b.subarray(p,p+ln);p+=ln;
+    }
+    if(!pal)throw new Error("GIF sem paleta");
+    var minCode=u8(),data=subBlocks();
+    /* LZW */
+    var clear=1<<minCode,eoi=clear+1;
+    var dict,codeSize,bitPos=0;
+    function resetDict(){
+      dict=[];for(var i=0;i<clear;i++)dict.push([i]);
+      dict.push(null);dict.push(null);codeSize=minCode+1;
+    }
+    function readCode(){
+      var byteI=bitPos>>3;
+      if(byteI>=data.length)return -1;
+      var v=0,shift=0,need=codeSize,off=bitPos&7;
+      while(need>0){
+        var take=Math.min(need,8-off);
+        v|=((data[byteI]>>off)&((1<<take)-1))<<shift;
+        shift+=take;need-=take;off=0;byteI++;
+      }
+      bitPos+=codeSize;return v;
+    }
+    resetDict();
+    var indices=[],prev=null,code;
+    while((code=readCode())>=0){
+      if(code===clear){resetDict();prev=null;continue;}
+      if(code===eoi)break;
+      var entry;
+      if(dict[code])entry=dict[code];
+      else if(prev)entry=prev.concat(prev[0]);
+      else throw new Error("LZW inválido");
+      for(var ei=0;ei<entry.length;ei++)indices.push(entry[ei]);
+      if(prev){
+        dict.push(prev.concat(entry[0]));
+        if(dict.length===(1<<codeSize)&&codeSize<12)codeSize++;
+      }
+      prev=entry;
+      if(indices.length>=w*h)break;
+    }
+    /* descarte do quadro anterior */
+    if(prevRect&&prevDisp===2){
+      for(var cy=prevRect.y;cy<prevRect.y+prevRect.h;cy++)
+        for(var cx=prevRect.x;cx<prevRect.x+prevRect.w;cx++){
+          var co=(cy*W+cx)*4;
+          canvas[co]=canvas[co+1]=canvas[co+2]=canvas[co+3]=0;
+        }
+    }else if(prevDisp===3&&restore){
+      canvas.set(restore);
+    }
+    restore=disposal===3?canvas.slice():null;
+    var rows=[];
+    if(ip&0x40){
+      var starts=[0,4,2,1],steps=[8,8,4,2];
+      for(var s=0;s<4;s++)
+        for(var r=starts[s];r<h;r+=steps[s])rows.push(r);
+    }else for(var r2=0;r2<h;r2++)rows.push(r2);
+    for(var y=0;y<h;y++){
+      var ry=top+rows[y];if(ry>=H)continue;
+      for(var x=0;x<w;x++){
+        var idx=indices[y*w+x];
+        if(idx===undefined||idx===trans)continue;
+        var rx=left+x;if(rx>=W)continue;
+        var o=(ry*W+rx)*4,po=idx*3;
+        canvas[o]=pal[po];canvas[o+1]=pal[po+1];
+        canvas[o+2]=pal[po+2];canvas[o+3]=255;
+      }
+    }
+    frames.push({width:W,height:H,delay:delay,
+      data:canvas.slice()});
+    prevRect={x:left,y:top,w:w,h:h};prevDisp=disposal;
+    delay=100;trans=-1;disposal=0;
+  }
+  if(!frames.length)throw new Error("GIF sem quadros");
+  return {width:W,height:H,frames:frames};
+}
+/* Cache por dex: só espécies em cena, teto com despejo do mais
+   antigo. Estado: loading -> ready | failed (tenta de novo
+   depois de 60s). Enquanto não está ready, vale a arte oficial. */
+var ANIM_GIF_CACHE={},ANIM_GIF_ORDER=[],ANIM_GIF_MAX=36;
+function animGifEntry(dex){
+  var e=ANIM_GIF_CACHE[dex];
+  if(e){
+    if(e.state==="failed"&&Date.now()-e.at>60000){
+      delete ANIM_GIF_CACHE[dex];e=null;
+    }else return e;
+  }
+  e={state:"loading",frames:null,delays:null,total:0,w:0,h:0,
+     sil:{},silN:0,at:Date.now()};
+  ANIM_GIF_CACHE[dex]=e;
+  ANIM_GIF_ORDER.push(dex);
+  while(ANIM_GIF_ORDER.length>ANIM_GIF_MAX){
+    var old=ANIM_GIF_ORDER.shift();
+    if(old!==dex)delete ANIM_GIF_CACHE[old];
+  }
+  if(typeof fetch!=="function"||typeof document==="undefined"){
+    e.state="failed";return e;
+  }
+  fetch(animGifUrl(dex),{cache:"force-cache"}).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.arrayBuffer();
+  }).then(function(buf){
+    var gif=decodeGifFrames(new Uint8Array(buf));
+    e.w=gif.width;e.h=gif.height;e.frames=[];e.delays=[];
+    gif.frames.forEach(function(f){
+      var cv=document.createElement("canvas");
+      cv.width=f.width;cv.height=f.height;
+      var cc=cv.getContext("2d");
+      var img=cc.createImageData(f.width,f.height);
+      img.data.set(f.data);cc.putImageData(img,0,0);
+      e.frames.push(cv);e.delays.push(f.delay);
+      e.total+=f.delay;
+    });
+    e.state=e.frames.length>1?"ready":"failed";
+    e.at=Date.now();
+  }).catch(function(){e.state="failed";e.at=Date.now();});
+  return e;
+}
+/* Índice do quadro no instante t (segundos), respeitando o
+   atraso de cada quadro do GIF. */
+function animGifFrameAt(entry,t){
+  if(!entry||entry.state!=="ready"||!entry.total)return -1;
+  var ms=((t*1000)%entry.total+entry.total)%entry.total;
+  for(var i=0;i<entry.delays.length;i++){
+    ms-=entry.delays[i];
+    if(ms<0)return i;
+  }
+  return entry.delays.length-1;
+}
+/* Silhueta colorida de um quadro animado (contorno/flash), em
+   cache preguiçoso por quadro+cor dentro da entrada. */
+function animGifSilhouette(entry,idx,color){
+  var key=idx+"|"+color,hit=entry.sil[key];
+  if(hit)return hit;
+  var src=entry.frames[idx];if(!src)return null;
+  var cv=document.createElement("canvas");
+  cv.width=src.width;cv.height=src.height;
+  var cc=cv.getContext("2d");
+  cc.drawImage(src,0,0);
+  cc.globalCompositeOperation="source-in";
+  cc.fillStyle=color;cc.fillRect(0,0,cv.width,cv.height);
+  if(entry.silN>28){entry.sil={};entry.silN=0;}
+  entry.sil[key]=cv;entry.silN++;
+  return cv;
 }
 
 /* Plataforma da casa ocupada: laje arredondada com face superior
@@ -97,34 +295,40 @@ function silhouetteFor(dex,dw,color){
    Devolve false se a arte ainda não carregou (fallback no render). */
 function drawFrontPokemon(c,x,y,w,dex,opts){
   opts=opts||{};
-  var im=(typeof imgFor==="function")?imgFor(dex):null;
-  if(!im||!im.complete||!im.naturalWidth)return false;
   var reduced=(typeof fxReduced==="function")&&fxReduced();
   var amp=reduced?0.45:1;
   var t=opts.time||0, seed=opts.seed||0;
-  var dw=w*((typeof artScale==="function")?artScale(dex):1);
-  var dh=dw*im.naturalHeight/im.naturalWidth;
+  /* Quadro animado oficial, se já decodificado; senão dispara o
+     carregamento e cai na arte oficial parada (reserva). */
+  var entry=(typeof document!=="undefined")?animGifEntry(dex):null;
+  var animated=!!(entry&&entry.state==="ready");
+  var im=(typeof imgFor==="function")?imgFor(dex):null;
+  if(!animated&&(!im||!im.complete||!im.naturalWidth))return false;
+  var dw,dh;
+  if(animated){
+    /* Cabe na caixa da casa mantendo a proporção do sprite,
+       ancorado embaixo (pés na plataforma/caminho). */
+    var fit=Math.min(w*1.12/entry.w,(w*1.04)/entry.h);
+    dw=entry.w*fit;dh=entry.h*fit;
+  }else{
+    dw=w*((typeof artScale==="function")?artScale(dex):1);
+    dh=dw*im.naturalHeight/im.naturalWidth;
+  }
   var sx=1, sy=1, hop=0, tilt=0;
   if(opts.state==="walk"){
+    /* O ciclo animado já anda; só um pulinho leve por cima. */
     var ph=(opts.phase||0)*Math.PI*2;
-    hop=-Math.abs(Math.sin(ph))*w*0.055*amp;
-    tilt=Math.sin(ph)*0.07*amp;
-    sy=1+Math.sin(ph*2)*0.035*amp; sx=1-Math.sin(ph*2)*0.03*amp;
-  }else{
-    var br=Math.sin(t*3.1+seed*1.7);
-    sy=1+br*0.028*amp; sx=1-br*0.022*amp;
-    hop=-Math.max(0,br)*w*0.012*amp;
-    tilt=Math.sin(t*1.9+seed)*0.02*amp;
+    hop=-Math.abs(Math.sin(ph))*w*0.02*amp;
+    tilt=Math.sin(ph)*0.03*amp;
   }
   if(opts.atk!=null){
     var ap=Math.sin(Math.max(0,Math.min(1,opts.atk))*Math.PI);
-    sy*=1+ap*0.07*amp; sx*=1-ap*0.045*amp;
+    sy*=1+ap*0.05*amp; sx*=1-ap*0.03*amp;
+    if(opts.facing!=null)tilt+=Math.cos(opts.facing)*ap*0.05*amp;
   }
   var hurt=Math.max(0,Math.min(1,opts.hurt||0));
   if(hurt>0){sy*=1-hurt*0.10; sx*=1+hurt*0.08;}
   var dead=opts.dead!=null?Math.max(0,Math.min(1,opts.dead)):null;
-  var flip=false;
-  if(opts.facing!=null&&Math.cos(opts.facing)<-0.25)flip=true;
   c.save();
   c.translate(x,y);
   if(opts.alpha!=null)c.globalAlpha*=opts.alpha;
@@ -141,17 +345,63 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
     c.translate(-Math.cos(opts.facing)*hurt*w*0.06,
                 -Math.sin(opts.facing)*hurt*w*0.03);
   c.rotate(tilt);
-  c.scale((flip?-1:1)*sx,sy);
+  c.scale(sx,sy);
+  var q=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
+  var flash=Math.max(opts.flash||0,hurt*0.85);
+  if(animated){
+    /* Tempo do ciclo: parado usa o relógio da batalha (com fase
+       própria por unidade); andando usa a distância percorrida,
+       então monstro parado/congelado congela o ciclo junto.
+       No golpe o ciclo acelera um trecho. */
+    var cycleT;
+    if(opts.state==="walk")cycleT=(opts.phase||0)*0.85+seed*0.37;
+    else cycleT=t*(reduced?0.6:1)+seed*0.61;
+    if(opts.atk!=null)cycleT+=opts.atk*0.30;
+    var idx=animGifFrameAt(entry,cycleT);
+    var frame=entry.frames[idx];
+    var dy=-dh*0.52; /* pés ancorados embaixo */
+    if(q<2){
+      var rimA=animGifSilhouette(entry,idx,
+        opts.rim||"rgba(43,32,24,.55)");
+      if(rimA){
+        var baseA=c.globalAlpha;
+        c.globalAlpha=baseA*(opts.rim?0.5:0.85);
+        var grow=1.07;
+        c.imageSmoothingEnabled=false;
+        c.drawImage(rimA,-dw*grow/2,dy-(dh*grow-dh)/2,
+          dw*grow,dh*grow);
+        c.globalAlpha=baseA;
+      }
+    }
+    if(opts.glow&&q===0&&!reduced){
+      c.shadowColor=opts.glow;c.shadowBlur=16;
+    }
+    c.imageSmoothingEnabled=false; /* pixel art nítida */
+    if(opts.filter&&"filter" in c)c.filter=opts.filter;
+    c.drawImage(frame,-dw/2,dy,dw,dh);
+    if("filter" in c)c.filter="none";
+    c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
+    if(flash>0.03){
+      var whiteA=animGifSilhouette(entry,idx,"#ffffff");
+      if(whiteA){
+        c.globalAlpha*=Math.min(0.8,flash);
+        c.drawImage(whiteA,-dw/2,dy,dw,dh);
+      }
+    }
+    c.restore();
+    return true;
+  }
+  /* Reserva: arte oficial parada (GIF carregando ou rede fora).
+     Sem espelhar: fica de frente, só o balanço mínimo. */
   var sprite=(typeof spriteFor==="function")
     ?spriteFor(dex,dw,opts.filter||null):null;
-  var q=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
   if(q<2){
     var rim=silhouetteFor(dex,dw,opts.rim||"rgba(43,32,24,.55)");
     if(rim){
       var baseAlpha=c.globalAlpha;
       c.globalAlpha=baseAlpha*(opts.rim?0.5:0.85);
-      var grow=1.055;
-      c.drawImage(rim,-dw*grow/2,-dh*grow/2,dw*grow,dh*grow);
+      var grow2=1.055;
+      c.drawImage(rim,-dw*grow2/2,-dh*grow2/2,dw*grow2,dh*grow2);
       c.globalAlpha=baseAlpha;
     }
   }
@@ -165,7 +415,6 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
     if("filter" in c)c.filter="none";
   }
   c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
-  var flash=Math.max(opts.flash||0,hurt*0.85);
   if(flash>0.03){
     var white=silhouetteFor(dex,dw,"#ffffff");
     if(white){

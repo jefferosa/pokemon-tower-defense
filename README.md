@@ -33,6 +33,7 @@ js/
   pvp.js              PvP ranqueado online (Realtime) + bot por arena + PvP amistoso entre amigos
   coop.js             Cooperativo em mapa único (lotes, ajuda mútua, 3 corações da dupla, mana dividida) + bot aliado
   friends.js          Amigos: busca por nome, pedidos, presença online, convite p/ Cooperativo e desafio amistoso
+  anim-sprites.js     Personagens animados cartoon de cima (lotes por espécie)
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
@@ -466,6 +467,48 @@ de cada herói tem efeito próprio no alvo. Vale no tabuleiro do jogador,
 no do bot e no espelho online (projéteis em voo vão no snapshot). É só
 visual: nenhuma regra de batalha muda. Há teto de partículas por
 tabuleiro e a configuração de efeitos visuais reduz as partículas.
+
+## Personagens animados (1.51, parte 1)
+
+Nova arte de batalha em lotes: os personagens animados são desenhados
+em código (`js/anim-sprites.js`), vistos de cima com traço cartoon —
+corpo, cabeça, patas/braços, cauda/asas — e ciclos de verdade:
+**andar** (patas alternando, corpo balançando, asas batendo, passo
+preso à distância percorrida), **parado** (respiração e piscada),
+**atacar** (avanço da cabeça e golpe com braço/asa/cauda, mirando o
+alvo), **dano** (flash branco, recuo e amassada) e **morrer** (cai de
+lado, afunda e some). A direção acompanha o caminho/mira nos três
+modos: campanha subindo, tabuleiro do oponente espelhado descendo no
+PvP e os dois fluxos do Cooperativo. Cada quadro é pré-renderizado
+uma vez e guardado em cache (copiar imagem girada no quadro da
+batalha), sem baixar asset novo e respeitando a qualidade adaptativa.
+Quem ainda não entrou no lote continua com a arte oficial atual
+(fallback em `drawPokemonOn`); menus/coleção/detalhe seguem com a
+arte oficial. É só visual: regras de batalha/economia intactas.
+
+**Lote 1 (1.51) — 12 linhas, 34 dex:** Bulbasaur/Ivysaur/Venusaur,
+Charmander/Charmeleon/Charizard, Squirtle/Wartortle/Blastoise,
+Caterpie/Metapod/Butterfree, Pidgey/Pidgeotto/Pidgeot,
+Rattata/Raticate, Pichu/Pikachu/Raichu, Zubat/Golbat/Crobat,
+Oddish/Gloom/Vileplume, Geodude/Graveler/Golem,
+Gastly/Haunter/Gengar e Magikarp/Gyarados. Os heróis Pikachu,
+Venusaur, Blastoise, Charizard e Gengar já entram pelo dex; falta só
+o herói Dragonite (vem com a linha do Dratini).
+
+**Fila dos próximos lotes** (nesta ordem sugerida, registrada também
+em `ANIMATED_SPRITES_QUEUE`): Swinub/Piloswine/Mamoswine,
+Machop/Machoke/Machamp, Magnemite/Magneton/Magnezone,
+Abra/Kadabra/Alakazam, Dratini/Dragonair/Dragonite,
+Weedle/Kakuna/Beedrill, Nidoran/Nidorino/Nidoking,
+Poliwag/Poliwhirl/Poliwrath, Bellsprout/Weepinbell/Victreebel,
+Tentacool/Tentacruel, Ponyta/Rapidash, Rhyhorn/Rhydon, Scyther,
+Eevee/Vaporeon/Jolteon, Lapras, Snorlax, Aerodactyl, os lendários
+(Articuno, Zapdos, Moltres, Celebi, Mew, Mewtwo, Charizard Lendário)
+e os monstros só do caminho (Ekans, Sandshrew, Diglett, Meowth,
+Psyduck, Mankey, Vulpix, Growlithe, Onix e demais chefes). Para
+animar uma espécie: escrever o pintor dela em `js/anim-sprites.js`
+(ou reusar um plano corporal com paleta/detalhes próprios) e
+registrar o dex em `ANIMATED_SPRITES`.
 
 ## Heróis, equipamentos, missões e Passe de Batalha
 

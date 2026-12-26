@@ -902,6 +902,8 @@ BotSim.prototype.step=function(dt){
         var gt=pickTarget(this.enemies,"first",this.geo().heroX-52-gi*26,this.geo().heroY-24,0,null,this.coopUnified?"partner":null);
         if(gt){
           g.cool=1/g.rate;
+          markAttackAnim(g,this.geo().heroX-52-gi*26,this.geo().heroY-24,
+            gt.x,gt.y,"fury",this.time);
           spawnVisualProjectile(this.fxProjectiles,this.geo().heroX-52-gi*26,
             this.geo().heroY-44,gt.x,gt.y-6,
             {type:"fire",ability:"fire",species:furySpeciesIdx(),stage:2,

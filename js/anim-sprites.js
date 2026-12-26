@@ -3,11 +3,16 @@
    na casa (70–100%), como torres plantadas — e ANIMADOS quadro a
    quadro: o ciclo oficial animado de frente de cada espécie
    (sprites animados da geração V, GIF por dex) é decodificado
-   aqui mesmo, sem biblioteca externa, e tocado no canvas:
-   - parado: o ciclo animado roda sempre (asas, cauda, respiração
-     do próprio desenho — nada de imagem parada virando);
-   - atacar: avanço/recuo mirando o alvo (attackAnimTransform) +
-     flash no disparo, com o ciclo acelerando no golpe;
+   aqui mesmo, sem biblioteca externa, e tocado no canvas SÓ
+   quando há ação:
+   - parado no tabuleiro (unidade, herói, guardião, arrastando):
+     IMÓVEL na pose de frente da arte oficial grande sobre a
+     plataforma — sem ciclo idle, sem balanço, sem virada, e sem
+     nem baixar/decodificar o GIF;
+   - atacar (unidade) ou usar a habilidade (herói): aí sim toca
+     o ciclo animado durante o golpe, com avanço/recuo mirando o
+     alvo (attackAnimTransform) + flash no disparo, e volta à
+     pose parada ao terminar;
    - dano: flash branco (silhueta), recuo e amassada;
    - morrer: cai de lado, afunda e some (fantasma só visual);
    - monstros do caminho menores que a casa, ciclo preso à
@@ -15,10 +20,11 @@
      chefões bem maiores. Sem espelhar a imagem de um lado para
      o outro: o personagem fica de frente, só inclina de leve.
    Todos os dex do jogo (115) têm GIF animado nessa fonte. O GIF
-   baixa sob demanda (só espécies em cena), os quadros decodificados
-   ficam em cache com teto de espécies e, enquanto carrega ou se
-   a rede falhar, desenha a arte oficial parada como reserva —
-   o jogo nunca quebra por causa do visual. Pixel art ampliada
+   baixa sob demanda (só de quem está atacando ou andando pelo
+   caminho), os quadros decodificados ficam em cache com teto de
+   espécies e, enquanto carrega ou se a rede falhar, o golpe sai
+   com a arte oficial parada + avanço/flash como reserva — o jogo
+   nunca quebra por causa do visual. Pixel art ampliada
    sem borrar (imageSmoothing desligado no desenho do quadro).
    A plataforma colorida por raridade + pontinhos de rank ficam em
    drawUnitPlatform. É só visual: nenhuma regra de batalha muda. */
@@ -298,9 +304,13 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
   var reduced=(typeof fxReduced==="function")&&fxReduced();
   var amp=reduced?0.45:1;
   var t=opts.time||0, seed=opts.seed||0;
-  /* Quadro animado oficial, se já decodificado; senão dispara o
-     carregamento e cai na arte oficial parada (reserva). */
-  var entry=(typeof document!=="undefined")?animGifEntry(dex):null;
+  /* Animação SÓ na ação: atacando (unidade/herói/guardião),
+     andando pelo caminho (monstro/chefão) ou morrendo. Parado no
+     tabuleiro é pose imóvel da arte oficial — e nem dispara o
+     download/decodificação do GIF. */
+  var wantAnim=opts.state==="walk"||opts.atk!=null||opts.dead!=null;
+  var entry=(wantAnim&&typeof document!=="undefined")
+    ?animGifEntry(dex):null;
   var animated=!!(entry&&entry.state==="ready");
   var im=(typeof imgFor==="function")?imgFor(dex):null;
   if(!animated&&(!im||!im.complete||!im.naturalWidth))return false;
@@ -349,14 +359,17 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
   var q=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
   var flash=Math.max(opts.flash||0,hurt*0.85);
   if(animated){
-    /* Tempo do ciclo: parado usa o relógio da batalha (com fase
-       própria por unidade); andando usa a distância percorrida,
-       então monstro parado/congelado congela o ciclo junto.
-       No golpe o ciclo acelera um trecho. */
+    /* Tempo do ciclo: andando usa a distância percorrida, então
+       monstro parado/congelado congela o ciclo junto. No golpe o
+       ciclo nasce do progresso do ataque (quadro inicial no
+       começo do gesto, avançando até o fim dele) — entre um
+       ataque e outro não há ciclo nenhum, é a pose parada. */
     var cycleT;
     if(opts.state==="walk")cycleT=(opts.phase||0)*0.85+seed*0.37;
-    else cycleT=t*(reduced?0.6:1)+seed*0.61;
-    if(opts.atk!=null)cycleT+=opts.atk*0.30;
+    else if(opts.atk!=null)
+      cycleT=Math.max(0,Math.min(1,opts.atk))*
+        Math.min(0.9,entry.total/1000);
+    else cycleT=t*(reduced?0.6:1)+seed*0.61; /* morte caindo */
     var idx=animGifFrameAt(entry,cycleT);
     var frame=entry.frames[idx];
     var dy=-dh*0.52; /* pés ancorados embaixo */
@@ -391,8 +404,9 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
     c.restore();
     return true;
   }
-  /* Reserva: arte oficial parada (GIF carregando ou rede fora).
-     Sem espelhar: fica de frente, só o balanço mínimo. */
+  /* Pose parada: arte oficial grande de frente, imóvel (unidade/
+     herói sem atacar) — e também reserva do golpe enquanto o GIF
+     carrega ou se a rede falhar. Sem espelhar, sem balanço. */
   var sprite=(typeof spriteFor==="function")
     ?spriteFor(dex,dw,opts.filter||null):null;
   if(q<2){

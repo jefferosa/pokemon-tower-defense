@@ -1822,6 +1822,7 @@ function update(dt){
         var gt=pickTarget(G.enemies,"first",G.hero.x-52-gi*26,G.hero.y-24,0,null,"player");
         if(gt){
           g.cool=1/g.rate;
+          markAttackAnim(g,G.hero.x-52-gi*26,G.hero.y-24,gt.x,gt.y,"fury",G.time);
           G.projectiles.push({x:G.hero.x-52-gi*26,y:G.hero.y-44,target:gt,
             type:"fire",ability:"fire",stage:2,fusionMul:1.36,dmg:g.dmg,
             speed:620,species:furySpeciesIdx(),style:"moltres",

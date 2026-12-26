@@ -1546,7 +1546,9 @@ var COOP={
     var fillGuardians=function(list){
       return (list||[]).map(function(g){
         return {until:G.time+(g.left||0),cool:0.2,swift:!!g.swift,
-          dmg:800,rate:g.swift?1.6:1.1,pop:g.pop||0,seed:g.seed||1};
+          dmg:800,rate:g.swift?1.6:1.1,pop:g.pop||0,seed:g.seed||1,
+          atkAt:g.atkAgo!=null?G.time-g.atkAgo:undefined,
+          atkDx:g.atkDx||0,atkDy:g.atkDy||0,atkKind:"fury"};
       });
     };
     G.guardians=fillGuardians(host.guardians);
@@ -2031,7 +2033,10 @@ var COOP={
         buffIn:Math.max(0,(moltres.buffUntil||0)-time)}:null,
       guardians:(isPartner?sim.guardians:G.guardians||[]).map(function(g){
         return {swift:!!g.swift,left:Math.max(0,g.until-time),
-          pop:g.pop||0,seed:g.seed||1};
+          pop:g.pop||0,seed:g.seed||1,
+          atkAgo:(g.atkAt!==undefined&&time-g.atkAt<FX_ATK_DUR)
+            ?Math.round((time-g.atkAt)*100)/100:null,
+          atkDx:g.atkDx||0,atkDy:g.atkDy||0};
       }),
       hero:{id:heroDef.id,dex:heroDisp.dex,aura:heroDisp.aura||null,
         atkAgo:((isPartner?sim.hero.atkAt:G.hero.atkAt)!==undefined&&
@@ -2383,7 +2388,9 @@ var COOP={
       moltres:st.moltres||null,
       articuno:articunoSnapshotView(st.articuno),
       guardians:(st.guardians||[]).map(function(g){
-        return {swift:!!g.swift,pop:g.pop||0,seed:g.seed||1};
+        return {swift:!!g.swift,pop:g.pop||0,seed:g.seed||1,
+          atkAt:g.atkAgo!=null?nowT-g.atkAgo:undefined,
+          atkDx:g.atkDx||0,atkDy:g.atkDy||0,atkKind:"fury"};
       }),
       hero:{x:geo.heroX,y:geo.heroY,
         dex:(st.hero&&st.hero.dex)||this.partner.heroDex||partnerHeroDef.dex,

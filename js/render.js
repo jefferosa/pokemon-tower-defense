@@ -209,10 +209,10 @@ function spriteFor(dex,dw,filter){
 }
 function drawPokemonOn(c,x,y,w,dex,opts){
   opts=opts||{};
-  /* Batalha: Pokémon DE FRENTE, grande na casa, com squash-and-
-     stretch, contorno/brilho e flash (js/anim-sprites.js). Vale
-     para todas as espécies. Sem opts.front (menus/coleção), segue
-     a arte oficial simples abaixo. */
+  /* Batalha: Pokémon DE FRENTE, grande na casa, contorno/brilho
+     e flash (js/anim-sprites.js) — imóvel parado, animado só no
+     ataque/caminhada. Vale para todas as espécies. Sem opts.front
+     (menus/coleção), segue a arte oficial simples abaixo. */
   if(opts.front&&typeof drawFrontPokemon==="function"&&
      drawFrontPokemon(c,x,y,w,dex,opts))
     return;
@@ -804,9 +804,14 @@ function drawGuardiansOn(c,guardians,heroX,heroY,time){
     c.strokeStyle="rgba(255,176,60,"+(0.65+Math.sin(time*6+gi)*0.3)+")";
     c.lineWidth=3.5;
     c.beginPath();c.ellipse(gx,gy+34,34,10,0,0,6.29);c.stroke();
+    /* Guardião parado = imóvel; anima só no disparo (g.atk). */
+    var gAtk=(typeof attackAnimState==="function")
+      ?attackAnimState(g,time):null;
     drawPokemonOn(c,gx,gy,78*(1+(g.pop||0)*0.25),146,
       {front:true,state:"idle",time:time,seed:g.seed||0,fallback:"🔥",
-       rim:"rgba(255,150,40,.9)",facing:-Math.PI/2,
+       atk:gAtk?gAtk.p:null,
+       rim:"rgba(255,150,40,.9)",
+       facing:gAtk?Math.atan2(gAtk.dy||0,gAtk.dx||0):-Math.PI/2,
        filter:"saturate(1.6) brightness(1.12)",
        glow:"rgba(255,150,40,.9)"});
     c.font="900 12px Nunito,sans-serif";c.textAlign="center";

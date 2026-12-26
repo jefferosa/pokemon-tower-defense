@@ -209,6 +209,12 @@ function spriteFor(dex,dw,filter){
 }
 function drawPokemonOn(c,x,y,w,dex,opts){
   opts=opts||{};
+  /* Personagem do lote animado: desenho cartoon de cima com ciclo
+     de andar/atacar/dano (js/anim-sprites.js). Sem opts.anim ou
+     fora do lote, segue a arte oficial abaixo (fallback). */
+  if(opts.anim&&typeof drawAnimatedPokemon==="function"&&
+     drawAnimatedPokemon(c,x,y,w,dex,opts.facing||0,opts.anim))
+    return;
   var im=imgFor(dex);
   var bob=Math.sin(opts.wob||0)*3;
   c.save();c.translate(x,y+bob);
@@ -790,7 +796,10 @@ function drawHeroOn(c,hero,time){
   var heroW=(hero.aura?118:104)*(1+(hero.pop||0)*0.25);
   var hAnim=attackAnimTransform(hero.atk||null);
   drawPokemonOn(c,hero.x+hAnim.x,hero.y-6+hAnim.y,heroW*hAnim.scale,hero.dex,
-    {wob:time*3,tilt:true,flash:hAnim.flash,fallback:"⭐"});
+    {wob:time*3,tilt:true,flash:hAnim.flash,fallback:"⭐",
+     facing:hero.atk?Math.atan2(hero.atk.dy||0,hero.atk.dx||0):Math.PI,
+     anim:{state:"idle",time:time,
+       atk:hero.atk?hero.atk.p:null,hurt:0}});
 }
 function drawAlignmentLinesOn(c,geo,by,lines,time){
   (lines||[]).forEach(function(line){
@@ -976,6 +985,13 @@ function drawBoard(c,geo,view){
     drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-4-7*furyAnim.amount+uAnim.y,
       w*uAnim.scale,u.dex,
       {wob:time*3+u.c+u.r*2+(uAnim.tilt||0)*8,tilt:true,fallback:u.fallback||"❓",
+       /* parado respirando, mirando o alvo ao atacar; parceiro do
+          coop (lote de cima) olha para baixo, jogador para cima */
+       facing:u.atk?Math.atan2(u.atk.dy||0,u.atk.dx||0)
+         :(u.owner==="partner"?Math.PI/2:-Math.PI/2),
+       anim:u.frozen?null:{state:"idle",
+         time:time+u.c*0.37+u.r*0.61,
+         atk:u.atk?u.atk.p:null,hurt:0},
        filter:furyAnim.amount>0.35?
          "saturate(1.75) brightness(1.14) contrast(1.08) hue-rotate(-8deg)":null,
        glow:furyAnim.amount>0.1?"rgba(255,170,40,.95)":null});
@@ -1137,14 +1153,21 @@ function drawBoard(c,geo,view){
     }
     drawFusionFrame(c,du.x,du.y-4,du.stage,1.08,time);
     drawPokemonOn(c,du.x,du.y-6,(du.aura?96:86)+du.stage*3.5,du.dex,
-      {wob:time*3,tilt:true,fallback:du.fallback||"❓"});
+      {wob:time*3,tilt:true,fallback:du.fallback||"❓",
+       facing:-Math.PI/2,
+       anim:{state:"walk",phase:time*1.7,time:time,atk:null,hurt:0}});
     if(du.iceKing||du.iceSign){
       c.font="22px Nunito,sans-serif";c.textAlign="center";
       c.fillText(du.iceKing?"👑":"❄️",du.x+38,du.y-34);
     }
     c.restore();
   }
-  /* inimigos */
+  /* inimigos: primeiro os que acabaram de morrer caindo (só
+     visual), depois os vivos andando na direção do caminho */
+  if(typeof animTrackDeaths==="function"){
+    animTrackDeaths(view.boardId,view.enemies||[],time,geo);
+    drawAnimDeathGhosts(c,view.boardId,time);
+  }
   (view.enemies||[]).forEach(function(e){
     var pos=(e.x!==undefined&&e.y!==undefined)?{x:e.x,y:e.y}:posAtGeo(geo,e.dist||0);
     var w=e.size*2.5;
@@ -1172,7 +1195,16 @@ function drawBoard(c,geo,view){
       c.fillText("🤝",pos.x+e.size*0.82,pos.y-e.size*0.72);
       c.restore();
     }
-    drawPokemonOn(c,pos.x,pos.y-4,w,e.dex,{wob:time*7+(e.wob||0),tilt:true,flash:e.flash||0,fallback:TYPES[e.type]?TYPES[e.type].icon:"❓"});
+    drawPokemonOn(c,pos.x,pos.y-4,w,e.dex,{wob:time*7+(e.wob||0),tilt:true,flash:e.flash||0,fallback:TYPES[e.type]?TYPES[e.type].icon:"❓",
+      /* andando na direção do caminho (sobe, desce no espelho do
+         PvP e nos dois fluxos do coop); passo preso à distância
+         percorrida, então lento/congelado anda devagar ou para */
+      facing:(typeof animEnemyFacing==="function")
+        ?animEnemyFacing(geo,e):Math.PI/2,
+      anim:{state:"walk",
+        phase:(e.dist||0)*0.012+(e.wob||0),
+        time:time,atk:null,
+        hurt:Math.max(0,Math.min(1,(e.flash||0)/0.12))}});
     var pct=e.hpFrac!==undefined?Math.max(0,Math.min(1,e.hpFrac))
       :Math.max(0,e.hp/e.maxHp);
     if(e.kind==="boss"||e.kind==="miniboss"){

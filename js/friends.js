@@ -1,7 +1,8 @@
 /* Amigos 👥: lista de amigos, busca pelo nome escolhido no início
    do jogo (display_name) ou pelo usuário, pedidos com
    aceitar/recusar, quem está online (presence) e convite em tempo
-   real para jogar o Cooperativo junto.
+   real para jogar o Cooperativo junto e desafio de PvP
+   amistoso (sem troféus) entre amigos.
    Privacidade: a busca e a lista vêm das funções search_players /
    my_friends do Supabase (supabase/setup.sql), que devolvem só nome
    de exibição, usuário, troféus e arena — nunca o e-mail de outro
@@ -17,6 +18,8 @@ var Friends={
   inviteFloor:null, /* andar aguardando escolha de amigo */
   pendingInvite:null,/* convite recebido aguardando resposta */
   inviteTimer:null,
+  pendingChallenge:null,/* desafio amistoso aguardando resposta */
+  challengeTimer:null,
 
   me:function(){
     return (window.Account&&Account.user)?Account.user.id:null;
@@ -40,6 +43,8 @@ var Friends={
   onSession:function(){
     this.stopChannel();
     this.list=[]; this.results=[]; this.loaded=false;
+    this.pendingChallenge=null;
+    clearInterval(this.challengeTimer); this.challengeTimer=null;
     this.unavailable=false; this.online={};
     if(this.me()){
       this.startChannel();
@@ -61,6 +66,16 @@ var Friends={
       ch.on("broadcast",{event:"coop-invite-decline"},function(msg){
         var p=msg&&msg.payload;
         if(p&&p.to===self.me()&&window.COOP)COOP.onFriendInviteDeclined(p);
+      });
+      ch.on("broadcast",{event:"pvp-challenge"},function(msg){
+        self.onPvpChallenge(msg&&msg.payload);
+      });
+      ch.on("broadcast",{event:"pvp-challenge-decline"},function(msg){
+        var p=msg&&msg.payload;
+        if(p&&p.to===self.me()&&window.PVP)PVP.onChallengeDeclined(p);
+      });
+      ch.on("broadcast",{event:"pvp-challenge-cancel"},function(msg){
+        self.onPvpChallengeCancel(msg&&msg.payload);
       });
       ch.subscribe(function(status){
         if(status==="SUBSCRIBED"){
@@ -297,6 +312,7 @@ var Friends={
     }
     if(window.G&&G.active)return; /* já em batalha: não interrompe */
     if(window.COOP&&COOP.state!=="idle"&&COOP.state!=="finished")return;
+    if(this.pendingChallenge)return; /* um convite por vez */
     this.pendingInvite=payload;
     var floor=payload.floor;
     var locked=coopIsInfinite(floor)?!coopInfiniteUnlocked()
@@ -350,6 +366,112 @@ var Friends={
     });
   },
 
+  /* ----- desafio de PvP amistoso ----- */
+  sendPvpChallenge:function(payload){
+    if(!this.channel||!this.channelReady)return false;
+    try{
+      this.channel.send({type:"broadcast",event:"pvp-challenge",
+        payload:payload});
+      return true;
+    }catch(e){return false;}
+  },
+  declinePvpChallenge:function(payload,reason){
+    if(!this.channel||!payload)return;
+    try{
+      this.channel.send({type:"broadcast",
+        event:"pvp-challenge-decline",
+        payload:{to:payload.from&&payload.from.userId,
+          inviteId:payload.inviteId,reason:reason||"declined"}});
+    }catch(e){}
+  },
+  sendPvpChallengeCancel:function(payload){
+    if(!this.channel||!payload)return false;
+    try{
+      this.channel.send({type:"broadcast",
+        event:"pvp-challenge-cancel",payload:payload});
+      return true;
+    }catch(e){return false;}
+  },
+  closeChallengeOverlay:function(){
+    clearInterval(this.challengeTimer); this.challengeTimer=null;
+    this.pendingChallenge=null;
+    var ov=$("friendInviteOverlay");
+    if(ov)ov.classList.remove("show");
+  },
+  onPvpChallengeCancel:function(payload){
+    if(!payload||payload.to!==this.me())return;
+    if(!this.pendingChallenge||
+       this.pendingChallenge.inviteId!==payload.inviteId)return;
+    var name=(payload.from&&payload.from.name)||"Seu amigo";
+    this.closeChallengeOverlay();
+    toast("👥 "+name+" cancelou o desafio amistoso.");
+  },
+  onPvpChallenge:function(payload){
+    if(!payload||payload.to!==this.me()||!payload.host)return;
+    if(payload.expiresAt&&Date.now()>payload.expiresAt)return;
+    /* Desafio reenviado: não reabre nem duplica. */
+    if(this.pendingChallenge&&payload.inviteId&&
+       this.pendingChallenge.inviteId===payload.inviteId){
+      this.pendingChallenge.expiresAt=payload.expiresAt;
+      return;
+    }
+    /* Em partida/busca ou com outro convite na tela: recusa como
+       ocupado na hora, sem interromper nem travar quem desafiou. */
+    var busy=(window.G&&G.active)||this.pendingInvite||
+      this.pendingChallenge||
+      (window.PVP&&PVP.busyForChallenge&&PVP.busyForChallenge());
+    if(busy){this.declinePvpChallenge(payload,"busy");return;}
+    this.pendingChallenge=payload;
+    var myArena=(typeof currentArena==="function")?currentArena().n:1;
+    var matchArena=Math.min(myArena,payload.host.arena||1);
+    var deckOk=window.META&&META.deck&&META.deck.length>=5;
+    var box=$("friendInviteBody");
+    if(!box){this.pendingChallenge=null;return;}
+    box.innerHTML='<h2>⚔️ Desafio amistoso</h2>'+
+      '<p class="friends-note"><b>'+this.esc(payload.from.name)+'</b> '+
+      '(@'+this.esc(payload.from.username||"")+') '+
+      (payload.rematch?"pediu <b>revanche</b>":"desafiou você")+
+      ' para uma <b>batalha PvP amistosa</b>.'+
+      '<br>🤝 <b>Sem troféus</b> — não conta para a ranqueada nem '+
+      'para a Trilha, e não paga recompensa.'+
+      '<br>Monstros e chefes na <b>Arena '+matchArena+'</b> '+
+      '(a menor dos dois). Você entra com seu <b>Deck '+
+      ((window.META?META.activeDeck:0)+1)+' ativo</b>.'+
+      (deckOk?"":'<br>⚠️ Seu deck ativo está incompleto — '+
+        'complete 5 cartas na Coleção para aceitar.')+
+      '<br><span id="friendChallengeCountdown"></span></p>'+
+      '<button type="button" class="btn green" '+
+      'id="friendChallengeAcceptBtn"'+(deckOk?"":" disabled")+
+      '>✅ Aceitar desafio</button>'+
+      '<button type="button" class="btn secondary" '+
+      'id="friendChallengeDeclineBtn">Agora não</button>';
+    $("friendInviteOverlay").classList.add("show");
+    var self=this;
+    var tick=function(){
+      var left=Math.max(0,Math.ceil(
+        ((payload.expiresAt||0)-Date.now())/1000));
+      var el=$("friendChallengeCountdown");
+      if(el)el.textContent="⏳ O desafio expira em "+left+"s.";
+      if(left<=0&&self.pendingChallenge===payload){
+        self.closeChallengeOverlay();
+        self.declinePvpChallenge(payload,"expired");
+      }
+    };
+    clearInterval(this.challengeTimer);
+    this.challengeTimer=setInterval(tick,250); tick();
+    var acceptBtn=$("friendChallengeAcceptBtn");
+    if(acceptBtn)acceptBtn.addEventListener("click",function(){
+      self.closeChallengeOverlay();
+      if(window.PhaseModal)PhaseModal.close();
+      if(window.PVP)PVP.acceptFriendlyChallenge(payload);
+    });
+    var declineBtn=$("friendChallengeDeclineBtn");
+    if(declineBtn)declineBtn.addEventListener("click",function(){
+      self.closeChallengeOverlay();
+      self.declinePvpChallenge(payload,"declined");
+    });
+  },
+
   /* ----- tela de Amigos ----- */
   rowHTML:function(f,actions){
     var online=this.isOnline(f.user_id);
@@ -389,7 +511,12 @@ var Friends={
       }
       html+='<h3 class="friends-head">👥 Meus amigos ('+friends.length+')</h3>';
       html+=friends.length?friends.map(function(f){
+        var online=Friends.isOnline(f.user_id);
         return Friends.rowHTML(f,
+          '<button type="button" class="btn green small friend-action" '+
+          'data-friend-challenge="'+f.user_id+'"'+
+          (online?"":" disabled")+'>'+
+          (online?"⚔️ Desafiar":"⚪ Offline")+'</button>'+
           '<button type="button" class="btn secondary small friend-action" '+
           'data-friend-remove="'+f.user_id+'">Remover</button>');
       }).join("")
@@ -439,6 +566,18 @@ var Friends={
         });
       });
     };
+    bind("data-friend-challenge",function(id){
+      var friend=Friends.relationOf(id);
+      if(!friend)return;
+      if(!Friends.isOnline(id)){
+        toast("⚪ "+friend.display_name+" está offline — o desafio "+
+          "amistoso precisa do amigo online.");
+        return;
+      }
+      /* Preparação: escolhe o deck antes de enviar o desafio. */
+      if(window.PhaseModal)PhaseModal.openFriendly(friend);
+      else if(window.PVP)PVP.startFriendlyChallenge(friend);
+    });
     bind("data-friend-add",function(id){Friends.add(id);});
     bind("data-friend-accept",function(id){Friends.accept(id);});
     bind("data-friend-remove",function(id){Friends.remove(id);});
@@ -457,7 +596,8 @@ var Friends={
     });
     var overlay=$("friendInviteOverlay");
     if(overlay)overlay.addEventListener("click",function(ev){
-      if(ev.target===overlay&&!Friends.pendingInvite)
+      if(ev.target===overlay&&!Friends.pendingInvite&&
+         !Friends.pendingChallenge)
         Friends.closeInvitePicker();
     });
   }

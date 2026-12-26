@@ -1,4 +1,5 @@
-/* Modo PvP online ranqueado + bot de reserva.
+/* Modo PvP online ranqueado + bot de reserva + PvP amistoso
+   entre amigos (desafio pela lista de amigos, sem troféus).
    - Formato: PvP POR TEMPO, não por onda. Os dois tabuleiros
      seguem o MESMO relógio de partida (timeline): as levas de
      monstros nascem em horários fixos desse relógio, com HP,
@@ -49,6 +50,7 @@ var PVP_SEARCH_MS=18000;      /* tempo procurando jogador antes do bot */
 var PVP_MATCH_PHASE1_MS=8000; /* fase 1: só mesma arena; depois ±1 */
 var PVP_PRESENCE_FRESH_MS=15000; /* presença sem heartbeat = saiu da busca */
 var PVP_MATCHED_TIMEOUT_MS=8000; /* "conectando" nunca passa disso */
+var PVP_CHALLENGE_MS=60000; /* desafio amistoso expira em 60s */
 
 /* Pareamento justo por arena, respeitando a fase dos DOIS lados:
    mesma arena sempre pode; uma arena de diferença só quando os
@@ -1089,8 +1091,10 @@ BotSim.prototype.step=function(dt){
 
 /* ================= PVP (online + bot) ================= */
 var PVP={
-  state:"idle", /* idle|searching|matched|countdown|playing|finished */
+  state:"idle", /* idle|searching|inviting|matched|countdown|playing|finished */
   opponent:null, isBot:false, bot:null,
+  friendly:false, challengeId:null, challengeFriend:null,
+  challengeTimer:null, challengeResendTimer:null, rematchFriend:null,
   seed:0, matchId:null, isHost:false,
   lobbyChannel:null, matchChannel:null,
   searchDeadline:0, searchStartedAt:0, searchPhase:1,
@@ -1135,6 +1139,8 @@ var PVP={
     }
     if(window.PhaseModal)PhaseModal.close();
     this.cleanup();
+    this.friendly=false; this.challengeId=null;
+    this.challengeFriend=null; this.rematchFriend=null;
     this.state="searching"; this.isBot=false; this.opponent=null;
     this.resultApplied=false; this.oppState=null;
     this.searchStartedAt=Date.now();
@@ -1222,6 +1228,14 @@ var PVP={
     if(this.state!=="matched")return;
     clearTimeout(this.matchedTimer); this.matchedTimer=null;
     clearInterval(this.handshakeTimer); this.handshakeTimer=null;
+    if(this.friendly){
+      /* Amistosa não cai em busca ranqueada nem em bot: encerra
+         limpo e os dois podem desafiar de novo. */
+      this.state="idle";
+      this.cleanup(); this.hideSearch();
+      toast("⏳ A partida amistosa não confirmou — desafie de novo.");
+      return;
+    }
     if(this.opponent&&this.opponent.userId)
       this.ignoredOpponents[this.opponent.userId]=Date.now()+30000;
     this.leaveMatchChannel();
@@ -1331,6 +1345,145 @@ var PVP={
        o bot, caiu), volta a procurar em vez de travar aqui. */
     this.armMatchedTimeout();
   },
+  /* ----- PvP amistoso: desafiar amigo da lista -----
+     Mesma batalha do PvP, sem troféus/arena/recompensa e sem
+     contar para ranqueada, Trilha, missões ou passe. O desafio
+     vai pelo canal de amigos (js/friends.js), vale 60s e pode
+     ser cancelado; quem está em partida recusa automaticamente
+     como ocupado. Arena da partida: a menor dos dois, mesmo com
+     diferença grande. */
+  busyForChallenge:function(){
+    if(window.G&&G.active)return true;
+    if(this.state!=="idle"&&this.state!=="finished")return true;
+    if(window.COOP&&COOP.state!=="idle"&&COOP.state!=="finished")
+      return true;
+    return false;
+  },
+  startFriendlyChallenge:function(friend,opts){
+    opts=opts||{};
+    if(!friend||!friend.user_id)return;
+    if(META.deck.length<5){
+      toast("🎴 Deck incompleto: monte 5 na Coleção");
+      showTab("collection"); return;
+    }
+    if(!window.Account||!Account.client||!Account.user){
+      toast("⚔️ Desafio precisa de conexão com a conta.");
+      return;
+    }
+    if(window.Friends&&!Friends.isOnline(friend.user_id)){
+      toast("⚪ "+friend.display_name+" está offline — o desafio "+
+        "amistoso precisa do amigo online.");
+      return;
+    }
+    if(this.busyForChallenge()){
+      toast("⚔️ Termine a partida/busca atual antes de desafiar.");
+      return;
+    }
+    if(window.PhaseModal)PhaseModal.close();
+    this.cleanup();
+    this.friendly=true; this.isBot=false; this.isHost=true;
+    this.challengeFriend={user_id:friend.user_id,
+      display_name:friend.display_name,username:friend.username||"",
+      pvp_trophies:friend.pvp_trophies||0,arena:friend.arena||1};
+    this.rematchFriend=this.challengeFriend;
+    this.opponent={userId:friend.user_id,name:friend.display_name,
+      username:friend.username||"",trophies:friend.pvp_trophies||0,
+      arena:friend.arena||1,deck:[],deckDisp:[]};
+    this.matchId="f"+Date.now().toString(36)+
+      Math.random().toString(36).slice(2,8);
+    this.challengeId=this.matchId;
+    this.seed=(Math.random()*4294967295)>>>0;
+    this.matchArena=pvpMatchArena(currentArena().n,friend.arena||1);
+    this.resultApplied=false; this.oppState=null;
+    this.state="inviting";
+    this.joinMatchChannel();
+    var me=this.profile();
+    var payload={
+      inviteId:this.challengeId,to:friend.user_id,
+      from:{userId:me.userId,name:me.name,
+        username:Account.username()||""},
+      matchId:this.matchId,seed:this.seed,host:me,
+      matchArena:this.matchArena,friendly:true,
+      rematch:!!opts.rematch,expiresAt:Date.now()+PVP_CHALLENGE_MS
+    };
+    var sent=window.Friends&&Friends.sendPvpChallenge(payload);
+    if(!sent){
+      this.state="idle"; this.cleanup(); this.hideSearch();
+      toast("⚔️ Não consegui enviar o desafio — tente de novo.");
+      return;
+    }
+    var self=this, inviteId=this.challengeId, ticks=0;
+    var showWaiting=function(){
+      var left=Math.max(0,Math.ceil((payload.expiresAt-Date.now())/1000));
+      self.showSearch("⚔️ Desafio amistoso enviado para "+
+        friend.display_name+" — aguardando resposta… ("+left+"s)");
+    };
+    showWaiting();
+    /* Reenvia o mesmo desafio (mesma validade) até responderem:
+       broadcast perdido não deixa ninguém esperando à toa. */
+    clearInterval(this.challengeResendTimer);
+    this.challengeResendTimer=setInterval(function(){
+      if(self.state!=="inviting"||self.challengeId!==inviteId){
+        clearInterval(self.challengeResendTimer);
+        self.challengeResendTimer=null; return;
+      }
+      ticks++;
+      if(ticks%3===0&&window.Friends)Friends.sendPvpChallenge(payload);
+      showWaiting();
+    },1000);
+    clearTimeout(this.challengeTimer);
+    this.challengeTimer=setTimeout(function(){
+      if(self.state==="inviting"&&self.challengeId===inviteId){
+        self.state="idle"; self.cleanup(); self.hideSearch();
+        toast("⏳ "+friend.display_name+
+          " não respondeu ao desafio amistoso.");
+      }
+    },PVP_CHALLENGE_MS+1000);
+  },
+  acceptFriendlyChallenge:function(payload){
+    if(!payload||!payload.host)return;
+    if(META.deck.length<5){
+      toast("🎴 Deck incompleto: monte 5 na Coleção");
+      if(window.Friends)Friends.declinePvpChallenge(payload,"deck");
+      showTab("collection"); return;
+    }
+    if(window.PhaseModal)PhaseModal.close();
+    this.cleanup();
+    this.friendly=true; this.isBot=false; this.isHost=false;
+    this.challengeId=payload.inviteId||payload.matchId;
+    this.challengeFriend={user_id:payload.from&&payload.from.userId,
+      display_name:payload.host.name,
+      username:(payload.from&&payload.from.username)||"",
+      pvp_trophies:payload.host.trophies||0,
+      arena:payload.host.arena||1};
+    this.rematchFriend=this.challengeFriend;
+    this.opponent=payload.host;
+    this.matchId=payload.matchId;
+    this.seed=payload.seed>>>0;
+    /* Menor arena dos dois, mesmo com diferença grande. */
+    this.matchArena=pvpMatchArena(currentArena().n,payload.host.arena);
+    this.resultApplied=false; this.oppState=null;
+    this.state="matched";
+    this.showSearch("🤝 Amistosa contra "+payload.host.name+
+      " — conectando…");
+    this.joinMatchChannel();
+    this.armMatchedTimeout();
+  },
+  onChallengeDeclined:function(payload){
+    if(this.state!=="inviting"||!payload||
+       payload.inviteId!==this.challengeId)return;
+    var name=(this.challengeFriend&&
+      this.challengeFriend.display_name)||"Seu amigo";
+    this.state="idle"; this.cleanup(); this.hideSearch();
+    toast(payload.reason==="expired"
+      ?"⏳ O desafio amistoso expirou sem resposta."
+      :payload.reason==="busy"
+      ?"🎮 "+name+" está em partida ou busca agora — tente quando "+
+        "ele estiver livre."
+      :payload.reason==="deck"
+      ?"🎴 "+name+" está com o deck incompleto agora."
+      :"👥 "+name+" recusou o desafio amistoso.");
+  },
   joinMatchChannel:function(){
     var client=Account.client, me=this.profile(), self=this;
     this.leaveLobby();
@@ -1344,20 +1497,41 @@ var PVP={
         /* "start" se perdeu: reenvia o mesmo, sem mudar o relógio. */
         ch.send({type:"broadcast",event:"start",payload:{
           seed:self.seed,startAt:self.countdownStartAt,
-          host:self.profile(),matchArena:self.matchArena
+          host:self.profile(),matchArena:self.matchArena,
+          friendly:!!self.friendly
         }});
         return;
       }
-      if(self.state!=="matched")return;
+      /* Amistosa: o anfitrião espera em "inviting" até o amigo
+         aceitar e mandar o "ready" — aí a partida confirma. */
+      if(self.state!=="matched"&&
+         !(self.friendly&&self.state==="inviting"))return;
       if(guest)self.opponent=guest;
+      if(self.friendly){
+        clearTimeout(self.challengeTimer); self.challengeTimer=null;
+        clearInterval(self.challengeResendTimer);
+        self.challengeResendTimer=null;
+        /* Arena da amistosa: a menor dos dois, com os perfis reais
+           dos dois lados (a lista de amigos pode estar velha). */
+        self.matchArena=pvpMatchArena(currentArena().n,
+          guest&&guest.arena);
+        self.state="matched";
+      }
       var startAt=Date.now()+3000;
       ch.send({type:"broadcast",event:"start",payload:{
         seed:self.seed,startAt:startAt,host:self.profile(),
-        matchArena:self.matchArena
+        matchArena:self.matchArena,friendly:!!self.friendly
       }});
       self.beginCountdown(startAt);
     });
     ch.on("broadcast",{event:"abort"},function(){
+      if(self.friendly&&(self.state==="matched"||
+         self.state==="countdown"||self.state==="inviting")){
+        clearInterval(self.countdownTimer); self.countdownTimer=null;
+        self.state="idle"; self.cleanup(); self.hideSearch();
+        toast("👥 O outro lado cancelou a partida amistosa.");
+        return;
+      }
       /* O outro lado cancelou antes de começar: volta a procurar
          na hora, sem esperar o prazo do "conectando". */
       if(self.state==="matched"||self.state==="countdown"){
@@ -1376,6 +1550,7 @@ var PVP={
       if(self.isHost||self.state!=="matched")return;
       var p=msg&&msg.payload; if(!p)return;
       self.seed=p.seed>>>0;
+      if(p.friendly)self.friendly=true;
       if(p.host){self.opponent=p.host;
         self.matchArena=p.matchArena||
           pvpMatchArena(currentArena().n,p.host.arena);}
@@ -1502,7 +1677,7 @@ var PVP={
     var tick=function(){
       if(self.state!=="countdown")return;
       var left=Math.max(0,Math.ceil((startAt-Date.now())/1000));
-      self.showSearch("⚔️ "+opp.name+
+      self.showSearch((self.friendly?"🤝 Amistosa contra ":"⚔️ ")+opp.name+
         (left>0?" — a batalha começa em "+left+"s…":" — valendo!"));
       if(left<=0){
         clearInterval(self.countdownTimer); self.countdownTimer=null;
@@ -1529,6 +1704,21 @@ var PVP={
   },
   cancelSearch:function(){
     if(this.state==="playing"||this.state==="finished")return;
+    if(this.state==="inviting"){
+      /* Avisa o amigo p/ o desafio sumir da tela dele na hora. */
+      if(this.matchChannel){
+        try{this.matchChannel.send({type:"broadcast",event:"abort",
+          payload:{}});}catch(e){}
+      }
+      if(window.Friends&&this.challengeFriend)
+        Friends.sendPvpChallengeCancel({
+          to:this.challengeFriend.user_id,inviteId:this.challengeId,
+          from:{userId:this.profile().userId,
+            name:this.profile().name}});
+      this.state="idle"; this.cleanup(); this.hideSearch();
+      toast("Desafio amistoso cancelado.");
+      return;
+    }
     /* Avisa o outro lado p/ ele voltar a procurar na hora. */
     if((this.state==="matched"||this.state==="countdown")&&
        !this.isBot&&this.matchChannel){
@@ -1538,7 +1728,8 @@ var PVP={
     this.state="idle";
     this.cleanup();
     this.hideSearch();
-    toast("Busca de oponente cancelada.");
+    toast(this.friendly?"Partida amistosa cancelada."
+      :"Busca de oponente cancelada.");
   },
 
   /* ----- partida ----- */
@@ -1560,7 +1751,8 @@ var PVP={
     this.showOppPanel();
     layoutBattleArena(); /* arena do jogador encolhe p/ caber o oponente */
     G.hero.x=HERO_X; G.hero.y=HERO_Y;
-    G.pvp={opponent:this.opponent,isBot:this.isBot,seed:this.seed};
+    G.pvp={opponent:this.opponent,isBot:this.isBot,seed:this.seed,
+      friendly:!!this.friendly};
     if(this.isBot){
       var self=this;
       this.bot=new BotSim(this.opponent,this.seed,{
@@ -1587,7 +1779,9 @@ var PVP={
       this.oppState.power=this.bot.power();
     }
     this.updateOppPanel();
-    toast("⚔️ PvP por tempo · chefe a cada 1 min");
+    toast(this.friendly
+      ?"🤝 Partida amistosa — sem troféus · chefe a cada 1 min"
+      :"⚔️ PvP por tempo · chefe a cada 1 min");
     var self2=this;
     clearInterval(this.heartbeatTimer);
     this.heartbeatTimer=setInterval(function(){
@@ -2304,27 +2498,41 @@ var PVP={
       }catch(e){}
     }
     var arenaBefore=currentArena();
-    var res=applyPvpTrophies(won,opp.trophies);
-    if(window.Account&&Account.syncPublicStats)Account.syncPublicStats();
+    var friendly=!!this.friendly;
+    /* Amistosa: NÃO mexe em troféus/arena, não conta para
+       ranqueada/Trilha/missões/passe/carreira e não paga
+       recompensa — nada de farmar combinando partida. */
+    var res=friendly
+      ?{before:pvpTrophies(),after:pvpTrophies(),delta:0,
+        arenaBefore:arenaBefore,arenaAfter:arenaBefore,
+        oppArena:arenaForTrophies(opp.trophies||0).n,
+        protectedLoss:false}
+      :applyPvpTrophies(won,opp.trophies,
+        {oppArena:arenaForTrophies(opp.trophies||0).n,
+         isBot:!!this.isBot});
+    if(!friendly&&window.Account&&Account.syncPublicStats)
+      Account.syncPublicStats();
     var arenaN=arenaPowerLevel(arenaBefore.n);
-    var coins=won?700+arenaN*250:250+arenaN*50;
+    var coins=friendly?0:(won?700+arenaN*250:250+arenaN*50);
     /* Vitória comum não farma gema/Fragmento: prêmio grande é
        SUBIR de arena (uma vez por arena), missões e passe. */
     var gems=0, shards=0;
     META.coins+=coins;
     var arenaPrize=null;
-    if(res.arenaAfter.n>res.arenaBefore.n)
+    if(!friendly&&res.arenaAfter.n>res.arenaBefore.n)
       arenaPrize=claimArenaReward(res.arenaAfter.n);
-    trackMission("battlePlayed",1);trackMission("pvpPlayed",1);
-    if(window.trackCareer){
-      trackCareer("damage",Math.round(G.totalDamage));
-      trackCareer("kills",G.kills);
-      if(res.delta>0)trackCareer("trophiesGained",res.delta);
+    if(!friendly){
+      trackMission("battlePlayed",1);trackMission("pvpPlayed",1);
+      if(window.trackCareer){
+        trackCareer("damage",Math.round(G.totalDamage));
+        trackCareer("kills",G.kills);
+        if(res.delta>0)trackCareer("trophiesGained",res.delta);
+      }
+      if(won){trackMission("battleWon",1);trackMission("pvpWon",1);}
+      addPassXp(won?20:8);
     }
-    if(won){trackMission("battleWon",1);trackMission("pvpWon",1);}
-    addPassXp(won?20:8);
     var copiesTxt="";
-    if(won){
+    if(won&&!friendly){
       var rarity=rollRarity({lendarioW:0,epicoW:0.14,raroW:0.36}); /* lendário só por baú/loja */
       var pool=poolForRarity(rarity);
       if(pool.length){
@@ -2345,7 +2553,9 @@ var PVP={
     var promoted=res.arenaAfter.n>res.arenaBefore.n;
     var demoted=res.arenaAfter.n<res.arenaBefore.n;
     var newCards=promoted?speciesUnlockedAtArena(res.arenaAfter.n):[];
-    $("resultTitle").textContent=won?"🏆 Vitória no PvP!":"💔 Derrota no PvP";
+    $("resultTitle").textContent=friendly
+      ?(won?"🤝 Vitória na amistosa!":"💔 Derrota na amistosa")
+      :(won?"🏆 Vitória no PvP!":"💔 Derrota no PvP");
     $("resultStars").textContent=won?"⚔️":"";
     /* Fim do combate: agora sim arena/troféus dos dois e o dano de
        cada um, lado a lado. Dano do oponente: bot simulado ou o
@@ -2370,6 +2580,10 @@ var PVP={
         '<span class="versus-hearts">'+esc(o.heartsTxt)+"</span></div>";
     };
     $("resultText").innerHTML=reasonTxt+" · ⏱ "+formatCountdown(G.time)+
+      (friendly?"<br><b>🤝 Partida amistosa — sem troféus.</b> "+
+        "Não contou para a ranqueada nem para a Trilha, e não "+
+        "pagou recompensa. Monstros e chefes na Arena "+
+        this.matchArena+" (a menor dos dois).":"")+
       (promoted?"<br><b>🎉 Você subiu para a Arena "+res.arenaAfter.n+" · "+
         res.arenaAfter.icon+" "+res.arenaAfter.name+"!</b>"+
         (arenaPrize?"<br>🎁 Prêmio da arena: <b>"+arenaPrize.join(" · ")+"</b>":"")+
@@ -2377,33 +2591,47 @@ var PVP={
           newCards.map(function(idx){return SPECIES[idx].names[0];}).join(", ")+
           "</b> (em baús/loja)":""):"")+
       (demoted?"<br>Você caiu para a Arena "+res.arenaAfter.n+" · "+
-        res.arenaAfter.icon+" "+res.arenaAfter.name+".":"");
+        res.arenaAfter.icon+" "+res.arenaAfter.name+".":"")+
+      (res.protectedLoss?"<br>🛡️ <b>Sem perda de troféus:</b> você estava "+
+        "na Arena "+res.arenaBefore.n+" contra a Arena "+res.oppArena+
+        " — quem está na arena menor não perde troféus ao perder.":"");
     $("resultStats").innerHTML='<div class="versus-grid">'+
       card({winner:won,dex:myHero.dex,name:myName,
         heroTxt:heroRarityText(myHero)+" "+myHero.name,
         arenaTxt:"Arena "+res.arenaBefore.n+" "+res.arenaBefore.icon+" "+res.arenaBefore.name+
           (res.arenaAfter.n!==res.arenaBefore.n
             ?" → Arena "+res.arenaAfter.n+" "+res.arenaAfter.icon+" "+res.arenaAfter.name:""),
-        trophiesTxt:"🏆 "+formatNumber(res.before)+" → "+formatNumber(res.after)+
-          " ("+(res.delta>=0?"+":"")+res.delta+")",
+        trophiesTxt:friendly
+          ?"🏆 "+formatNumber(res.before)+" (amistosa — sem troféus)"
+          :"🏆 "+formatNumber(res.before)+" → "+formatNumber(res.after)+
+            (res.protectedLoss?" (0 — sem perda: arena menor)"
+              :" ("+(res.delta>=0?"+":"")+res.delta+")"),
         damageTxt:formatNumber(Math.round(G.totalDamage))+" de dano",
         heartsTxt:"❤️ "+Math.max(0,G.lives)})+
       card({winner:!won,dex:opp.heroDex||oppHero.dex,name:opp.name,
         heroTxt:heroRarityText(oppHero)+" "+oppHero.name+(this.isBot?" · bot":""),
         arenaTxt:"Arena "+oppArena.n+" "+oppArena.icon+" "+oppArena.name,
-        trophiesTxt:"🏆 "+formatNumber(opp.trophies||0)+" no início",
+        trophiesTxt:friendly
+          ?"🏆 "+formatNumber(opp.trophies||0)+" (amistosa — sem troféus)"
+          :"🏆 "+formatNumber(opp.trophies||0)+" no início",
         damageTxt:oppDamage==null?"dano não reportado"
           :formatNumber(oppDamage)+" de dano",
         heartsTxt:"❤️ "+oppHearts})+
       "</div>"+
-      '<div class="versus-record">📊 Seu PvP: '+pvpState().wins+"V · "+
-      pvpState().losses+"D</div>";
+      (friendly
+        ?'<div class="versus-record">🤝 Amistosa — não conta para '+
+          'a ranqueada nem para a Trilha</div>'
+        :'<div class="versus-record">📊 Seu PvP: '+pvpState().wins+"V · "+
+          pvpState().losses+"D</div>");
     $("resultStats").classList.remove("hidden");
-    $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+formatNumber(coins)+"</b>"+
-      (gems?" · <b>💎 +"+gems+"</b>":"")+
-      (shards?" · <b>🧩 +"+shards+" Fragmento</b>":"")+copiesTxt;
+    $("resultRewards").innerHTML=friendly
+      ?"🤝 Amistosa: <b>sem recompensa</b> — só pela diversão!"
+      :"Recompensas: <b>🪙 +"+formatNumber(coins)+"</b>"+
+        (gems?" · <b>💎 +"+gems+"</b>":"")+
+        (shards?" · <b>🧩 +"+shards+" Fragmento</b>":"")+copiesTxt;
     $("nextBtn").style.display="none";
-    $("retryBtn").textContent="⚔️ Jogar PvP de novo";
+    $("retryBtn").textContent=friendly&&this.rematchFriend
+      ?"🔁 Revanche amistosa":"⚔️ Jogar PvP de novo";
     $("menuBtn").textContent="Voltar ao início";
     sfx(won?"win":"lose");
     setTimeout(function(){$("resultOverlay").classList.add("show");},650);
@@ -2442,6 +2670,9 @@ var PVP={
     clearTimeout(this.matchedTimer); this.matchedTimer=null;
     clearInterval(this.handshakeTimer); this.handshakeTimer=null;
     clearInterval(this.countdownTimer); this.countdownTimer=null;
+    clearTimeout(this.challengeTimer); this.challengeTimer=null;
+    clearInterval(this.challengeResendTimer);
+    this.challengeResendTimer=null;
     this.leaveLobby(); this.leaveMatchChannel();
     this.bot=null; this.bossGate=null;
     this.pendingOppBossDone={}; this.pendingPressure=[];
@@ -2453,13 +2684,24 @@ var PVP={
     if(!ov)return;
     ov.classList.add("show");
     var title=$("pvpSearchTitle"), icon=$("pvpSearchIcon");
-    if(title)title.textContent="PvP Ranqueado";
-    if(icon)icon.textContent="⚔️";
+    if(title)title.textContent=this.friendly?"PvP Amistoso":"PvP Ranqueado";
+    if(icon)icon.textContent=this.friendly?"🤝":"⚔️";
     if(this.state==="searching"&&this.searchDeadline){
       var leftS=Math.max(0,Math.ceil((this.searchDeadline-Date.now())/1000));
       text=text+" ("+leftS+"s p/ o bot da sua arena)";
     }
     $("pvpSearchText").textContent=text;
+    if(this.friendly){
+      $("pvpSearchMeta").textContent="🤝 Partida amistosa — sem "+
+        "troféus, sem arena e sem recompensa · monstros e chefes "+
+        "na menor arena dos dois";
+      var cancelBtn=$("pvpCancelBtn");
+      if(cancelBtn)cancelBtn.textContent=this.state==="inviting"
+        ?"Cancelar desafio":"Cancelar";
+      return;
+    }
+    var cancelBtn2=$("pvpCancelBtn");
+    if(cancelBtn2)cancelBtn2.textContent="Cancelar busca";
     var arena=currentArena();
     var next=nextArena();
     $("pvpSearchMeta").textContent="Arena "+arena.n+" · "+arena.icon+" "+arena.name+

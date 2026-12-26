@@ -511,7 +511,8 @@ $("soundBtn").addEventListener("click",function(){
   if(soundOn)sfx("coin");
 });
 $("quitBtn").addEventListener("click",function(){
-  /* No PvP, sair é desistir (derrota e perda de troféus). */
+  /* No PvP, sair é desistir (na ranqueada, derrota e perda de
+     troféus; na amistosa, só a derrota, sem troféus). */
   if(G&&G.mode==="pvp"&&!G.over){PVP.surrender();return;}
   if(G&&G.mode==="coop"&&!G.over){COOP.surrender();return;}
   backToMenu("home");
@@ -527,7 +528,17 @@ $("nextBtn").addEventListener("click",function(){
 $("chestsBtn").addEventListener("click",function(){backToMenu("chests");});
 $("retryBtn").addEventListener("click",function(){
   $("resultOverlay").classList.remove("show");
-  if(G&&G.mode==="pvp"){backToMenu("home");PhaseModal.openPvp();}
+  if(G&&G.mode==="pvp"&&window.PVP&&PVP.friendly&&PVP.rematchFriend){
+    /* Revanche amistosa: volta à preparação (escolher deck) e
+       envia um novo desafio para o mesmo amigo. */
+    var friend=PVP.rematchFriend;
+    backToMenu("friends");
+    if(window.Friends&&!Friends.isOnline(friend.user_id))
+      toast("⚪ "+friend.display_name+" saiu — a revanche precisa "+
+        "do amigo online.");
+    else PhaseModal.openFriendly(friend,true);
+  }
+  else if(G&&G.mode==="pvp"){backToMenu("home");PhaseModal.openPvp();}
   else if(G&&G.mode==="coop"){var f=COOP.matchFloor;backToMenu("home");PhaseModal.openCoop(f);}
   else startBattle(G.phase);
 });

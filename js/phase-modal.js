@@ -10,6 +10,12 @@ var PhaseModal={
   coopOpenChapter:1, coopScroll:0, coopClaimMsg:"",
   openPhase:function(idx){this.mode="campaign";this.phase=idx;selectedPhase=idx;this.show();},
   openPvp:function(){this.mode="pvp";this.show();},
+  friendlyFriend:null,
+  friendlyRematch:false,
+  openFriendly:function(friend,rematch){
+    this.mode="friendly"; this.friendlyFriend=friend;
+    this.friendlyRematch=!!rematch; this.show();
+  },
   openCoop:function(floor){
     this.mode="coop";
     var unlocked=ensureCoop().unlocked;
@@ -270,13 +276,35 @@ var PhaseModal={
       this.bind(false,META.deck.length>=5);
       return;
     }
-    var pvp=this.mode==="pvp", coop=false;
+    var pvp=this.mode==="pvp"||this.mode==="friendly", coop=false;
+    var friendly=this.mode==="friendly";
     var p=PHASES[pvp||coop?0:this.phase];
     var locked=this.mode==="campaign"&&this.phase>unlockedUpTo;
     var stars=starsByPhase[this.phase]||0;
     var starTxt="★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars);
     var title,desc,bossImg,bossAlt,chips;
-    if(pvp){
+    if(friendly){
+      var fArena=currentArena();
+      var friend=this.friendlyFriend||{};
+      var fMatchArena=Math.min(fArena.n,friend.arena||1);
+      title="🤝 PvP Amistoso";
+      desc=(this.friendlyRematch?"Revanche contra ":"Desafiar ")+
+        (friend.display_name||"seu amigo")+
+        " para uma batalha amistosa — mesma batalha do PvP, "+
+        "sem valer troféu. Escolha o deck e envie o desafio; "+
+        "ele tem 60 segundos para aceitar.";
+      bossImg=imgSrc(6); bossAlt="Charizard, símbolo do PvP amistoso";
+      chips=["⚔️ Desafio para "+(friend.display_name||"amigo")+
+          (friend.username?" (@"+friend.username+")":""),
+        "🤝 Sem troféus — não conta para a ranqueada nem para a Trilha",
+        "🎁 Sem recompensa: é só pela diversão (nada de farmar combinando)",
+        "❤️❤️❤️ 3 corações · monstro que passa vira pressão no oponente",
+        "🏟️ Monstros e chefes na Arena "+fMatchArena+
+          " (a menor dos dois, mesmo com diferença grande)",
+        "⏱️ Monstros mais fortes pelo TEMPO, igual dos dois lados",
+        "👑 Chefe a cada 1 min, com habilidade única",
+        "⏳ O desafio vale 60 segundos e pode ser cancelado"];
+    }else if(pvp){
       var arena=currentArena(), next=nextArena(), pvpSt=pvpState();
       var newCards=next?speciesUnlockedAtArena(next.n):[];
       title="🏆 PvP Ranqueado";
@@ -289,6 +317,7 @@ var PhaseModal={
           (arena.prestige?" · prestígio da Liga":""),
         "❤️❤️❤️ 3 corações · monstro que passa vira pressão no oponente",
         "🔎 Busca primeiro na sua arena; se ninguém aparecer, amplia para uma arena acima ou abaixo",
+        "🛡️ Contra arena maior, quem está na arena menor não perde troféus se perder — e ganha normalmente se vencer",
         "⏱️ Monstros mais fortes pelo TEMPO, igual dos dois lados — matar rápido não adianta a próxima leva",
         "♾️ Sem limite de tempo — acaba só nos corações",
         "👑 Chefe a cada 1 min, com habilidade única (Mr. Mime embaralha, Mewtwo baixa nível…)",
@@ -353,7 +382,8 @@ var PhaseModal={
       ?'<p class="phase-locked-note">🔒 Vença a <b>Fase '+this.phase+" · "+PHASES[this.phase-1].name+
         '</b> para liberar esta fase.</p>'
       :'<button class="btn green phase-start-btn" id="phaseStartBtn" '+(deckValid?"":"disabled")+'>'+
-        (pvp?"🏆 Procurar oponente":coop?"🔎 Buscar aleatório · "+coopFloorLabel(this.coopFloor):"⚔️ Iniciar batalha")+'</button>'+
+        (friendly?"⚔️ Enviar desafio amistoso"
+          :pvp?"🏆 Procurar oponente":coop?"🔎 Buscar aleatório · "+coopFloorLabel(this.coopFloor):"⚔️ Iniciar batalha")+'</button>'+
         (coop&&deckValid?'<button class="btn phase-invite-btn" id="phaseInviteBtn" type="button">👥 Convidar amigo · '+
           coopFloorLabel(this.coopFloor)+'</button>':"")+
         (deckValid?"":'<p class="phase-locked-note">⚠️ Deck '+(META.activeDeck+1)+' incompleto ('+
@@ -365,7 +395,7 @@ var PhaseModal={
           (this.mode==="campaign"?'<span class="phase-modal-stars">'+starTxt+'</span>':"")+
           '<p>'+desc+'</p></div>'+
         '<figure class="phase-boss-fig"><img src="'+bossImg+'" alt="'+bossAlt+'">'+
-          '<figcaption>'+(pvp?"🏆 Suba de arena!":coop?(coopIsInfinite(this.coopFloor)?"♾️ Infinito":"👑 "+coopFloorDef(this.coopFloor).bossName):"👑 "+p.boss)+'</figcaption></figure>'+
+          '<figcaption>'+(friendly?"🤝 Sem troféus!":pvp?"🏆 Suba de arena!":coop?(coopIsInfinite(this.coopFloor)?"♾️ Infinito":"👑 "+coopFloorDef(this.coopFloor).bossName):"👑 "+p.boss)+'</figcaption></figure>'+
       '</div>'+
       '<div class="chips phase-chips">'+chips.map(function(txt){
         return '<span class="chip">'+txt+'</span>';
@@ -456,7 +486,10 @@ var PhaseModal={
       if(locked||!deckValid)return;
       beep(880,.08,"sine",.05);
       self.close();
-      if(self.mode==="pvp")PVP.startSearch();
+      if(self.mode==="friendly")
+        PVP.startFriendlyChallenge(self.friendlyFriend,
+          {rematch:self.friendlyRematch});
+      else if(self.mode==="pvp")PVP.startSearch();
       else if(self.mode==="coop")COOP.startSearch(self.coopFloor);
       else startBattle(self.phase);
     });

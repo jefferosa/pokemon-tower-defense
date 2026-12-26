@@ -86,8 +86,23 @@ function arenaProgress(){
 
 /* Troféus ganhos/perdidos conforme a diferença para o oponente:
    vencer alguém mais forte rende mais; perder para alguém mais
-   forte tira menos (e vice-versa), . */
-function trophyDelta(myTrophies,oppTrophies,won){
+   forte tira menos (e vice-versa).
+   Proteção da arena menor: em partida online entre arenas
+   diferentes, quem está na arena menor NÃO perde troféus ao
+   perder para a arena maior (delta 0 — sem ganho, só sem perda).
+   Se o menor vencer, ganha normalmente (com o bônus pela
+   diferença); o maior segue a regra comum nos dois sentidos:
+   perdendo para o menor perde normalmente e vencendo ganha o
+   valor reduzido pela diferença. Contra bot (sempre da arena do
+   jogador) nada muda. Sem farm: o menor não ganha nada perdendo
+   e o maior continua perdendo quando perde. */
+function trophyDelta(myTrophies,oppTrophies,won,opts){
+  opts=opts||{};
+  var myArena=arenaForTrophies(myTrophies||0).n;
+  var oppArena=(opts.oppArena!=null&&isFinite(opts.oppArena))
+    ?Math.max(1,Math.floor(opts.oppArena))
+    :arenaForTrophies(oppTrophies||0).n;
+  if(!won&&!opts.isBot&&myArena<oppArena)return 0;
   var diff=(oppTrophies||0)-(myTrophies||0);
   var clamp=function(v){return Math.max(15,Math.min(45,Math.round(v)));};
   if(won)return clamp(28+diff/20);
@@ -95,19 +110,29 @@ function trophyDelta(myTrophies,oppTrophies,won){
 }
 
 /* Aplica o resultado de uma partida PvP: troféus, vitórias/derrotas
-   e recorde. Retorna {delta,before,after,arenaBefore,arenaAfter}. */
-function applyPvpTrophies(won,oppTrophies){
+   e recorde. opts: {oppArena, isBot}. Retorna {delta,before,after,
+   arenaBefore,arenaAfter,oppArena,protectedLoss}. */
+function applyPvpTrophies(won,oppTrophies,opts){
+  opts=opts||{};
   var st=pvpState();
   var before=st.trophies|0;
-  var delta=trophyDelta(before,oppTrophies,won);
+  var arenaBefore=arenaForTrophies(before);
+  var oppArena=(opts.oppArena!=null&&isFinite(opts.oppArena))
+    ?Math.max(1,Math.floor(opts.oppArena))
+    :arenaForTrophies(oppTrophies||0).n;
+  var protectedLoss=!won&&!opts.isBot&&arenaBefore.n<oppArena;
+  var delta=trophyDelta(before,oppTrophies,won,
+    {oppArena:oppArena,isBot:!!opts.isBot});
   st.trophies=Math.max(0,before+delta);
   if(won)st.wins=(st.wins|0)+1;else st.losses=(st.losses|0)+1;
   st.best=Math.max(st.best|0,st.trophies);
   return {
     delta:st.trophies-before, /* pode ser menor em módulo no piso 0 */
     before:before, after:st.trophies,
-    arenaBefore:arenaForTrophies(before),
-    arenaAfter:arenaForTrophies(st.trophies)
+    arenaBefore:arenaBefore,
+    arenaAfter:arenaForTrophies(st.trophies),
+    oppArena:oppArena,
+    protectedLoss:protectedLoss
   };
 }
 

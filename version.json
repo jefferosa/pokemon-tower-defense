@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Tela de Talentos refeita: descrição no topo, árvore compacta com linha acesa no lado escolhido e nível só no marco do meio.",
-  "contentVersion": 70,
-  "contentVersionName": "1.69",
+  "changelog": "Zapdos refeito: cadeia de cargas, estado carregado, Professor e forma Megawatt.",
+  "contentVersion": 71,
+  "contentVersionName": "1.70",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.69"
+  "version": "1.70"
 }

@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Mime Jr. e Mr. Mime com sprites novas fiéis ao original; Mr. Mime volta a fundir com outro Mr. Mime e a cópia do palco ganhou ímã de soltura e aviso quando não vai.",
-  "contentVersion": 78,
-  "contentVersionName": "1.77",
+  "changelog": "Mime Jr. e Mr. Mime refeitos em chibi de verdade: cabeça enorme e corpinho curto, igual aos outros Pokémon.",
+  "contentVersion": 79,
+  "contentVersionName": "1.78",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.77"
+  "version": "1.78"
 }

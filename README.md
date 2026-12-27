@@ -1314,3 +1314,21 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
 - Intervalo no detalhe agora com 2 casas (0,42s, ganho −0,02s).
 - Versão 1.67 obrigatória, contentVersion 68, todos os `?v=68`
   (checklist da 1.64). Sem APK novo, nenhum SQL novo.
+
+## Vínculo do Magnemite visível (1.68)
+
+- Referência em vídeo do Jefferson: engenheiros ligados com brilho
+  ciano nas casas e nós luminosos amarelos nas unidades.
+- Antes havia só uma faísca tracejada desenhada atrás das unidades,
+  que sumia atrás dos sprites. Agora, Magnemite vinculado ganha
+  **contorno ciano brilhante na casa** e cada par de vizinhos
+  ortogonais é ligado por um **raio elétrico** (ciano por fora,
+  amarelo no meio, branco no centro) com **nós luminosos** nas
+  pontas e no meio do feixe, desenhado depois das unidades só nas
+  bordas entre as casas, sem tampar os rostos. O raio treme de leve
+  (8 quadros/s) e pulsa; a unidade parada continua imóvel.
+- Vale jogador, bot/oponente espelhado e Cooperativo (cada lote
+  liga só os seus). Diagonal e isolado não ligam. Só visual,
+  nenhuma regra mudou.
+- Versão 1.68 obrigatória, contentVersion 69, todos os `?v=69`
+  (checklist da 1.64). Sem APK novo, nenhum SQL novo.

@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Zubat épico que morde aliados, núcleos de elemento com inventário na setinha verde, danos revisados por raridade e Mewtwo Monge com Harmonia, Incremento de Mana, Orbes e Nirvana.",
-  "contentVersion": 76,
-  "contentVersionName": "1.75",
+  "changelog": "Xerneas lendário estilo Invocador na Arena 3: fusão envolvendo ele invoca unidade do deck em casa vazia, tocar na foto ativa a Substituição, Oráculo de chifres brilhando, espíritos e talentos novos com núcleo de Planta.",
+  "contentVersion": 77,
+  "contentVersionName": "1.76",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.75"
+  "version": "1.76"
 }

@@ -1209,3 +1209,72 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
   `version.json`, trocar `GAME_CONTENT_VERSION` e todos os `?v=` do
   `index.html` para o mesmo número. Login e save intactos; sem APK novo
   (a casca já limpa o cache ao aplicar atualização e carrega `?v=`).
+
+## Mime Jr. + Mr. Mime + Magnemite Engenheiro (1.65)
+
+- Três cartas novas no FIM do elenco (índices 35/36/37; save antigo
+  carrega, cartas entram bloqueadas, decks intactos):
+  - **Mime Jr. épico** (Arena 5, suporte psíquico, sem talentos):
+    dano 81 +15/nível, intervalo 1s, recarga do herói 6% +0,5%.
+    **Mímica**: funde com QUALQUER unidade do mesmo nível de fusão
+    nos dois sentidos (resultado aleatório do deck no nível seguinte;
+    efeitos de fusão da outra unidade disparam — Sinal de Gelo,
+    almas do Moltres). Nível diferente e coroa (7) não fundem.
+    **Com Mr. Mime no mesmo deck, a Mímica sempre falha** (só
+    Mime Jr.+Mime Jr. funde normal).
+  - **Mr. Mime lendário** (Arena 6, suporte psíquico, nasce Nv. 7,
+    cópias 1/2/3...): dano 61 +13/nível, intervalo 1s, recarga do
+    herói 5% +0,5%. **Cópia do Palco**: arrastar sobre unidade do
+    mesmo nível de fusão transforma ele em cópia dela na casa dele
+    (a espécie da unidade muda; suporte/nevasca/alinhamento etc.
+    valem como a copiada), com dano reduzido: −27% no Nv. 7,
+    melhorando 4 pontos por nível até −5%. Dura até fundir ou ser
+    movido pela troca do Abra (aí volta a Mr. Mime). Cada cópia dá
+    1 carta de baralho; período adaptado de "onda" para 60s em todos
+    os modos: 3 cartas no período = +20% de dano do time e +10% de
+    mana no período seguinte (cartas zeram a cada período).
+    Talentos: Objetivo do Palco (meta 2 cartas), Arte da Imitação
+    (0 ou >3 cópias: +25% de dano crítico de todos), Pancada do
+    Bobo (ao copiar, martelo em monstro aleatório: 10% da vida
+    atual em área, teto 3% da vida máxima em chefão e 5% em
+    mini-chefe), Truques do Transmorfo (cópia volta após 20s; 5
+    cartas viram mana = custo atual de Invocar), Apresentação
+    Magistral (40% de carta extra), Brinquedo Surpresa (fundir
+    cópia gera armadilha 15s no caminho: quem passa recebe +15% de
+    dano por 2s e não usa habilidade de chefe por 2s, uma vez por
+    monstro) e Nv. 15 Copiar e Colar (forma superior: copia mesmo
+    nível ou inferior, assumindo o nível da copiada).
+  - **Magnemite épico** (Arena 6, dano elétrico, carta SEPARADA do
+    Magnemite raro de suporte já existente — mesma espécie, papel
+    diferente, como o Charizard Lendário): dano 380 +56/nível,
+    intervalo 0,56s −0,02s/nível, recarga do herói 6,5% +0,5%.
+    **Vínculo Magnético**: Magnemites épicos vizinhos em cruz
+    (ortogonal; diagonal não) formam um vínculo; cada Magnemite a
+    mais no grupo aumenta o dano de TODOS do grupo em 8,5%
+    (+0,5%/nível), com teto de 12 conexões contadas (visual:
+    faísca tracejada entre vizinhos). Talentos: Rajada Incendiária
+    / Recarga Rápida (peça ao surgir o primeiro Magnemite e a cada
+    30s: um Magnemite aleatório e os vizinhos Magnemites ganham
+    ataque em área 40% ou +70% de velocidade por 10s), Tela
+    Protetora (35% de a peça criar escudo que bloqueia um
+    dormir/congelar), Otimização (bônus máximo já com 10
+    vinculados), Prorrogação (15% de ricochete em outro Magnemite;
+    35% de peça quando um chefe aparece), Falange (13+ vinculados:
+    bônus de conexões +30% e +5% de dano crítico) e Nv. 15
+    Progresso (forma Magneton: cada fusão também gera peça; a peça
+    tem 10% de subir +1 nível de fusão do Magnemite alvo).
+- Entram em baús/loja/coleção/deck/bot como as demais da raridade
+  (pools por arena/raridade); Mr. Mime nunca é prêmio de subir de
+  arena e entra no pool do baú lendário do Cooperativo (qualquer
+  lendária). Bot copia, usa Mímica (respeitando o bloqueio com
+  Mr. Mime), invoca Magnemite preferindo casas vizinhas e usa
+  vínculo/peças. Cooperativo online: host valida cópia e fusão com
+  Mímica do parceiro; snapshots levam cópia/escudo/peça.
+- Sprites chibi próprios (parado + ataque + formas Nv. 15) nas
+  folhas sheet-2 (expandida p/ 2048×768)/attack-2, chaves `439`,
+  `122-form`, `81-engineer`, `82-engineer`, cores de símbolo
+  rosa/roxo e amarelo-aço. Derivados dos chibi existentes com
+  detalhes (Mime Jr. bebê rosa, Mr. Mime de coroa, Magnemite de
+  capacete de engenheiro, Magneton com faísca).
+- Versão 1.65 obrigatória, contentVersion 66, todos os `?v=66`
+  (checklist da 1.64). Sem APK novo, nenhum SQL novo.

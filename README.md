@@ -468,7 +468,20 @@ no do bot e no espelho online (projéteis em voo vão no snapshot). É só
 visual: nenhuma regra de batalha muda. Há teto de partículas por
 tabuleiro e a configuração de efeitos visuais reduz as partículas.
 
-## Visual de batalha (1.56)
+## Visual de batalha (1.57)
+
+Correção da 1.56: as funções de fundo do tabuleiro
+(`boardBackground`/`BOARD_BG_CACHE`), portal (`drawPortalOn`),
+cantos do Sacrifício (`drawMoltresCornersOn`), nevasca do
+Articuno (`drawArticunoOverlayOn`) e transição da Fúria
+(`furyFormAnim`/`pruneFuryFormAnim`/`drawFuryForm`/`drawFuryBurst`)
+haviam sumido de `js/anim-sprites.js`, então `drawBoard` lançava
+exceção no primeiro desenho e os dois tabuleiros ficavam só no
+fundo verde. Restauradas em `js/anim-sprites.js` (fundo em cache
+com grama, caminho de areia, casas, cristal/portão e decoração;
+portal roxo pulsante; cantos de fogo do Moltres; nevasca/gelo;
+transição e explosão da Fúria), sem mudar regra nenhuma.
+
 
 A batalha é no estilo cartoon de cima: os Pokémon são
 **personagens chibi top-down** — cabeça enorme vista de

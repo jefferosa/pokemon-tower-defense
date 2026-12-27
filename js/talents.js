@@ -1,4 +1,5 @@
-/* Talentos em DOIS CAMINHOS e QUATRO FILEIRAS.
+/* Talentos em QUATRO FILEIRAS: 9/11/13 com escolha esquerda/direita
+   e o nível 15 com UM talento só, no centro (como a referência).
    Começo enxuto, como pedido: só os LENDÁRIOS (Articuno, Zapdos,
    Moltres, Celebi, Mewtwo, Mew e o Charizard Lendário) e alguns ÉPICOS
    (Gastly/Gengar, Dratini/Dragonite, Lapras,
@@ -8,9 +9,12 @@
    Liberar uma fileira consome Fragmentos de Talento (2/3/5/8) e
    exige a fileira anterior liberada. Em cada fileira o jogador
    escolhe o talento da esquerda ou da direita e pode ALTERNAR de
-   lado depois, sem pagar de novo — só o lado ativo vale. A última
-   fileira muda a aparência (forma/aura/moldura) no detalhe, na
-   coleção, no deck, no hub e na batalha, conforme o lado ativo.
+   lado depois, sem pagar de novo — só o lado ativo vale. A fileira
+   do Nv. 15 é um talento único no centro e muda a aparência
+   (forma/aura/moldura) no detalhe, na coleção, no deck, no hub e
+   na batalha. Quem já tinha liberado um dos dois lados antigos do
+   Nv. 15 mantém a fileira paga e a forma/sprite que tinha; os
+   efeitos dos dois lados antigos foram unificados nesse talento.
    Save antigo: talentos do formato anterior são convertidos em
    fileiras equivalentes quando o nível permite e o restante dos
    Fragmentos gastos volta para o saldo — sem perda. */
@@ -565,13 +569,59 @@ function talentCardNames(){
   return SPECIES.map(function(sp,idx){return speciesHasTalents(idx)?sp.names[0]:null;})
     .filter(Boolean);
 }
-/* Formas finais (fileira 4) de uma espécie: [esquerda, direita]. */
+/* Formas finais legadas de uma espécie: [esquerda, direita]. A
+   esquerda é a forma do talento único do Nv. 15 para quem liberar
+   agora; a direita só continua existindo para preservar a
+   forma/sprite de quem já tinha liberado esse lado antes da
+   unificação (save antigo com talents[4]==="right"). */
 function finalFormsForSpecies(idx){
   var tree=talentTreeForSpecies(idx);
   if(!tree)return [];
   return (FORM_PATHS[tree.formKey]||[]).slice(0,2);
 }
-function formPathsForSpecies(idx){return finalFormsForSpecies(idx);}
+/* Forma do talento único do Nv. 15 (uma só por carta). */
+function formPathsForSpecies(idx){
+  var forms=finalFormsForSpecies(idx);
+  return forms.length?[forms[0]]:[];
+}
+/* Efeitos do talento único do Nv. 15: união dos dois lados antigos,
+   sem somar multiplicadores (vale o maior de cada um) e sem perder
+   nenhum efeito especial que um dos lados tinha. */
+function mergeFinalFormFx(forms){
+  var out={};
+  var minKeys={furyNeed:1,sacrificeCdDelta:1,soulsToSuperior:1,
+    mimeCardGoal:1,engineerMaxAt:1,swapCdMul:1,swapCostMul:1};
+  (forms||[]).forEach(function(form){
+    var fx=(form&&form.fx)||{};
+    Object.keys(fx).forEach(function(k){
+      var v=fx[k];
+      if(k==="aura"){if(out.aura===undefined)out.aura=v;return;}
+      if(k==="splash"){
+        out.splash=out.splash
+          ?{radius:Math.max(out.splash.radius,v.radius),
+            factor:Math.max(out.splash.factor,v.factor)}
+          :{radius:v.radius,factor:v.factor};
+        return;
+      }
+      if(k==="slowOnHit"){
+        out.slowOnHit=out.slowOnHit
+          ?{factor:Math.min(out.slowOnHit.factor,v.factor),
+            dur:Math.max(out.slowOnHit.dur,v.dur)}
+          :{factor:v.factor,dur:v.dur};
+        return;
+      }
+      if(typeof v==="boolean"){out[k]=out[k]||v;return;}
+      if(typeof v==="number"){
+        if(out[k]===undefined)out[k]=v;
+        else if(minKeys[k])out[k]=Math.min(out[k],v);
+        else out[k]=Math.max(out[k],v);
+        return;
+      }
+      if(out[k]===undefined)out[k]=v;
+    });
+  });
+  return out;
+}
 function formPathsForHero(hero){return [];}
 
 /* Estado dos talentos de uma carta: {1:"left",2:"right",...}
@@ -583,11 +633,22 @@ function talentStateOf(state){
 }
 function talentRowUnlocked(state,row){
   var side=talentStateOf(state)[row];
+  if(row===4)return side==="left"||side==="right"||side==="center";
   return side==="left"||side==="right";
 }
+/* Lado ativo: fileiras 9/11/13 = left/right; Nv. 15 = "center"
+   (talento único), inclusive para save antigo left/right. */
 function talentActiveSide(state,row){
   var side=talentStateOf(state)[row];
+  if(row===4)
+    return (side==="left"||side==="right"||side==="center")?"center":null;
   return (side==="left"||side==="right")?side:null;
+}
+/* Valor bruto guardado no Nv. 15: preserva qual forma antiga o
+   jogador tinha ("right" mantém forma/sprite daquele lado). */
+function talentFinalFormSide(state){
+  var side=talentStateOf(state)[4];
+  return (side==="left"||side==="right"||side==="center")?side:null;
 }
 function talentUnlockedCount(state){
   return TALENT_ROWS.filter(function(r){return talentRowUnlocked(state,r.row);}).length;
@@ -668,29 +729,30 @@ function talentStonesHTML(stateOrRows,idx,cls){
     'title="🧩 Talentos '+stage+'/4 · até o Nv. '+info.level+'">'+
     talentSymbolSVG(stage)+'</span>';
 }
-/* Definições dos 8 nós (4 fileiras × esquerda/direita). */
+/* Definições dos 7 nós: fileiras 9/11/13 com esquerda/direita e
+   UM talento único no Nv. 15, no centro. */
 function talentDefsForSpecies(idx){
   var tree=talentTreeForSpecies(idx);
   if(!tree)return [];
   var forms=finalFormsForSpecies(idx);
   var defs=[];
   TALENT_ROWS.forEach(function(r){
-    ["left","right"].forEach(function(side,si){
-      if(r.row<4){
+    if(r.row<4){
+      ["left","right"].forEach(function(side,si){
         var t=tree.rows[r.row-1][si];
         defs.push({id:"r"+r.row+":"+side,kind:"row",row:r.row,side:side,
           icon:t.icon,name:t.name,desc:t.desc,fx:t.fx,
           cost:r.cost,reqLevel:r.reqLevel});
-      }else{
-        var form=forms[si];
-        if(!form)return;
-        defs.push({id:"r4:"+side,kind:"form",row:4,side:side,
-          icon:"🌟",name:form.name,
-          desc:form.desc+" Nova habilidade: "+form.ability+" · tipo "+
-            typesLabel(form.types)+". A aparência muda no detalhe, na coleção, no deck, no hub e na batalha.",
-          fx:form.fx,form:form,cost:r.cost,reqLevel:r.reqLevel});
-      }
-    });
+      });
+    }else{
+      var form=forms[0];
+      if(!form)return;
+      defs.push({id:"r4:center",kind:"form",row:4,side:"center",
+        icon:"🌟",name:form.name,
+        desc:form.desc+" Nova habilidade: "+form.ability+" · tipo "+
+          typesLabel(form.types)+". A aparência muda no detalhe, na coleção, no deck, no hub e na batalha.",
+        fx:mergeFinalFormFx(forms),form:form,cost:r.cost,reqLevel:r.reqLevel});
+    }
   });
   return defs;
 }
@@ -700,21 +762,23 @@ function talentDefsFor(sp,idx){
 }
 function heroTalentDefs(hero){return [];}
 
-/* Forma ativa (fileira 4 liberada): muda nome/imagem/tipo/habilidade. */
+/* Forma ativa (talento do Nv. 15 liberado): muda
+   nome/imagem/tipo/habilidade. Save antigo do lado direito
+   mantém a forma/sprite que já tinha; liberação nova usa a forma
+   única do talento. */
 function activeFormForSpecies(state,idx){
-  var side=talentActiveSide(state,4);
+  var side=talentFinalFormSide(state);
   if(!side)return null;
   var forms=finalFormsForSpecies(idx);
-  return side==="left"?(forms[0]||null):(forms[1]||null);
+  return side==="right"?(forms[1]||forms[0]||null):(forms[0]||null);
 }
 function speciesForm(idx){return activeFormForSpecies(META.cards[idx],idx);}
 function heroForm(heroId){return null;}
 function chosenPathId(state){
-  var side=talentActiveSide(state,4);
-  return side||null;
+  return talentFinalFormSide(state);
 }
 function hasTalent(state,id){
-  var m=/^r([1-4]):(left|right)$/.exec(id||"");
+  var m=/^r([1-4]):(left|right|center)$/.exec(id||"");
   if(!m)return false;
   return talentActiveSide(state,+m[1])===m[2];
 }
@@ -912,7 +976,7 @@ function bonusesFromTalentState(state,idx){
     if(talentActiveSide(state,def.row)===def.side){
       applyTalentFx(b,def.fx);
       b.rows++;
-      if(def.kind==="form"){b.form=def.form;b.pathId=def.side;}
+      if(def.kind==="form"){b.form=activeFormForSpecies(state,idx)||def.form;b.pathId=talentFinalFormSide(state);}
     }
   });
   b.hasSpec=b.rows>0;
@@ -971,7 +1035,11 @@ function convertTalents(saved,defs,level,idx){
     /* Já é o formato novo: mantém fileiras válidas em sequência. */
     for(var row=1;row<=4;row++){
       var side=saved[row];
-      if(side!=="left"&&side!=="right")break;
+      /* Nv. 15 único: aceita "center" (novo) e left/right (antigo,
+         preservando a forma/sprite de quem já tinha um lado). */
+      if(row===4){
+        if(side!=="left"&&side!=="right"&&side!=="center")break;
+      }else if(side!=="left"&&side!=="right")break;
       if(!defs||!defs.length){refund+=talentRowDef(row).cost;continue;}
       out[row]=side;
     }

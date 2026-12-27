@@ -235,7 +235,7 @@ function botProfileFor(playerTrophies){
     if(speciesHasTalents(idx)){
       var rows={};
       TALENT_ROWS.forEach(function(r){
-        if(lvl>=r.reqLevel)rows[r.row]=Math.random()<0.5?"left":"right";
+        if(lvl>=r.reqLevel)rows[r.row]=r.row===4?"center":(Math.random()<0.5?"left":"right");
       });
       talents[idx]=rows;
     }

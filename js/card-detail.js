@@ -6,18 +6,20 @@
    - Info (sobre a unidade): como ataca, prioridade de alvo,
      habilidade completa (só as seções da própria carta), suporte
      e prévia no tabuleiro.
-   - Talentos: tela "Info / Talentos" com descrição do talento
-     selecionado no topo (números em destaque), setas para navegar
-     entre os talentos e árvore compacta de uma tela só — ícones
-     pequenos com nome embaixo, eixo central com marcos 9/11/13/15
-     e linha verde-limão no lado escolhido. Tocar num nó mostra a
-     descrição dele e, numa fileira já liberada, tocar no talento
-     do outro lado alterna na hora, sem confirmar. Liberar fileira
-     nova continua pelo botão (custa Fragmentos). Só
-     lendários e alguns épicos têm árvore; os demais (e os heróis)
-     mostram isso de forma limpa.
-   - Nenhuma descrição corta: o corpo da aba rola por dentro e os
-     textos longos ficam em caixas expansíveis (details). */
+   - Atributos: SÓ cartões azuis de números (dano, intervalo, alvo
+     etc.). Habilidade, efeito completo, talentos e "na partida"
+     ficam na aba Info, sem repetir aqui.
+   - Talentos: tela "Info / Talentos" igual à referência —
+     descrição INTEIRA do talento selecionado no topo (números em
+     destaque, sem cortar), setas para navegar, fileiras 9/11/13
+     com escolha esquerda/direita ligadas aos marcos do meio
+     (nível só no marco) e UM talento único no Nv. 15, no centro.
+     Tocar num nó mostra a descrição dele e, numa fileira já
+     liberada, tocar no talento do outro lado alterna na hora, sem
+     confirmar. Liberar fileira nova continua pelo botão (custa
+     fragmentos, por extenso, sem ícone de quebra-cabeça).
+   - Detalhe em tela cheia: o corpo rola por dentro, nenhuma
+     descrição corta e ações/abas ficam sempre acessíveis. */
 
 function fmt1(n){return (Math.round(n*10)/10).toString().replace(".",",");}
 function speciesDisplayStats(idx,level){
@@ -132,6 +134,17 @@ var CardDetail={
       var next=st.level<COLLECTION_MAX?speciesDisplayStats(this.idx,st.level+1):null;
       var disp=speciesDisplay(this.idx);
       var defs=talentDefsFor(sp,this.idx);
+      /* Talento único do Nv. 15: quem já tinha um lado antigo mantém
+         a forma/sprite dele no nó da árvore. */
+      if(disp.form)defs=defs.map(function(def){
+        if(def.row!==4)return def;
+        var copy={};for(var k in def)copy[k]=def[k];
+        copy.form=disp.form;copy.name=disp.form.name;
+        copy.desc=disp.form.desc+" Nova habilidade: "+disp.form.ability+
+          " · tipo "+typesLabel(disp.form.types)+
+          ". A aparência muda no detalhe, na coleção, no deck, no hub e na batalha.";
+        return copy;
+      });
       return {
         raw:sp, name:disp.name, baseName:sp.names[0], rarity:sp.rarity,
         rarityLabel:RARITY_LABEL[sp.rarity],
@@ -321,63 +334,44 @@ var CardDetail={
     var gain=function(cur,nxt){
       return nxt?' <span class="stat-gain">+'+fmt1(nxt-cur)+'</span>':"";
     };
-    var talentTxt=d.hasTalents
-      ?talentStonesHTML(st,this.kind==="species"?this.idx:null,"attr-stones")+" "+
-       talentUnlockedCount(st)+"/4 fileiras · "+(d.form?d.form.name:"sem forma final ainda")
-      :(this.kind==="hero"?heroSkillProgressText(d.hero,st):"sem talentos por enquanto");
     if(this.kind==="hero"){
-      var eq=d.stats.equip;
       return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
           '<h2>📊 Atributos do herói</h2><p>'+d.name+' · Coleção Nv. '+st.level+
           (d.next?' · ganho do Nv. '+(st.level+1)+' em verde':" · nível máximo")+'</p></div></div>'+
         '<div class="attr-grid">'+
-          tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types))+
-          tile("🏷️","Categoria",d.category)+
+          tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types),"hot")+
+          tile("🏷️","Categoria",d.category,"hot")+
           tile(heroRarity(d.hero).icon,"Raridade",heroRarityText(d.hero)+" · poder "+d.stats.power,"hot")+
           tile("⭐","Dano da habilidade","≈ "+fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg),"hot")+
           tile("⏱️","Recarga da habilidade",fmt1(d.stats.cd)+"s","hot")+
           tile("🎯","Crítico da habilidade",Math.round((d.stats.critChance||0)*100)+"% (dano ×1,8)","hot")+
-          tile("🚫","Ataque constante","Não tem — só a habilidade, ao ativar","hot")+
-          tile("🗡️","Arma do herói",d.hero.weapon||"—","wide")+
-          tile("✨","Habilidade exclusiva",d.ability,"wide")+
-          tile("📖","Efeito completo",d.abilityDesc+" "+d.abilityNumbers,"wide")+
-          tile("🎒","Equipamentos",eq.items.length
-            ?eq.items.map(function(it){return equipmentLabel(it)+" — "+equipmentBonusText(it);}).join("<br>")
-            :"Nenhum equipado. Ganhe em baús, missões e passe; equipe na aba 🎒 Equip.","wide")+
-          tile("✦","Habilidades",talentTxt+" · invista na aba Habilidades","wide")+
-          tile("🔒","Onde conseguir",heroObtainText(d.hero),"wide")+
+          tile("🚫","Ataque constante","Não tem","hot")+
         '</div>'+this.actionsHTML(d);
     }
     return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
         '<h2>📊 Atributos</h2><p>'+d.name+' · Coleção Nv. '+st.level+
         (d.next?' · ganho do Nv. '+(st.level+1)+' em verde':" · nível máximo")+'</p></div></div>'+
       '<div class="attr-grid">'+
-        tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types))+
-        tile("🏷️","Categoria",d.category)+
-        tile("🎯","Alvo",d.stats.targeting)+
+        tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types),"hot")+
+        tile("🏷️","Categoria",d.category,"hot")+
+        tile("🎯","Alvo",d.stats.targeting,"hot")+
         tile("⚔️","Dano",fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg),"hot")+
         tile("⏱️","Intervalo de ataque",fmt1(1/d.stats.rate)+"s","hot")+
-        (isSwapSpecies(this.idx)?tile("🔮","Recarga da troca",SWAP_COOLDOWN+"s · sem custo de mana · purifica e dorme 2,5s","hot"):"")+
+        (isSwapSpecies(this.idx)?tile("🔮","Recarga da troca",SWAP_COOLDOWN+"s · 0 de mana","hot"):"")+
         (isFurySpecies(this.idx)?tile("🔥","Recarga do Sacrifício","15s","hot"):"")+
-        (isMimicSpecies(this.idx)?tile("🎭","Mímica","Funde com qualquer carta do mesmo nível (falha com Mr. Mime no deck)","hot"):"")+
-        (isHarlequinSpecies(this.idx)?tile("🃏","Redução da cópia","−"+Math.round(mrMimeStats(st.level).copyReduction*100)+"% de dano da cópia · 3 cartas/período = +20% dano e +10% mana no próximo","hot"):"")+
-        (isEngineerSpecies(this.idx)?tile("🧲","Vínculo","+"+fmt1(magnemiteStats(st.level).linkPct*100).replace(",0","")+"% de dano por Magnemite vinculado a mais (vizinhos em cruz)","hot"):"")+
-        (isZapdosSpecies(this.idx)?tile("⚡","Dano por carga",fmt1(d.stats.chargeDmg)+gain(d.stats.chargeDmg,d.next&&d.next.chargeDmg)+" por carga no ataque","hot"):"")+
-        (isZapdosSpecies(this.idx)?tile("🔋","Máximo de cargas","1 na fusão 1 · sobe com a fusão até 7 na coroa · carregado = cargas iguais à fusão","hot"):"")+
+        (isHarlequinSpecies(this.idx)?tile("🃏","Redução da cópia","−"+Math.round(mrMimeStats(st.level).copyReduction*100)+"% de dano","hot"):"")+
+        (isEngineerSpecies(this.idx)?tile("🧲","Vínculo","+"+fmt1(magnemiteStats(st.level).linkPct*100).replace(",0","")+"% de dano por vínculo","hot"):"")+
+        (isZapdosSpecies(this.idx)?tile("⚡","Dano por carga",fmt1(d.stats.chargeDmg)+gain(d.stats.chargeDmg,d.next&&d.next.chargeDmg),"hot"):"")+
+        (isZapdosSpecies(this.idx)?tile("🔋","Máximo de cargas","1 a 7 (pela fusão)","hot"):"")+
         tile("💨","Ataques por segundo",fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate),"hot")+
-        tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre (qualquer distância)","hot")+
-        tile("💥","Crítico",fmt1((d.stats.critChance||0)*100).replace(",0","")+"% (dano dobrado; Machamp 2,5×)","hot")+
-        tile("👑","Dano bônus",fmt1(d.stats.bonusDmg||0)+gain(d.stats.bonusDmg,d.next&&d.next.bonusDmg)+" contra mini-chefe/chefão","hot")+
-        tile("⭐","Recarga do herói","−"+fmt1(d.stats.heroCd||0).replace(",0","")+"%"+gain(d.stats.heroCd,d.next&&d.next.heroCd)+" (vale a maior do deck, não soma)","hot")+
-        (d.stats.activation?tile("❄️","Intervalo de ativação",fmt1(d.stats.activation)+"s (Tempestade de Neve em todos os monstros)","hot"):"")+
-        (d.stats.activation?tile("🐌","Desaceleração do alvo",fmt1(d.stats.slowPct).replace(",0","")+"%"+gain(d.stats.slowPct,d.next&&d.next.slowPct)+" no acerto; nevasca acumula até 50% com a fusão","hot"):"")+
-        (d.stats.activation?tile("🧊","Dano de geladura",fmt1(d.stats.frostDmg)+gain(d.stats.frostDmg,d.next&&d.next.frostDmg)+" por tique de 0,4s, por acúmulo de Congelamento","hot"):"")+
+        tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre","hot")+
+        tile("💥","Crítico",fmt1((d.stats.critChance||0)*100).replace(",0","")+"%","hot")+
+        tile("👑","Dano bônus",fmt1(d.stats.bonusDmg||0)+gain(d.stats.bonusDmg,d.next&&d.next.bonusDmg),"hot")+
+        tile("⭐","Recarga do herói","−"+fmt1(d.stats.heroCd||0).replace(",0","")+"%"+gain(d.stats.heroCd,d.next&&d.next.heroCd),"hot")+
+        (d.stats.activation?tile("❄️","Intervalo de ativação",fmt1(d.stats.activation)+"s","hot"):"")+
+        (d.stats.activation?tile("🐌","Desaceleração do alvo",fmt1(d.stats.slowPct).replace(",0","")+"%"+gain(d.stats.slowPct,d.next&&d.next.slowPct),"hot"):"")+
+        (d.stats.activation?tile("🧊","Dano de geladura",fmt1(d.stats.frostDmg)+gain(d.stats.frostDmg,d.next&&d.next.frostDmg),"hot"):"")+
         tile("💨","Dano por segundo","≈ "+fmt1(d.stats.dmg*d.stats.rate),"hot")+
-        tile("✨","Habilidade exclusiva",d.ability,"wide")+
-        tile("📖","Efeito completo",d.abilityDesc+" "+d.abilityNumbers,"wide")+
-        (d.support?tile("💚","Suporte ao time",d.support,"wide"):"")+
-        tile("✦","Talentos",talentTxt,"wide")+
-        tile("🎴","Na partida",(isFurySpecies(this.idx)?"Moltres NÃO tem nível de mana na partida: toque na foto dele embaixo para o Sacrifício Ígneo nos cantos marcados; almas e Fúria completam o kit. As outras cartas do deck sobem até o nível 5 pagando mana. ":"Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). ")+fusionText()+" Fundir só arrastando uma carta para cima de outra IGUAL (mesma carta e mesma forma): o resultado é uma carta aleatória do deck no nível seguinte. Clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (sem custo de mana, recarga 7s).":"")+(isBlessSpecies(this.idx)?" Esta carta sobe outra ao fundir: arraste o Celebi para cima de outra carta aliada e ela sobe +1 nível de fusão, com o Celebi consumido.":"")+(isBlizzardSpecies(this.idx)?" Com talento, o Articuno pode surgir com o Sinal de Gelo ❄️: fundir um Articuno com Sinal com outro Articuno igual dispara o efeito do caminho ativo; o Celebi sobre um Articuno com Sinal também dispara.":"")+"","wide")+
       '</div>'+
       this.actionsHTML(d);
   },
@@ -395,11 +389,10 @@ var CardDetail={
   },
   infoTabHTML:function(d){
     var talentInfo=d.hasTalents
-      ?"Tem <b>talentos</b> em dois caminhos e quatro fileiras (coleção Nv. 9/11/13/15). "+
+      ?"Tem <b>talentos</b> em quatro fileiras (coleção Nv. 9/11/13/15): nas três primeiras você escolhe entre dois talentos e pode <b>alternar tocando direto no outro lado</b>, sem confirmar; no <b>Nv. 15 é um talento só</b>, no centro da árvore. "+
         "O <b>símbolo no canto da carta</b> muda a cada fileira liberada: triângulo (Nv. 9), quadrado (Nv. 11), hexágono (Nv. 13) e emblema com asas e coroa (Nv. 15) — na coleção, no deck e no detalhe; em campo ele não aparece. "+
-        "Em cada fileira liberada, <b>toque no talento do outro lado para alternar na hora</b>; a última fileira "+
-        "muda a aparência para <b>"+d.paths.map(function(p){return p.name;}).join("</b> ou <b>")+
-        "</b>, conforme o lado ativo. Veja na aba Talentos."
+        "O talento do Nv. 15 muda a aparência para <b>"+(d.form?d.form.name:d.paths[0].name)+
+        "</b>. Veja na aba Talentos."
       :(this.kind==="hero"
         ?"O herói tem <b>4 habilidades investíveis + Segundo Vento</b>: pontos vêm do nível de coleção (10 no Nv. 1, +7 por nível, até 108 no Nv. 15), a 3ª habilidade abre com 30 pontos investidos, a 4ª com 60 e o Segundo Vento (e o efeito adicional de cada habilidade) com 80. Investir e resetar é grátis fora de batalha — veja na aba Habilidades."
         :"Sem talentos por enquanto — nesta fase só cartas lendárias e alguns épicos têm árvore. A força dele está na habilidade, na categoria e nas sinergias do deck.");
@@ -448,7 +441,8 @@ var CardDetail={
         ?expandBoxHTML(heroRarity(d.hero).icon+" Raridade e onde conseguir",
           '<p><b>'+heroRarityText(d.hero)+'</b> · poder da habilidade <b>'+d.stats.power+'</b>. '+
           'A força sobe com a raridade: comum &lt; raro &lt; épico &lt; lendário.</p>'+
-          '<p>'+heroObtainText(d.hero)+'</p>',true)+
+          '<p>'+heroObtainText(d.hero)+'</p>'+
+          (d.hero.weapon?'<p>Arma do herói: <b>'+d.hero.weapon+'</b>.</p>':""),true)+
          expandBoxHTML("🎒 Equipamentos do herói",
           '<p>Arma, armadura/capa e acessório/amuleto fortalecem a habilidade (dano, crítico, recarga) e o time. Veja, compare e equipe na aba <b>🎒 Equip.</b> — itens vêm de baús, missões e passe.</p>',true)
         :expandBoxHTML("🔀 Evolução / papel e fusão",
@@ -490,7 +484,9 @@ var CardDetail={
       (selected?" selected":"")+'" data-talent="'+def.id+'" '+
       'aria-label="Talento '+def.name+'. '+def.desc+' '+stateTxt+'"'+
       (selected?' aria-current="true"':"")+'>'+
-      '<span class="talent-node-icon">'+iconInner+lock+'</span>'+
+      '<span class="talent-node-icon">'+iconInner+lock+
+        (def.row===4?'<span class="talent-final-level" aria-hidden="true">'+
+          talentSymbolSVG(4,15)+'</span>':"")+'</span>'+
       '<b>'+def.name+'</b>'+
     '</button>';
   },
@@ -640,16 +636,26 @@ var CardDetail={
     var selectedDef=defs.filter(function(x){return x.id===self.selectedTalentId;})[0];
     var unlocked=talentUnlockedCount(st);
     var branches=TALENT_ROWS.map(function(r){
+      var active=talentActiveSide(st,r.row);
+      if(r.row===4){
+        /* Nv. 15: UM talento só, no centro, com as asinhas dos lados
+           e o 15 no meio do nó — igual à referência. */
+        var finalDef=defs.filter(function(def){return def.row===4;})[0];
+        return '<div class="talent-branch row-4 talent-final-row'+
+          (active?" lit-center":"")+'">'+
+          '<span class="talent-final-wing left" aria-hidden="true"></span>'+
+          self.talentNodeHTML(d,finalDef)+
+          '<span class="talent-final-wing right" aria-hidden="true"></span>'+
+        '</div>';
+      }
       var left=defs.filter(function(def){return def.row===r.row&&def.side==="left";})[0];
       var right=defs.filter(function(def){return def.row===r.row&&def.side==="right";})[0];
-      var active=talentActiveSide(st,r.row);
       var milestone='<span class="talent-milestone m'+r.row+(active?" lit":"")+
         '" aria-label="Fileira '+r.row+', nível de coleção '+r.reqLevel+
-        ', custo '+r.cost+' Fragmentos'+(active?", liberada":"")+'">'+
+        ', custo '+r.cost+' fragmentos'+(active?", liberada":"")+'">'+
         '<i class="talent-axis" aria-hidden="true"></i>'+
         talentSymbolSVG(r.row,r.reqLevel)+'</span>';
       return '<div class="talent-branch row-'+r.row+
-        (r.row===4?" talent-final-row":"")+
         (active?" lit-"+active:"")+'">'+
         self.talentNodeHTML(d,left)+milestone+self.talentNodeHTML(d,right)+
       '</div>';

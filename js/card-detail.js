@@ -189,12 +189,13 @@ var CardDetail={
       return ' <span class="stat-gain">+'+fmt(diff)+'</span>';
     };
     var interval=1/d.stats.rate, nextInterval=d.next?1/d.next.rate:null;
+    var fmtInterval=function(v){return v.toFixed(2).replace(".",",").replace(/0$/,"");};
     var pct=function(v){return fmt1(v*100).replace(",0","")+"%";};
     return '<div class="detail-stats species-stats">'+
       '<div class="detail-stat"><span class="ds-icon">⚔️</span><span class="ds-label">Dano</span>'+
         '<b>'+fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg,fmt1)+'</b></div>'+
       '<div class="detail-stat"><span class="ds-icon">⏱️</span><span class="ds-label">Intervalo</span>'+
-        '<b>'+fmt1(interval)+'s'+(nextInterval&&nextInterval<interval?' <span class="stat-gain">−'+fmt1(interval-nextInterval)+'s</span>':"")+'</b></div>'+
+        '<b>'+fmtInterval(interval)+'s'+(nextInterval&&interval-nextInterval>0.001?' <span class="stat-gain">−'+fmtInterval(interval-nextInterval)+'s</span>':"")+'</b></div>'+
       '<div class="detail-stat"><span class="ds-icon">🎯</span><span class="ds-label">Alvo</span>'+
         '<b class="ds-ability">'+d.stats.targeting+'</b></div>'+
       '<div class="detail-stat"><span class="ds-icon">💥</span><span class="ds-label">Crítico</span>'+

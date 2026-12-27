@@ -1953,7 +1953,7 @@ var PVP={
           alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
           fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
           talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
-          blessFx:(u.blessFxUntil||0)>G.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:G.time<(u.engineerAreaUntil||0),engineerRate:G.time<(u.engineerRateUntil||0),
+          blessFx:(u.blessFxUntil||0)>G.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:G.time<(u.engineerAreaUntil||0),engineerRate:G.time<(u.engineerRateUntil||0),
           iceSign:!!u.iceSign,iceKing:!!u.iceKing,
           atkAgo:(u.atkAt!==undefined&&G.time-u.atkAt<FX_ATK_DUR)
             ?Math.round((G.time-u.atkAt)*100)/100:null,
@@ -2453,7 +2453,7 @@ var PVP={
             alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
             fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
             talentRows:speciesHasTalents(u.species)?talentUnlockedCount({talents:botTalentStateFor(bot.profile,u.species)}):null,
-            blessFx:(u.blessFxUntil||0)>bot.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:bot.time<(u.engineerAreaUntil||0),engineerRate:bot.time<(u.engineerRateUntil||0),
+            blessFx:(u.blessFxUntil||0)>bot.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:bot.time<(u.engineerAreaUntil||0),engineerRate:bot.time<(u.engineerRateUntil||0),
             iceSign:!!u.iceSign,iceKing:!!u.iceKing,
             atk:attackAnimState(u,bot.time),
             fallback:TYPES[SPECIES[u.species].type].icon};

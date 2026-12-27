@@ -2022,7 +2022,7 @@ var COOP={
           ?talentUnlockedCount(profile
             ?{talents:botTalentStateFor(profile,u.species)}
             :META.cards[u.species]):null,
-        blessFx:(u.blessFxUntil||0)>time,mimeCopy:!!u.mimeCopy,chibiKey:disp.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:time<(u.engineerAreaUntil||0),engineerRate:time<(u.engineerRateUntil||0),
+        blessFx:(u.blessFxUntil||0)>time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:time<(u.engineerAreaUntil||0),engineerRate:time<(u.engineerRateUntil||0),
         iceSign:!!u.iceSign,iceKing:!!u.iceKing,
         atkAgo:(u.atkAt!==undefined&&time-u.atkAt<FX_ATK_DUR)
           ?Math.round((time-u.atkAt)*100)/100:null,
@@ -2374,7 +2374,7 @@ var COOP={
             furyNeighbors:b.furyNeighbors||0,
             talentRows:speciesHasTalents(u.species)
               ?talentUnlockedCount({talents:botTalentStateFor(sim.profile,u.species)}):null,
-            blessFx:(u.blessFxUntil||0)>sim.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:sim.time<(u.engineerAreaUntil||0),engineerRate:sim.time<(u.engineerRateUntil||0),
+            blessFx:(u.blessFxUntil||0)>sim.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:sim.time<(u.engineerAreaUntil||0),engineerRate:sim.time<(u.engineerRateUntil||0),
             iceSign:!!u.iceSign,iceKing:!!u.iceKing,
             atk:attackAnimState(u,sim.time),
             fallback:TYPES[SPECIES[u.species].type].icon};

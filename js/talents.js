@@ -397,17 +397,17 @@ FORM_PATHS.mrMime=[
    fx:{rateMul:1.12, mastery:true, mimeCopyLower:true, aura:"#9b7ede"}}
 ];
 
-/* Magnemite Engenheiro: forma superior Magneton (Progresso). */
+/* Magnemite Engenheiro: forma superior Magnezone (Progresso). */
 FORM_PATHS.magnemiteEngineer=[
-  {id:"magneton-incendiario", name:"Magneton Incendiário", dex:82, chibiKey:"82-engineer",
+  {id:"magneton-incendiario", name:"Magnezone Incendiário", dex:462, chibiKey:"462-engineer",
    types:["electric","steel"], type:"electric",
    ability:"Progresso", abilityKind:"electric",
-   desc:"Forma superior Magneton: cada fusão também gera uma peça, e a peça tem 10% de chance de subir o nível de fusão do Magnemite que a recebe. +12% de dano.",
+   desc:"Forma superior Magnezone: cada fusão também gera uma peça, e a peça tem 10% de chance de subir o nível de fusão do Magnemite que a recebe. +12% de dano.",
    fx:{dmgMul:1.12, mastery:true, engineerFusionPart:true, engineerPartLevelChance:0.10, aura:"#f5c518"}},
-  {id:"magneton-turbo", name:"Magneton Turbo", dex:82, chibiKey:"82-engineer",
+  {id:"magneton-turbo", name:"Magnezone Turbo", dex:462, chibiKey:"462-engineer",
    types:["electric","steel"], type:"steel",
    ability:"Progresso", abilityKind:"steel",
-   desc:"Forma superior Magneton: cada fusão também gera uma peça, e a peça tem 10% de chance de subir o nível de fusão do Magnemite que a recebe. +12% de velocidade de ataque.",
+   desc:"Forma superior Magnezone: cada fusão também gera uma peça, e a peça tem 10% de chance de subir o nível de fusão do Magnemite que a recebe. +12% de velocidade de ataque.",
    fx:{rateMul:1.12, mastery:true, engineerFusionPart:true, engineerPartLevelChance:0.10, aura:"#9fb4c7"}}
 ];
 /* ===== ÁRVORES NOVAS: 2 caminhos × 4 fileiras (Nv. 9/11/13/15) ===== */
@@ -725,7 +725,8 @@ function speciesDisplay(idx){
   return {name:sp.names[0],dex:dex,
     type:sp.type,types:[sp.type],ability:sp.ability,
     abilityDesc:sp.desc,form:null,
-    chibiKey:sp.chibiKey||(sp.masterOnly&&dex===6?"6-legendary":String(dex))};
+    chibiKey:sp.engineer?dex+"-engineer":
+      (sp.masterOnly&&dex===6?"6-legendary":String(dex))};
 }
 function heroDisplay(hero){
   return {name:hero.name,dex:hero.dex,type:hero.type,types:[hero.type],

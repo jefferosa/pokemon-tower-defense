@@ -940,7 +940,7 @@ function draw(){
       alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
       fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
       talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
-      blessFx:(u.blessFxUntil||0)>G.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:G.time<(u.engineerAreaUntil||0),engineerRate:G.time<(u.engineerRateUntil||0),
+      blessFx:(u.blessFxUntil||0)>G.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:G.time<(u.engineerAreaUntil||0),engineerRate:G.time<(u.engineerRateUntil||0),
       iceSign:!!u.iceSign,iceKing:!!u.iceKing,atk:attackAnimState(u,G.time),
       frozen:(u.frozenUntil||0)>G.time,sleeping:((u.sleepUntil||0)>G.time),swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
@@ -967,7 +967,7 @@ function draw(){
       var hover=dragHoverState(BoardDrag);
       dragView={active:true,fromC:BoardDrag.fromC,fromR:BoardDrag.fromR,
         x:BoardDrag.x,y:BoardDrag.y,stage:du2.stage,species:du2.species,
-        chibiKey:ddisp.chibiKey||null,
+        chibiKey:ddisp.form?ddisp.chibiKey:fusionChibiKey(du2.species,du2.stage),
         dex:ddisp.form?ddisp.dex:fusionDex(du2.species,du2.stage),
         aura:ddisp.form?ddisp.form.fx.aura:null,
         iceSign:!!du2.iceSign,iceKing:!!du2.iceKing,

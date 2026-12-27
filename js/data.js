@@ -167,9 +167,9 @@ var SPECIES = [
      Magnemites adjacentes. Libera na Arena 3. */
   {arena:3, type:"electric", rarity:"epico", cat:"dano", target:"first", engineer:true,
    chibiKey:"81-engineer",
-   dex:[81,81,81], names:["Magnemite","Magnemite Alfa","Magnemite Supremo"],
-   dmg:380, rate:1/0.56, crit:0.05, bonusDmg:114, heroCd:6.5, ability:"Vínculo Magnético",
-   desc:"Carta épica de dano elétrico: ataca o primeiro da fila a cada 0,56s. Magnemites em casas vizinhas (cima, baixo, esquerda ou direita) ficam vinculados: cada Magnemite vinculado a mais aumenta o dano de todos do vínculo em 8,5% (+0,5% por nível de coleção), com teto de conexões. Diagonal não vincula. É uma carta separada do Magnemite raro de suporte."}
+   dex:[81,82,462], names:["Magnemite","Magneton","Magnezone"],
+   dmg:145, rate:1/0.56, crit:0.05, bonusDmg:44, heroCd:6.5, ability:"Vínculo Magnético",
+   desc:"Carta épica de dano elétrico: ataca o primeiro da fila a cada 0,56s (−0,02s por nível de coleção, até 0,40s). Em batalha evolui com a fusão: Magnemite (fusão 1–2), Magneton (3–5) e Magnezone (6–7), sempre de capacete de engenheiro. Magnemites em casas vizinhas (cima, baixo, esquerda ou direita) ficam vinculados: cada um vinculado a mais aumenta o dano de todos do vínculo em 8,5% (+0,5% por nível de coleção), com teto de conexões. Diagonal não vincula. É uma carta separada do Magnemite raro de suporte."}
 ];
 /* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
    Exige o MESMO nível de fusão/forma ao redor da unidade. */
@@ -330,7 +330,8 @@ function mimicText(){
     "arraste o <b>Mime Jr. sobre outra carta</b>, ou <b>outra carta sobre o Mime Jr.</b> O resultado é uma carta aleatória do deck "+
     "no nível seguinte e os <b>efeitos de fusão da outra unidade funcionam como de costume</b> (Sinal de Gelo, almas do Moltres etc.). "+
     "Mime Jr. com Mime Jr. funde normalmente. <b>Não funde com nível diferente nem na coroa.</b> "+
-    "Se o <b>Mr. Mime estiver no mesmo deck</b>, a Mímica <b>sempre falha</b> — só a fusão normal entre dois Mime Jr. continua valendo.";
+    "Se o <b>Mr. Mime estiver no mesmo deck</b>, a Mímica <b>sempre falha</b> — só a fusão normal entre dois Mime Jr. continua valendo. "+
+    "O Mime Jr. <b>não evolui para Mr. Mime</b> em batalha: são cartas separadas (épica e lendária).";
 }
 function harlequinText(){
   return "🃏 <b>Cópia do Palco (só do Mr. Mime):</b> carta <b>lendária de suporte especial</b> da Arena 5, de dano baixo: "+
@@ -340,7 +341,8 @@ function harlequinText(){
     "<b>Habilidades que não causam dano não são alteradas.</b> A cópia permanece até a unidade ser <b>fundida com outra</b> ou "+
     "<b>movida pela troca do Abra</b>. Cada cópia rende <b>1 carta de baralho</b>: juntando <b>3 cartas</b> até o fim do período de 1 minuto, "+
     "o time ganha <b>+20% de dano</b> e <b>+10% de ganho de mana</b> no período seguinte. "+
-    "Com o talento de nível 15 <b>Copiar e Colar</b>, ele também copia unidade de <b>nível inferior</b> e assume o nível dela.";
+    "Com o talento de nível 15 <b>Copiar e Colar</b>, ele também copia unidade de <b>nível inferior</b> e assume o nível dela. "+
+    "O Mr. Mime já é a forma final: <b>não evolui</b> em batalha e é uma carta separada do Mime Jr. épico.";
 }
 
 /* ===== VÍNCULO MAGNÉTICO (Magnemite Engenheiro épico) =====
@@ -352,21 +354,21 @@ function isEngineerSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].engineer);}
 function engineerSpeciesIdx(){for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].engineer)return i;return -1;}
 function magnemiteStats(level){
   level=Math.max(1,Math.min(15,level||1));
-  var dmg=380+56*(level-1);
-  var interval=Math.max(0.34,0.56-0.02*(level-1));
+  var dmg=145+11*(level-1);
+  var interval=Math.max(0.40,0.56-0.02*(level-1));
   return {dmg:dmg,bonusDmg:dmg*0.30,interval:interval,rate:1/interval,
     linkPct:0.085+0.005*(level-1),heroCd:6.5+0.5*(level-1)};
 }
 function engineerText(){
   return "🧲 <b>Vínculo Magnético (só do Magnemite épico):</b> carta <b>épica de dano elétrico</b> da Arena 3: "+
-    "<b>380 de dano (+56 por nível de coleção)</b>, ataca o <b>primeiro da fila a cada 0,56s</b> "+
-    "(−0,02s por nível) e reduz a recarga do herói em <b>6,5% (+0,5% por nível)</b>. "+
+    "<b>145 de dano (+11 por nível de coleção)</b>, ataca o <b>primeiro da fila a cada 0,56s</b> "+
+    "(−0,02s por nível, até 0,40s). Em batalha ele <b>evolui com a fusão</b>: Magnemite (1–2), Magneton (3–5) e Magnezone (6–7), e reduz a recarga do herói em <b>6,5% (+0,5% por nível)</b>. "+
     "Magnemites em <b>casas vizinhas</b> (cima, baixo, esquerda ou direita; diagonal não conta) ficam "+
     "<b>vinculados</b> — a faísca entre eles mostra o vínculo — e <b>cada Magnemite vinculado a mais</b> "+
     "aumenta o dano de <b>todos do vínculo em 8,5% (+0,5% por nível)</b>, com teto de conexões contadas. "+
     "Fundir, trocar de lugar ou perder um vizinho desfaz o vínculo na hora. "+
     "É uma carta separada do Magnemite raro de suporte. Com talentos, ele lança <b>peças</b> ao surgir "+
-    "e a cada 30s, e na forma final vira <b>Magneton</b>: cada fusão também gera uma peça, que pode "+
+    "e a cada 30s, e na forma final de talento vira <b>Magnezone</b> supremo: cada fusão também gera uma peça, que pode "+
     "subir o nível de fusão de um Magnemite.";
 }
 function alignmentShortText(){
@@ -591,6 +593,15 @@ function fusionDex(idx,stage){
 function fusionName(idx,stage){
   var sp=SPECIES[idx];
   return sp.names[Math.min(evoStageOf(stage),sp.names.length-1)];
+}
+/* Sprite chibi da unidade no nível de fusão: o Magnemite
+   Engenheiro evolui de capacete (81/82/462-engineer), sem
+   confundir com o Magnemite raro; Charizard Lendário idem. */
+function fusionChibiKey(idx,stage){
+  var sp=SPECIES[idx], dex=fusionDex(idx,stage);
+  if(sp.engineer)return dex+"-engineer";
+  if(sp.masterOnly)return "6-legendary";
+  return String(dex);
 }
 function fusionText(){
   return "Unidades têm 7 níveis de fusão, identificados só pela forma grande ao redor do Pokémon (sem número): círculo (1) → folha (2) → triângulo (3) → losango (4) → escudo (5) → hexágono (6) → heptágono com coroa (7, máximo), na cor de cada Pokémon. "+

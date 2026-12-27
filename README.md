@@ -1785,3 +1785,45 @@ Sem APK novo e sem SQL novo: carta nova no **fim do elenco (índice
 - Sprites chibi próprios (base, Oráculo e União, parado+ataque)
   empacotados em `sheet-2.webp`/`attack-2.webp` (folha 2 agora
   2048×1024); fontes em `assets/sprites-chibi/xerneas-src/`.
+
+## Mime Jr. e Mr. Mime: sprites fiéis + cópia/fusão corrigidas (1.77)
+
+Atualização obrigatória (`contentVersion 78`, todos os `?v=78`).
+Sem APK novo e sem SQL novo; números, economia e save intactos.
+
+- **Sprites refeitas** a partir das referências oficiais, no chibi
+  aprovado (cabeça enorme, corpinho curto, contorno grosso),
+  parado + ataque: **Mime Jr.** (chapéu azul pontudo com bolinha
+  branca, rosto rosa, nariz vermelho, círculo vermelho no peito) e
+  **Mr. Mime** (cabelo azul em duas pontas, ombros/joelhos rosas
+  redondos, círculo rosa no peito, mãos brancas de dedos redondos,
+  sapatos azuis de palhaço — sem coroa, sem gola de palhaço, sem
+  cabelo loiro). A **forma de talento 15** foi refeita no mesmo
+  padrão (cartola roxa, gravata borboleta, capa roxa/dourada),
+  mantendo o Mr. Mime reconhecível. Empacotadas nas folhas
+  substituindo as células atuais sem deslocar as demais
+  (`439` em `sheet-2`, `122` em `sheet-1`/`attack-1`, `122-form`
+  em `sheet-2`); as poses de ataque do Mime Jr. e da forma, que
+  faltavam nos mapas, entraram em células livres de
+  `attack-2.webp`. Fontes em `assets/sprites-chibi/mime-src/`.
+- **Bug da fusão corrigido:** arrastar Mr. Mime sobre outro
+  Mr. Mime era interceptado pela ramificação da Cópia do Palco no
+  hover do arrasto, então nunca fundia. Agora cópia só vale em
+  **outra carta** (`canMimeCopy` exclui a mesma espécie, valendo
+  jogador, bot do PvP e cooperativo) e **Mr. Mime + Mr. Mime do
+  mesmo nível funde normalmente** (resultado aleatório do deck,
+  nível seguinte), com destaque dourado de fusão ao selecionar.
+  Mime Jr. + Mime Jr. continua fundindo mesmo com Mr. Mime no
+  deck, e a Mímica em outra carta continua falhando com Mr. Mime
+  no deck, como antes.
+- **Cópia do Palco mais confiável no aparelho:** a lógica de
+  copiar já funcionava no caminho local, mas soltar alguns pixels
+  fora da casa alvo (dedo cobrindo a unidade) caía na casa vazia
+  ao lado e nada acontecia. O arrasto ganhou **ímã de soltura**:
+  casa vazia sob o dedo mira a unidade ocupada mais próxima
+  (centro a até ~78px lógicos, fora a origem), com o destaque
+  sempre na casa que vai receber a ação. O `pointerup` com
+  coordenada zerada/velha não sobrescreve mais a última posição
+  do arrasto, e se um alvo válido mesmo assim não executar
+  (ex.: envio ao anfitrião do cooperativo), o jogo avisa
+  "🃏 Cópia não foi — tente de novo!" em vez de silêncio.

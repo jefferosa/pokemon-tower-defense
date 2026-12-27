@@ -99,7 +99,7 @@ var SPECIES = [
   {arena:2, type:"poison",   rarity:"raro",  cat:"suporte", support:[{kind:"mana",value:1}], target:"near",   dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:120, rate:1.85, crit:0.06, bonusDmg:36, heroCd:6,  ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos. Controle tem retorno decrescente; chefes resistem ainda mais."},
   {arena:4, type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:190, rate:1.25, crit:0.05, bonusDmg:57, heroCd:6,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano. Controle tem retorno decrescente; chefes resistem ainda mais."},
   {arena:3, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:255, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:430, rate:1.05, crit:0.08, bonusDmg:172, heroCd:5, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo e a maldição espalha para os monstros ao redor dele. Alcance médio-curto: cobre uma faixa boa do caminho ao redor dela, mas não o tabuleiro todo."},
-  {arena:2, type:"psychic",  rarity:"epico", cat:"suporte", target:"first", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:113, rate:1.7241, crit:0.05, bonusDmg:34, heroCd:6, ability:"Teletransporte Purificador", desc:"Suporte de reposicionamento, de dano baixo: ataca o primeiro da fila a cada 0,58s (no nível máximo de coleção chega a ~302 de dano). É a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, folha com folha, até heptágono com heptágono) e as duas trocam de posição, por 10 de mana e recarga de 7s, purificando a carta trocada de efeitos negativos. Depois da troca ele dorme por 2,5s: protegido de efeitos negativos, mas sem atacar, trocar ou fundir. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente (resultado aleatório do deck)."},
+  {arena:2, type:"psychic",  rarity:"epico", cat:"suporte", target:"first", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:113, rate:1.7241, crit:0.05, bonusDmg:34, heroCd:6, ability:"Teletransporte Purificador", desc:"Suporte de reposicionamento, de dano baixo: ataca o primeiro da fila a cada 0,58s (no nível máximo de coleção chega a ~302 de dano). É a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, folha com folha, até heptágono com heptágono) e as duas trocam de posição, sem custo de mana e com recarga de 7s, purificando a carta trocada de efeitos negativos. Depois da troca ele dorme por 2,5s: protegido de efeitos negativos, mas sem atacar, trocar ou fundir. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente (resultado aleatório do deck)."},
   {arena:5, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:360, rate:0.95, crit:0.15, bonusDmg:144, heroCd:5, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
   /* ===== Cartas de Kanto liberadas por arena (PvP) =====
      Só os 151 de Kanto nesta fase. Linhas de 1–2 estágios repetem a
@@ -155,10 +155,10 @@ var SPECIES = [
 ];
 /* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
    Exige o MESMO nível de fusão/forma ao redor da unidade. */
-var SWAP_MANA_COST=10, SWAP_COOLDOWN=7, SWAP_SLEEP=2.5;
+var SWAP_MANA_COST=0, SWAP_COOLDOWN=7, SWAP_SLEEP=2.5;
 function isSwapSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].swap);}
 function swapAbilityText(){
-  return "🔮 Teletransporte Purificador: ataca o primeiro da fila. Arraste esta carta para cima de outra com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, folha com folha, até heptágono com heptágono) e as duas trocam de lugar por "+SWAP_MANA_COST+" de mana, com recarga de "+SWAP_COOLDOWN+"s nesta unidade, purificando a carta trocada de efeitos negativos. Depois da troca, Abra/Kadabra/Alakazam dorme por 2,5s: protegido de efeitos negativos, mas sem atacar, trocar ou fundir. Arrastar para cima de outro Abra/Kadabra/Alakazam igual funde normalmente, com resultado aleatório do deck. É a única forma de reposicionar uma carta já em campo.";
+  return "🔮 Teletransporte Purificador: ataca o primeiro da fila. Arraste esta carta para cima de outra com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, folha com folha, até heptágono com heptágono) e as duas trocam de lugar sem custo de mana, com recarga de "+SWAP_COOLDOWN+"s nesta unidade, purificando a carta trocada de efeitos negativos. Depois da troca, Abra/Kadabra/Alakazam dorme por 2,5s: protegido de efeitos negativos, mas sem atacar, trocar ou fundir. Arrastar para cima de outro Abra/Kadabra/Alakazam igual funde normalmente, com resultado aleatório do deck. É a única forma de reposicionar uma carta já em campo.";
 }
 /* ===== SINCRONIA MENTAL (alinhamento de UMA lendária) =====
    Só o Mewtwo ganha bônus por alinhar — nenhuma outra carta ganha
@@ -189,7 +189,7 @@ function alignmentText(){
     "recebe os dois bônus, <b>+50% de dano adicional</b> e os ataques dele <b>explodem em área</b> "+
     "(vizinhos do alvo recebem 55% do dano). Vale qualquer nível de fusão; quebrou a linha, o bônus some. "+
     "Carta em campo não se move livremente: a linha se monta invocando e fundindo — só Abra/Kadabra/Alakazam "+
-    "troca de lugar com outra carta do mesmo nível de fusão/forma (10 de mana, recarga de 7s), "+
+    "troca de lugar com outra carta do mesmo nível de fusão/forma (sem custo de mana, recarga de 7s), "+
     "arrastando ele para cima dela.";
 }
 /* ===== FÚRIA ÍGNEA (habilidade de UMA lendária: Moltres) =====

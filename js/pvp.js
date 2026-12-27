@@ -635,8 +635,7 @@ BotSim.prototype.think=function(){
   }
   /* Troca de lugar do Abra: mesmas regras do jogador — só
      arrastando o Abra sobre carta diferente com o mesmo nível de
-     fusão/forma, custando mana e com recarga (talentos do Abra do
-     bot reduzem custo/recarga). O bot só troca se melhorar a
+     fusão/forma, sem custo de mana e com recarga. O bot só troca se melhorar a
      Sincronia Mental dele — sem Mewtwo em campo, não há o que
      alinhar. Nunca move livremente. */
   var botSwapTb=botTalentBonuses(this.profile,

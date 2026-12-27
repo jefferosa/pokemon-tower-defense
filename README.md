@@ -33,7 +33,7 @@ js/
   pvp.js              PvP ranqueado online (Realtime) + bot por arena + PvP amistoso entre amigos
   coop.js             Cooperativo em mapa único (lotes, ajuda mútua, 3 corações da dupla, mana dividida) + bot aliado
   friends.js          Amigos: busca por nome, pedidos, presença online, convite p/ Cooperativo e desafio amistoso
-  anim-sprites.js     Visual de batalha: sprites chibi top-down (assets/sprites-chibi/), imóvel parado, giro só no ataque/caminhada, placa geométrica de fusão por raridade
+  anim-sprites.js     Visual de batalha: sprites chibi top-down (assets/sprites-chibi/), imóvel parado, giro só no ataque/caminhada, forma geométrica de fusão na cor do Pokémon, sem número
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
@@ -1024,13 +1024,13 @@ nenhuma regra de batalha muda.
 
 - **Login obrigatório:** sem sessão, só aparece a tela de entrar/criar
   conta e o jogo não abre nem salva progresso. Com sessão ativa,
-  entra direto na tela inicial. Sair (engrenagem ⚙️ → Sair da conta)
+  entra direto na tela inicial. Sair (menu ☰ → Configurações → Sair da conta)
   volta para a tela de login.
 - **Criar conta** pede **nome de usuário** (nome da conta no jogo,
   ex.: "Dark"; único, 3–20 caracteres sem espaços), **e-mail** e
   **senha**. **Entrar** aceita **usuário ou e-mail** + senha. O nome
   de usuário é o nome que aparece no hub e para o oponente no PvP;
-  dá para trocar o nome de exibição depois nas configurações ⚙️.
+  dá para trocar o nome de exibição depois em Configurações (menu ☰).
 - Por trás, contas novas usam um e-mail interno derivado do usuário
   (`usuario@contas.example.com`) no Supabase Auth e o e-mail de
   verdade fica só na tabela `profiles`, protegida por RLS (cada um
@@ -1041,7 +1041,7 @@ nenhuma regra de batalha muda.
   e-mail do Supabase Auth precisa ficar **desligada**.
 - **Conta antiga (só e-mail):** continua entrando pelo e-mail e, na
   primeira entrada, o jogo pede para escolher o nome da conta (dá
-  para deixar para depois). Nas configurações ⚙️ aparece "Ativar
+  para deixar para depois). Em Configurações (menu ☰) aparece "Ativar
   login por usuário" para passar a entrar também pelo usuário,
   mantendo o login pelo e-mail.
 - Com conta: o progresso fica na tabela `game_saves` e sincroniza
@@ -1050,7 +1050,7 @@ nenhuma regra de batalha muda.
 - Ao entrar, se o progresso local e o da conta forem diferentes, vence
   o mais avançado (`progressScore` em `js/save.js`); nada é apagado em
   silêncio.
-- **Configurações ⚙️** (engrenagem no topo do hub): som, vibração,
+- **Configurações ⚙️** (menu ☰ no topo do hub): som, vibração,
   efeitos visuais, nome no jogo, como jogar e sair da conta. Som,
   vibração e efeitos ficam salvos no aparelho.
 - O botão "Continuar com Google" foi removido ; a função
@@ -1147,5 +1147,31 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
   Missões, Passe, Trilha, Carreira e Amigos, cada um com selo de
   resgate/pedido; o botão do menu mostra o total pendente
   (incluindo pedidos de amizade). Nenhuma função some — só agrupa.
+  (Na 1.62 o menu saiu do meio da tela: ficou só o ícone ☰ no
+  topo, no lugar da engrenagem, e Configurações entrou nele.)
 - Sem rolagem no hub e sem corte em 360×640, 390×844 e 360×560
   (regras compactas por altura no fim de `css/styles.css`).
+
+## Forma de fusão legível + habilidade na foto (1.62)
+
+- **Sem número embaixo**: o selo numérico do nível de fusão saiu.
+  As 7 formas (círculo, folha, triângulo, losango, escudo,
+  hexágono, heptágono com coroa) ficaram maiores, ocupando quase
+  toda a casa, com contorno bem grosso e preenchimento saturado
+  na cor de cada Pokémon — o nível se identifica só pela forma,
+  inclusive ao selecionar/arrastar (forma um pouco maior).
+- **Sem botão Sacrifício e sem texto "sem mana"**: cartas sem
+  nível de mana (Moltres hoje; futuras pelo mesmo caminho
+  `hasNoManaLevel`/`activateDockAbility`) ativam a habilidade
+  **tocando na foto no dock**, como quem sobe de nível. Sobre a
+  foto aparecem selo 🔥, varredura de recarga e a linha compacta
+  de cantos/almas; tocar sem estar pronta avisa o motivo
+  (recarga/cantos vazios) sem consumir. Vale campanha, PvP e
+  Cooperativo (convidado avisa na hora; anfitrião aplica); o bot
+  segue usando a habilidade como antes.
+- **Menu só nos três riscos ☰ do topo**: o botão grande do meio
+  da tela inicial saiu e a engrenagem também — no lugar dela fica
+  só o ☰ (com selo de pendências). O menu agrupa Missões, Passe,
+  Trilha, Carreira, Amigos **e Configurações** (som, vibração,
+  efeitos, nome no jogo, como jogar e sair da conta), deixando o
+  hub ainda mais limpo.

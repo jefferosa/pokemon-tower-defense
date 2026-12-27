@@ -1135,3 +1135,17 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
 - A troca de lugar da linha **Abra/Kadabra/Alakazam** passou a custar
   **0 de mana** para jogador, bot do PvP e cooperativo. Recarga de 7s,
   purificação da carta trocada, sono de 2,5s e bloqueios continuam iguais.
+
+## Tela inicial limpa + menu único (1.61)
+
+- Hub redesenhado para respirar: recursos compactos no topo,
+  perfil + arena/troféus em faixa enxuta (progresso para a próxima
+  arena), herói + deck de 5 num bloco único bem espaçado, PvP
+  Ranqueado em destaque e Campanha/Cooperativo lado a lado com
+  subtítulo curto. Navegação inferior mantida.
+- **Um menu só** (`#homeMenuBtn` → `#homeMenuOverlay`) agrupa
+  Missões, Passe, Trilha, Carreira e Amigos, cada um com selo de
+  resgate/pedido; o botão do menu mostra o total pendente
+  (incluindo pedidos de amizade). Nenhuma função some — só agrupa.
+- Sem rolagem no hub e sem corte em 360×640, 390×844 e 360×560
+  (regras compactas por altura no fim de `css/styles.css`).

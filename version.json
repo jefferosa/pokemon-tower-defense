@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Zapdos refeito: cadeia de cargas, estado carregado, Professor e forma Megawatt.",
-  "contentVersion": 71,
-  "contentVersionName": "1.70",
+  "changelog": "Atributos só com números, talento do nível 15 único no centro com descrição inteira e detalhe da carta em tela cheia.",
+  "contentVersion": 73,
+  "contentVersionName": "1.72",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.70"
+  "version": "1.72"
 }

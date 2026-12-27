@@ -858,12 +858,13 @@ nenhuma regra de batalha muda.
   campanha foram substituídos pelo PvP começando do zero na Arena 1,
   como pedido ("jogadores devem começar na arena 1").
 - **Cartas por arena:** o elenco é de Kanto (dex ≤ 151), mais o
-  Celebi (dex 251, Arena 7), e cada carta libera ao alcançar a arena dela — aparece
+  Celebi (dex 251, Arena 7), o Mime Jr. (dex 439, Arena 5) e o
+  Xerneas (dex 716, Arena 3), e cada carta libera ao alcançar a arena dela — aparece
   bloqueada com "🔒 Arena X" na coleção/detalhe e baús/loja/recompensas
   só entregam cartas já liberadas. Arena 1: iniciais, Geodude, Pidgey,
   Caterpie (sem épico/lendário) · Arena 2: Swinub, Zubat, Oddish,
   Weedle, **Abra 🔮, Articuno 👑** · Arena 3: Machop, Nidoran♂,
-  Poliwag, **Gastly 🔮, Magnemite épico 🔮** · Arena 4: Magnemite, Bellsprout, Tentacool,
+  Poliwag, **Gastly 🔮, Magnemite épico 🔮, Xerneas 👑** · Arena 4: Magnemite, Bellsprout, Tentacool,
   **Scyther 🔮, Zapdos 👑** · Arena 5: Ponyta, Rhyhorn, **Dratini 🔮, Mime Jr. 🔮, Mr. Mime 👑** ·
   Arena 6: Eevee, **Lapras 🔮, Moltres 👑** · Arena 7: **Snorlax 🔮,
   Celebi 👑** · Arena 8: **Aerodactyl 🔮, Mew 👑** · Arena 9:
@@ -884,14 +885,15 @@ nenhuma regra de batalha muda.
   farma, quem já tem troféus resgata os atrasados. Nos marcos das
   **Arenas 7, 8, 9, 10 e prestígio**, o prêmio é um **baú de carta
   lendária**: uma lendária aleatória entre as liberadas naquela
-  arena (A7: 4 possíveis com o Celebi, A8: 5, A9: 6, A10+: 7 com
+  arena (A7: 6 possíveis com o Celebi, A8: 7, A9: 8, A10+: 9 com
   Charizard Lendário); repetida vira cópia, nova entra no Nv. 7.
-- **Lendários 👑:** Articuno, Zapdos, Moltres, Celebi, Mewtwo, Mew e
-  **Charizard Lendário** são **raridade lendária**, acima de épico:
-  moldura dourada, atributos reforçados, subir de nível custa 3×
-  moedas e são raros de verdade, liberando aos poucos da Arena 2
-  em diante. O elenco tem
-  **35 cartas**; carta nova sempre entra no fim da lista para não
+- **Lendários 👑:** Articuno, Xerneas, Zapdos, Mr. Mime, Moltres,
+  Celebi, Mewtwo, Mew e **Charizard Lendário** são **raridade
+  lendária**, acima de épico: moldura dourada, atributos reforçados
+  e raros de verdade, liberando aos poucos da Arena 2 em diante
+  (Articuno 2, Xerneas 3, Zapdos 4, Mr. Mime 5, Moltres 6, Celebi 7,
+  Mew 8, Mewtwo 9, Charizard Lendário 10). O elenco tem
+  **39 cartas**; carta nova sempre entra no fim da lista para não
   deslocar índices do save. O **Charizard Lendário** é carta separada,
   mais forte que a linha comum (dano 28, mira grupo maior, habilidade
   Chama do Campeão, talentos Mega Charizard X/Gigantamax) — o
@@ -1711,3 +1713,75 @@ Snorlax 620→470, Machop 390→275, Aerodactyl 390→285, Magikarp
 - Bot usa alinhamento/Incremento/orbes; cooperativo sincroniza
   Incremento/orbes/esfera; espelho online mostra orbes, esfera e
   Incremento.
+
+
+## Xerneas lendário estilo Invocador (1.76)
+
+Atualização obrigatória (`contentVersion 77`, todos os `?v=77`).
+Sem APK novo e sem SQL novo: carta nova no **fim do elenco (índice
+38)**, save antigo entra com ela bloqueada e decks intactos.
+
+- **Carta:** Xerneas lendário de **suporte**, alvo Primeiro, tipo
+  Fada com talentos de **núcleo de Planta 🌿**, liberado na
+  **Arena 3** (a única arena sem lendária: Articuno 2, Xerneas 3,
+  Zapdos 4, Mr. Mime 5, Moltres 6, Celebi 7, Mew 8, Mewtwo 9,
+  Charizard Lendário 10). Nasce no Nv. 7, repetida = 1 cópia, entra
+  em baús/loja/trilha/carreira pela arena e no Baú Lendário do
+  Cooperativo em qualquer arena, como as outras lendárias.
+- **Atributos** (ancorados no Nv. 7): dano **89 +22/nível**, ataque
+  a cada **1,5s**, recarga da Substituição **26s −1s/nível** (18s
+  no Nv. 15), recarga do herói **−5% (+0,5%/nível)**. DPS ≈59 no
+  Nv. 7 e ≈177 no Nv. 15: suporte lendário bem abaixo da escada
+  de dano — a força dele é invocar.
+- **Invocação (regra exata):** UMA vez por fusão concluída
+  envolvendo o Xerneas — ele **consumido** na fusão **ou surgindo
+  como resultado** dela, sem duplicar quando os dois acontecem.
+  A Bênção do Celebi sobre o Xerneas também conta; Mime Jr.
+  fundindo com ele conta; cópia do Mr. Mime, troca do Abra, peça
+  do Engenheiro e lacaio não contam. Invoca **unidade aleatória
+  do deck** (pode ser outro Xerneas) em **casa vazia aleatória
+  obrigatória**: fusão 1, com **10% de fusão 2** e **2% de fusão
+  3**. Sem casa vazia, nada é invocado e o jogo avisa.
+- **Substituição:** sem nível de mana; **tocar na foto no dock**
+  transforma a **última unidade invocada por ele** em outra
+  aleatória do deck, na **mesma classe de fusão**. Sem alvo
+  válido em campo, avisa e a recarga **não** é consumida. A
+  unidade transformada continua sendo a última invocada.
+- **Oráculo:** com talento da fileira 1, cada Xerneas que surge
+  tem **30%** de virar Oráculo (sprite próprio de chifres
+  cristalinos brilhando, parado+ataque; forma do Nv. 15 tem
+  prioridade visual, Oráculo aparece pelo selo/anel).
+- **Talentos 9/11/13 + 15 único** (núcleo de Planta, 2/3/5/8):
+  **Invocação Múltipla** (30% Oráculo; fusão do Oráculo invoca 2;
+  Substituição até 3 vezes seguidas sem recarga), **Invocação
+  Aprimorada** (30% Oráculo; invocada já vem fusão 2, 15% fusão
+  3, 3% fusão 4; Substituição transforma Xerneas aleatório da
+  classe mais alta), **Maldição dos Espíritos** (ao surgir
+  Xerneas 20%, Oráculo 100%: próxima invocação paga do oponente
+  +20% no PvP; em campanha/cooperativo a sua custa −20%),
+  **Bênção dos Espíritos** (idem: a sua próxima invocação paga
+  −30%; pendências acumulam com piso/teto e só a invocação paga
+  consome), **Dádiva Ancestral** e **Ira Ancestral** (Oráculo
+  consumido em fusão rende espíritos iguais à classe dele, Bênção
+  sobre Oráculo rende 1, máx. 40; Dádiva: ao invocar, +2% de dano
+  por espírito a todas as unidades por 10s +0,5s/espírito, com
+  10+ espíritos 20% ao surgir qualquer unidade; Ira: ao invocar,
+  chamas pequenas proporcionais à classe até os monstros do
+  oponente/caminho, Oráculo consumido deixa unidades do oponente
+  35% mais lentas por 5s +0,3s/espírito no PvP e monstros 35%
+  mais lentos nos outros modos, com 10+ espíritos também na
+  Substituição) e **União com a Natureza** único no 15 (a cada 2
+  espíritos, crítico do time +30 pontos e do oponente −15 por 8s
+  no PvP; com 10+ espíritos dispara sempre ao ganhar espírito;
+  forma/sprite próprio de chifres luminosos com folhas/flores).
+- **Bot/cooperativo/espelho:** bot usa invocação e Substituição
+  (só com alvo válido e monstros em campo ou tabuleiro cheio) e
+  sofre Maldição/Ira/União; cooperativo sincroniza invocação,
+  Substituição (ação do convidado validada pelo anfitrião),
+  Oráculo, espíritos, custo pendente e última invocada, inclusive
+  na restauração após recarregar; espelho online mostra Oráculo,
+  unidade invocada e espíritos, e efeitos cruzados vão por
+  broadcast validado/clampado.
+- Sprites chibi próprios (base, Oráculo e União, parado+ataque)
+  empacotados em `sheet-2.webp`/`attack-2.webp` (folha 2 agora
+  2048×1024); fontes em `assets/sprites-chibi/xerneas-src/`.

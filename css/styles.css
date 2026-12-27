@@ -3830,3 +3830,16 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .talent-gem.detail-stones{width:22px;height:22px}
   .talent-gem.detail-stones.stage-4{width:31px;height:22px}
 }
+
+/* Atributos estilo cartões azul/ciano: ícone à esquerda, rótulo
+   escuro, valor branco em negrito, ganho em amarelo. */
+.attr-tile{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#dbe4f0,#c3d0e2);border:2px solid rgba(255,255,255,.65);border-radius:16px;padding:10px 12px;box-shadow:0 2px 0 rgba(15,23,42,.18)}
+.attr-tile.hot{background:linear-gradient(180deg,#2fd4e8,#12b5d6);border-color:rgba(255,255,255,.75)}
+.attr-icon{font-size:30px;line-height:1;flex:0 0 auto;filter:drop-shadow(0 2px 1px rgba(15,23,42,.35))}
+.attr-body{display:flex;flex-direction:column;min-width:0}
+.attr-label{font-size:13px;font-weight:1000;text-transform:none;letter-spacing:0;color:#1e3a5f}
+.attr-tile b{margin-top:1px;font-size:17px;line-height:1.25;color:#fff;text-shadow:0 1.5px 0 rgba(15,23,42,.45);overflow-wrap:break-word}
+.attr-tile:not(.hot) b{color:#fff}
+.attr-tile.wide b{font-size:14px}
+.stat-gain{color:#ffe600;font-weight:1000;text-shadow:0 1.5px 0 rgba(15,23,42,.55)}
+@media (max-width:380px){.attr-icon{font-size:24px}.attr-tile b{font-size:15px}.attr-label{font-size:12px}}

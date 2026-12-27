@@ -857,15 +857,14 @@ nenhuma regra de batalha muda.
   só entregam cartas já liberadas. Arena 1: iniciais, Geodude, Pidgey,
   Caterpie (sem épico/lendário) · Arena 2: Swinub, Zubat, Oddish,
   Weedle, **Abra 🔮, Articuno 👑** · Arena 3: Machop, Nidoran♂,
-  Poliwag, **Gastly 🔮** · Arena 4: Magnemite, Bellsprout, Tentacool,
-  **Scyther 🔮, Zapdos 👑** · Arena 5: Ponyta, Rhyhorn, **Dratini 🔮** ·
+  Poliwag, **Gastly 🔮, Magnemite épico 🔮** · Arena 4: Magnemite, Bellsprout, Tentacool,
+  **Scyther 🔮, Zapdos 👑** · Arena 5: Ponyta, Rhyhorn, **Dratini 🔮, Mime Jr. 🔮, Mr. Mime 👑** ·
   Arena 6: Eevee, **Lapras 🔮, Moltres 👑** · Arena 7: **Snorlax 🔮,
   Celebi 👑** · Arena 8: **Aerodactyl 🔮, Mew 👑** · Arena 9:
   **Magikarp 🔮, Mewtwo 👑** · Arena 10: **Charizard Lendário 👑**.
-  Ou seja: a partir da Arena 2 já pode vir épico e lendário — +1
-  épico por arena até todos na 9 e lendários liberando aos poucos
-  (1 na A2/A3, 2 na A4/A5, 3 na A6, 4 na A7, 5 na A8, 6 na A9/A10,
-  + Charizard Lendário em fontes difíceis na A10; exceção: o
+  Ou seja: a partir da Arena 2 já pode vir épico e lendário, com
+  épicos e lendários liberando aos poucos até todos na 9/10
+  (+ Charizard Lendário em fontes difíceis na A10; exceção: o
   Baú Lendário do Cooperativo sorteia qualquer lendária sem
   filtro de arena).
 - **Trilha de Troféus 🏆:** tela própria pelo hub (tocar na arena
@@ -1222,7 +1221,7 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
     almas do Moltres). Nível diferente e coroa (7) não fundem.
     **Com Mr. Mime no mesmo deck, a Mímica sempre falha** (só
     Mime Jr.+Mime Jr. funde normal).
-  - **Mr. Mime lendário** (Arena 6, suporte psíquico, nasce Nv. 7,
+  - **Mr. Mime lendário** (Arena 5 desde a 1.66; na 1.65 era Arena 6 — suporte psíquico, nasce Nv. 7,
     cópias 1/2/3...): dano 61 +13/nível, intervalo 1s, recarga do
     herói 5% +0,5%. **Cópia do Palco**: arrastar sobre unidade do
     mesmo nível de fusão transforma ele em cópia dela na casa dele
@@ -1244,7 +1243,7 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
     dano por 2s e não usa habilidade de chefe por 2s, uma vez por
     monstro) e Nv. 15 Copiar e Colar (forma superior: copia mesmo
     nível ou inferior, assumindo o nível da copiada).
-  - **Magnemite épico** (Arena 6, dano elétrico, carta SEPARADA do
+  - **Magnemite épico** (Arena 3 desde a 1.66; na 1.65 era Arena 6 — dano elétrico, carta SEPARADA do
     Magnemite raro de suporte já existente — mesma espécie, papel
     diferente, como o Charizard Lendário): dano 380 +56/nível,
     intervalo 0,56s −0,02s/nível, recarga do herói 6,5% +0,5%.
@@ -1277,4 +1276,18 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
   detalhes (Mime Jr. bebê rosa, Mr. Mime de coroa, Magnemite de
   capacete de engenheiro, Magneton com faísca).
 - Versão 1.65 obrigatória, contentVersion 66, todos os `?v=66`
+  (checklist da 1.64). Sem APK novo, nenhum SQL novo.
+
+## Magnemite na Arena 3 + Mr. Mime na Arena 5 (1.66)
+
+- O **Magnemite épico** (índice 37) passa a liberar na **Arena 3**
+  (era Arena 6 na 1.65): baús, loja, recompensas e bot já podem
+  trazê-lo a partir da Arena 3; antes disso, não.
+- O **Mr. Mime lendário** (índice 36) passa a liberar na **Arena 5**
+  (era Arena 6 na 1.65): baús, loja, recompensas e bot já podem
+  trazê-lo a partir da Arena 5; antes disso, não (o Baú Lendário do
+  Cooperativo segue sorteando qualquer lendária, de qualquer arena).
+- Quem já tinha desbloqueado qualquer uma das duas mantém a carta.
+  Mime Jr. segue na Arena 5.
+- Versão 1.66 obrigatória, contentVersion 67, todos os `?v=67`
   (checklist da 1.64). Sem APK novo, nenhum SQL novo.

@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Zapdos carregado ganha sprite própria eletrificada, com olhos ciano brilhando e arcos elétricos.",
-  "contentVersion": 75,
-  "contentVersionName": "1.74",
+  "changelog": "Zubat épico que morde aliados, núcleos de elemento com inventário na setinha verde, danos revisados por raridade e Mewtwo Monge com Harmonia, Incremento de Mana, Orbes e Nirvana.",
+  "contentVersion": 76,
+  "contentVersionName": "1.75",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.74"
+  "version": "1.75"
 }

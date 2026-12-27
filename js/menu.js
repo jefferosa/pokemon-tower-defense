@@ -85,7 +85,7 @@ function deckSynergyHints(deck){
   if(deck.some(function(idx){return isAlignmentSpecies(idx);}))
     hints.push("🧠 Mewtwo no deck: alinhe Mewtwo na horizontal p/ dano, na vertical p/ velocidade e no cruzamento p/ Harmonia");
   if(deck.some(function(idx){return isFurySpecies(idx);}))
-    hints.push("🔥 Moltres no deck: sem nível de mana; cantos marcados p/ Sacrifício Ígneo (15s), almas ao fundir/sacrificar e Fúria cercado (+350% de dano, área e crítico p/ os vizinhos)");
+    hints.push("🔥 Moltres no deck: toque na foto dele na batalha p/ Sacrifício Ígneo (15s), almas ao fundir/sacrificar e Fúria cercado (+350% de dano, área e crítico p/ os vizinhos)");
   if(deck.some(function(idx){return isBlessSpecies(idx);}))
     hints.push("⏰ Celebi no deck: arraste o Celebi p/ cima de outra carta em campo e ela sobe +1 nível de fusão (mesmo com formas diferentes); o Celebi é consumido e devolve +5 de mana");
   if(deck.some(function(idx){return isSwapSpecies(idx);}))

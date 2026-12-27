@@ -1,4 +1,4 @@
-/* Configurações do aparelho (engrenagem ⚙️ no hub): som, vibração e
+/* Configurações do aparelho (menu ☰ no topo do hub): som, vibração e
    efeitos visuais. Ficam salvas neste aparelho (localStorage), não na
    conta. Não há nenhuma opção de ADM aqui — ADM é só da conta separada
    do dono, sem botão (ver js/admin.js). */

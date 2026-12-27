@@ -259,8 +259,8 @@ function drawPokemon(x,y,w,dex,opts){drawPokemonOn(ctx,x,y,w,dex,opts);}
 /* Símbolo do nível de fusão ao redor da unidade, igual às
    referências: círculo (1) → folha (2) → triângulo (3) →
    losango (4) → escudo (5) → hexágono (6) → heptágono com
-   coroa (7), contorno branco grosso e legível no tamanho da
-   casa. O número do nível vai num selo no canto inferior. */
+   coroa (7). Sem número: o nível se identifica só pela forma,
+   grande e com contorno bem grosso (drawUnitPlatform). */
 function fusionFramePath(c,x,y,stage,rx,ry){
   var f=fusionShape(stage), i, a;
   c.beginPath();
@@ -530,7 +530,9 @@ function drawBoard(c,geo,view){
     drawUnitPlatform(c,ctr.x,ctr.y,geo.CW,geo.CH,
       (u.species!==undefined&&SPECIES[u.species])
         ?SPECIES[u.species].rarity:"comum",u.stage,time,
-      {colorKey:(u.species!==undefined&&SPECIES[u.species]&&
+      {scale:(u.owner!=="partner"&&view.selected&&
+          view.selected.c===u.c&&view.selected.r===u.r)?1.07:1,
+       colorKey:(u.species!==undefined&&SPECIES[u.species]&&
         SPECIES[u.species].masterOnly)?"6-legendary"
         :(u.species!==undefined&&isFurySpecies(u.species)&&
           furyAnim.amount>=0.5)?"146-fury":String(u.dex)});
@@ -541,7 +543,7 @@ function drawBoard(c,geo,view){
        explosão da transformação por cima do brilho da casa. */
     drawFuryForm(c,ctr,u,time,furyAnim.amount);
     drawFuryBurst(c,ctr,time,furyAnim.burst);
-    var w=((u.aura?104:96)+u.stage*3.5)*(geo.coop?0.80:1)*(1+0.16*furyAnim.amount)*(u.superior?1.18:1)*(u.iceKing?1.14:1)*(1+(u.pop||0)*0.35);
+    var w=((u.aura?98:88)+u.stage*3)*(geo.coop?0.80:1)*(1+0.16*furyAnim.amount)*(u.superior?1.18:1)*(u.iceKing?1.14:1)*(1+(u.pop||0)*0.35);
     var uAnim=attackAnimTransform(u.atk||null);
     if(uAnim.flash>0.02){
       c.save();c.globalAlpha=uAnim.flash*0.55;
@@ -728,8 +730,8 @@ function drawBoard(c,geo,view){
     drawUnitPlatform(c,du.x,du.y,110,100,
       (du.species!==undefined&&SPECIES[du.species])
         ?SPECIES[du.species].rarity:"comum",du.stage,time,
-      {colorKey:du.chibiKey||String(du.dex)});
-    drawPokemonOn(c,du.x,du.y-8,(du.aura?108:100)+du.stage*3.5,du.dex,
+      {scale:1.08,colorKey:du.chibiKey||String(du.dex)});
+    drawPokemonOn(c,du.x,du.y-8,(du.aura?100:92)+du.stage*3,du.dex,
       {front:true,state:"idle",time:time,seed:5,fallback:du.fallback||"❓",
        chibiKey:du.chibiKey||null,
        facing:-Math.PI/2});

@@ -525,12 +525,8 @@ var Account = {
   },
 
   renderAccountBar: function(){
-    var btn = $("accountBtn");
-    if(btn && this.user){
-      btn.textContent = "⚙️";
-      btn.title = "Configurações — conta " + this.displayName();
-      btn.setAttribute("aria-label", "Abrir configurações da conta " + this.displayName());
-    }
+    /* O topo mostra só os três riscos ☰ do menu (Configurações
+       fica dentro dele); nada de engrenagem para atualizar aqui. */
     var info = $("settingsAccountInfo");
     if(info && this.user){
       var username = this.username();
@@ -560,7 +556,6 @@ var Account = {
 
   bindUi: function(){
     var self = this;
-    $("accountBtn").addEventListener("click", function(){ self.openModal(); });
     $("closeAccountBtn").addEventListener("click", function(){ self.closeModal(); });
     $("signOutBtn").addEventListener("click", function(){ self.signOut(); });
     if(window.Settings) Settings.bindUi();
@@ -579,7 +574,7 @@ var Account = {
     });
     $("nameChoiceSkipBtn").addEventListener("click", function(){
       self.closeNameChoice();
-      toast("Escolha seu nome depois ⚙️");
+      toast("Escolha seu nome depois no menu ☰");
     });
     $("accountOverlay").addEventListener("click", function(ev){
       if(ev.target === this) self.closeModal();

@@ -224,10 +224,10 @@ function furyText(){
   return "🔥 <b>Sacrifício Ígneo + Fúria Ígnea (só do Moltres):</b> o Moltres <b>não tem nível de mana na partida</b> — "+
     "ele não aparece para subir com mana e não recebe esse bônus; as outras cartas do deck continuam até o nível 5. "+
     "Com Moltres no deck, os <b>quatro cantos do tabuleiro</b> ficam marcados com chamas. "+
-    "O botão <b>🔥 Sacrifício Ígneo</b> (recarga de <b>15s</b>) absorve todos os Moltres nesses cantos: "+
+    "<b>Tocar na foto do Moltres embaixo</b> (recarga de <b>15s</b>, mostrada sobre a foto) ativa o <b>🔥 Sacrifício Ígneo</b> e absorve todos os Moltres nesses cantos: "+
     "devolve <b>100% do custo atual de Invocar por Moltres sacrificado</b>, os Moltres restantes ganham "+
     "<b>+20% de dano por 10s</b> e cada <b>2 sacrificados</b> invocam um <b>Guardião Ígneo</b> — no PvP ele nasce "+
-    "no campo do oponente; nos outros modos, luta ao seu lado por 12s. Sem Moltres nos cantos, o botão avisa e a recarga não é consumida. "+
+    "no campo do oponente; nos outros modos, luta ao seu lado por 12s. Sem Moltres nos cantos, o toque avisa e a recarga não é consumida. "+
     "Fundir ou sacrificar Moltres gera <b>almas</b>: cada alma dá <b>+2,5% de dano</b> para todos os Moltres da partida "+
     "(até 40 almas). Com <b>20 almas</b>, a forma cercada vira a <b>forma superior</b>, maior e dourada, com "+
     "<b>+30% de dano e +30% de velocidade</b> além da Fúria. "+
@@ -482,7 +482,7 @@ function fusionName(idx,stage){
   return sp.names[Math.min(evoStageOf(stage),sp.names.length-1)];
 }
 function fusionText(){
-  return "Unidades têm 7 níveis de fusão: nascem no nível 1 com um círculo ao redor e cada fusão muda a forma — círculo → triângulo → quadrado → pentágono → hexágono → estrela → coroa dourada (nível 7, máximo). "+
+  return "Unidades têm 7 níveis de fusão, identificados só pela forma grande ao redor do Pokémon (sem número): círculo (1) → folha (2) → triângulo (3) → losango (4) → escudo (5) → hexágono (6) → heptágono com coroa (7, máximo), na cor de cada Pokémon. "+
     "Cada nível aumenta dano (×1 / ×2,2 / ×4,6 / ×9,2 / ×17,5 / ×32 / ×56), velocidade de ataque (+7% por nível, até +42%) e a força da habilidade (+18% por nível: queimadura, lentidão, controle, área e suporte crescem). "+
     "A espécie evolui nos marcos: fusão 1–2 forma base, 3–5 forma intermediária, 6–7 forma final. "+
     "Fusão normal só entre cartas iguais (mesma carta e mesmo nível), arrastando uma sobre a outra: o resultado é uma carta aleatória do deck no nível seguinte. Exceções só por habilidade: Celebi sobe outra carta ao fundir com ela, e Abra troca de lugar.";

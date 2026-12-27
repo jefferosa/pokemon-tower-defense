@@ -169,7 +169,6 @@ function updateHUD(){
   if(bannerWasHidden!==banner.classList.contains("hidden"))layoutBattleArena();
   updateBossCountdown();
   updateBattleCards();
-  if(window.updateSacrificeBtn)updateSacrificeBtn();
 }
 function updateBossBar(){
   var boss=null;
@@ -496,7 +495,6 @@ function backToMenu(tab){
 }
 $("closeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.remove("show");});
 $("summonBtn").addEventListener("click",summon);
-$("sacrificeBtn").addEventListener("click",useSacrifice);
 $("abilityBtn").addEventListener("click",useAbility);
 $("speedBtn").addEventListener("click",function(){
   if(!G||G.mode==="pvp"||G.mode==="coop")return;

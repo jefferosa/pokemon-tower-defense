@@ -2208,7 +2208,7 @@ var COOP={
       hero:host.hero||null,moltres:host.moltres||null,
       articuno:host.articuno||null,guardians:host.guardians||[]};
     this.oppDeckSig="";
-    updateHUD(); updateAbilityBtn(); updateSacrificeBtn();
+    updateHUD(); updateAbilityBtn();
     this.updatePanel();
   },
   notifyLocalChange:function(){

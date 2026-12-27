@@ -229,29 +229,53 @@ function animGifSilhouette(entry,idx,color){
 
 /* Símbolo da casa ocupada: forma do nível de fusão (círculo →
    folha → triângulo → losango → escudo → hexágono → heptágono
-   com coroa) atrás do personagem, preenchido com a cor do
-   próprio Pokémon, contorno branco grosso, espessura embaixo e
-   selo com o número do nível. Estático: parado imóvel.
+   com coroa) atrás do personagem, preenchido com a cor saturada
+   do próprio Pokémon e contorno bem grosso. SEM número: o nível
+   se identifica só pela forma, que ocupa quase toda a casa.
    cx,cy = centro da casa; cw,ch = tamanho da casa. */
+function saturateColor(hex,boost){
+  var n=parseInt(String(hex).slice(1),16);
+  var r=((n>>16)&255)/255,g=((n>>8)&255)/255,b=(n&255)/255;
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;
+  var h=0,sat=d===0?0:d/(1-Math.abs(2*l-1)||1);
+  if(d!==0){
+    if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;
+    h*=60;if(h<0)h+=360;
+  }
+  sat=Math.min(1,sat*(boost||1.4)+0.12);
+  l=Math.max(0.40,Math.min(0.58,l));
+  var c=(1-Math.abs(2*l-1))*sat,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
+  var rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:
+    h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+  return "#"+rgb.map(function(v){
+    return ("0"+Math.round((v+m)*255).toString(16)).slice(-2);
+  }).join("");
+}
 function drawUnitPlatform(c,cx,cy,cw,ch,rarity,stage,time,opts){
   opts=opts||{};
   var pal=rarityPlatform(rarity);
-  /* Cor do Pokémon manda no preenchimento; a raridade fica no
-     selo do nível e num fio externo discreto. */
+  /* Cor do Pokémon manda no preenchimento, bem saturada para a
+     forma se destacar da grama e do personagem. */
   var pokeColor=(opts.colorKey&&typeof chibiColorFor==="function")
     ?chibiColorFor(opts.colorKey):null;
   if(pokeColor&&typeof shadeColor==="function"){
-    pal={top:shadeColor(pokeColor,1.25),face:pokeColor,
-      edge:shadeColor(pokeColor,0.62),rim:pal.rim,
-      seal:pal.edge};
-  }else pal={top:pal.top,face:pal.face,edge:pal.edge,
-    rim:pal.rim,seal:pal.edge};
+    var face=saturateColor(pokeColor,1.45);
+    pal={top:shadeColor(face,1.38),face:face,
+      edge:shadeColor(face,0.48),rim:pal.rim};
+  }else{
+    var rface=saturateColor(pal.face,1.3);
+    pal={top:shadeColor(rface,1.35),face:rface,
+      edge:shadeColor(rface,0.5),rim:pal.rim};
+  }
   var f=(typeof fusionShape==="function")?fusionShape(stage):{level:1};
-  var px=cx, py=cy-ch*0.04;
-  var ry=ch*0.44, rx=Math.min(cw*0.46,ry*1.13);
-  if(f.level===2){rx*=1.04;ry*=1.06;}
-  if(f.level===6){rx*=1.02;}
-  if(f.level===7){rx*=0.98;ry*=1.02;}
+  var px=cx, py=cy-ch*0.02;
+  /* Forma grande, ocupando quase toda a casa: é ela que diz o
+     nível, sem selo numérico embaixo. */
+  var ry=ch*0.50*(opts.scale||1), rx=Math.min(cw*0.50,ry*1.16)*(opts.scale||1);
+  if(f.level===2){rx*=1.02;ry*=1.03;}
+  if(f.level===3){rx*=1.02;}
+  if(f.level===6){rx*=1.01;}
+  if(f.level===7){ry*=1.02;}
   function path(dx,dy,shrink){
     if(typeof fusionFramePath==="function")
       fusionFramePath(c,px+dx,py+dy,stage,rx-shrink,ry-shrink);
@@ -259,44 +283,35 @@ function drawUnitPlatform(c,cx,cy,cw,ch,rarity,stage,time,opts){
   }
   c.save();
   c.lineJoin="round";
-  c.fillStyle="rgba(38,64,18,.35)";
-  c.beginPath();c.ellipse(cx,py+ry+4,rx*0.92,7,0,0,6.29);c.fill();
+  c.fillStyle="rgba(38,64,18,.38)";
+  c.beginPath();c.ellipse(cx,py+ry+3,rx*0.94,7,0,0,6.29);c.fill();
   if(f.level>=7&&!opts.noSeal&&
      (typeof fxQualityLevel!=="function"||fxQualityLevel()===0)&&
      !(typeof fxReduced==="function"&&fxReduced())){
-    c.shadowColor="rgba(255,201,60,.9)";c.shadowBlur=12;
+    c.shadowColor="rgba(255,201,60,.95)";c.shadowBlur=14;
   }
   /* espessura 3D embaixo */
-  path(0,5,0);c.fillStyle=pal.edge;c.fill();
+  path(0,6,0);c.fillStyle=pal.edge;c.fill();
   c.shadowBlur=0;
-  /* preenchimento saturado da raridade */
+  /* preenchimento saturado na cor do Pokémon */
   var grad=c.createLinearGradient(0,py-ry,0,py+ry);
-  grad.addColorStop(0,pal.top);grad.addColorStop(0.45,pal.face);
+  grad.addColorStop(0,pal.top);grad.addColorStop(0.42,pal.face);
   grad.addColorStop(1,pal.face);
-  c.globalAlpha=0.95;
   path(0,0,0);c.fillStyle=grad;c.fill();
-  c.globalAlpha=1;
-  /* luz interna */
-  path(0,0,4);c.fillStyle="rgba(255,255,255,.16)";c.fill();
-  /* contorno branco grosso, como nas referências, com fio da
-     raridade por fora para ela continuar legível */
-  path(0,0,1);c.lineWidth=7;c.strokeStyle=pal.seal;c.globalAlpha=0.55;
-  c.stroke();c.globalAlpha=1;
-  path(0,0,0);c.lineWidth=5.5;c.strokeStyle="#ffffff";c.stroke();
-  path(0,0,4);c.lineWidth=2;c.strokeStyle=pal.edge;c.globalAlpha=0.65;
-  c.stroke();c.globalAlpha=1;
-  if(!opts.noSeal){
-    if(f.level>=7){
-      c.font="18px Nunito,sans-serif";c.textAlign="center";
-      c.fillText("👑",px+rx-12,py-ry+16);
-    }
-    var bx=px+rx-9, by=py+ry-9;
-    c.beginPath();c.arc(bx,by,11.5,0,6.29);
-    c.fillStyle=pal.seal;c.fill();
-    c.lineWidth=2;c.strokeStyle="#fff";c.stroke();
-    c.fillStyle="#fff";c.font="900 13px Nunito,sans-serif";
-    c.textAlign="center";
-    c.fillText(String(f.level),bx,by+4.5);
+  /* luz interna discreta, sem apagar a cor */
+  path(0,0,7);c.fillStyle="rgba(255,255,255,.13)";c.fill();
+  /* contorno bem grosso: fio escuro por fora + branco largo,
+     para a forma ler de longe no tamanho real da casa */
+  path(0,0,0);c.lineWidth=11;c.strokeStyle=pal.edge;c.stroke();
+  path(0,0,0);c.lineWidth=7.5;c.strokeStyle="#ffffff";c.stroke();
+  path(0,0,5);c.lineWidth=2.5;c.strokeStyle=pal.edge;
+  c.globalAlpha=0.75;c.stroke();c.globalAlpha=1;
+  if(f.level>=7&&!opts.noSeal){
+    /* Coroa do nível máximo no topo da forma, sem número. */
+    c.font="23px Nunito,sans-serif";c.textAlign="center";
+    c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=4;c.shadowOffsetY=2;
+    c.fillText("👑",px,py-ry+13);
+    c.shadowBlur=0;c.shadowOffsetY=0;
   }
   c.restore();
 }

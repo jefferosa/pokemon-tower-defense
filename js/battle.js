@@ -118,6 +118,24 @@ function deckHeroCdMul(deck,levels){
 function battleCardCost(level){return [0,50,80,120,175][level]||0;}
 function battleCardDmgMul(level){return Math.pow(1.38,level-1);}
 function battleCardRateMul(level){return Math.pow(1.12,level-1);}
+/* Cartas sem nível de mana (Moltres hoje; futuras entram aqui):
+   tocar na foto delas no dock ativa a habilidade, em vez de
+   subir nível. Recarga/estado aparecem sobre a própria foto. */
+function hasNoManaLevel(idx){return isFurySpecies(idx);}
+function activateDockAbility(idx){
+  if(isFurySpecies(idx))return useSacrifice();
+  return false;
+}
+function moltresDockStatus(){
+  var idx=furySpeciesIdx(), tb=idx>=0?talentBonuses(idx):emptyTalentBonuses();
+  var cdTotal=moltresSacrificeCd(tb);
+  var cdLeft=G&&G.moltres?Math.max(0,(G.moltres.cdUntil||0)-G.time):0;
+  var corners=G?moltresCornerUnits(G.board).length:0;
+  return {cdLeft:cdLeft,cdTotal:cdTotal,corners:corners,
+    souls:G&&G.moltres?(G.moltres.souls||0):0,
+    threshold:moltresSoulsThreshold(tb),
+    ready:!!(G&&!G.over&&cdLeft<=0&&corners>0)};
+}
 function buildBattleCards(){
   var dm=$("deckMini"); dm.innerHTML="";
   META.deck.forEach(function(idx){
@@ -126,11 +144,12 @@ function buildBattleCards(){
     b.type="button";
     b.className="dm r-"+sp.rarity;
     b.id="battleCard-"+idx;
-    var isMoltres=isFurySpecies(idx);
-    b.innerHTML='<span class="dm-level">'+(isMoltres?"🔥":"L.1")+'</span>'+
+    var noMana=hasNoManaLevel(idx);
+    b.innerHTML='<span class="dm-level">'+(noMana?"🔥":"L.1")+'</span>'+
       '<img src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt="">'+
-      (isMoltres?"":'<span class="dm-up" aria-hidden="true">⬆</span>')+
-      '<span class="dm-cost">'+(isMoltres?"sem mana":"🧪 "+battleCardCost(1))+'</span>';
+      (noMana?'<span class="dm-ability-seal" aria-hidden="true">🔥</span>'
+        :'<span class="dm-up" aria-hidden="true">⬆</span>')+
+      '<span class="dm-cost">'+(noMana?"":"🧪 "+battleCardCost(1))+'</span>';
     b.addEventListener("click",function(){upgradeBattleCard(idx);});
     dm.appendChild(b);
   });
@@ -141,34 +160,49 @@ function updateBattleCards(){
   META.deck.forEach(function(idx){
     var b=$("battleCard-"+idx); if(!b)return;
     var sp=SPECIES[idx], level=battleCardLevel(idx), maxed=level>=BATTLE_CARD_MAX;
-    var isMoltres=isFurySpecies(idx);
-    var cost=maxed||isMoltres?0:battleCardCost(level);
-    b.querySelector(".dm-level").textContent=isMoltres?"🔥":"L."+level;
-    b.querySelector(".dm-cost").textContent=isMoltres?"sem mana":maxed?"Nv. 5 MÁX":"🧪 "+cost;
-    b.classList.toggle("maxed",maxed&&!isMoltres);
-    b.classList.toggle("no-mana-level",isMoltres);
-    b.classList.toggle("can-up",!isMoltres&&!maxed&&!G.over&&G.mana>=cost);
-    b.setAttribute("aria-label",isMoltres
-      ?speciesDisplay(idx).name+" — sem nível de mana na partida. Use o botão Sacrifício Ígneo com Moltres nos cantos marcados."
-      :speciesDisplay(idx).name+" ("+targetingText(sp)+") — carta nível "+level+" de "+BATTLE_CARD_MAX+
+    var noMana=hasNoManaLevel(idx);
+    var cost=maxed||noMana?0:battleCardCost(level);
+    b.querySelector(".dm-level").textContent=noMana?"🔥":"L."+level;
+    b.classList.toggle("maxed",maxed&&!noMana);
+    b.classList.toggle("no-mana-level",noMana);
+    b.classList.toggle("can-up",!noMana&&!maxed&&!G.over&&G.mana>=cost);
+    if(noMana){
+      /* Estado da habilidade sobre a foto: selo 🔥, varredura de
+         recarga e linha compacta cantos/almas, sem botão separado. */
+      var st=moltresDockStatus();
+      b.querySelector(".dm-cost").textContent=
+        (st.cdLeft>0?"⏳ "+Math.ceil(st.cdLeft)+"s"
+          :st.corners>0?"🔥 "+st.corners+" no canto"
+          :"cantos vazios")+" · almas "+st.souls+"/"+st.threshold;
+      b.style.setProperty("--ability-cd",
+        (st.cdTotal>0?Math.round(st.cdLeft/st.cdTotal*100):0)+"%");
+      b.classList.toggle("ability-ready",st.ready);
+      b.classList.toggle("ability-empty",st.cdLeft<=0&&st.corners===0);
+      b.classList.toggle("ability-cooldown",st.cdLeft>0);
+      var estado=st.cdLeft>0?"em recarga por "+Math.ceil(st.cdLeft)+"s"
+        :st.corners>0?st.corners+" Moltres no canto, pronta"
+        :"sem Moltres nos cantos marcados";
+      b.setAttribute("aria-label",speciesDisplay(idx).name+
+        " — toque na foto para ativar o Sacrifício Ígneo ("+estado+
+        "; almas "+st.souls+" de "+st.threshold+").");
+      b.title=speciesDisplay(idx).name+" · toque na foto: Sacrifício Ígneo ("+
+        estado+" · almas "+st.souls+"/"+st.threshold+")";
+      return;
+    }
+    b.querySelector(".dm-cost").textContent=maxed?"Nv. 5 MÁX":"🧪 "+cost;
+    b.setAttribute("aria-label",
+      speciesDisplay(idx).name+" ("+targetingText(sp)+") — carta nível "+level+" de "+BATTLE_CARD_MAX+
       (maxed?". Nível máximo na partida.":
        ". Toque para subir ao nível "+(level+1)+" por "+cost+" de mana: +38% de dano e +12% de velocidade de ataque."));
-    b.title=isMoltres?speciesDisplay(idx).name+" · sem nível de mana · Sacrifício Ígneo nos cantos"
-      :speciesDisplay(idx).name+" · "+targetingText(sp)+" · L."+level+(maxed?" (Nv. 5 MÁX)":" · ⬆ 🧪"+cost+" → +38% dano, +12% velocidade");
+    b.title=speciesDisplay(idx).name+" · "+targetingText(sp)+" · L."+level+(maxed?" (Nv. 5 MÁX)":" · ⬆ 🧪"+cost+" → +38% dano, +12% velocidade");
   });
 }
 function upgradeBattleCard(idx){
   if(!G||G.over||G.paused)return;
+  /* Sem nível de mana: tocar na foto ativa a habilidade. */
+  if(hasNoManaLevel(idx)){activateDockAbility(idx);return;}
   if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
-    if(isFurySpecies(idx)){
-      toast("🔥 Moltres não tem nível de mana — use o Sacrifício Ígneo");
-      return;
-    }
     COOP.sendAction({kind:"upgrade",idx:idx});return;
-  }
-  if(isFurySpecies(idx)){
-    toast("🔥 Moltres não tem nível de mana — use o Sacrifício Ígneo");
-    return;
   }
   if(G.mode==="pvp"&&G.time<(G.summonLockUntil||0)){
     toast("🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s");
@@ -1610,6 +1644,17 @@ function summonGuardianFromMoltres(swift){
 function useSacrifice(){
   if(!G||G.over||G.paused||!G.moltres||!G.moltres.inDeck)return false;
   if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
+    /* Avisa na hora se não estiver pronta, sem mandar ação à toa;
+       o anfitrião continua sendo a autoridade ao aplicar. */
+    var gst=moltresDockStatus();
+    if(gst.cdLeft>0){
+      toast("🔥 Sacrifício em recarga: "+Math.ceil(gst.cdLeft)+"s");
+      updateBattleCards();return false;
+    }
+    if(gst.corners===0){
+      toast("🔥 Sem Moltres nos cantos marcados");
+      updateBattleCards();return false;
+    }
     COOP.sendAction({kind:"sacrifice"});return true;
   }
   var idx=furySpeciesIdx(), tb=talentBonuses(idx);
@@ -1619,7 +1664,7 @@ function useSacrifice(){
       toast("🔥 Sem Moltres nos cantos marcados");
     else if(ev.reason==="cooldown")
       toast("🔥 Sacrifício em recarga: "+Math.ceil(ev.cdLeft)+"s");
-    updateSacrificeBtn();
+    updateBattleCards();
     return false;
   }
   gainMana(ev.mana);
@@ -1641,40 +1686,11 @@ function useSacrifice(){
   addFloat(360,BY+120,"🔥 Sacrifício ×"+ev.count+" · almas "+ev.souls+
     " · Moltres +"+Math.round(ev.buff*100)+"% por 10s","#ffd93c",16);
   sfx("ability");
-  updateHUD(); updateSacrificeBtn();
+  updateHUD();
   if(window.PVP)PVP.notifyLocalChange();
   if(window.COOP)COOP.notifyLocalChange();
   return true;
 }
-function updateSacrificeBtn(){
-  var btn=$("sacrificeBtn");
-  if(!btn)return;
-  if(!G||!G.moltres||!G.moltres.inDeck){
-    btn.classList.add("hidden");
-    return;
-  }
-  btn.classList.remove("hidden");
-  var idx=furySpeciesIdx(), tb=talentBonuses(idx);
-  var threshold=moltresSoulsThreshold(tb);
-  var cdLeft=Math.max(0,(G.moltres.cdUntil||0)-G.time);
-  var corners=moltresCornerUnits(G.board).length;
-  var souls=G.moltres.souls||0;
-  btn.disabled=G.over||cdLeft>0;
-  btn.classList.toggle("ready",cdLeft<=0&&corners>0);
-  btn.classList.toggle("empty",cdLeft<=0&&corners===0);
-  btn.innerHTML='<span class="sacrifice-title">🔥 Sacrifício</span>'+
-    '<span class="sacrifice-sub">'+
-    (cdLeft>0?Math.ceil(cdLeft)+"s · almas "+souls+"/"+threshold
-      :corners>0?corners+" no canto · almas "+souls+"/"+threshold
-      :"cantos vazios · almas "+souls+"/"+threshold)+'</span>';
-  btn.title="Sacrifício Ígneo: absorve Moltres dos quatro cantos marcados, "+
-    "devolve 100% do custo de Invocar por Moltres, +"+
-    Math.round((MOLTRES_SACRIFICE_BUFF+(tb.sacrificeBuffBonus||0))*100)+
-    "% de dano dos Moltres por 10s, almas e guardião a cada 2. Recarga "+
-    moltresSacrificeCd(tb)+"s.";
-  btn.setAttribute("aria-label",btn.title+" Almas atuais: "+souls+" de "+threshold+".");
-}
-
 /* ================= HABILIDADE DO HERÓI ================= */
 function heroAbilityCdTotal(){
   var tb=heroTalentBonuses(G.hero.def.id);

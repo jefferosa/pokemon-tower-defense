@@ -74,8 +74,9 @@ $("modePvpBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);Pha
 $("modeCampaignBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("campaign");});
 $("modeCoopBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openCoop();});
 $("homeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});
-/* Um menu só: abre o painel com Missões, Passe, Trilha, Carreira
-   e Amigos; escolher um item fecha o painel e abre a tela dele. */
+/* Um menu só, nos três riscos ☰ do topo (lugar da engrenagem):
+   Missões, Passe, Trilha, Carreira, Amigos e Configurações.
+   Escolher um item fecha o painel e abre a tela dele. */
 function openHomeMenu(){$("homeMenuOverlay").classList.add("show");}
 function closeHomeMenu(){$("homeMenuOverlay").classList.remove("show");}
 $("homeMenuBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);openHomeMenu();});
@@ -89,6 +90,10 @@ $("homeMenuOverlay").addEventListener("click",function(ev){
   $(pair[0]).addEventListener("click",function(){
     beep(880,.08,"sine",.05);closeHomeMenu();showTab(pair[1]);
   });
+});
+$("menuSettingsBtn").addEventListener("click",function(){
+  beep(880,.08,"sine",.05);closeHomeMenu();
+  if(window.Account&&Account.openModal)Account.openModal();
 });
 $("homeArenaBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("trophies");});
 /* Selos de resgate pendente nos botões do hub. */

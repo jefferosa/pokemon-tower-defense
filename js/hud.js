@@ -453,6 +453,23 @@ function dragHoverState(drag){
   if(cell.c===drag.fromC&&cell.r===drag.fromR)return {cell:cell,kind:"origin"};
   var source=G.board[key(drag.fromC,drag.fromR)];
   var target=G.board[key(cell.c,cell.r)];
+  /* Ímã de soltura: o dedo cobre a unidade alvo e é fácil soltar
+     alguns pixels fora da casa dela (na casa vazia ao lado), o que
+     fazia a ação "não acontecer". Se a casa sob o dedo está vazia,
+     mira a unidade ocupada mais próxima do dedo (centro a até ~78px
+     lógicos, sem contar a casa de origem); o destaque desenhado é
+     sempre o da casa que vai receber a ação. */
+  if(source&&!target){
+    var best=null,bestDist=78;
+    Object.keys(G.board).forEach(function(k){
+      var u=G.board[k];
+      if(!u||(u.c===drag.fromC&&u.r===drag.fromR))return;
+      var ctr=cellCenter(u.c,u.r);
+      var d=Math.hypot(drag.x-ctr.x,drag.y-ctr.y);
+      if(d<bestDist){bestDist=d;best=u;}
+    });
+    if(best){cell={c:best.c,r:best.r};target=best;}
+  }
   if(!source||!target)return {cell:cell,kind:"invalid",label:"NÃO MOVE"};
   if((source.sleepUntil||0)>G.time)return {cell:cell,kind:"invalid",label:"DORMINDO 💤"};
   if((target.sleepUntil||0)>G.time)return {cell:cell,kind:"invalid",label:"DORMINDO 💤"};
@@ -461,7 +478,12 @@ function dragHoverState(drag){
       return {cell:cell,kind:"invalid",label:"COROA · MÁX"};
     return {cell:cell,kind:"bless",label:"SOLTE P/ SUBIR +1 ⏰"};
   }
-  if(isHarlequinSpecies(source.species)&&!source.mimeCopy){
+  if(isHarlequinSpecies(source.species)&&!source.mimeCopy&&
+     target.species!==source.species){
+    /* Cópia do Palco só em OUTRA carta. Mr. Mime sobre outro
+       Mr. Mime cai na fusão normal abaixo (mesma carta, mesmo
+       nível), como qualquer carta — antes esta ramificação
+       interceptava o alvo igual e a fusão nunca acontecia. */
     if(canMimeCopy(source,target,talentBonuses(source.species)))
       return {cell:cell,kind:"copy",label:"SOLTE P/ COPIAR 🃏"};
     return {cell:cell,kind:"invalid",label:"SÓ MESMO NÍVEL"};
@@ -538,20 +560,29 @@ function endBoardDrag(ev,cancelled){
     G.selected=drag.wasSelected&&!cancelled?null:{c:drag.fromC,r:drag.fromR};
     return;
   }
-  /* Soltou arrastando: funde, troca (só Abra) ou cancela e volta. */
+  /* Soltou arrastando: funde, troca (só Abra) ou cancela e volta.
+     A posição do pointerup nem sempre é confiável no aparelho
+     (coordenada zerada/velha em alguns WebViews): se ela vier
+     zerada ou longe demais do último pointermove, vale a última
+     posição do arrasto, que é onde o destaque estava desenhado. */
   var pt=canvasPoint(ev);
-  drag.x=pt.x; drag.y=pt.y;
+  if(isFinite(pt.x)&&isFinite(pt.y)&&
+     !(ev.clientX===0&&ev.clientY===0)&&
+     Math.hypot(pt.x-drag.x,pt.y-drag.y)<=180){
+    drag.x=pt.x; drag.y=pt.y;
+  }
   var hover=dragHoverState(drag);
+  var acted=true;
   if(hover&&hover.kind==="lacaio"){
-    transformLacaioUnit(drag.fromC,drag.fromR);
+    acted=transformLacaioUnit(drag.fromC,drag.fromR);
   }else if(hover&&hover.kind==="bless"){
-    blessMergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
+    acted=blessMergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
   }else if(hover&&hover.kind==="merge"){
-    mergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
+    acted=mergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
   }else if(hover&&hover.kind==="copy"){
-    copyUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
+    acted=copyUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
   }else if(hover&&hover.kind==="swap"){
-    swapUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
+    acted=swapUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
   }else{
     G.selected={c:drag.fromC,r:drag.fromR};
     if(hover&&hover.kind==="invalid"){
@@ -567,6 +598,17 @@ function endBoardDrag(ev,cancelled){
         "Não fundiu — arraste p/ cima de outra!";
       addFloat(ctr.x,ctr.y-62,msg,"#fda4af",15);
     }
+  }
+  /* Alvo válido no destaque, mas a ação não executou (ex.: envio
+     ao anfitrião do cooperativo falhou): avisa em vez de parecer
+     que "nada aconteceu". */
+  if(hover&&hover.kind!=="invalid"&&hover.kind!=="origin"&&
+     hover.kind!=="lacaio"&&!acted){
+    var fctr=cellCenter(drag.fromC,drag.fromR);
+    addFloat(fctr.x,fctr.y-62,
+      hover.kind==="copy"?"🃏 Cópia não foi — tente de novo!":
+      "Não foi — tente de novo!","#fda4af",15);
+    G.selected={c:drag.fromC,r:drag.fromR};
   }
 }
 canvas.addEventListener("pointerup",function(ev){endBoardDrag(ev,false);});

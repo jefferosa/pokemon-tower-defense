@@ -358,6 +358,7 @@ function harlequinText(){
     "<b>movida pela troca do Abra</b>. Cada cópia rende <b>1 carta de baralho</b>: juntando <b>3 cartas</b> até o fim do período de 1 minuto, "+
     "o time ganha <b>+20% de dano</b> e <b>+10% de ganho de mana</b> no período seguinte. "+
     "Com o talento de nível 15 <b>Copiar e Colar</b>, ele também copia unidade de <b>nível inferior</b> e assume o nível dela. "+
+    "<b>Dois Mr. Mime do mesmo nível de fusão fundem normalmente</b>, como qualquer carta (a cópia é só em outra carta). "+
     "O Mr. Mime já é a forma final: <b>não evolui</b> em batalha e é uma carta separada do Mime Jr. épico.";
 }
 

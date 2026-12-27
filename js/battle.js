@@ -1516,6 +1516,10 @@ function revertMimeCopy(u){
 function canMimeCopy(src,tgt,tb){
   if(!src||!tgt||src===tgt||src.mimeCopy)return false;
   if(!isHarlequinSpecies(src.species))return false;
+  /* Outro Mr. Mime não é alvo de cópia: dois Mr. Mime do mesmo
+     nível fundem normalmente (fusão normal), no jogador, no bot
+     e no cooperativo. */
+  if(tgt.species===src.species)return false;
   if(tgt.stage===src.stage)return true;
   return !!(tb&&tb.mimeCopyLower&&tgt.stage<src.stage);
 }

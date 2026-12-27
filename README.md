@@ -184,7 +184,7 @@ http://localhost:8000.
   e a carta épica **Abra/Kadabra/Alakazam** tem **Teletransporte** —
   arrastar ela sobre outra carta **diferente** com o mesmo nível de
   fusão/forma (inclusive coroa) faz as duas **trocarem de lugar**
-  (alvo roxo "SOLTE P/ TROCAR"), por **10 de mana** e **recarga de
+  (alvo roxo "SOLTE P/ TROCAR"), **sem custo de mana** e com **recarga de
   7s**, purificando a carta trocada; depois o Abra dorme 2,5s protegido, sem atacar/trocar/fundir. Abra sobre Abra igual funde normalmente. O bot segue as
   mesmas regras (só funde iguais com resultado aleatório do deck
   dele; funde o Celebi numa carta forte abaixo da coroa; só troca o
@@ -1129,3 +1129,9 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
   com segurança).
 - Aba **Atributos** em cartões azul/ciano com ícone, rótulo, valor e
   ganho em amarelo, para cartas e heróis.
+
+## Troca do Abra sem custo de mana (1.60)
+
+- A troca de lugar da linha **Abra/Kadabra/Alakazam** passou a custar
+  **0 de mana** para jogador, bot do PvP e cooperativo. Recarga de 7s,
+  purificação da carta trocada, sono de 2,5s e bloqueios continuam iguais.

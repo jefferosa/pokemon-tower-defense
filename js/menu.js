@@ -23,12 +23,194 @@ function renderWallet(){
   $("walletGems").textContent=adm?"∞":formatNumber(META.gems);
   var trophies=trophyTotal();
   if($("walletTrophies"))$("walletTrophies").textContent=formatNumber(trophies);
-  if($("walletShards"))$("walletShards").textContent=adm?"∞":formatNumber(META.talentShards||0);
+  ensureCores();
+  if($("walletCores"))$("walletCores").textContent=adm?"∞":
+    formatNumber(coresTotal())+(META.coreChoiceChests>0?" · 🎁"+META.coreChoiceChests:"");
+  var invBadge=$("inventoryBadge");
+  if(invBadge){
+    invBadge.textContent=META.coreChoiceChests||"";
+    invBadge.classList.toggle("hidden",!(META.coreChoiceChests>0));
+  }
   if($("homeTrophies"))$("homeTrophies").textContent=formatNumber(trophies);
 }
 document.querySelectorAll("[data-resource-goto]").forEach(function(btn){
   btn.addEventListener("click",function(){showTab(btn.getAttribute("data-resource-goto"));});
 });
+/* ===== SETINHA VERDE: TODOS OS RECURSOS / ITENS DE EVOLUÇÃO =====
+   Lista completa como a referência: ouro, cristais, troféus,
+   núcleos de cada elemento (bola + quantidade), baús de escolha
+   guardados (com botão de abrir), equipamentos e cópias de herói.
+   Fecha tocando fora ou no X. */
+function inventoryOverlayEl(){
+  var ov=$("inventoryOverlay");
+  if(ov)return ov;
+  ov=document.createElement("div");
+  ov.id="inventoryOverlay";
+  ov.className="overlay inventory-overlay";
+  ov.innerHTML='<div class="inventory-panel" role="dialog" aria-modal="true" '+
+    'aria-label="Todos os recursos e itens de evolução">'+
+    '<div class="inventory-head"><h2>🎒 Seus itens</h2>'+
+    '<button type="button" class="inventory-close" id="inventoryCloseBtn" '+
+    'aria-label="Fechar lista de itens">✕</button></div>'+
+    '<div class="inventory-scroll" id="inventoryBody"></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener("click",function(ev){
+    if(ev.target===ov)closeInventory();
+  });
+  ov.querySelector("#inventoryCloseBtn").addEventListener("click",closeInventory);
+  return ov;
+}
+function closeInventory(){
+  var ov=$("inventoryOverlay");
+  if(ov)ov.classList.remove("show");
+}
+function inventoryItemHTML(iconHTML,name,qty,cls){
+  return '<div class="inventory-item '+(cls||"")+'">'+
+    '<span class="inventory-icon">'+iconHTML+'</span>'+
+    '<span class="inventory-name">'+name+'</span>'+
+    '<b class="inventory-qty">'+qty+'</b></div>';
+}
+function renderInventory(){
+  ensureCores();
+  var adm=window.ADMIN&&ADMIN.enabled;
+  var fmt=function(n){return adm?"∞":formatNumber(n);};
+  var equipItems=(META.equipment&&META.equipment.items)||[];
+  var equipByRarity={};
+  equipItems.forEach(function(it){
+    equipByRarity[it.rarity]=(equipByRarity[it.rarity]||0)+1;
+  });
+  var heroCopies=0, heroesUnlocked=0;
+  HEROES.forEach(function(h){
+    var st=META.heroes[h.id]||{};
+    heroCopies+=st.copies||0;
+    if(st.unlocked)heroesUnlocked++;
+  });
+  var cardsUnlocked=META.cards.filter(function(c){return c.unlocked;}).length;
+  var coreCards={};
+  SPECIES.forEach(function(sp,idx){
+    if(speciesHasTalents(idx)){
+      coreCards[sp.type]=coreCards[sp.type]||[];
+      coreCards[sp.type].push(sp.names[0]);
+    }
+  });
+  var html='<h3 class="inventory-section">Recursos</h3><div class="inventory-grid">'+
+    inventoryItemHTML("🪙","Ouro",fmt(META.coins))+
+    inventoryItemHTML("💎","Cristais",fmt(META.gems))+
+    inventoryItemHTML("🏆","Troféus",formatNumber(trophyTotal()))+
+    inventoryItemHTML("🎴","Cartas desbloqueadas",cardsUnlocked+"/"+SPECIES.length)+
+    inventoryItemHTML("⭐","Heróis desbloqueados",heroesUnlocked+"/"+HEROES.length)+
+    inventoryItemHTML("⭐","Cópias de herói",fmt(heroCopies))+
+    '</div>'+
+    '<h3 class="inventory-section">🔮 Núcleos de elemento</h3>'+
+    '<p class="inventory-note">Liberam os talentos das cartas — cada carta usa o núcleo do elemento dela (custo 2/3/5/8 por fileira).</p>'+
+    '<div class="inventory-grid cores">'+
+    CORE_ELEMENTS.map(function(el){
+      var qty=META.cores[el]||0;
+      var who=coreCards[el]?" · "+coreCards[el].join(", "):"";
+      return inventoryItemHTML(coreIconHTML(el,"core-md"),
+        coreName(el)+who,fmt(qty),qty>0?"has":"empty");
+    }).join("")+'</div>'+
+    '<h3 class="inventory-section">🎁 Baús de escolha de núcleo</h3>'+
+    '<div class="inventory-chest-row">'+
+    inventoryItemHTML(coreChoiceIconHTML("core-md"),
+      "Baú de escolha de núcleo",fmt(META.coreChoiceChests),
+      META.coreChoiceChests>0?"has":"empty")+
+    (META.coreChoiceChests>0
+      ?'<button type="button" class="btn green" id="openCoreChoiceBtn">Abrir e escolher o elemento</button>'
+      :'<p class="inventory-note">Nenhum guardado. Eles vêm de subir de arena, Passe, Trilha, Carreira e da loja.</p>')+
+    '</div>'+
+    '<h3 class="inventory-section">🎒 Equipamentos do herói ('+equipItems.length+')</h3>'+
+    (equipItems.length
+      ?'<div class="inventory-grid">'+
+        Object.keys(EQUIP_RARITIES).filter(function(r){
+          return equipByRarity[r];
+        }).map(function(r){
+          return inventoryItemHTML("🎒","Equipamento "+EQUIP_RARITIES[r].label,
+            equipByRarity[r],"has");
+        }).join("")+'</div>'+
+        '<div class="inventory-equip-list">'+equipItems.map(function(it){
+          return '<div class="inventory-equip r-'+it.rarity+'"><span>'+it.icon+
+            '</span><span><b>'+it.name+'</b><small>'+
+            EQUIP_RARITIES[it.rarity].label+" · "+EQUIP_SLOTS[it.slot].label+
+            " · "+equipmentBonusText(it)+'</small></span></div>';
+        }).join("")+'</div>'
+      :'<p class="inventory-note">Nenhum equipamento ainda — eles vêm de baús, missões e passe.</p>');
+  $("inventoryBody").innerHTML=html;
+  var openBtn=$("openCoreChoiceBtn");
+  if(openBtn)openBtn.addEventListener("click",function(){
+    openCoreChoiceModal();
+  });
+}
+function openInventory(){
+  var ov=inventoryOverlayEl();
+  renderInventory();
+  ov.classList.add("show");
+  beep(880,.08,"sine",.05);
+}
+/* Baú de escolha: tela para escolher o elemento do núcleo. */
+function openCoreChoiceModal(){
+  ensureCores();
+  if(!(META.coreChoiceChests>0)){toast("🎁 Nenhum baú de escolha guardado.");return;}
+  var ov=$("coreChoiceOverlay");
+  if(!ov){
+    ov=document.createElement("div");
+    ov.id="coreChoiceOverlay";
+    ov.className="overlay inventory-overlay core-choice-overlay";
+    ov.innerHTML='<div class="inventory-panel" role="dialog" aria-modal="true" '+
+      'aria-label="Escolher o elemento do núcleo">'+
+      '<div class="inventory-head"><h2>🎁 Escolha o núcleo</h2>'+
+      '<button type="button" class="inventory-close" id="coreChoiceCloseBtn" '+
+      'aria-label="Fechar escolha de núcleo">✕</button></div>'+
+      '<div class="inventory-scroll" id="coreChoiceBody"></div></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener("click",function(ev){
+      if(ev.target===ov)ov.classList.remove("show");
+    });
+    ov.querySelector("#coreChoiceCloseBtn").addEventListener("click",
+      function(){ov.classList.remove("show");});
+  }
+  var coreCards={};
+  SPECIES.forEach(function(sp,idx){
+    if(speciesHasTalents(idx)){
+      coreCards[sp.type]=coreCards[sp.type]||[];
+      coreCards[sp.type].push(sp.names[0]);
+    }
+  });
+  $("coreChoiceBody").innerHTML=
+    '<p class="inventory-note">Você tem <b>'+META.coreChoiceChests+
+    '</b> baú(s) de escolha. Toque num elemento para receber <b>1 núcleo</b> dele.</p>'+
+    '<div class="core-choice-grid">'+CORE_ELEMENTS.map(function(el){
+      return '<button type="button" class="core-choice-item" data-core-choice="'+el+'" '+
+        'aria-label="Receber 1 '+coreName(el)+'">'+coreIconHTML(el,"core-lg")+
+        '<b>'+coreName(el)+'</b><small>você tem '+(META.cores[el]||0)+
+        (coreCards[el]?" · "+coreCards[el].join(", "):"")+'</small></button>';
+    }).join("")+'</div>';
+  ov.querySelectorAll("[data-core-choice]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var el=btn.getAttribute("data-core-choice");
+      ensureCores();
+      if(!(META.coreChoiceChests>0))return;
+      META.coreChoiceChests--;
+      grantCore(el,1);
+      sfx("coin");
+      toast("🔮 +1 "+coreName(el)+"! (você tem "+META.cores[el]+")");
+      renderWallet();
+      if($("inventoryOverlay")&&$("inventoryOverlay").classList.contains("show"))
+        renderInventory();
+      SaveManager.persistLocal();
+      if(META.coreChoiceChests>0)openCoreChoiceModal();
+      else ov.classList.remove("show");
+    });
+  });
+  ov.classList.add("show");
+}
+(function(){
+  var arrow=$("inventoryArrowBtn");
+  if(arrow)arrow.addEventListener("click",openInventory);
+  var coresBtn=$("walletCoresBtn");
+  if(coresBtn)coresBtn.addEventListener("click",openInventory);
+})();
+
 function renderMeta(){
   ensureProgression(); renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop(); renderMissions(); renderPass(); renderTrophyRoad(); if(window.renderCareer)renderCareer();
 }
@@ -83,7 +265,7 @@ function deckSynergyHints(deck){
   var legendary=deck.filter(function(idx){return SPECIES[idx].rarity==="lendario";}).length;
   if(legendary)hints.push("👑 "+legendary+" lendário"+(legendary>1?"s":"")+" no deck");
   if(deck.some(function(idx){return isAlignmentSpecies(idx);}))
-    hints.push("🧠 Mewtwo no deck: alinhe Mewtwo na horizontal p/ dano, na vertical p/ velocidade e no cruzamento p/ Harmonia");
+    hints.push("🧘 Mewtwo no deck: horizontal +200% de dano, vertical +100% de velocidade, cruzamento = Harmonia; toque na foto p/ Incremento de Mana");
   if(deck.some(function(idx){return isFurySpecies(idx);}))
     hints.push("🔥 Moltres no deck: toque na foto dele na batalha p/ Sacrifício Ígneo (15s), almas ao fundir/sacrificar e Fúria cercado (+350% de dano, área e crítico p/ os vizinhos)");
   if(deck.some(function(idx){return isBlessSpecies(idx);}))
@@ -96,8 +278,10 @@ function deckSynergyHints(deck){
     hints.push("🧲 Magnemite épico no deck: Magnemites vizinhos em cruz ficam vinculados e cada um a mais aumenta o dano de todos do vínculo");
   if(deck.some(function(idx){return isZapdosSpecies(idx);}))
     hints.push("⚡ Zapdos no deck: funde/sobe cartas ao redor dele para ganhar cargas; carregado acerta 4 alvos adicionais com dano total e +25% de dano");
+  if(deck.some(function(idx){return isVampireSpecies(idx);}))
+    hints.push("🦇 Zubat épico no deck: ele morde um aliado da mesma fusão ou menor, gera mana e empodera os dois — talentos viram enxame, infecção e Lorde");
   if(deck.some(function(idx){return isSwapSpecies(idx);}))
-    hints.push("🔮 Abra no deck: arraste ele p/ cima de outra carta da mesma forma de fusão p/ trocar de lugar (sem custo de mana, recarga 7s) e fechar a Sincronia do Mewtwo");
+    hints.push("🔮 Abra no deck: arraste ele p/ cima de outra carta da mesma forma de fusão p/ trocar de lugar (sem custo de mana, recarga 7s) e fechar a Harmonia do Mewtwo");
   if(!hints.length)
     hints.push("✨ Monte suporte + tipos que ele buffa; só o Mewtwo ganha bônus por alinhar");
   var cats=Object.keys(CATEGORIES).filter(function(c){return catCount[c];})
@@ -113,7 +297,7 @@ function deckSynergyHTML(deck){
     .map(function(idx){
       return "<p><b>"+speciesDisplay(idx).name+"</b> — "+supportText(SPECIES[idx])+"</p>";
     }).join("");
-  return '<details class="deck-synergy"><summary>🧩 Sinergias do deck · '+syn.cats+
+  return '<details class="deck-synergy"><summary>✨ Sinergias do deck · '+syn.cats+
     ' <span class="synergy-open">toque p/ ler tudo</span></summary>'+
     '<div class="deck-synergy-body">'+
     syn.hints.map(function(h){return "<p>"+h+"</p>";}).join("")+
@@ -126,6 +310,7 @@ function deckSynergyHTML(deck){
     (deck.some(function(idx){return isHarlequinSpecies(idx);})?"<p>"+harlequinText()+"</p>":"")+
     (deck.some(function(idx){return isEngineerSpecies(idx);})?"<p>"+engineerText()+"</p>":"")+
     (deck.some(function(idx){return isZapdosSpecies(idx);})?"<p>"+zapdosText()+"</p>":"")+
+    (deck.some(function(idx){return isVampireSpecies(idx);})?"<p>"+zubatText()+"</p>":"")+
     "<p>✨ <b>Suporte</b> em campo buffa o time enquanto estiver no tabuleiro; "+
     "o buff cresce com o nível de fusão da unidade (até ×3,1 no nível 7, coroa).</p>"+
     "</div></details>";
@@ -161,7 +346,7 @@ function renderCollection(){
       (META.decks[t].length>=5?"":" ⚠️")+'</button>';
   }
   bar.innerHTML='<div class="deck-bar-head"><b>🎴 Deck '+(META.activeDeck+1)+' ('+META.deck.length+'/5)</b>'+
-    '<span>Monte os 5 decks · 🧩 '+(META.talentShards||0)+'</span></div>'+
+    '<span>Monte os 5 decks · 🔮 '+coresTotal()+' núcleos</span></div>'+
     '<div class="deck-bar-note">'+epicLegendaryUnlockText()+'</div>'+
     '<div class="deck-tabs" role="tablist" aria-label="Decks de 1 a 5">'+tabs+'</div>'+
     '<div class="deck-bar-slots">'+slots+'</div>'+

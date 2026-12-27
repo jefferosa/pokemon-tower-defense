@@ -764,6 +764,10 @@ function drawBoard(c,geo,view){
     if(u.species!==undefined&&isFurySpecies(u.species)&&
        typeof chibiEntry==="function")
       chibiEntry(146,{chibiKey:"146-fury"}); /* pré-carrega a Fúria */
+    if(u.lord&&typeof chibiEntry==="function"){
+      chibiEntry(169,{chibiKey:"169-lord"});
+      chibiEntry(169,{chibiKey:"169-lord"},true);
+    }
     if(u.species!==undefined&&typeof isZapdosSpecies==="function"&&
        isZapdosSpecies(u.species)&&typeof chibiEntry==="function"){
       /* pré-carrega a sprite carregada (e a de ataque) para a
@@ -791,7 +795,7 @@ function drawBoard(c,geo,view){
     drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-10-7*furyAnim.amount+uAnim.y,
       w*uAnim.scale,u.dex,
       {front:true,state:"idle",time:time,seed:u.c+u.r*2,
-       chibiKey:zapdosChargedChibiKey(u)||
+       chibiKey:u.lord?"169-lord":zapdosChargedChibiKey(u)||
          (u.chibiKey&&u.chibiKey!=="122"?u.chibiKey:
          (u.species!==undefined&&SPECIES[u.species]&&
          SPECIES[u.species].masterOnly)?"6-legendary"
@@ -906,6 +910,23 @@ function drawBoard(c,geo,view){
       c.fillText(zTxt,ctr.x,zY+12.5);
       c.restore();
     }
+    if(u.lord||u.empowered||u.infected){
+      c.save();
+      if(u.empowered||u.lord){
+        c.strokeStyle="rgba(216,180,254,"+(0.75+Math.sin(time*7)*0.25)+")";
+        c.lineWidth=u.lord?5:3.5;
+        c.beginPath();c.ellipse(ctr.x,ctr.y-2,54,49,0,0,6.29);c.stroke();
+      }
+      c.font="900 12px Nunito,sans-serif";c.textAlign="center";
+      var zbTxt=u.lord?"👑 LORDE":u.infected?"🧛 VAMPIRISMO":"🩸 EMPODERADO";
+      var zbW=c.measureText(zbTxt).width+18;
+      c.fillStyle="rgba(46,16,101,.88)";
+      roundRectOn(c,ctr.x-zbW/2,ctr.y+geo.CH/2-24,zbW,19,9);c.fill();
+      c.strokeStyle="rgba(216,180,254,.95)";c.lineWidth=1.6;
+      roundRectOn(c,ctr.x-zbW/2,ctr.y+geo.CH/2-24,zbW,19,9);c.stroke();
+      c.fillStyle="#f3e8ff";c.fillText(zbTxt,ctr.x,ctr.y+geo.CH/2-10.5);
+      c.restore();
+    }
     if(u.heroBubble){
       /* Bolha do herói épico: círculo translúcido ao redor. */
       c.save();
@@ -1007,6 +1028,28 @@ function drawBoard(c,geo,view){
       c.strokeText(alignTxt,ctr.x-geo.CW/2+24,ctr.y-geo.CH/2+20);
       c.fillStyle=u.alignH?"#f9a8d4":"#c4b5fd";
       c.fillText(alignTxt,ctr.x-geo.CW/2+24,ctr.y-geo.CH/2+20);
+    }
+    if(u.powerOrbs>0||u.equilibriumSphere||u.increment){
+      c.save();
+      if(u.increment&&isMonkSpecies(u.species)){
+        c.strokeStyle="rgba(246,201,69,"+(0.65+Math.sin(time*7)*0.3)+")";
+        c.lineWidth=3.5;
+        c.beginPath();c.ellipse(ctr.x,ctr.y-2,53,48,0,0,6.29);c.stroke();
+      }
+      c.font="900 12px Nunito,sans-serif";c.textAlign="center";
+      var monkParts=[];
+      if(u.powerOrbs>0)monkParts.push("🔮×"+u.powerOrbs);
+      if(u.equilibriumSphere)monkParts.push("⚖️ ESFERA");
+      if(u.increment&&isMonkSpecies(u.species))monkParts.push("🧘 INCREMENTO");
+      var monkTxt=monkParts.join(" · ");
+      var monkW=c.measureText(monkTxt).width+18;
+      c.fillStyle="rgba(59,7,100,.88)";
+      roundRectOn(c,ctr.x-monkW/2,ctr.y+geo.CH/2-24,monkW,19,9);c.fill();
+      c.strokeStyle="rgba(240,171,252,.95)";c.lineWidth=1.6;
+      roundRectOn(c,ctr.x-monkW/2,ctr.y+geo.CH/2-24,monkW,19,9);c.stroke();
+      c.fillStyle="#fae8ff";
+      c.fillText(monkTxt,ctr.x,ctr.y+geo.CH/2-10.5);
+      c.restore();
     }
     if(isDragSource)c.globalAlpha=1;
   });
@@ -1185,6 +1228,11 @@ function draw(){
       talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
       blessFx:(u.blessFxUntil||0)>G.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:G.time<(u.engineerAreaUntil||0),engineerRate:G.time<(u.engineerRateUntil||0),
       iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+      lord:!!u.lord,empowered:G.time<(u.empoweredUntil||0),
+      infected:G.time<(u.infectedUntil||0),
+      powerOrbs:u.powerOrbs||0,
+      equilibriumSphere:G.time<(u.equilibriumSphereUntil||0),
+      increment:mewtwoIncrementActive(G.mewtwo,G.time),
       zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
       zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
       atk:attackAnimState(u,G.time),
@@ -1217,7 +1265,12 @@ function draw(){
         chibiKey:ddisp.form?ddisp.chibiKey:fusionChibiKey(du2.species,du2.stage),
         dex:ddisp.form?ddisp.dex:fusionDex(du2.species,du2.stage),
         aura:ddisp.form?ddisp.form.fx.aura:null,
-        iceSign:!!du2.iceSign,iceKing:!!du2.iceKing,
+        iceSign:!!du2.iceSign,iceKing:!!du2.iceKing,lord:!!du2.lord,
+        empowered:G.time<(du2.empoweredUntil||0),
+        infected:G.time<(du2.infectedUntil||0),
+        powerOrbs:du2.powerOrbs||0,
+        equilibriumSphere:G.time<(du2.equilibriumSphereUntil||0),
+        increment:mewtwoIncrementActive(G.mewtwo,G.time),
         zapdosCharges:du2.zapdosCharges||0,
         zapdosMaxCharges:fusionLevel(du2.stage),
         zapdosCharged:zapdosIsCharged(du2),

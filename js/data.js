@@ -17,14 +17,15 @@ var TYPES = {
   flying:  {label:"Voador",  icon:"🕊️", color:"#a8c8ec", dark:"#5b7fb8"},
   ground:  {label:"Terra",   icon:"🏜️", color:"#d9b06c", dark:"#9c742f"},
   bug:     {label:"Inseto",  icon:"🐛", color:"#a8c256", dark:"#6d8a2a"},
-  fairy:   {label:"Fada",    icon:"🧚", color:"#f4b8d9", dark:"#c2669c"}
+  fairy:   {label:"Fada",    icon:"🧚", color:"#f4b8d9", dark:"#c2669c"},
+  dark:    {label:"Sombrio", icon:"🌑", color:"#5b4a68", dark:"#241a30"}
 };
 var BEATS = { fire:["plant","ice","steel"], water:["fire","rock"], plant:["water","rock"],
               electric:["water"], ice:["plant","dragon"], rock:["fire","ice"],
               ghost:["psychic","ghost"], psychic:["fighting","poison"], dragon:["dragon"],
               fighting:["rock","ice","steel"], steel:["ice","rock"], poison:["plant"],
               normal:[], flying:["plant","fighting","bug"], ground:["fire","electric","poison","rock","steel"],
-              bug:["plant","psychic"], fairy:["fighting","dragon"] };
+              bug:["plant","psychic"], fairy:["fighting","dragon"], dark:["psychic","ghost"] };
 
 /* ===== MIRA / ALCANCE =====
    Regra geral: o alcance NÃO limita o ataque — a carta acerta monstros
@@ -95,12 +96,15 @@ var SPECIES = [
   {arena:1, type:"electric", rarity:"comum", cat:"suporte", support:[{kind:"rate",types:["electric"],value:0.12}], target:"group",  dex:[172,25,26],   names:["Pichu","Pikachu","Raichu"],            dmg:135, rate:1.55, crit:0.06, bonusDmg:41, heroCd:6, ability:"Choque em Cadeia", desc:"O raio salta para alvos vizinhos."},
   {arena:1, type:"rock",     rarity:"comum", cat:"tanque", target:"group",  dex:[74,75,76],    names:["Geodude","Graveler","Golem"],          dmg:330, rate:0.62, crit:0.05, bonusDmg:132, heroCd:4,  ability:"Desmoronamento",   desc:"Dano em área ao redor do alvo."},
   {arena:2, type:"ice",      rarity:"raro",  cat:"controle", target:"boss",   dex:[220,221,473], names:["Swinub","Piloswine","Mamoswine"],      dmg:235, rate:0.95, crit:0.05, bonusDmg:71, heroCd:5, ability:"Congelamento",     desc:"Desacelera muito e pode congelar de vez. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:3, type:"fighting", rarity:"raro",  cat:"dano", target:"short", shortRange:165, dex:[66,67,68], names:["Machop","Machoke","Machamp"], dmg:390, rate:0.95, crit:0.25, bonusDmg:156, heroCd:5, ability:"Soco Crítico", desc:"25% de chance de crítico com 2,5× de dano. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
-  {arena:2, type:"poison",   rarity:"raro",  cat:"suporte", support:[{kind:"mana",value:1}], target:"near",   dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:120, rate:1.85, crit:0.06, bonusDmg:36, heroCd:6,  ability:"Presa Venenosa",   desc:"Veneno que acumula e rouba mana dos inimigos. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:4, type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:190, rate:1.25, crit:0.05, bonusDmg:57, heroCd:6,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:3, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:255, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:430, rate:1.05, crit:0.08, bonusDmg:172, heroCd:5, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo e a maldição espalha para os monstros ao redor dele. Alcance médio-curto: cobre uma faixa boa do caminho ao redor dela, mas não o tabuleiro todo."},
+  {arena:3, type:"fighting", rarity:"raro",  cat:"dano", target:"short", shortRange:165, dex:[66,67,68], names:["Machop","Machoke","Machamp"], dmg:275, rate:0.95, crit:0.25, bonusDmg:110, heroCd:5, ability:"Soco Crítico", desc:"25% de chance de crítico com 2,5× de dano. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  /* Zubat ÉPICO estilo Vampiro (índice 7 preservado; quem já tinha
+     mantém a carta e o deck). Libera na Arena 4 para quem ainda não
+     tem. Suporte de mordida: morde aliado e empodera. */
+  {arena:4, type:"poison",   rarity:"epico", cat:"suporte", target:"first", vampire:true, dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:133, rate:1/1.4, crit:0.05, bonusDmg:40, heroCd:6.5,  ability:"Mordida Vampírica",   desc:"Suporte épico: ataca o primeiro da fila a cada 1,4s e, no intervalo de ativação, morde uma unidade aliada da mesma classe de fusão ou menor. A mordida gera 2 de mana, empodera o Zubat (+30% de dano por 10s) e a unidade mordida (+15% de dano por 10s); monstros mortos pelo Zubat empoderado geram +5% de mana. Os talentos mudam a mordida: Saturação, Ira, enxame de morcegos, infecção, veneno, laço de sangue e o Lorde."},
+  {arena:4, type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:181, rate:1.25, crit:0.05, bonusDmg:54, heroCd:6,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:3, type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:255, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:300, rate:1.05, crit:0.08, bonusDmg:120, heroCd:5, ability:"Maldição", desc:"Amaldiçoa: dano contínuo baseado na vida do alvo e a maldição espalha para os monstros ao redor dele. Alcance médio-curto: cobre uma faixa boa do caminho ao redor dela, mas não o tabuleiro todo."},
   {arena:2, type:"psychic",  rarity:"epico", cat:"suporte", target:"first", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:113, rate:1.7241, crit:0.05, bonusDmg:34, heroCd:6, ability:"Teletransporte Purificador", desc:"Suporte de reposicionamento, de dano baixo: ataca o primeiro da fila a cada 0,58s (no nível máximo de coleção chega a ~302 de dano). É a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, folha com folha, até heptágono com heptágono) e as duas trocam de posição, sem custo de mana e com recarga de 7s, purificando a carta trocada de efeitos negativos. Depois da troca ele dorme por 2,5s: protegido de efeitos negativos, mas sem atacar, trocar ou fundir. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente (resultado aleatório do deck)."},
-  {arena:5, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:360, rate:0.95, crit:0.15, bonusDmg:144, heroCd:5, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
+  {arena:5, type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:330, rate:0.95, crit:0.15, bonusDmg:132, heroCd:5, ability:"Fúria do Dragão",  desc:"Dano em área e chance de crítico."},
   /* ===== Cartas de Kanto liberadas por arena (PvP) =====
      Só os 151 de Kanto nesta fase. Linhas de 1–2 estágios repetem a
      arte no estágio de fusão seguinte (nome "Alfa/Supremo"). */
@@ -111,15 +115,15 @@ var SPECIES = [
   {arena:3, type:"poison",   rarity:"comum", cat:"dano", target:"strong", dex:[32,33,34],    names:["Nidoran♂","Nidorino","Nidoking"],      dmg:205, rate:1.15, crit:0.06, bonusDmg:82, heroCd:5, ability:"Chifre Venenoso",  desc:"Veneno acumulável e chance de roubar mana. Controle tem retorno decrescente; chefes resistem ainda mais."},
   {arena:3, type:"water",    rarity:"raro",  cat:"controle", target:"first",  dex:[60,61,62],    names:["Poliwag","Poliwhirl","Poliwrath"],     dmg:215, rate:1.05, crit:0.04, bonusDmg:65, heroCd:5,  ability:"Hipnose Aquática", desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
   {arena:4, type:"plant",    rarity:"raro",  cat:"controle", target:"near",   dex:[69,70,71],    names:["Bellsprout","Weepinbell","Victreebel"],dmg:230, rate:1.0, crit:0.05, bonusDmg:69, heroCd:5, ability:"Chicote de Cipó",  desc:"Envenena e pode prender com cipós. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:4, type:"water",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["water"],value:0.12}], target:"weak",   dex:[72,73,73],    names:["Tentacool","Tentacruel","Tentacruel Alfa"],dmg:200, rate:1.25, crit:0.05, bonusDmg:60, heroCd:6, ability:"Tentáculos Tóxicos",desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:5, type:"fire",     rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["fire"],value:0.12}], target:"first",  dex:[77,78,78],    names:["Ponyta","Rapidash","Rapidash Alfa"],   dmg:255, rate:1.15, crit:0.06, bonusDmg:102, heroCd:5,  ability:"Crina em Chamas",  desc:"Queima os inimigos ao longo do tempo."},
+  {arena:4, type:"water",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["water"],value:0.12}], target:"weak",   dex:[72,73,73],    names:["Tentacool","Tentacruel","Tentacruel Alfa"],dmg:186, rate:1.25, crit:0.05, bonusDmg:56, heroCd:6, ability:"Tentáculos Tóxicos",desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:5, type:"fire",     rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["fire"],value:0.12}], target:"first",  dex:[77,78,78],    names:["Ponyta","Rapidash","Rapidash Alfa"],   dmg:217, rate:1.15, crit:0.06, bonusDmg:87, heroCd:5,  ability:"Crina em Chamas",  desc:"Queima os inimigos ao longo do tempo."},
   {arena:5, type:"ground",   rarity:"raro",  cat:"tanque", target:"group",  dex:[111,112,112], names:["Rhyhorn","Rhydon","Rhydon Alfa"],       dmg:360, rate:0.68, crit:0.05, bonusDmg:144, heroCd:4, ability:"Tremor de Terra",  desc:"Dano em área ao redor do alvo."},
-  {arena:4, type:"bug",      rarity:"epico", cat:"dano", target:"short", shortRange:170, dex:[123,123,123], names:["Scyther","Scyther Alfa","Scyther Supremo"], dmg:380, rate:1.45, crit:0.18, bonusDmg:152, heroCd:5, ability:"Lâminas Gêmeas", desc:"Cortes críticos em sequência. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
-  {arena:6, type:"normal",   rarity:"raro",  cat:"suporte", support:[{kind:"dmg",value:0.07}], target:"weak",   dex:[133,134,135], names:["Eevee","Vaporeon","Jolteon"],          dmg:225, rate:1.3, crit:0.15, bonusDmg:68, heroCd:7,  ability:"Adaptabilidade",   desc:"Críticos frequentes, evolui para tudo."},
-  {arena:6, type:"ice",      rarity:"epico", cat:"controle", target:"boss",   dex:[131,131,131], names:["Lapras","Lapras Alfa","Lapras Supremo"],dmg:330, rate:0.95, crit:0.05, bonusDmg:99, heroCd:6,  ability:"Canção de Gelo",   desc:"Desacelera muito e pode congelar de vez. Controle tem retorno decrescente; chefes resistem ainda mais."},
-  {arena:7, type:"normal",   rarity:"epico", cat:"tanque", target:"short", shortRange:180, dex:[143,143,143], names:["Snorlax","Snorlax Alfa","Snorlax Supremo"], dmg:620, rate:0.58, crit:0.06, bonusDmg:248, heroCd:4, ability:"Impacto Corporal", desc:"Dano em área ao redor do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
-  {arena:8, type:"flying",   rarity:"epico", cat:"dano", target:"strong", dex:[142,142,142], names:["Aerodactyl","Aerodactyl Alfa","Aerodactyl Supremo"],dmg:390, rate:1.15, crit:0.1, bonusDmg:156, heroCd:5, ability:"Presas Antigas", desc:"Rajadas empurram o inimigo para trás. Empurrão tem retorno decrescente; chefes quase não recuam."},
-  {arena:9, type:"water",    rarity:"epico", cat:"tanque", target:"group",  dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:350, rate:0.95, crit:0.06, bonusDmg:140, heroCd:5,  ability:"Fúria do Lago",    desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:4, type:"bug",      rarity:"epico", cat:"dano", target:"short", shortRange:170, dex:[123,123,123], names:["Scyther","Scyther Alfa","Scyther Supremo"], dmg:230, rate:1.45, crit:0.18, bonusDmg:92, heroCd:5, ability:"Lâminas Gêmeas", desc:"Cortes críticos em sequência. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  {arena:6, type:"normal",   rarity:"raro",  cat:"suporte", support:[{kind:"dmg",value:0.07}], target:"weak",   dex:[133,134,135], names:["Eevee","Vaporeon","Jolteon"],          dmg:190, rate:1.3, crit:0.15, bonusDmg:57, heroCd:7,  ability:"Adaptabilidade",   desc:"Críticos frequentes, evolui para tudo."},
+  {arena:6, type:"ice",      rarity:"epico", cat:"controle", target:"boss",   dex:[131,131,131], names:["Lapras","Lapras Alfa","Lapras Supremo"],dmg:278, rate:0.95, crit:0.05, bonusDmg:83, heroCd:6,  ability:"Canção de Gelo",   desc:"Desacelera muito e pode congelar de vez. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:7, type:"normal",   rarity:"epico", cat:"tanque", target:"short", shortRange:180, dex:[143,143,143], names:["Snorlax","Snorlax Alfa","Snorlax Supremo"], dmg:470, rate:0.58, crit:0.06, bonusDmg:188, heroCd:4, ability:"Impacto Corporal", desc:"Dano em área ao redor do alvo. Curto alcance: só acerta monstros próximos, mas bate muito forte."},
+  {arena:8, type:"flying",   rarity:"epico", cat:"dano", target:"strong", dex:[142,142,142], names:["Aerodactyl","Aerodactyl Alfa","Aerodactyl Supremo"],dmg:285, rate:1.15, crit:0.1, bonusDmg:114, heroCd:5, ability:"Presas Antigas", desc:"Rajadas empurram o inimigo para trás. Empurrão tem retorno decrescente; chefes quase não recuam."},
+  {arena:9, type:"water",    rarity:"epico", cat:"tanque", target:"group",  dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:280, rate:0.95, crit:0.06, bonusDmg:112, heroCd:5,  ability:"Fúria do Lago",    desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
   /* ===== LENDÁRIOS: raridade acima de épico, liberando aos poucos =====
      A partir da Arena 2 já pode vir lendário: Articuno (2), Zapdos (4),
      Moltres (6), Celebi (7), Mew (8), Mewtwo (9) e Charizard
@@ -128,8 +132,8 @@ var SPECIES = [
      Aerodactyl, Magikarp). */
   {arena:4, type:"electric", rarity:"lendario", cat:"dano", target:"first", zapdos:true, dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:311, rate:1/0.6, crit:0.06, bonusDmg:109, heroCd:4,  ability:"Cadeia de Cargas",desc:"Ataca o primeiro da fila e 4 alvos adicionais com metade do dano. Fusões e subidas de fusão em casas ao redor dão 1 carga a cada Zapdos vizinho; cada carga aumenta o ataque. Com cargas iguais ao nível de fusão, fica carregado: dano total nos alvos adicionais e +25% de dano."},
   {arena:6, type:"fire",     rarity:"lendario", cat:"dano", target:"first", fury:true, dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:304, rate:1.25, crit:0.05, bonusDmg:122, heroCd:5, ability:"Sacrifício Ígneo + Fúria Ígnea", desc:"Queima os inimigos ao longo do tempo e ataca o primeiro da fila, com +1 alvo adicional para cada outro Moltres ao lado. Não sobe de nível de mana na partida: em vez disso, os quatro cantos do tabuleiro ficam marcados para o Sacrifício Ígneo. Cercado pelos quatro lados, MUDA DE FORMA e entra em Fúria com +350% de dano, área e crítico para os vizinhos."},
-  {arena:9,type:"psychic",  rarity:"lendario", cat:"dano", target:"boss", alignment:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:330, rate:1.05, crit:0.07, bonusDmg:132, heroCd:5,  ability:"Psíquico Supremo + Sincronia Mental", desc:"Pode atordoar e empurrar o inimigo para trás. Controle tem retorno decrescente; chefes resistem ainda mais. É a única carta com Sincronia Mental: Mewtwo alinhados na horizontal ganham dano, na vertical ganham velocidade e, no cruzamento das duas linhas, entram em Harmonia com ataque em área."},
-  {arena:8,type:"fairy",    rarity:"lendario", cat:"suporte", support:[{kind:"dmg",value:0.10},{kind:"rate",value:0.05}], target:"near",   dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:255, rate:1.35, crit:0.06, bonusDmg:77, heroCd:7, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo. Controle tem retorno decrescente; chefes resistem ainda mais."},
+  {arena:9,type:"psychic",  rarity:"lendario", cat:"dano", target:"first", alignment:true, monk:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:430, rate:1/0.7, crit:0.07, bonusDmg:150, heroCd:5.5,  ability:"Incremento de Mana + Harmonia", desc:"Lendário de dano que ataca o primeiro da fila a cada 0,7s. Linha horizontal de Mewtwo aumenta o dano de cada um em 200%; coluna vertical aumenta a velocidade de ataque em 100%. No cruzamento das duas linhas, o Mewtwo entra em Harmonia: recebe os dois bônus, +150% de dano adicional e ataques em área (25% nos vizinhos). Não tem nível de mana: tocar na foto dele ativa o Incremento de Mana, sem custo, aumentando o dano dos Mewtwo por 10s (recarga de 7s depois)."},
+  {arena:8,type:"fairy",    rarity:"lendario", cat:"suporte", support:[{kind:"dmg",value:0.10},{kind:"rate",value:0.05}], target:"near",   dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:224, rate:1.35, crit:0.06, bonusDmg:67, heroCd:7, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo. Controle tem retorno decrescente; chefes resistem ainda mais."},
   /* Articuno jogável (também é o chefão da Fase 6). Anexado no fim
      para não deslocar os índices do save. */
   {arena:2, type:"ice",      rarity:"lendario", cat:"controle", target:"first", blizzard:true, dex:[144,144,144], names:["Articuno","Articuno Alfa","Articuno Supremo"],dmg:54, rate:0.833333, crit:0.05, bonusDmg:16, heroCd:4.5, ability:"Tempestade de Neve", desc:"Ataca o primeiro da fila a cada 1,2s e, a cada 7s, conjura uma Tempestade de Neve em TODOS os monstros do caminho: aplica Congelamento acumulável, que causa dano a cada 0,4s, destrói a armadura e desacelera. Cada acúmulo adicional aumenta o dano de Congelamento em 100%; a lentidão cresce com a fusão, até 50% (chefes resistem)."},
@@ -190,22 +194,25 @@ function swapAbilityText(){
      ataques explodem em área (vizinhos do alvo recebem 55% do dano
      numa área de raio 96).
    Vale qualquer nível de fusão; quebrou a linha, o bônus some. */
-var ALIGNMENT_H_DMG={3:0.35,4:0.55,5:0.85};
-var ALIGNMENT_V_RATE=0.35;
-var HARMONY_EXTRA_DMG=0.50;
-var HARMONY_SPLASH={radius:96,factor:0.55};
+var ALIGNMENT_H_DMG={3:2.00,4:2.00,5:2.00};
+var ALIGNMENT_V_RATE=1.00;
+var HARMONY_EXTRA_DMG=1.50;
+var HARMONY_SPLASH={radius:96,factor:0.25};
 function isAlignmentSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].alignment);}
 function alignmentSpeciesIdx(){
   for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].alignment)return i;
   return -1;
 }
 function alignmentText(){
-  return "🧠 <b>Sincronia Mental (só do Mewtwo):</b> nenhuma outra carta ganha bônus por alinhar. "+
-    "<b>3/4/5 Mewtwo consecutivos na horizontal</b> ganham <b>+35%/+55%/+85% de dano</b> cada um; "+
-    "a <b>coluna vertical inteira (3 Mewtwo)</b> ganha <b>+35% de velocidade de ataque</b> cada um. "+
+  return "🧠 <b>Harmonia (só do Mewtwo):</b> nenhuma outra carta ganha bônus por alinhar. "+
+    "<b>3/4/5 Mewtwo consecutivos na horizontal</b> ganham <b>+200% de dano</b> cada um; "+
+    "a <b>coluna vertical inteira (3 Mewtwo)</b> ganha <b>+100% de velocidade de ataque</b> cada um. "+
     "O Mewtwo no <b>cruzamento</b> da linha horizontal com a vertical entra em <b>✦ Harmonia</b>: "+
-    "recebe os dois bônus, <b>+50% de dano adicional</b> e os ataques dele <b>explodem em área</b> "+
-    "(vizinhos do alvo recebem 55% do dano). Vale qualquer nível de fusão; quebrou a linha, o bônus some. "+
+    "recebe os dois bônus, <b>+150% de dano adicional</b> e os ataques dele causam <b>dano em área</b> "+
+    "(vizinhos do alvo recebem 25% do dano). <b>Incremento de Mana:</b> o Mewtwo não tem nível de mana; "+
+    "toque na foto dele no dock para ativar, sem custo, <b>+27,5% de dano dos Mewtwo por 10s</b> "+
+    "(+2,5% por nível de coleção), com <b>recarga de 7s</b> depois do bônus. "+
+    "Vale qualquer nível de fusão; quebrou a linha, o bônus some. "+
     "Carta em campo não se move livremente: a linha se monta invocando e fundindo — só Abra/Kadabra/Alakazam "+
     "troca de lugar com outra carta do mesmo nível de fusão/forma (sem custo de mana, recarga de 7s), "+
     "arrastando ele para cima dela.";
@@ -372,8 +379,9 @@ function engineerText(){
     "subir o nível de fusão de um Magnemite.";
 }
 function alignmentShortText(){
-  return "🧠 Sincronia Mental: só Mewtwo alinhado ganha bônus — horizontal +35%/+55%/+85% de dano (3/4/5), "+
-    "vertical +35% de velocidade e cruzamento em ✦ Harmonia (+50% de dano e ataque em área).";
+  return "🧘 Harmonia: só Mewtwo alinhado ganha bônus — horizontal +200% de dano, "+
+    "vertical +100% de velocidade, cruzamento = Harmonia (+150% de dano e área de 25%). "+
+    "Incremento de Mana na foto: +27,5% de dano por 10s, sem custo.";
 }
 
 /* ===== TEMPESTADE DE NEVE (habilidade de UMA lendária: Articuno) =====
@@ -457,6 +465,8 @@ function zapdosText(){
 /* Dano/recarga exibidos e usados na batalha: Articuno tem escala
    própria; as outras cartas seguem dano base × nível de coleção. */
 function speciesCollectionDamage(idx,level){
+  if(isMonkSpecies(idx))return mewtwoStats(level).dmg;
+  if(isVampireSpecies(idx))return zubatStats(level).dmg;
   if(isEngineerSpecies(idx))return magnemiteStats(level).dmg;
   if(isMimicSpecies(idx))return mimeJrStats(level).dmg;
   if(isHarlequinSpecies(idx))return mrMimeStats(level).dmg;
@@ -465,6 +475,8 @@ function speciesCollectionDamage(idx,level){
   return SPECIES[idx].dmg*(typeof levelMul==="function"?levelMul(level):1);
 }
 function speciesCollectionBonusDamage(idx,level){
+  if(isMonkSpecies(idx))return mewtwoStats(level).bonusDmg;
+  if(isVampireSpecies(idx))return zubatStats(level).bonusDmg;
   if(isEngineerSpecies(idx))return magnemiteStats(level).bonusDmg;
   if(isMimicSpecies(idx))return mimeJrStats(level).bonusDmg;
   if(isHarlequinSpecies(idx))return mrMimeStats(level).bonusDmg;
@@ -473,6 +485,8 @@ function speciesCollectionBonusDamage(idx,level){
   return (SPECIES[idx].bonusDmg||0)*(typeof levelMul==="function"?levelMul(level):1);
 }
 function speciesHeroCd(idx,level){
+  if(isMonkSpecies(idx))return mewtwoStats(level).heroCd;
+  if(isVampireSpecies(idx))return zubatStats(level).heroCd;
   if(isEngineerSpecies(idx))return magnemiteStats(level).heroCd;
   if(isMimicSpecies(idx))return mimeJrStats(level).heroCd;
   if(isHarlequinSpecies(idx))return mrMimeStats(level).heroCd;
@@ -481,12 +495,72 @@ function speciesHeroCd(idx,level){
   return (SPECIES[idx]&&SPECIES[idx].heroCd)||0;
 }
 function speciesRate(idx,level){
+  if(isMonkSpecies(idx))return mewtwoStats(level).rate;
+  if(isVampireSpecies(idx))return zubatStats(level).rate;
   if(isEngineerSpecies(idx))return magnemiteStats(level).rate;
   if(isMimicSpecies(idx))return mimeJrStats(level).rate;
   if(isHarlequinSpecies(idx))return mrMimeStats(level).rate;
   if(isBlizzardSpecies(idx))return articunoStats(level).rate;
   if(isZapdosSpecies(idx))return zapdosStats(level).rate;
   return SPECIES[idx].rate;
+}
+/* ===== MEWTWO LENDÁRIO (Monge): Harmonia + Incremento =====
+   Referência 626 de dano/+119 adaptada à escala daqui para o
+   Mewtwo sozinho ficar abaixo do Moltres em DPS de alvo único:
+   Nv. 7 = 430 de dano a cada 0,7s (DPS ≈ 614; Moltres ≈ 654),
+   +32 de dano por nível (Nv. 15 = 686, DPS ≈ 980; Moltres ≈
+   1.018). Incremento 27,5% +2,5%/nível, recarga do herói
+   5,5% +0,5%/nível. */
+function isMonkSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].monk);}
+function monkSpeciesIdx(){
+  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].monk)return i;
+  return -1;
+}
+function mewtwoStats(level){
+  level=Math.max(1,Math.min(15,level||7));
+  var up=level-7;
+  return {dmg:430+32*up,bonusDmg:150+11*up,interval:0.7,rate:1/0.7,
+    heroCd:Math.max(0,5.5+0.5*up),
+    incrementPct:0.275+0.025*up,incrementDuration:10,incrementCd:7,
+    horizontalDmgPct:2.00,verticalRatePct:1.00,
+    intersectionDmgPct:1.50,areaPct:0.25};
+}
+function mewtwoText(){
+  return "🧘 <b>Incremento de Mana + Harmonia (Mewtwo):</b> lendário de "+
+    "<b>dano</b> da Arena 9, alvo <b>primeiro da fila</b>, ataque a cada "+
+    "<b>0,7s</b>. <b>3+ Mewtwo na horizontal</b>: +200% de dano cada um. "+
+    "<b>Coluna vertical de 3</b>: +100% de velocidade de ataque cada um. "+
+    "No <b>cruzamento</b>, Harmonia: os dois bônus, <b>+150% de dano "+
+    "adicional</b> e <b>dano em área de 25%</b> nos vizinhos do alvo. "+
+    "Sem nível de mana: toque na foto dele para ativar o <b>Incremento "+
+    "de Mana</b> sem custo — <b>+27,5% de dano dos Mewtwo por 10s</b> "+
+    "(+2,5% por nível de coleção), recarga de <b>7s</b> depois do bônus.";
+}
+/* ===== ZUBAT ÉPICO (Vampiro) =====
+   Dano 133 +20/nível, ataque a cada 1,4s, mordida a cada
+   7,3s −0,1s/nível, recarga do herói 6,5% +0,5%/nível. */
+function isVampireSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].vampire);}
+function vampireSpeciesIdx(){
+  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].vampire)return i;
+  return -1;
+}
+function zubatStats(level){
+  level=Math.max(1,Math.min(15,level||1));
+  return {dmg:133+20*(level-1), bonusDmg:40+6*(level-1),
+    rate:1/1.4, attackInterval:1.4,
+    biteInterval:Math.max(5.9,7.3-0.1*(level-1)),
+    heroCd:6.5+0.5*(level-1), manaOnBite:2, killManaPct:0.05};
+}
+function zubatText(){
+  return "🦇 <b>Mordida Vampírica (Zubat épico):</b> suporte da Arena 4, "+
+    "alvo <b>primeiro da fila</b>, ataque a cada <b>1,4s</b>. No "+
+    "<b>intervalo de ativação</b> (7,3s −0,1s por nível de coleção) ele "+
+    "<b>morde uma unidade aliada</b> da mesma classe de fusão ou menor: "+
+    "gera <b>2 de mana</b>, fica <b>empoderado</b> (+30% de dano por 10s) "+
+    "e a unidade mordida ganha +15% de dano por 10s. Monstros mortos "+
+    "pelo Zubat empoderado geram <b>+5% de mana</b>. Os talentos "+
+    "transformam a mordida (Saturação/Ira, enxame, infecção, veneno, "+
+    "laço de sangue e o <b>Lorde</b> no Nv. 15).";
 }
 function articunoText(){
   return "❄️ <b>Tempestade de Neve (só do Articuno):</b> lendário de "+

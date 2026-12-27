@@ -325,9 +325,9 @@ var PhaseModal={
       var typeNames=p.types.map(function(t){return TYPES[t].icon+" "+TYPES[t].label;}).join(" · ");
       var rewardCoins=600+this.phase*300+(clearedPhases[this.phase]?0:1000);
       var rewardGems=clearedPhases[this.phase]?0:2+Math.floor(this.phase/2);
-      var rewardShards=!clearedPhases[this.phase]&&this.phase>=3?1:0;
+      var rewardCore=!clearedPhases[this.phase]&&this.phase>=3?1:0;
       chips=["🌊 "+p.waves+" ondas","👑 Chefão final: "+p.boss,
-        "🎁 Recompensa: 🪙 "+formatNumber(rewardCoins)+(rewardGems?" + 💎 "+rewardGems:"")+(rewardShards?" + 🧩 "+rewardShards:""),
+        "🎁 Recompensa: 🪙 "+formatNumber(rewardCoins)+(rewardGems?" + 💎 "+rewardGems:"")+(rewardCore?" + 🔮 núcleo aleatório":""),
         clearedPhases[this.phase]?"✓ Fase vencida · "+starTxt:"⭐ "+starTxt];
     }
     var deckValid=META.deck.length>=5;

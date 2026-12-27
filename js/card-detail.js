@@ -17,7 +17,7 @@
      Tocar num nó mostra a descrição dele e, numa fileira já
      liberada, tocar no talento do outro lado alterna na hora, sem
      confirmar. Liberar fileira nova continua pelo botão (custa
-     fragmentos, por extenso, sem ícone de quebra-cabeça).
+     núcleos do elemento da carta, com a bola do elemento).
    - Detalhe em tela cheia: o corpo rola por dentro, nenhuma
      descrição corta e ações/abas ficam sempre acessíveis. */
 
@@ -26,6 +26,8 @@ function speciesDisplayStats(idx,level){
   var sp=SPECIES[idx], tb=talentBonuses(idx);
   var a=isBlizzardSpecies(idx)?articunoStats(level):null;
   var z=isZapdosSpecies(idx)?zapdosStats(level):null;
+  var zb=isVampireSpecies(idx)?zubatStats(level):null;
+  var mw=isMonkSpecies(idx)?mewtwoStats(level):null;
   return {
     dmg: speciesCollectionDamage(idx,level)*tb.dmgMul,
     rate: speciesRate(idx,level)*tb.rateMul,
@@ -38,7 +40,9 @@ function speciesDisplayStats(idx,level){
     slowPct:a?a.slowPct:null,
     frostDmg:a?a.frostDmg:null,
     chargeDmg:z?z.chargeDmg*tb.dmgMul:null,
-    maxCharges:z?z.maxCharges:null
+    maxCharges:z?z.maxCharges:null,
+    biteInterval:zb?zb.biteInterval:null,
+    incrementPct:mw?mw.incrementPct:null
   };
 }
 function heroDisplayStats(hero,level){
@@ -69,6 +73,16 @@ function abilityDetailText(idx){
       "recarga do herói −"+fmt1(a.heroCd).replace(",0","")+"%. "+
       "Cada acúmulo adicional aumenta o dano de Congelamento em 100% e destrói a armadura; "+
       "a lentidão da nevasca acumula até 50% conforme a fusão, com resistência de chefes."+
+      (form?" Forma ativa: "+form.name+" — "+form.desc:"");
+  }
+  if(isMonkSpecies(idx)){
+    var mw=mewtwoStats(META.cards[idx].level);
+    return "Primeiro da fila a cada 0,7s. Horizontal +200% de dano, "+
+      "vertical +100% de velocidade, interseção Harmonia +150% de dano "+
+      "e área de 25%. Incremento de Mana sem custo: +"+
+      fmt1(mw.incrementPct*100)+"% de dano dos Mewtwo por 10s, "+
+      "recarga de 7s depois. Recarga do herói −"+
+      fmt1(mw.heroCd).replace(",0","")+"%."+
       (form?" Forma ativa: "+form.name+" — "+form.desc:"");
   }
   if(isZapdosSpecies(idx)){
@@ -280,7 +294,7 @@ var CardDetail={
       '<p>'+this.rangeText(d)+'</p>';
     if(d.support)body+='<p>'+d.support+'</p>';
     if(this.kind==="species"&&isSwapSpecies(this.idx))body+='<p>'+swapAbilityText()+'</p>';
-    if(this.kind==="species"&&isAlignmentSpecies(this.idx))body+='<p>'+alignmentText()+'</p>';
+    if(this.kind==="species"&&isAlignmentSpecies(this.idx))body+='<p>'+mewtwoText()+'</p>';
     if(this.kind==="species"&&isFurySpecies(this.idx))body+='<p>'+furyText()+'</p>';
     if(this.kind==="species"&&isBlessSpecies(this.idx))body+='<p>'+blessText()+'</p>';
     if(this.kind==="species"&&isBlizzardSpecies(this.idx))body+='<p>'+articunoText()+'</p>';
@@ -363,6 +377,15 @@ var CardDetail={
         (isEngineerSpecies(this.idx)?tile("🧲","Vínculo","+"+fmt1(magnemiteStats(st.level).linkPct*100).replace(",0","")+"% de dano por vínculo","hot"):"")+
         (isZapdosSpecies(this.idx)?tile("⚡","Dano por carga",fmt1(d.stats.chargeDmg)+gain(d.stats.chargeDmg,d.next&&d.next.chargeDmg),"hot"):"")+
         (isZapdosSpecies(this.idx)?tile("🔋","Máximo de cargas","1 a 7 (pela fusão)","hot"):"")+
+        (isVampireSpecies(this.idx)?tile("🦇","Intervalo de ativação (mordida)",fmt1(d.stats.biteInterval)+"s"+(d.next&&d.next.biteInterval<d.stats.biteInterval?' <span class="stat-gain">−0,1s</span>':""),"hot"):"")+
+        (isVampireSpecies(this.idx)?tile("✨","Gera mana","5% / 2 por mordida","hot"):"")+
+        (isMonkSpecies(this.idx)?tile("🧘","Aum. dano c/ Incremento",fmt1(d.stats.incrementPct*100)+"%"+(d.next?' <span class="stat-gain">+2,5%</span>':""),"hot"):"")+
+        (isMonkSpecies(this.idx)?tile("⏱️","Duração do bônus","10s","hot"):"")+
+        (isMonkSpecies(this.idx)?tile("↔️","Aum. dano horizontal","200%","hot"):"")+
+        (isMonkSpecies(this.idx)?tile("↕️","Aum. vel. ataque vertical","100%","hot"):"")+
+        (isMonkSpecies(this.idx)?tile("✦","Aum. dano por interseção","150%","hot"):"")+
+        (isMonkSpecies(this.idx)?tile("🔥","Dano de área","25%","hot"):"")+
+        (isMonkSpecies(this.idx)?tile("🧘","Recarga do Incremento","7s · sem custo","hot"):"")+
         tile("💨","Ataques por segundo",fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate),"hot")+
         tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre","hot")+
         tile("💥","Crítico",fmt1((d.stats.critChance||0)*100).replace(",0","")+"%","hot")+
@@ -406,8 +429,8 @@ var CardDetail={
         '<p>'+d.abilityDesc+'</p><p>'+d.abilityNumbers+'</p>',true)+
       (d.support?expandBoxHTML("💚 Suporte ao time",'<p>'+d.support+'</p>',true):"")+
       (this.kind==="species"&&isAlignmentSpecies(this.idx)
-        ?expandBoxHTML("🧠 Sincronia Mental (alinhamento do Mewtwo)",
-          '<p>'+alignmentText()+'</p>',true):"")+
+        ?expandBoxHTML("🧘 Harmonia e Incremento de Mana (Mewtwo)",
+          '<p>'+mewtwoText()+'</p>',true):"")+
       (this.kind==="species"&&isFurySpecies(this.idx)
         ?expandBoxHTML("🔥 Fúria Ígnea (cruz do Moltres)",
           '<p>'+furyText()+'</p>',true):"")+
@@ -429,6 +452,9 @@ var CardDetail={
       (this.kind==="species"&&isZapdosSpecies(this.idx)
         ?expandBoxHTML("⚡ Cadeia de Cargas e Professor (Zapdos)",
           '<p>'+zapdosText()+'</p>',true):"")+
+      (this.kind==="species"&&isVampireSpecies(this.idx)
+        ?expandBoxHTML("🦇 Mordida Vampírica e Lorde (Zubat)",
+          '<p>'+zubatText()+'</p>',true):"")+
       (this.kind==="species"&&isBlizzardSpecies(this.idx)
         ?expandBoxHTML("❄️ Tempestade de Neve, Sinal e Rei do Gelo (Articuno)",
           '<p>'+articunoText()+'</p>'+
@@ -450,7 +476,8 @@ var CardDetail={
           '<p>'+fusionText()+'</p>'+
           '<p>Na batalha, fusão normal é <b>só entre cartas iguais</b>: arraste uma carta para cima de <b>outra igual, com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até heptágono com heptágono) e solte — o resultado é uma <b>carta aleatória do seu deck</b> no nível de fusão seguinte, na casa do alvo. <b>Carta diferente ou nível diferente não funde.</b> <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, carta/forma diferente, heptágono (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana. Exceções só por habilidade própria de fusão ou reposicionamento, descritas na seção da carta que a tem.</p>'+
           '<p>A carta do deck sobe até o <b>nível 5 de mana na partida</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível), separado do nível de coleção e do nível de fusão da unidade.'+
-          (isFurySpecies(this.idx)?' <b>Exceção: o Moltres não tem nível de mana</b> — ele usa o Sacrifício Ígneo, as almas e a Fúria.':"")+'</p>',false))+
+          (isFurySpecies(this.idx)?' <b>Exceção: o Moltres não tem nível de mana</b> — ele usa o Sacrifício Ígneo, as almas e a Fúria.':"")+
+          (isMonkSpecies(this.idx)?' <b>Exceção: o Mewtwo não tem nível de mana</b> — tocar na foto dele ativa o Incremento de Mana.':"")+'</p>',false))+
       (this.kind==="hero"
         ?expandBoxHTML("✦ Habilidades do herói",'<p>'+talentInfo+'</p><p>'+heroSkillsText(d.hero)+'</p>',false)
         :expandBoxHTML("✦ Talentos",'<p>'+talentInfo+'</p>',false))+
@@ -496,7 +523,7 @@ var CardDetail={
     var action="";
     if(status.state==="available")
       action='<button type="button" class="btn green talent-unlock-btn" id="talentUnlockBtn">'+
-        'Liberar · '+def.cost+' fragmentos</button>';
+        'Liberar · '+def.cost+' '+coreName(def.element)+'</button>';
     else
       action='<span class="talent-status-pill '+status.state+'">'+
         (status.state==="active"?"✓ Ativo":
@@ -504,7 +531,7 @@ var CardDetail={
          "🔒 "+status.reason)+'</span>';
     return '<section class="talent-desc-box" aria-live="polite">'+
       '<div class="talent-desc-head"><b>'+def.name+'</b>'+
-        '<span class="talent-desc-meta">'+def.cost+' fragmentos</span>'+action+'</div>'+
+        '<span class="talent-desc-meta">'+coreIconHTML(def.element,"core-sm")+' '+def.cost+' '+coreName(def.element)+' · você tem '+coreCount(def.element)+'</span>'+action+'</div>'+
       '<p>'+this.talentDescHTML(def.desc)+'</p></section>';
   },
 
@@ -601,7 +628,7 @@ var CardDetail={
   talentsTabHTML:function(d){
     var st=d.state;
     var notice=META.talentNotice
-      ?'<p class="path-note talent-notice">'+META.talentNotice.replace(/\uD83E\uDDE9\s?/g,"")+'</p>':"";
+      ?'<p class="path-note talent-notice">'+META.talentNotice+'</p>':"";
     if(!d.hasTalents){
       var who=this.kind==="hero"
         ?"As habilidades do herói ficam na aba Habilidades: 4 investíveis "+
@@ -652,7 +679,7 @@ var CardDetail={
       var right=defs.filter(function(def){return def.row===r.row&&def.side==="right";})[0];
       var milestone='<span class="talent-milestone m'+r.row+(active?" lit":"")+
         '" aria-label="Fileira '+r.row+', nível de coleção '+r.reqLevel+
-        ', custo '+r.cost+' fragmentos'+(active?", liberada":"")+'">'+
+        ', custo '+r.cost+' núcleos do elemento'+(active?", liberada":"")+'">'+
         '<i class="talent-axis" aria-hidden="true"></i>'+
         talentSymbolSVG(r.row,r.reqLevel)+'</span>';
       return '<div class="talent-branch row-'+r.row+
@@ -662,11 +689,12 @@ var CardDetail={
     }).join("");
     var spent=talentSpent(st,d.defs);
     var nextRow=TALENT_ROWS[unlocked]||null;
-    var footer=META.talentNotice?META.talentNotice.replace(/\uD83E\uDDE9\s?/g,""):(unlocked>=4
-      ?"🏆 Todas as fileiras liberadas · saldo: "+(META.talentShards||0)+" fragmentos"
+    var coreEl=(defs[0]&&defs[0].element)||"normal";
+    var footer=META.talentNotice?META.talentNotice:(unlocked>=4
+      ?"🏆 Todas as fileiras liberadas · saldo: "+coreCount(coreEl)+" "+coreName(coreEl)
       :"Os Talentos estarão disponíveis a partir do nível <b>"+
-       nextRow.reqLevel+"</b> · custa "+nextRow.cost+
-       " fragmentos · saldo: "+(META.talentShards||0));
+       nextRow.reqLevel+"</b> · custa "+nextRow.cost+" "+coreName(coreEl)+
+       " · saldo: "+coreCount(coreEl));
     return '<div class="talent-screen">'+
       this.talentInfoHeadHTML(d)+
       '<div class="talent-stage">'+
@@ -682,8 +710,8 @@ var CardDetail={
       '<div class="talent-footbar"><p class="talent-board-foot">'+footer+'</p>'+
       (spent>0
         ?'<button class="btn secondary talent-reset" id="talentResetBtn" '+
-           'aria-label="Resetar talentos e devolver '+spent+' Fragmentos">'+
-           (this.resetArmed?"⚠️ Confirmar?":"↩ "+spent+" fragmentos")+'</button>'
+           'aria-label="Resetar talentos e devolver '+spent+' núcleos do elemento">'+
+           (this.resetArmed?"⚠️ Confirmar?":"↩ "+spent+" núcleos")+'</button>'
         :'')+
       '</div></div>';
   },

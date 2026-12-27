@@ -52,7 +52,7 @@ function trophyRoadReward(trophies){
     case 8:return {kind:"card",rarity:"epico",qty:20+tier*10};
     case 9:return {kind:"coins",qty:2500+tier*1500};
     default:
-      if(trophies%600===0)return {kind:"shards",qty:1};
+      if(trophies%600===0)return {kind:"coreChoice",qty:1};
       return {kind:"chest",chestId:tier>=4?"grande":"poke",
         name:tier>=4?"Grande Baú":"Poké Baú"};
   }

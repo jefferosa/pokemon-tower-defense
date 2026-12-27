@@ -1503,7 +1503,7 @@ var COOP={
       var board={};
       (units||[]).forEach(function(u){
         var nu={c:u.c,r:u.r,species:u.species,stage:u.stage,cool:0.3,
-          pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+          pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empoweredUntil:u.empowered?G.time+5:0,empowerKind:u.empowered?"base":null,infectedUntil:u.infected?G.time+5:0,powerOrbs:u.powerOrbs||0,equilibriumSphereUntil:u.equilibriumSphere?G.time+5:0,
           blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,
           heroBubbleUntil:u.heroBubble?G.time+2:0,
         heroBubbleKind:u.heroBubble||null,
@@ -1514,6 +1514,11 @@ var COOP={
           :talentBonuses(u.species),G.time);
         nu.iceSign=!!u.iceSign; nu.iceKing=!!u.iceKing;
         initZapdosUnit(nu);
+        initZubatUnit(nu,G.time,1);
+        nu.lord=!!u.lord;
+        initMewtwoUnit(nu,profile?botTalentBonuses(profile,u.species)
+          :talentBonuses(u.species));
+        nu.powerOrbs=u.powerOrbs||0;
         board[nu.c+","+nu.r]=nu;
       });
       return board;
@@ -1550,6 +1555,9 @@ var COOP={
       sim.moltres.buffUntil=G.time+(guest.moltres.buffIn||0);
     }
     G.zapdos=restoreZapdosState(host.zapdos,META.deck,G.time);
+    G.mewtwo=restoreMewtwoState(host.mewtwo,META.deck,G.time);
+    sim.mewtwo=restoreMewtwoState(guest.mewtwo,
+      (this.partner&&this.partner.deck)||[],G.time);
     sim.zapdos=restoreZapdosState(guest.zapdos,
       (this.partner&&this.partner.deck)||[],G.time);
     var fillGuardians=function(list){
@@ -1621,13 +1629,22 @@ var COOP={
         (host.units||[]).forEach(function(u){
           var nu={c:u.c,r:2-u.r,species:u.species,stage:u.stage,
             cool:rand(0,0.3),pop:u.pop||0,
-            iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+            iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,
+            empoweredUntil:u.empowered?G.time+5:0,
+            empowerKind:u.empowered?"base":null,
+            infectedUntil:u.infected?G.time+5:0,
+            powerOrbs:u.powerOrbs||0,
+            equilibriumSphereUntil:u.equilibriumSphere?G.time+5:0,
             blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,
             frozenUntil:u.frozen?G.time+1:0,
             swapCdUntil:G.time+(u.swapCdIn||0)};
           initArticunoUnit(nu,botTalentBonuses(profile,u.species),G.time);
           nu.iceSign=!!u.iceSign; nu.iceKing=!!u.iceKing;
           initZapdosUnit(nu);
+          initZubatUnit(nu,G.time,1);
+          nu.lord=!!u.lord;
+          initMewtwoUnit(nu,botTalentBonuses(profile,u.species));
+          nu.powerOrbs=u.powerOrbs||0;
           sim.board[nu.c+","+nu.r]=nu;
         });
         sim.mana=(host.mana||0)+150;
@@ -1645,6 +1662,7 @@ var COOP={
           sim.moltres.buffUntil=G.time+(host.moltres.buffIn||0);
         }
         sim.zapdos=restoreZapdosState(host.zapdos,profile.deck,G.time);
+        sim.mewtwo=restoreMewtwoState(host.mewtwo,profile.deck,G.time);
         sim.guardians=(host.guardians||[]).map(function(g){
           return {until:G.time+(g.left||0),cool:0.2,swift:!!g.swift,
             dmg:800,rate:g.swift?1.6:1.1,pop:0,seed:rand(0,6.28)};
@@ -1903,7 +1921,7 @@ var COOP={
       }
     }else if(action.kind==="upgrade"){
       var idx=action.idx|0;
-      if(deck.indexOf(idx)>=0&&!isFurySpecies(idx)){
+      if(deck.indexOf(idx)>=0&&!isFurySpecies(idx)&&!isMonkSpecies(idx)){
         var level=sim.cardLevels[idx]||1;
         var upCost=battleCardCost(level);
         if(level<BATTLE_CARD_MAX&&sim.mana>=upCost){
@@ -1931,6 +1949,8 @@ var COOP={
           delete sim.board[fromC+","+fromR];
           delete sim.board[toC+","+toR];
           sim.place(toC,toR,newSpecies,newStage);
+          if(sim.mewtwo)mewtwoOnFusion(sim.mewtwoSide(),[from,to],
+            sim.board[toC+","+toR]);
           if(sim.heroFx)heroFxOnFusion(sim.heroSide(),
             {c:toC,r:toR},sim.board[toC+","+toR],pairBubble);
           sim.gainMana(5+(botTalentBonuses(profile,newSpecies).mergeMana||0));
@@ -1948,6 +1968,12 @@ var COOP={
             botTalentBonuses(profile,from.species),sim.time);
           if(bev){
             sim.gainMana(bev.mana);
+            if(sim.mewtwo){
+              mewtwoOnStageUp(sim.mewtwoSide(),bev.to);
+              if(!bev.survived&&isMonkSpecies(from.species))
+                mewtwoTransferOrbs(sim.mewtwoSide(),
+                  from.powerOrbs||0,bev.to);
+            }
             if(sim.heroFx)heroFxOnFusion(sim.heroSide(),
               {c:toC,r:toR},bev.to,sim.time<(to.heroBubbleUntil||0));
             if((from.mimeCopy||to.mimeCopy)&&botTalentBonuses(profile,harlequinSpeciesIdx()).mimeTrap&&sim.mime)
@@ -1989,7 +2015,8 @@ var COOP={
           level:(profile.levels&&profile.levels[cFrom.species])||7,
           targetLevel:(profile.levels&&profile.levels[cTo.species])||7,
           targetCardLevel:sim.cardLevels[cTo.species]||1,
-          articunoTb:botTalentBonuses(profile,blizzardSpeciesIdx())});
+          articunoTb:botTalentBonuses(profile,blizzardSpeciesIdx()),
+          mewtwoTb:botTalentBonuses(profile,monkSpeciesIdx())});
         if(cEv){
           if(!sim.mime)sim.mime=createMimeState(deck);
           var cardEv2=gainMimeCard(sim.mime,cTb,sim.summonCost());
@@ -2017,6 +2044,8 @@ var COOP={
           ok=true;
         }
       }
+    }else if(action.kind==="increment"){
+      ok=!!(sim.mewtwo&&activateMewtwoIncrement(sim.mewtwoSide()).ok);
     }else if(action.kind==="hero"){
       ok=sim.useHeroAbility(true);
     }else if(action.kind==="lacaio"){
@@ -2061,6 +2090,10 @@ var COOP={
             :META.cards[u.species]):null,
         blessFx:(u.blessFxUntil||0)>time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:time<(u.engineerAreaUntil||0),engineerRate:time<(u.engineerRateUntil||0),
         iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+        lord:!!u.lord,empowered:time<(u.empoweredUntil||0),
+        infected:time<(u.infectedUntil||0),
+        powerOrbs:u.powerOrbs||0,
+        equilibriumSphere:time<(u.equilibriumSphereUntil||0),
         zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
         zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
         atkAgo:(u.atkAt!==undefined&&time-u.atkAt<FX_ATK_DUR)
@@ -2084,6 +2117,7 @@ var COOP={
     var moltres=isPartner?sim.moltres:G.moltres;
     var articuno=isPartner?sim.articuno:G.articuno;
     var zapdos=isPartner?sim.zapdos:G.zapdos;
+    var mewtwo=isPartner?sim.mewtwo:G.mewtwo;
     var deck=isPartner?(this.partner.deck||[]):META.deck;
     var cardLevels=isPartner?sim.cardLevels:G.cardLevels;
     return {
@@ -2097,6 +2131,7 @@ var COOP={
       cardLevels:deck.map(function(idx){return cardLevels[idx]||1;}),
       articuno:articunoSnapshot(articuno,time),
       zapdos:zapdosSnapshot(zapdos,time),
+      mewtwo:mewtwoSnapshot(mewtwo,time),
       heroFx:heroFxSnapshot(isPartner?sim.heroFx:G.heroFx,time),
       moltres:moltres?{inDeck:moltres.inDeck,souls:moltres.souls||0,
         threshold:moltresSoulsThreshold(isPartner
@@ -2213,7 +2248,7 @@ var COOP={
     G.board={};
     (mine.units||[]).forEach(function(u){
       var nu={c:u.c,r:2-u.r,species:u.species,stage:u.stage,cool:0.3,
-        pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+        pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empoweredUntil:u.empowered?G.time+5:0,empowerKind:u.empowered?"base":null,infectedUntil:u.infected?G.time+5:0,powerOrbs:u.powerOrbs||0,equilibriumSphereUntil:u.equilibriumSphere?G.time+5:0,
         blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,
         frozenUntil:u.frozen?G.time+1:0,
         swapCdUntil:G.time+(u.swapCdIn||0),
@@ -2222,6 +2257,10 @@ var COOP={
       initArticunoUnit(nu,talentBonuses(u.species),G.time);
       nu.iceSign=!!u.iceSign; nu.iceKing=!!u.iceKing;
       initZapdosUnit(nu);
+      initZubatUnit(nu,G.time,1);
+      nu.lord=!!u.lord;
+      initMewtwoUnit(nu,talentBonuses(u.species));
+      nu.powerOrbs=u.powerOrbs||0;
       G.board[nu.c+","+nu.r]=nu;
     });
     if(G.selected&&!G.board[key(G.selected.c,G.selected.r)])
@@ -2250,6 +2289,7 @@ var COOP={
       G.articuno.manaGainMul=mine.articuno.manaGainMul||1;
     }
     G.zapdos=restoreZapdosState(mine.zapdos,META.deck,G.time);
+    G.mewtwo=restoreMewtwoState(mine.mewtwo,META.deck,G.time);
     if(mine.heroFx&&G.heroFx){
       G.heroFx.souls=mine.heroFx.souls||0;
       G.heroFx.barrel=mine.heroFx.barrel?{
@@ -2301,6 +2341,7 @@ var COOP={
       cardLevels:host.cardLevels||[],units:host.units||[],
       hero:host.hero||null,moltres:host.moltres||null,
       articuno:host.articuno||null,zapdos:host.zapdos||null,
+      mewtwo:host.mewtwo||null,
       heroFx:host.heroFx||null,
       guardians:host.guardians||[]};
     this.oppDeckSig="";
@@ -2443,6 +2484,11 @@ var COOP={
               ?talentUnlockedCount({talents:botTalentStateFor(sim.profile,u.species)}):null,
             blessFx:(u.blessFxUntil||0)>sim.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:sim.time<(u.engineerAreaUntil||0),engineerRate:sim.time<(u.engineerRateUntil||0),
             iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+            lord:!!u.lord,empowered:sim.time<(u.empoweredUntil||0),
+            infected:sim.time<(u.infectedUntil||0),
+            powerOrbs:u.powerOrbs||0,
+            equilibriumSphere:sim.time<(u.equilibriumSphereUntil||0),
+            increment:mewtwoIncrementActive(sim.mewtwo,sim.time),
             zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
             zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
             heroBubble:sim.time<(u.heroBubbleUntil||0)
@@ -2458,6 +2504,7 @@ var COOP={
         guardians:sim.guardians||[],
         articuno:articunoView(sim.articuno,sim.time),
         zapdos:zapdosView(sim.zapdos,sim.time),
+        mewtwo:mewtwoView(sim.mewtwo,sim.time),
         heroFx:heroFxView(sim.heroFx,sim.time,function(dist){
           return coopPosAt("partner",dist);
         },geo.heroX,geo.heroY),
@@ -2478,7 +2525,7 @@ var COOP={
         alignSize:u.alignSize||0,alignH:u.alignH||0,alignV:!!u.alignV,
         harmony:!!u.harmony,fury:!!u.fury,superior:!!u.superior,
         furyNeighbors:u.furyNeighbors||0,talentRows:u.talentRows,
-        blessFx:!!u.blessFx,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,heroBubble:u.heroBubble||null,
+        blessFx:!!u.blessFx,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empowered:!!u.empowered,infected:!!u.infected,powerOrbs:u.powerOrbs||0,equilibriumSphere:!!u.equilibriumSphere,increment:!!(st.mewtwo&&st.mewtwo.buffIn>0),zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,heroBubble:u.heroBubble||null,
         atk:u.atkAgo!=null?attackAnimState({atkAt:nowT-u.atkAgo,
           atkDx:u.atkDx||0,atkDy:-(u.atkDy||0),atkKind:u.atkKind},nowT):null,
         fallback:SPECIES[u.species]?TYPES[SPECIES[u.species].type].icon:"❓"};
@@ -2492,6 +2539,7 @@ var COOP={
       moltres:st.moltres||null,
       articuno:articunoSnapshotView(st.articuno),
       zapdos:zapdosSnapshotView(st.zapdos),
+      mewtwo:mewtwoSnapshotView(st.mewtwo),
       heroFx:heroFxSnapshotView(st.heroFx,function(dist){
         return coopPosAt("partner",dist);
       },geo.heroX,geo.heroY),

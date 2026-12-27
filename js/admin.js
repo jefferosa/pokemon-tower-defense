@@ -33,7 +33,7 @@ function isAdminAccount(){
 function adminApply(){
   META.coins=ADMIN_INFINITE;
   META.gems=ADMIN_INFINITE;
-  META.talentShards=ADMIN_INFINITE;
+  ensureCores();CORE_ELEMENTS.forEach(function(el){META.cores[el]=ADMIN_INFINITE;});META.coreChoiceChests=ADMIN_INFINITE;
   META.cards.forEach(function(c,idx){
     c.unlocked=true;c.level=COLLECTION_MAX;c.copies=Math.max(c.copies,999);
     /* Carta com talentos: 4 fileiras liberadas p/ testar alternar lados. */

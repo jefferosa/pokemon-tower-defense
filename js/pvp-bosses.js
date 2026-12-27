@@ -47,7 +47,7 @@ var PVP_BOSSES=[
    desc:"A cada 12s, absorve 3 Cubone filhotes e ganha HP (nenhum monstro além do chefe fica em campo)."},
   {id:"snorlax", name:"Snorlax", dex:143, type:"normal", icon:"😴",
    ability:"Ronco Sísmico", short:"Silencia suporte", aura:"silence",
-   desc:"Enquanto estiver vivo, silencia seu suporte e a Sincronia Mental do Mewtwo."},
+   desc:"Enquanto estiver vivo, silencia seu suporte e a Harmonia do Mewtwo."},
   {id:"muk", name:"Muk", dex:89, type:"poison", icon:"☠️",
    ability:"Névoa Tóxica", short:"−25% de dano", aura:"weaken",
    desc:"Enquanto estiver vivo, seus Pokémon causam 25% menos dano."},

@@ -1,5 +1,5 @@
 /* Progressão: equipamentos do herói, missões,
-   Passe de Batalha mensal e recompensas raras (gemas/Fragmentos).
+   Passe de Batalha mensal e recompensas raras (gemas/núcleos).
    Tudo fica no save existente (game_saves) — nenhum SQL novo.
    Gemas são os "cristais" do jogo: moeda única, prêmio de subir de
    arena, missões e passe; não caem mais com facilidade. */
@@ -146,14 +146,16 @@ function equipmentLabel(it){
 }
 
 /* ================= RECOMPENSAS GENÉRICAS =================
-   kind: coins|gems|shards|card|heroCopies|equipment|chest
+   kind: coins|gems|core|coreChoice|card|heroCopies|equipment|chest
    Retorna texto curto do que foi entregue. */
 function rewardText(rw){
   if(!rw)return "";
   switch(rw.kind){
     case "coins":return "🪙 "+formatNumber(rw.qty)+" moedas";
     case "gems":return "💎 "+rw.qty+" gemas";
-    case "shards":return "🧩 "+rw.qty+" Fragmento"+(rw.qty>1?"s":"")+" de Talento";
+    case "core":return "🔮 "+rw.qty+" Núcleo"+(rw.qty>1?"s":"")+" de elemento aleatório";
+    case "coreChoice":return "🎁 "+rw.qty+" Baú"+(rw.qty>1?"s":"")+" de escolha de núcleo";
+    case "shards":return "🎁 "+rw.qty+" Baú"+(rw.qty>1?"s":"")+" de escolha de núcleo";
     case "card":return "🎴 "+formatNumber(rw.qty)+" cópias ("+RARITY_LABEL[rw.rarity||"comum"]+")";
     case "cardSpecific":return "👑 "+SPECIES[rw.idx].names[0]+" ×"+rw.qty+" (carta lendária — já vem no Nv. "+LEGENDARY_START_LEVEL+"!)";
     case "heroCopies":return (rw.rarity?heroRarity({rarity:rw.rarity}).icon+" ":"⭐ ")+rw.qty+" cópias de herói"+(rw.rarity?" "+RARITY_LABEL[rw.rarity].toLowerCase():"");
@@ -168,7 +170,14 @@ function grantReward(rw){
   if(!rw)return "";
   if(rw.kind==="coins"){META.coins+=rw.qty;return rewardText(rw);}
   if(rw.kind==="gems"){META.gems+=rw.qty;return rewardText(rw);}
-  if(rw.kind==="shards"){grantTalentShards(rw.qty);return rewardText(rw);}
+  if(rw.kind==="core"){
+    var got=grantRandomCores(rw.qty);
+    return "🔮 "+coresGotText(got);
+  }
+  if(rw.kind==="coreChoice"||rw.kind==="shards"){
+    grantCoreChoiceChests(rw.qty);
+    return rewardText(rw)+" — abra na setinha verde dos recursos";
+  }
   if(rw.kind==="legendaryChest"){
     /* Baú lendário da trilha (Arena 7+): uma lendária aleatória
        entre as liberadas NAQUELA arena, incluindo o Charizard
@@ -258,7 +267,9 @@ function rewardIcon(rw){
   switch(rw.kind){
     case "coins":return "🪙";
     case "gems":return "💎";
-    case "shards":return "🧩";
+    case "core":return "🔮";
+    case "coreChoice":return "🎁";
+    case "shards":return "🎁";
     case "legendaryChest":return "👑";
     case "cardSpecific":return "👑";
     case "equipment":return "🎒";
@@ -275,7 +286,7 @@ function rewardRarityClass(rw){
   if(rw.kind==="chest")return rw.chestId==="mestre"?"lendario":
     rw.chestId==="grande"?"epico":"raro";
   if(rw.kind==="gems")return "raro";
-  if(rw.kind==="shards")return "epico";
+  if(rw.kind==="core"||rw.kind==="coreChoice"||rw.kind==="shards")return "epico";
   return rw.rarity||"comum";
 }
 function rewardDescription(rw){
@@ -283,7 +294,9 @@ function rewardDescription(rw){
   switch(rw.kind){
     case "coins":return "Moedas para abrir baús, comprar na loja e atualizar cartas e heróis.";
     case "gems":return "Cristais/gemas para baús especiais, heróis e ofertas raras da loja.";
-    case "shards":return "Fragmentos de Talento: liberam as fileiras de talentos das cartas lendárias e épicas nos níveis 9, 11, 13 e 15.";
+    case "core":return "Núcleo de elemento aleatório: liberam as fileiras de talentos das cartas lendárias e épicas nos níveis 9, 11, 13 e 15 — cada carta usa o núcleo do elemento dela.";
+    case "coreChoice":return "Baú de escolha de núcleo: fica guardado e, ao abrir (na setinha verde dos recursos), você escolhe o elemento do núcleo.";
+    case "shards":return "Baú de escolha de núcleo: ao abrir, você escolhe o elemento do núcleo.";
     case "card":return "Cópias de uma carta "+RARITY_LABEL[rw.rarity||"comum"].toLowerCase()+
       " liberada na sua arena, para subir o nível de coleção dela.";
     case "cardSpecific":return SPECIES[rw.idx].names[0]+", carta lendária que já vem no nível de coleção "+
@@ -302,7 +315,7 @@ function rewardDescription(rw){
   }
 }
 function rewardIsBig(rw){
-  return !!rw&&(["legendaryChest","cardSpecific","equipment","shards"].indexOf(rw.kind)>=0||
+  return !!rw&&(["legendaryChest","cardSpecific","equipment","core","coreChoice","shards"].indexOf(rw.kind)>=0||
     (rw.kind==="chest"&&rw.chestId!=="poke")||
     (rw.kind==="heroCopies"&&(rw.rarity==="epico"||rw.rarity==="lendario"))||
     (rw.kind==="gems"&&rw.qty>=15));
@@ -400,7 +413,7 @@ var WEEKLY_MISSIONS=[
   {id:"w-pvp5",event:"pvpWon",target:5,icon:"👑",label:"Vença 5 PvP ranqueados",xp:160,reward:{kind:"gems",qty:18}},
   {id:"w-merge40",event:"merge",target:40,icon:"🔀",label:"Funda 40 vezes na semana",xp:120,reward:{kind:"equipment",rarity:"raro"}},
   {id:"w-hero15",event:"heroAbility",target:15,icon:"⭐",label:"Ative a habilidade do herói 15 vezes",xp:110,reward:{kind:"card",rarity:"epico",qty:40}},
-  {id:"w-waves60",event:"coopWaves",target:60,icon:"🤝",label:"Sobreviva a 60 ondas no Cooperativo",xp:150,reward:{kind:"shards",qty:1}},
+  {id:"w-waves60",event:"coopWaves",target:60,icon:"🤝",label:"Sobreviva a 60 ondas no Cooperativo",xp:150,reward:{kind:"core",qty:1}},
   {id:"w-coop5",event:"coopFloor",target:5,icon:"🏰",label:"Vença 5 andares do Cooperativo",xp:140,reward:{kind:"coins",qty:9000}},
   {id:"w-boss12",event:"bossKill",target:12,icon:"👹",label:"Derrote 12 mini-chefes/chefões",xp:140,reward:{kind:"gems",qty:12}}
 ];
@@ -507,12 +520,12 @@ function passRewardsForMonth(monthKey){
     if(level===30)rw=[{kind:"heroCopies",rarity:"lendario",qty:1},
       {kind:"cardSpecific",idx:legendaryCharizardIdx(),qty:1},
       {kind:"equipment",rarity:"lendario",slot:slots[Math.floor(rng()*3)],seedHint:level},
-      {kind:"gems",qty:30},{kind:"shards",qty:3}];
+      {kind:"gems",qty:30},{kind:"coreChoice",qty:3}];
     else if(level===14)rw=[{kind:"heroCopies",rarity:"epico",qty:1},{kind:"coins",qty:10000}];
     else if(level===7)rw=[{kind:"heroCopies",rarity:"raro",qty:2},{kind:"coins",qty:5000}];
     else if(level===25)rw=[{kind:"equipment",rarity:"epico",slot:slots[Math.floor(rng()*3)],seedHint:level},
-      {kind:"shards",qty:2}];
-    else if(level===20)rw=[{kind:"shards",qty:2},{kind:"gems",qty:15}];
+      {kind:"coreChoice",qty:2}];
+    else if(level===20)rw=[{kind:"core",qty:2},{kind:"gems",qty:15}];
     else if(level===15)rw=[{kind:"gems",qty:20},{kind:"equipment",rarity:"raro",slot:slots[Math.floor(rng()*3)],seedHint:level}];
     else if(level===10)rw=[{kind:"equipment",rarity:"raro",slot:slots[Math.floor(rng()*3)],seedHint:level},
       {kind:"coins",qty:8000}];
@@ -575,7 +588,7 @@ function claimablePassLevels(){
 
 /* ================= PRÊMIO DE SUBIR DE ARENA =================
    Uma vez por arena alcançada (subir/descer não farma): gemas,
-   Fragmentos e equipamento, maiores nas arenas altas. */
+   baús de escolha de núcleo e equipamento, maiores nas arenas altas. */
 function arenaReward(arenaN){
   if(arenaN<2)return null;
   /* Prestígio (Arena 11+): prêmio enxuto e repetível a cada +300
@@ -584,13 +597,13 @@ function arenaReward(arenaN){
   if(arenaN>ARENA_BASE_MAX)return [
     {kind:"coins",qty:20000},
     {kind:"gems",qty:20},
-    {kind:"shards",qty:1},
+    {kind:"core",qty:1},
     {kind:"equipment",rarity:"epico",seedHint:arenaN}
   ];
   var rw=[
     {kind:"coins",qty:arenaN*2500},
     {kind:"gems",qty:10+arenaN*5},
-    {kind:"shards",qty:Math.max(1,Math.floor(arenaN/2))},
+    {kind:"coreChoice",qty:Math.max(1,Math.floor(arenaN/2))},
     {kind:"equipment",rarity:arenaN>=9?"epico":arenaN>=6?"raro":"comum",
      seedHint:arenaN}
   ];
@@ -690,7 +703,7 @@ function renderMissions(){
   var el=$("missionsBody"); if(!el)return;
   ensureProgression();
   el.innerHTML=
-    '<p class="prog-note">Missões dão <b>XP do Passe de Batalha</b> e prêmios — é daqui (e de subir de arena) que vêm <b>💎 gemas</b> e <b>🧩 Fragmentos</b>, que são raros. Diárias viram à meia-noite; semanais, na segunda.</p>'+
+    '<p class="prog-note">Missões dão <b>XP do Passe de Batalha</b> e prêmios — é daqui (e de subir de arena) que vêm <b>💎 gemas</b> e <b>🔮 núcleos de elemento</b>, que são raros. Diárias viram à meia-noite; semanais, na segunda.</p>'+
     '<h2 class="prog-head">📅 Missões diárias</h2>'+
     missionDefs("daily").map(function(m){return missionRowHTML("daily",m);}).join("")+
     '<h2 class="prog-head">🗓️ Missões semanais</h2>'+

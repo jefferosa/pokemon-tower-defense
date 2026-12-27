@@ -1,7 +1,7 @@
 /* Estado global (META), regras de nível, som e toast. */
 /* ================= META (coleção, moedas, deck) ================= */
 var META = {
-  coins: 3000, gems: 60, talentShards: 3,
+  coins: 3000, gems: 60, cores: {}, coreChoiceChests: 3,
   cards: SPECIES.map(function(sp,idx){return {unlocked:idx<5, level:1, copies:0, talents:{}};}),
   heroes: {},
   /* 5 decks montáveis (slots 1–5). META.deck é

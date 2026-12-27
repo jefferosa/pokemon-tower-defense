@@ -283,6 +283,8 @@ function mergeUnits(fromC,fromR,toC,toR){
   delete G.board[key(sel.c,sel.r)];
   delete G.board[key(clicked.c,clicked.r)];
   placeUnit(toC,toR,newSpecies,newStage);
+  if(G.mewtwo)mewtwoOnFusion(playerMewtwoSide(),[sel,clicked],
+    G.board[key(toC,toR)]);
   var ctr=cellCenter(toC,toR);
   burst(ctr.x,ctr.y,"#ffc93c",26);
   burst(ctr.x,ctr.y,TYPES[SPECIES[newSpecies].type].color,20);
@@ -324,6 +326,11 @@ function blessMergeUnits(fromC,fromR,toC,toR){
     talentBonuses(G.board[key(fromC,fromR)]?G.board[key(fromC,fromR)].species:-1),
     G.time);
   if(!ev)return false;
+  if(G.mewtwo){
+    mewtwoOnStageUp(playerMewtwoSide(),ev.to);
+    if(!ev.survived&&isMonkSpecies(ev.from.species))
+      mewtwoTransferOrbs(playerMewtwoSide(),ev.from.powerOrbs||0,ev.to);
+  }
   var ctr=cellCenter(toC,toR), fctr=cellCenter(fromC,fromR);
   burst(ctr.x,ctr.y,"#4cc96f",26);
   burst(ctr.x,ctr.y,"#f272b8",16);
@@ -389,7 +396,8 @@ function copyUnits(fromC,fromR,toC,toR){
     tb:tb,time:G.time,level:META.cards[sel.species].level,
     targetLevel:META.cards[target.species]?META.cards[target.species].level:7,
     targetCardLevel:battleCardLevel(target.species),
-    articunoTb:talentBonuses(blizzardSpeciesIdx())});
+    articunoTb:talentBonuses(blizzardSpeciesIdx()),
+    mewtwoTb:talentBonuses(monkSpeciesIdx())});
   if(!ev)return false;
   if(!G.mime)G.mime=createMimeState(META.deck);
   var cardEv=gainMimeCard(G.mime,tb,summonCost());

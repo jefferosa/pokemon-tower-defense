@@ -6,7 +6,7 @@
    Snorlax e Aerodactyl) têm árvore. Todas as outras cartas e
    TODOS os heróis ficam sem talentos por enquanto.
    Fileiras: 1 no nível de coleção 9, 2 no 11, 3 no 13 e 4 no 15.
-   Liberar uma fileira consome Fragmentos de Talento (2/3/5/8) e
+   Liberar uma fileira consome Núcleos do elemento da carta (2/3/5/8) e
    exige a fileira anterior liberada. Em cada fileira o jogador
    escolhe o talento da esquerda ou da direita e pode ALTERNAR de
    lado depois, sem pagar de novo — só o lado ativo vale. A fileira
@@ -16,10 +16,98 @@
    Nv. 15 mantém a fileira paga e a forma/sprite que tinha; os
    efeitos dos dois lados antigos foram unificados nesse talento.
    Save antigo: talentos do formato anterior são convertidos em
-   fileiras equivalentes quando o nível permite e o restante dos
-   Fragmentos gastos volta para o saldo — sem perda. */
+   fileiras equivalentes quando o nível permite e o restante volta
+   como baús de escolha de núcleo — sem perda. Fragmentos antigos
+   viram baús de escolha de núcleo (1 para 1) na migração. */
 
-var TALENT_ITEM = {name:"Fragmento de Talento", plural:"Fragmentos de Talento", icon:"🧩"};
+/* ===== NÚCLEOS DE ELEMENTO =====
+   Cada núcleo é uma bola colorida com o símbolo do elemento.
+   Liberar talento custa núcleos DO ELEMENTO da carta (Zubat =
+   venenoso, Zapdos = elétrico, Moltres = fogo...). Prêmio de
+   núcleo é aleatório entre os elementos; baú de escolha deixa o
+   jogador escolher o elemento ao abrir. */
+var CORE_ELEMENTS=["fire","water","plant","electric","ice","rock",
+  "ghost","psychic","dragon","fighting","steel","poison","normal",
+  "flying","ground","bug","fairy","dark"];
+var CORE_SYMBOLS={fire:"🔥",water:"💧",plant:"🌿",electric:"⚡",
+  ice:"❄️",rock:"🪨",ghost:"👻",psychic:"🔮",dragon:"🐉",
+  fighting:"🥊",steel:"⚙️",poison:"☠️",normal:"⭐",flying:"🪽",
+  ground:"⛰️",bug:"🐛",fairy:"🧚",dark:"🌑"};
+function coreElementLabel(el){
+  return (TYPES[el]?TYPES[el].label:el);
+}
+function coreName(el){return "Núcleo "+coreElementLabel(el);}
+function coreIconHTML(el,cls){
+  var t=TYPES[el]||{color:"#999",dark:"#555"};
+  return '<span class="core-ball '+(cls||"")+'" role="img" '+
+    'aria-label="'+coreName(el)+'" title="'+coreName(el)+'" '+
+    'style="--core-a:'+t.color+';--core-b:'+t.dark+'">'+
+    '<span class="core-sym">'+(CORE_SYMBOLS[el]||"●")+'</span></span>';
+}
+function coreChoiceIconHTML(cls){
+  return '<span class="core-ball core-choice '+(cls||"")+'" role="img" '+
+    'aria-label="Baú de escolha de núcleo" '+
+    'title="Baú de escolha de núcleo"><span class="core-sym">🎁</span></span>';
+}
+function ensureCores(){
+  if(!META.cores||typeof META.cores!=="object"||Array.isArray(META.cores))
+    META.cores={};
+  CORE_ELEMENTS.forEach(function(el){
+    META.cores[el]=Math.max(0,META.cores[el]|0);
+  });
+  META.coreChoiceChests=Math.max(0,META.coreChoiceChests|0);
+  return META.cores;
+}
+function coreCount(el){ensureCores();return META.cores[el]||0;}
+function coresTotal(){
+  ensureCores();
+  return CORE_ELEMENTS.reduce(function(a,el){return a+(META.cores[el]||0);},0);
+}
+function speciesCoreElement(idx){
+  var sp=SPECIES[idx];
+  return sp?sp.type:"normal";
+}
+function grantCore(el,qty){
+  ensureCores();
+  if(CORE_ELEMENTS.indexOf(el)<0)el="normal";
+  META.cores[el]+=Math.max(0,qty|0);
+  return el;
+}
+function randomCoreElement(){
+  /* Sorteio entre os elementos das cartas com talentos (os que o
+     jogador realmente gasta), para o prêmio nunca ser inútil. */
+  var pool=[];
+  SPECIES.forEach(function(sp,idx){
+    if(speciesHasTalents(idx)&&pool.indexOf(sp.type)<0)pool.push(sp.type);
+  });
+  if(!pool.length)pool=CORE_ELEMENTS.slice();
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function grantRandomCores(qty){
+  var got={};
+  for(var i=0;i<(qty|0);i++){
+    var el=randomCoreElement();
+    grantCore(el,1);
+    got[el]=(got[el]||0)+1;
+  }
+  return got;
+}
+function coresGotText(got){
+  return Object.keys(got||{}).map(function(el){
+    return coreName(el)+" ×"+got[el];
+  }).join(" · ");
+}
+function coresGotHTML(got){
+  return Object.keys(got||{}).map(function(el){
+    return coreIconHTML(el,"core-sm")+" "+coreName(el)+" ×"+got[el];
+  }).join(" · ");
+}
+function grantCoreChoiceChests(qty){
+  ensureCores();
+  META.coreChoiceChests+=Math.max(0,qty|0);
+  return META.coreChoiceChests;
+}
+var TALENT_ITEM = {name:"Núcleo de Elemento", plural:"Núcleos de Elemento", icon:"🔮"};
 
 /* Maestria exclusiva de cada tipo (efeito reforçado da habilidade). */
 var TALENT_MASTERY = {
@@ -213,18 +301,21 @@ FORM_PATHS.aerodactyl=[
    fx:{dmgMul:1.25, rateMul:1.15, critChance:0.2, mastery:true, aura:"#5b3a9e"}}
 ];
 FORM_PATHS.mewtwo=[
-  {id:"megax", name:"Mega Mewtwo X", dex:10043, types:["psychic","fighting"], type:"fighting",
-   ability:"Punho Psíquico", abilityKind:"fighting",
-   desc:"Vira Psíquico/Lutador: força física absurda e críticos constantes.",
-   specName:"Corpo Perfeito", specDesc:"+20% de dano já na especialização.",
-   specFx:{dmgMul:1.2},
-   fx:{dmgMul:1.5, mastery:true, aura:"#e0563c"}},
+  {id:"nirvana", name:"Mewtwo Nirvana", dex:150, chibiKey:"150-nirvana",
+   types:["psychic"], type:"psychic",
+   ability:"Nirvana", abilityKind:"psychic",
+   desc:"Ao receber o bônus do Incremento de Mana, o Mewtwo ganha +5% de chance de crítico e o bônus de dano de área em interseções aumenta em 50% (25% → 37,5% nos vizinhos).",
+   specName:"Nirvana", specDesc:"+5% de crítico e área da Harmonia 50% maior durante o Incremento.",
+   specFx:{mewtwoNirvana:true},
+   fx:{dmgMul:1.15, mastery:true, mewtwoNirvana:true, aura:"#f6c945"}},
+  /* Forma antiga do lado direito preservada para quem já tinha
+     liberado antes do talento único; efeitos já são os do Nirvana. */
   {id:"megay", name:"Mega Mewtwo Y", dex:10044, types:["psychic"], type:"psychic",
-   ability:"Mente Absoluta", abilityKind:"psychic",
-   desc:"Poder mental puro: confunde, atordoa e empurra o bando inteiro.",
-   specName:"Terceiro Olho", specDesc:"Confusão reforçada (maestria) e +8% de dano.",
-   specFx:{dmgMul:1.08},
-   fx:{dmgMul:1.48, mastery:true, splash:{radius:92,factor:0.5}, aura:"#f272b8"}}
+   ability:"Nirvana", abilityKind:"psychic",
+   desc:"Ao receber o bônus do Incremento de Mana, o Mewtwo ganha +5% de chance de crítico e o bônus de dano de área em interseções aumenta em 50% (25% → 37,5% nos vizinhos).",
+   specName:"Nirvana", specDesc:"+5% de crítico e área da Harmonia 50% maior durante o Incremento.",
+   specFx:{mewtwoNirvana:true},
+   fx:{dmgMul:1.15, mastery:true, mewtwoNirvana:true, aura:"#f272b8"}}
 ];
 
 /* Formas exclusivas de outras cartas de Kanto (Mega/Gigantamax reais)
@@ -416,6 +507,14 @@ FORM_PATHS.magnemiteEngineer=[
    desc:"Forma superior Magnezone: cada fusão também gera uma peça, e a peça tem 10% de chance de subir o nível de fusão do Magnemite que a recebe. +12% de velocidade de ataque.",
    fx:{rateMul:1.12, mastery:true, engineerFusionPart:true, engineerPartLevelChance:0.10, aura:"#9fb4c7"}}
 ];
+/* Zubat épico: forma única do Nv. 15 = Crobat Lorde. */
+FORM_PATHS.zubat=[
+  {id:"lorde", name:"Crobat Lorde", dex:169, chibiKey:"169-lord",
+   types:["poison","flying"], type:"poison",
+   ability:"Tornando-se um Lorde", abilityKind:"poison",
+   desc:"A cada 20s, um Zubat aleatório em campo vira o Lorde (sprite próprio, com capa e coroa). Ao morder, o Lorde ergue uma Criatura grande na frente do primeiro monstro do adversário no PvP (monstros próximos andam 20% mais rápido) e perde o status de Lorde. Em campanha/cooperativo, a Criatura aparece no início do caminho e desacelera os monstros em 20%. +15% de dano.",
+   fx:{dmgMul:1.15, mastery:true, zubatLord:true, aura:"#7c3aed"}}
+];
 /* ===== ÁRVORES NOVAS: 2 caminhos × 4 fileiras (Nv. 9/11/13/15) ===== */
 var TALENT_ROWS=[
   {row:1, reqLevel:9,  cost:2},
@@ -501,12 +600,12 @@ var TALENT_TREES={
      T("🦅","Guardião Vingativo","Quando o Guardião Ígneo morre, reduz em 1 o nível de fusão de uma unidade aleatória do dono do campo onde ele estava. Ao abater um monstro, o Moltres tem 12% de chance de invocar um Guardião Ígneo veloz (no PvP, no campo do oponente; nos outros modos, ao seu lado).",{guardianDemote:true,guardianSwiftChance:0.12})]
   ]},
   mewtwo:{formKey:"mewtwo",rows:[
-    [T("🧠","Mente Expandida","+12% de dano e habilidade 10% mais forte.",{dmgMul:1.12,abilityMul:1.10}),
-     T("🌀","Reflexos Psíquicos","+12% de velocidade de ataque.",{rateMul:1.12})],
-    [T("🔗","Sincronia Amplificada","Bônus da Sincronia Mental 25% maiores (linha horizontal, vertical e Harmonia).",{alignMul:1.25}),
-     T("👁️","Olhar Dominante","Confusão suprema: 30% de chance de atordoar e empurrar longe.",{mastery:true})],
-    [T("✦","Harmonia Profunda","Bônus da Sincronia Mental 35% maiores — a Harmonia fica devastadora.",{alignMul:1.35}),
-     T("💥","Explosão Mental","Ataques explodem: vizinhos recebem 50% do dano. +10% de dano.",{splash:{radius:92,factor:0.50},dmgMul:1.10})]
+    [T("🔮","Bênção","Os Mewtwo surgem na batalha com um Orbe do Poder. Cada Orbe do Poder aumenta em 6% o dano do Mewtwo que o carrega. Quando um Mewtwo funde ou é absorvido, todos os Orbes dele se transferem para um Mewtwo aleatório numa interseção; se não houver Mewtwo em interseção, os Orbes vão para qualquer outro Mewtwo.",{mewtwoBlessing:true}),
+     T("⚖️","Equilíbrio","Um Mewtwo aleatório recebe periodicamente uma esfera do equilíbrio (a cada 12s). Sempre que uma unidade com essa esfera funde ou sobe de classe de fusão, todos os Mewtwo têm o dano aumentado em 9%; depois de 60s, o bônus cai para 2%. Se a unidade com a esfera não fundir em 10s, a esfera desaparece. Um Mewtwo em interseção absorve a esfera automaticamente.",{mewtwoEquilibrium:true})],
+    [T("🕊️","Serenidade","Ativar o Incremento de Mana remove os efeitos negativos dos Mewtwo em interseções (sono, congelamento e atordoamento).",{mewtwoSerenity:true}),
+     T("💡","Iluminação","Ativar o Incremento de Mana tem 50% de chance de aumentar a classe de fusão de um Mewtwo aleatório em 1.",{mewtwoEnlightenment:true})],
+    [T("♻️","Renascimento","Durante cada Incremento de Mana, a primeira fusão de um Mewtwo transforma uma unidade aleatória que não é Mewtwo em Mewtwo, na mesma classe de fusão. O Mewtwo ganha um bônus adicional de 10% de dano.",{mewtwoRebirth:true,dmgMul:1.10}),
+     T("🌱","Noviço","Durante cada Incremento de Mana, a primeira fusão de um Mewtwo invoca outro Mewtwo para o campo, com classe de fusão entre 1 e 3, e produz uma esfera do equilíbrio extra. O Mewtwo ganha um bônus adicional de 10% de dano.",{mewtwoNovice:true,dmgMul:1.10})]
   ]},
   mew:{formKey:"mew",rows:[
     [T("✨","Encanto Ancestral","Suporte ao time 25% mais forte e habilidade 10% mais forte.",{supportMul:1.25,abilityMul:1.10}),
@@ -547,15 +646,23 @@ var TALENT_TREES={
      T("↩️","Prorrogação","A peça tem 15% de chance de ricochetear em outro Magnemite. Quando um chefe ou mini-chefe aparece, 35% de chance de lançar uma peça.",{engineerRicochetChance:0.15,engineerBossPartChance:0.35})],
     [T("⚙️","Otimização","O bônus de conexões do Vínculo atinge o máximo já com 10 Magnemites vinculados.",{engineerMaxAt:10}),
      T("🧲","Falange","Com 13 ou mais Magnemites vinculados, o bônus de conexões aumenta 30% e o dano crítico aumenta 5%.",{engineerPhalanx:true})]
+  ]},
+  zubat:{formKey:"zubat",rows:[
+    [T("🩸","Saturação Sanguínea","O Zubat pode morder qualquer unidade da mesma classe de fusão ou menor e fica empoderado por 15s. Monstros mordidos por ele sofrem +15% de dano por classe de fusão do Zubat que mordeu. Depois de 2 mordidas, ele não morde por 20s — esse tempo cai para 1s quando ele sobe de classe de fusão.",{zubatSaturation:true}),
+     T("😤","Ira Sanguinária","A unidade mordida perde 1 classe de fusão e o Zubat fica empoderado por 20s: ao atacar o primeiro alvo, o dano e a velocidade dele sobem muito (+400%, com teto contra mini-chefe/chefão) e os ataques causam 100% de dano em área.",{zubatWrath:true})],
+    [T("🦇","Enxame Faminto","Ao morder, uma revoada de morcegos ataca todos os monstros do caminho: cada um perde 1% da vida atual (teto menor em mini-chefe/chefão) e você drena mana equivalente a 10% dos monstros mordidos.",{zubatSwarm:true}),
+     T("🧛","Sede Insaciável","Ao morder, um morcego infecta uma unidade do oponente com vampirismo por 6s: você rouba 30% da mana de cada monstro morto por ela. Ao expirar, 20% de chance de transmitir para outra unidade. Em campanha/cooperativo, infecta um aliado e copia essa mana para você.",{zubatThirst:true})],
+    [T("☠️","Mordida Venenosa","O dano do Zubat vira veneno: os monstros mordidos por ele sofrem +35% de dano de veneno.",{zubatVenom:true}),
+     T("🔗","Laço de Sangue","A armadura do monstro mordido cai 10%, e mais 10% por unidade empoderada em campo (máximo de −30%).",{zubatBloodBond:true})]
   ]}
 };
 /* Qual árvore cada espécie usa (alinhado por índice com SPECIES,
    38 cartas). null = SEM talentos nesta fase. */
-/* Índices de SPECIES: 9 Gastly, 10 Abra (SEM talentos), 11 Dratini, 24 Lapras,
+/* Índices de SPECIES: 7 Zubat, 9 Gastly, 10 Abra (SEM talentos), 11 Dratini, 24 Lapras,
    25 Snorlax, 26 Aerodactyl, 28 Zapdos, 29 Moltres, 30 Mewtwo,
    31 Mew, 32 Articuno, 33 Charizard Lendário, 34 Celebi,
    35 Mime Jr. (SEM talentos), 36 Mr. Mime, 37 Magnemite Engenheiro. */
-var SPECIES_TALENT_KEY=[null,null,null,null,null,null,null,null,null,
+var SPECIES_TALENT_KEY=[null,null,null,null,null,null,null,"zubat",null,
   "gengar",null,"dragonite",null,null,null,null,null,null,null,
   null,null,null,null,null,"lapras","snorlax","aerodactyl",null,
   "zapdos","moltres","mewtwo","mew","articuno","charizardLegendary","celebi",null,"mrMime","magnemiteEngineer"];
@@ -655,7 +762,7 @@ function talentUnlockedCount(state){
 }
 function talentProgressText(state,defs){
   if(!defs||!defs.length)return "sem talentos";
-  return "🧩 "+talentUnlockedCount(state)+"/4";
+  return "✦ "+talentUnlockedCount(state)+"/4";
 }
 /* Símbolo de talento: UMA marca no canto superior da carta,
    substituída a cada fileira liberada, nos mesmos formatos dos
@@ -726,7 +833,7 @@ function talentStonesHTML(stateOrRows,idx,cls){
   var info=TALENT_GEM_STAGES[stage];
   return '<span class="talent-gem stage-'+stage+' '+(cls||"")+'" role="img" '+
     'aria-label="Talentos: '+stage+' de 4 fileiras liberadas, até o nível '+info.level+'" '+
-    'title="🧩 Talentos '+stage+'/4 · até o Nv. '+info.level+'">'+
+    'title="Talentos '+stage+'/4 · até o Nv. '+info.level+'">'+
     talentSymbolSVG(stage)+'</span>';
 }
 /* Definições dos 7 nós: fileiras 9/11/13 com esquerda/direita e
@@ -742,6 +849,7 @@ function talentDefsForSpecies(idx){
         var t=tree.rows[r.row-1][si];
         defs.push({id:"r"+r.row+":"+side,kind:"row",row:r.row,side:side,
           icon:t.icon,name:t.name,desc:t.desc,fx:t.fx,
+          element:speciesCoreElement(idx),
           cost:r.cost,reqLevel:r.reqLevel});
       });
     }else{
@@ -751,7 +859,8 @@ function talentDefsForSpecies(idx){
         icon:"🌟",name:form.name,
         desc:form.desc+" Nova habilidade: "+form.ability+" · tipo "+
           typesLabel(form.types)+". A aparência muda no detalhe, na coleção, no deck, no hub e na batalha.",
-        fx:mergeFinalFormFx(forms),form:form,cost:r.cost,reqLevel:r.reqLevel});
+        fx:mergeFinalFormFx(forms),form:form,element:speciesCoreElement(idx),
+        cost:r.cost,reqLevel:r.reqLevel});
     }
   });
   return defs;
@@ -817,13 +926,15 @@ function talentStatus(state,def,defs){
     return {state:"locked",reason:"Coleção Nv. "+def.reqLevel};
   if(def.row>1&&!talentRowUnlocked(state,def.row-1))
     return {state:"locked",reason:"Libere a fileira "+(def.row-1)+" antes"};
-  if((META.talentShards||0)<def.cost)
+  var el=def.element||"normal";
+  if(coreCount(el)<def.cost)
     return {state:"locked",
-      reason:"Faltam "+TALENT_ITEM.icon+" "+(def.cost-(META.talentShards||0))};
+      reason:"Faltam "+(def.cost-coreCount(el))+" "+coreName(el)+
+        " (você tem "+coreCount(el)+")"};
   return {state:"available",
-    reason:"Liberar fileira "+def.row+" por "+TALENT_ITEM.icon+" "+def.cost};
+    reason:"Liberar fileira "+def.row+" por "+def.cost+" "+coreName(el)};
 }
-/* Liberar fileira (paga Fragmentos) ou alternar de lado (grátis). */
+/* Liberar fileira (paga núcleos do elemento) ou alternar (grátis). */
 function unlockTalent(state,def,defs,displayName){
   var st=talentStatus(state,def,defs);
   if(st.state==="active"){toast("Este talento já está ativo.");return false;}
@@ -836,11 +947,12 @@ function unlockTalent(state,def,defs,displayName){
     sfx("merge");
     return true;
   }
-  META.talentShards-=def.cost;
+  ensureCores();
+  META.cores[def.element||"normal"]-=def.cost;
   state.talents[def.row]=def.side;
   toast(def.kind==="form"
     ?"🌟 FORMA FINAL: "+def.name+"!"
-    :"🧩 Talento liberado: "+def.name+" ("+displayName+")!");
+    :"✦ Talento liberado: "+def.name+" ("+displayName+")!");
   sfx(def.kind==="form"?"win":"merge");
   return true;
 }
@@ -853,8 +965,9 @@ function resetTalents(state,defs,displayName){
   var refund=talentSpent(state,defs);
   if(!refund&&!talentUnlockedCount(state))return 0;
   state.talents={};
-  META.talentShards=(META.talentShards||0)+refund;
-  toast("↩ Talentos resetados: +🧩 "+refund);
+  var el=(defs&&defs[0]&&defs[0].element)||"normal";
+  grantCore(el,refund);
+  toast("↩ Talentos resetados: +"+refund+" "+coreName(el));
   sfx("coin");
   return refund;
 }
@@ -883,7 +996,13 @@ function emptyTalentBonuses(){
     engineerFusionPart:false,engineerPartLevelChance:0,
     zapdosChain:false,zapdosProfessor:false,zapdosElectrolysis:false,
     zapdosOverload:false,zapdosHighVoltage:false,
-    zapdosLightningChance:0,zapdosMegawatt:false,zapdosChargedCrit:0};
+    zapdosLightningChance:0,zapdosMegawatt:false,zapdosChargedCrit:0,
+    zubatSaturation:false,zubatWrath:false,zubatSwarm:false,
+    zubatThirst:false,zubatVenom:false,zubatBloodBond:false,
+    zubatLord:false,
+    mewtwoBlessing:false,mewtwoEquilibrium:false,
+    mewtwoSerenity:false,mewtwoEnlightenment:false,
+    mewtwoRebirth:false,mewtwoNovice:false,mewtwoNirvana:false};
 }
 function applyTalentFx(b,fx){
   if(!fx)return b;
@@ -966,6 +1085,13 @@ function applyTalentFx(b,fx){
   if(fx.zapdosLightningChance)b.zapdosLightningChance=Math.min(0.35,b.zapdosLightningChance+fx.zapdosLightningChance);
   if(fx.zapdosMegawatt)b.zapdosMegawatt=true;
   if(fx.zapdosChargedCrit)b.zapdosChargedCrit=Math.min(0.20,b.zapdosChargedCrit+fx.zapdosChargedCrit);
+  ["zubatSaturation","zubatWrath","zubatSwarm","zubatThirst",
+   "zubatVenom","zubatBloodBond","zubatLord",
+   "mewtwoBlessing","mewtwoEquilibrium","mewtwoSerenity",
+   "mewtwoEnlightenment","mewtwoRebirth","mewtwoNovice",
+   "mewtwoNirvana"].forEach(function(k){
+    if(fx[k])b[k]=true;
+  });
   return b;
 }
 function bonusesFromTalentState(state,idx){
@@ -1007,21 +1133,23 @@ function botSpeciesDisplay(profile,idx){
     ability:sp.ability,abilityDesc:sp.desc,form:null,
     chibiKey:sp.chibiKey||String(sp.dex[0])};
 }
+/* Compatibilidade: prêmio antigo de fragmentos vira baú de
+   escolha de núcleo (o jogador escolhe o elemento). */
 function grantTalentShards(qty){
   qty=Math.max(0,qty|0);
-  META.talentShards=(META.talentShards||0)+qty;
+  grantCoreChoiceChests(qty);
   return qty;
 }
 
 /* ===== Migração do save antigo, sem perda =====
    Formato novo ({1:"left",...}): valida fileiras em sequência.
    Formato antigo (lista de nós tronco/especialização/forma):
-   - carta que ficou SEM talentos (e heróis): todos os Fragmentos
-     gastos voltam ao saldo;
+   - carta que ficou SEM talentos (e heróis): tudo que foi gasto
+     volta como baús de escolha de núcleo;
    - carta que mantém talentos: o total gasto vira fileiras
-     equivalentes (2/5/10 Fragmentos = fileiras 1/1–2/1–3) quando o
-     nível de coleção já alcança a fileira, no lado do caminho antigo
-     quando dá para identificar; o restante volta ao saldo. */
+     equivalentes (2/5/10 = fileiras 1/1–2/1–3) quando o nível de
+     coleção já alcança a fileira, no lado do caminho antigo quando
+     dá para identificar; o restante volta como baús de escolha. */
 var OLD_TALENT_COSTS={range:2,ability:2,crit:3,mastery:3};
 function oldTalentCostOf(id){
   if(id==="dmg"||id==="rate")return 1;

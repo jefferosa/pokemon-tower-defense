@@ -2,7 +2,8 @@
    Não há salvar/carregar manual na interface; exportSave/importSave são
    usados pela sincronização com a conta e pela reserva neste aparelho. */
 function exportSave(){
-  var state={v:1,coins:META.coins,gems:META.gems,talentShards:META.talentShards||0,cards:META.cards,heroes:META.heroes,
+  ensureCores();
+  var state={v:1,coins:META.coins,gems:META.gems,cores:META.cores,coreChoiceChests:META.coreChoiceChests||0,cards:META.cards,heroes:META.heroes,
     deck:META.deck,decks:META.decks,activeDeck:META.activeDeck,
     heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
     endlessBest:META.endlessBest,pvp:META.pvp,
@@ -15,11 +16,24 @@ function importSave(code){
   var state=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
   if(!state||state.v!==1||!Array.isArray(state.cards)||state.cards.length<5)throw new Error("invalid");
   META.coins=Math.max(0,state.coins|0); META.gems=Math.max(0,state.gems|0);
-  /* Save antigo (sem o campo): presente de 3 Fragmentos para começar os talentos. */
-  META.talentShards=state.talentShards===undefined?3:Math.max(0,state.talentShards|0);
-  /* Talentos novos (2 caminhos × 4 fileiras, Nv. 9/11/13/15): o
-     formato antigo é convertido em fileiras equivalentes quando o
-     nível permite; o restante dos Fragmentos gastos volta ao saldo.
+  /* Núcleos de elemento: save antigo tinha Fragmentos — cada um
+     vira 1 baú de escolha de núcleo (o jogador escolhe o elemento),
+     sem perder nada. Save sem nenhum dos campos ganha 3 baús. */
+  META.cores={};
+  if(state.cores&&typeof state.cores==="object")
+    CORE_ELEMENTS.forEach(function(el){
+      META.cores[el]=Math.max(0,state.cores[el]|0);
+    });
+  var legacyShards=state.talentShards===undefined?0:
+    Math.max(0,state.talentShards|0);
+  META.coreChoiceChests=Math.max(0,state.coreChoiceChests|0)+legacyShards;
+  if(state.cores===undefined&&state.talentShards===undefined&&
+     state.coreChoiceChests===undefined)
+    META.coreChoiceChests=3;
+  ensureCores();
+  /* Talentos (2 caminhos × 4 fileiras, Nv. 9/11/13/15): o formato
+     antigo é convertido em fileiras equivalentes quando o nível
+     permite; o restante volta como baús de escolha de núcleo.
      Carta/herói que ficou sem talentos recebe tudo de volta. */
   /* Elenco cresceu (cartas de Kanto por arena): save antigo tem menos
      cartas — as novas entram bloqueadas; nada do progresso se perde. */
@@ -32,7 +46,7 @@ function importSave(code){
        talentos preservados); bloqueada continua Nv. 1 até obter. */
     if(c.unlocked&&isLegendaryCard(idx))lvl=Math.max(lvl,LEGENDARY_START_LEVEL);
     var conv=convertTalents(c.talents,talentDefsFor(sp,idx),lvl,idx);
-    META.talentShards+=conv.refund;
+    META.coreChoiceChests+=conv.refund;
     if(conv.refund>0)talentRefundTotal+=conv.refund;
     return {unlocked:!!c.unlocked,level:lvl,copies:Math.max(0,c.copies|0),talents:conv.talents};
   });
@@ -41,7 +55,7 @@ function importSave(code){
     if(s){
       var hlvl=Math.min(COLLECTION_MAX,Math.max(1,s.level|0||1));
       var conv=convertTalents(s.talents,heroTalentDefs(h),hlvl);
-      META.talentShards+=conv.refund;
+      META.coreChoiceChests+=conv.refund;
       if(conv.refund>0)talentRefundTotal+=conv.refund;
       /* Habilidades do herói: save antigo (sem o campo) entra sem
          pontos investidos, com os pontos do nível livres. */
@@ -50,9 +64,9 @@ function importSave(code){
     }
   });
   if(talentRefundTotal>0)
-    META.talentNotice="🧩 Talentos atualizados: fileiras novas nos níveis 9/11/13/15, "+
-      "com alternância grátis de lado. Você recebeu de volta 🧩 "+talentRefundTotal+
-      " Fragmentos dos talentos do formato anterior.";
+    META.talentNotice="✦ Talentos atualizados: fileiras nos níveis 9/11/13/15, "+
+      "com alternância grátis de lado. Você recebeu de volta "+
+      talentRefundTotal+" baú(s) de escolha de núcleo.";
   /* 5 decks: save novo traz decks/activeDeck; save antigo (só deck)
      vira o Deck 1 e os demais começam como cópia dele, prontos para
      editar na Coleção sem travar a batalha. */
@@ -121,6 +135,10 @@ function importSave(code){
       infiniteUnlocked:!!state.coop.infiniteUnlocked}
     :{unlocked:1,cleared:{},wins:0,plays:0};
   if(window.ensureCoop)ensureCoop();
+  if(legacyShards>0&&!META.talentNotice)
+    META.talentNotice="🔮 Os Fragmentos viraram Núcleos de Elemento: "+
+      "você recebeu "+legacyShards+" baú(s) de escolha de núcleo. "+
+      "Abra na setinha verde dos recursos e escolha o elemento.";
   ensureProgression();
   selectedPhase=unlockedUpTo;
   genShop();
@@ -158,7 +176,12 @@ function progressScore(state){
       score+=2000+(h.level||1)*80+Math.min(h.copies||0,50)+skillPts*5;
     }
   });
-  score+=Math.min(state.coins||0,5000)/10+Math.min(state.gems||0,500)+Math.min(state.talentShards||0,100)*20;
+  score+=Math.min(state.coins||0,5000)/10+Math.min(state.gems||0,500)+
+    Math.min(state.talentShards||0,100)*20;
+  if(state.cores)Object.keys(state.cores).forEach(function(el){
+    score+=Math.min(state.cores[el]||0,100)*20;
+  });
+  score+=Math.min(state.coreChoiceChests||0,100)*20;
   if(state.equipment&&Array.isArray(state.equipment.items))
     score+=state.equipment.items.length*150;
   if(state.battlePass)score+=Math.min(state.battlePass.xp||0,6000)/10;

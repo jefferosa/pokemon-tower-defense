@@ -380,6 +380,86 @@ function drawAlignmentLinesOn(c,geo,by,lines,time){
     c.restore();
   });
 }
+/* Vínculo Magnético bem visível: casa vinculada ganha contorno
+   ciano brilhante e um raio elétrico (ciano por fora, amarelo no
+   meio, branco no centro) liga cada par de Magnemites vizinhos,
+   com nó luminoso no meio do feixe. Desenhado DEPOIS das unidades
+   para não sumir atrás dos sprites, mas só nas bordas entre as
+   casas, sem tampar os rostos. O raio treme de leve (8 quadros/s)
+   e pulsa; a unidade em si continua imóvel parada. */
+function drawEngineerLinksOn(c,geo,view,time){
+  var byCell={}, linked={};
+  (view.units||[]).forEach(function(u){
+    if(u.species!==undefined&&isEngineerSpecies(u.species))
+      byCell[(u.owner||"player")+":"+u.c+","+u.r]=u;
+  });
+  var pairs=[];
+  Object.keys(byCell).forEach(function(k){
+    var u=byCell[k];
+    [[1,0],[0,1]].forEach(function(dir){
+      var nb=byCell[(u.owner||"player")+":"+(u.c+dir[0])+","+(u.r+dir[1])];
+      if(nb){pairs.push([u,nb]);linked[k]=u;
+        linked[(nb.owner||"player")+":"+nb.c+","+nb.r]=nb;}
+    });
+  });
+  if(!pairs.length)return 0;
+  function ctr(u){
+    var by=u.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
+    return cellCenterGeo({BX:geo.BX,BY:by,CW:geo.CW,CH:geo.CH},u.c,u.r);
+  }
+  c.save();c.lineCap="round";c.lineJoin="round";
+  /* contorno ciano da casa vinculada */
+  Object.keys(linked).forEach(function(k){
+    var u=linked[k];
+    var by=u.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
+    c.strokeStyle="rgba(34,211,238,"+(0.75+Math.sin(time*6+u.c*2+u.r)*0.2)+")";
+    c.lineWidth=5;
+    roundRectOn(c,geo.BX+u.c*geo.CW+3,by+u.r*geo.CH+3,geo.CW-6,geo.CH-6,16);
+    c.stroke();
+    c.strokeStyle="rgba(165,243,252,.9)";c.lineWidth=1.8;
+    roundRectOn(c,geo.BX+u.c*geo.CW+6,by+u.r*geo.CH+6,geo.CW-12,geo.CH-12,13);
+    c.stroke();
+  });
+  var tick=Math.floor(time*8);
+  pairs.forEach(function(pair,pi){
+    var a=ctr(pair[0]), b=ctr(pair[1]);
+    /* feixe entre as bordas das casas, na altura do corpo */
+    var ax=a.x+(b.x-a.x)*0.30, ay=a.y-6+(b.y-a.y)*0.30;
+    var bx=b.x-(b.x-a.x)*0.30, by2=b.y-6-(b.y-a.y)*0.30;
+    var dx=bx-ax, dy=by2-ay, len=Math.sqrt(dx*dx+dy*dy)||1;
+    var nx=-dy/len, ny=dx/len;
+    var pts=[[ax,ay]];
+    for(var i=1;i<5;i++){
+      var t=i/5;
+      var seed=Math.sin((tick+1)*(pi*7+i*13)+i*91)*43758.5453;
+      var jitter=(seed-Math.floor(seed)-0.5)*16;
+      pts.push([ax+dx*t+nx*jitter, ay+dy*t+ny*jitter]);
+    }
+    pts.push([bx,by2]);
+    var pulse=0.8+Math.sin(time*9+pi*2.1)*0.2;
+    [[11,"rgba(34,211,238,"+(0.38*pulse)+")"],
+     [5.5,"rgba(250,204,21,"+(0.95*pulse)+")"],
+     [2.2,"rgba(255,255,255,.98)"]].forEach(function(layer){
+      c.strokeStyle=layer[1];c.lineWidth=layer[0];
+      c.beginPath();c.moveTo(pts[0][0],pts[0][1]);
+      for(var j=1;j<pts.length;j++)c.lineTo(pts[j][0],pts[j][1]);
+      c.stroke();
+    });
+    /* nós luminosos nas pontas e no meio do feixe */
+    [[ax,ay,5],[bx,by2,5],[(ax+bx)/2,(ay+by2)/2,6.5]].forEach(function(n){
+      var g=c.createRadialGradient(n[0],n[1],0,n[0],n[1],n[2]*2.6);
+      g.addColorStop(0,"rgba(254,240,138,.95)");
+      g.addColorStop(0.45,"rgba(250,204,21,.55)");
+      g.addColorStop(1,"rgba(250,204,21,0)");
+      c.fillStyle=g;
+      c.beginPath();c.arc(n[0],n[1],n[2]*2.6,0,6.29);c.fill();
+      c.fillStyle="#fef08a";
+      c.beginPath();c.arc(n[0],n[1],n[2]*0.55,0,6.29);c.fill();
+    });
+  });
+  c.restore();
+  return pairs.length;
+}
 function drawBoard(c,geo,view){
   var phase=view.phase, time=view.time||0;
   c.save();
@@ -474,33 +554,6 @@ function drawBoard(c,geo,view){
   if(geo.coop)drawAlignmentLinesOn(c,geo,geo.partnerBY,view.partnerLines,time);
   drawAlignmentLinesOn(c,geo,geo.BY,view.lines,time);
 
-  /* Vínculo Magnético: faísca discreta entre Magnemites vizinhos. */
-  (function(){
-    var byCell={};
-    (view.units||[]).forEach(function(u){
-      if(u.species!==undefined&&isEngineerSpecies(u.species))
-        byCell[(u.owner||"player")+":"+u.c+","+u.r]=u;
-    });
-    c.save();
-    Object.keys(byCell).forEach(function(k){
-      var u=byCell[k];
-      [[1,0],[0,1]].forEach(function(dir){
-        var nb=byCell[(u.owner||"player")+":"+(u.c+dir[0])+","+(u.r+dir[1])];
-        if(!nb)return;
-        var by1=u.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
-        var by2=nb.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
-        var a=cellCenterGeo({BX:geo.BX,BY:by1,CW:geo.CW,CH:geo.CH},u.c,u.r);
-        var b=cellCenterGeo({BX:geo.BX,BY:by2,CW:geo.CW,CH:geo.CH},nb.c,nb.r);
-        c.strokeStyle="rgba(245,197,24,"+(0.55+Math.sin(time*7+u.c+u.r)*0.25)+")";
-        c.lineWidth=3;c.setLineDash([7,6]);
-        c.beginPath();c.moveTo(a.x,a.y-8);c.lineTo(b.x,b.y-8);c.stroke();
-        c.setLineDash([]);
-        c.fillStyle="#ffe94d";
-        c.beginPath();c.arc((a.x+b.x)/2,(a.y+b.y)/2-8,4,0,6.29);c.fill();
-      });
-    });
-    c.restore();
-  })();
   /* Pokémon no tabuleiro */
   (view.units||[]).forEach(function(u){
     var unitBY=u.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
@@ -768,6 +821,7 @@ function drawBoard(c,geo,view){
     }
     if(isDragSource)c.globalAlpha=1;
   });
+  drawEngineerLinksOn(c,geo,view,time);
   pruneFuryFormAnim(view.boardId+"-player",
     (view.units||[]).filter(function(u){return u.owner!=="partner";}));
   pruneFuryFormAnim(view.boardId+"-partner",

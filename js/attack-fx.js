@@ -146,27 +146,55 @@ function attackAnimState(u,now){
   if(p<0||p>=1)return null;
   return {p:p,dx:u.atkDx||0,dy:u.atkDy||0,kind:u.atkKind||"shot"};
 }
-/* Deslocamento/escala/brilho do gesto, a partir do progresso 0..1.
-   Avança rápido, dispara e recua com leve overshoot — sem esconder
-   forma de fusão, Fúria ou Harmonia. */
+/* Gesto de ataque a partir do progresso 0..1: unidade PLANTADA
+   na casa girando/balançando rápido de um lado para o outro ao
+   golpear (preparo para um lado, golpe para o outro, volta e
+   assenta), com avanço curto, squash-and-stretch e flash no
+   golpe. As curvas zeram em p=0 e p=1: fora do ataque, imóvel
+   de verdade, sem salto ao terminar. */
+var FX_ATK_KEYS=[
+  /* p, giro, avanço, squashY, squashX, bob */
+  [0,0,0,1,1,0],
+  [0.16,-0.55,-0.25,0.93,1.05,2],
+  [0.38,1,1,1.09,0.95,-3],
+  [0.58,-0.38,-0.15,0.97,1.02,1],
+  [0.78,0.15,0,1.01,0.995,0],
+  [1,0,0,1,1,0]
+];
 function attackAnimTransform(anim){
-  if(!anim)return {x:0,y:0,scale:1,flash:0,tilt:0};
-  var p=anim.p, amp=fxReduced()?0.55:1;
-  var lunge;
-  if(p<0.32)lunge=p/0.32;                 /* avanço */
-  else lunge=1-(p-0.32)/0.68*1.35;        /* recuo com overshoot */
-  var dist=(anim.kind==="melee"?15:anim.kind==="support"?3:
-    anim.kind==="fury"?12:9)*amp;
-  var bob=anim.kind==="support"||anim.kind==="celebi"
-    ?-Math.sin(p*Math.PI)*7*amp
-    :anim.kind==="fury"?-Math.sin(p*Math.PI)*11*amp:0;
+  if(!anim)return {x:0,y:0,scale:1,flash:0,tilt:0,squashX:1,squashY:1};
+  var p=Math.max(0,Math.min(1,anim.p)), amp=fxReduced()?0.45:1;
+  var a=FX_ATK_KEYS[0],b=FX_ATK_KEYS[FX_ATK_KEYS.length-1];
+  for(var i=0;i<FX_ATK_KEYS.length-1;i++){
+    if(p>=FX_ATK_KEYS[i][0]&&p<=FX_ATK_KEYS[i+1][0]){
+      a=FX_ATK_KEYS[i];b=FX_ATK_KEYS[i+1];break;
+    }
+  }
+  var t=b[0]>a[0]?(p-a[0])/(b[0]-a[0]):0;
+  t=t*t*(3-2*t); /* smoothstep entre chaves */
+  function mix(j){return a[j]+(b[j]-a[j])*t;}
+  var kind=anim.kind||"shot";
+  var swing=(kind==="melee"?0.38:kind==="fury"?0.34:
+    kind==="support"?0.18:0.30)*amp;
+  var dir=(anim.dx||0)<0?-1:1;
+  swing*=dir*(0.7+0.3*Math.abs(anim.dx||0));
+  var dist=(kind==="melee"?8:kind==="fury"?7:kind==="support"?0:
+    kind==="celebi"?4:kind==="hero"?6:5)*amp;
+  var bob=mix(5)*amp;
+  if(kind==="support"||kind==="celebi")
+    bob-=Math.sin(p*Math.PI)*5*amp;
+  if(kind==="fury")bob-=Math.sin(p*Math.PI)*5*amp;
+  var flashAmp=kind==="fury"?0.55:0.35;
+  var flash=flashAmp*Math.exp(-Math.pow((p-0.38)/0.12,2))*amp;
   return {
-    x:(anim.dx||0)*lunge*dist,
-    y:(anim.dy||0)*lunge*dist+bob,
-    scale:1+Math.sin(p*Math.PI)*(anim.kind==="support"?0.05:anim.kind==="fury"?0.17:0.09)*amp,
-    flash:p<0.45?(0.45-p)*(anim.kind==="fury"?1.5:0.9)*amp:0,
-    tilt:anim.kind==="celebi"?Math.sin(p*Math.PI*2)*0.16*amp
-      :(anim.dx||0)*Math.sin(p*Math.PI)*0.06*amp
+    x:(anim.dx||0)*mix(2)*dist,
+    y:(anim.dy||0)*mix(2)*dist+bob,
+    scale:1+Math.sin(p*Math.PI)*
+      (kind==="fury"?0.07:kind==="support"||kind==="celebi"?0.02:0.03)*amp,
+    flash:flash,
+    tilt:mix(1)*swing,
+    squashX:1+(mix(4)-1)*amp,
+    squashY:1+(mix(3)-1)*amp
   };
 }
 /* Atualiza partículas visuais (jogador, bot e espelho). */

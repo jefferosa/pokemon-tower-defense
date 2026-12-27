@@ -120,7 +120,7 @@ var CardDetail={
       return {
         raw:sp, name:disp.name, baseName:sp.names[0], rarity:sp.rarity,
         rarityLabel:RARITY_LABEL[sp.rarity],
-        type:disp.type, types:disp.types, img:imgSrc(disp.dex), form:disp.form,
+        type:disp.type, types:disp.types, img:imgSrc(disp.dex,disp.chibiKey), form:disp.form,
         paths:formPathsForSpecies(this.idx),
         state:st, stats:stats, next:next, ability:disp.ability,
         abilityDesc:disp.abilityDesc, abilityNumbers:abilityDetailText(this.idx),

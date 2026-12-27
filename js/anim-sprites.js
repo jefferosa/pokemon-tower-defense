@@ -19,12 +19,12 @@
    Se o sprite chibi de uma espécie faltar ou falhar, cai para o
    ciclo animado oficial (GIF decodificado aqui mesmo) e depois
    para a arte oficial parada — o jogo nunca quebra pelo visual.
-   A plataforma colorida por raridade + pontinhos de rank ficam em
-   drawUnitPlatform. É só visual: nenhuma regra de batalha muda. */
+   A placa geométrica do nível de fusão, colorida por raridade,
+   fica em drawUnitPlatform. É só visual: nenhuma regra muda. */
 
 /* Paleta da plataforma/brilho por raridade da carta. */
 var RARITY_PLATFORM={
-  comum:   {top:"#d7f0a8",face:"#8fce4e",edge:"#4e7d26",rim:"rgba(163,217,92,.85)", dot:"#3f6212"},
+  comum:   {top:"#b7f0c0",face:"#2fbf71",edge:"#166534",rim:"rgba(74,222,128,.9)", dot:"#14532d"},
   raro:    {top:"#bfe3ff",face:"#4aa3e8",edge:"#1d5f9e",rim:"rgba(96,180,255,.9)",  dot:"#eaf6ff"},
   epico:   {top:"#e9d5ff",face:"#9b5de5",edge:"#5b2a9e",rim:"rgba(183,124,255,.92)",dot:"#f6ecff"},
   lendario:{top:"#fff3b0",face:"#f5b921",edge:"#9a6a06",rim:"rgba(255,201,60,.95)", dot:"#7a5200"},
@@ -227,41 +227,62 @@ function animGifSilhouette(entry,idx,color){
   return cv;
 }
 
-/* Plataforma da casa ocupada: laje arredondada com face superior
-   clara e borda frontal escura (volume), brilho da raridade e
-   pontinhos de rank (nível de fusão) na base. cx,cy = centro da
-   casa; cw,ch = tamanho da casa. */
-function drawUnitPlatform(c,cx,cy,cw,ch,rarity,stage,time){
+/* Placa geométrica da casa ocupada: forma do nível de fusão
+   (círculo → triângulo → quadrado → pentágono → hexágono →
+   estrela → losango com coroa) preenchida e saturada atrás do
+   personagem, cor pela raridade, borda brilhante, espessura em
+  baixo e selo com o número do nível. Estática: parado imóvel.
+   cx,cy = centro da casa; cw,ch = tamanho da casa. */
+function drawUnitPlatform(c,cx,cy,cw,ch,rarity,stage,time,opts){
+  opts=opts||{};
   var pal=rarityPlatform(rarity);
-  var pw=cw*0.94, ph=Math.max(20,ch*0.30);
-  var px=cx-pw/2, py=cy+ch/2-ph-3;
-  c.save();
-  c.fillStyle="rgba(38,64,18,.35)";
-  c.beginPath();c.ellipse(cx,py+ph+3,pw*0.48,7,0,0,6.29);c.fill();
-  var reduced=(typeof fxReduced==="function")&&fxReduced();
-  if(!reduced){
-    var pulse=0.55+Math.sin((time||0)*4+cx*0.02)*0.18;
-    c.globalAlpha=pulse;
-    c.strokeStyle=pal.rim;c.lineWidth=5;
-    roundRectOn(c,px-3,py-3,pw+6,ph+6,15);c.stroke();
-    c.globalAlpha=1;
+  var f=(typeof fusionShape==="function")?fusionShape(stage):{level:1};
+  var px=cx, py=cy-ch*0.04;
+  var ry=ch*0.44, rx=Math.min(cw*0.46,ry*1.13);
+  if(f.level===2){rx*=1.04;ry*=1.06;}
+  if(f.level===6){rx*=1.02;}
+  if(f.level===7){rx*=0.98;ry*=1.02;}
+  function path(dx,dy,shrink){
+    if(typeof fusionFramePath==="function")
+      fusionFramePath(c,px+dx,py+dy,stage,rx-shrink,ry-shrink);
+    else{c.beginPath();c.ellipse(px+dx,py+dy,rx-shrink,ry-shrink,0,0,6.29);}
   }
-  c.fillStyle=pal.edge;
-  roundRectOn(c,px,py+5,pw,ph,13);c.fill();
-  var grad=c.createLinearGradient(0,py,0,py+ph);
+  c.save();
+  c.lineJoin="round";
+  c.fillStyle="rgba(38,64,18,.35)";
+  c.beginPath();c.ellipse(cx,py+ry+4,rx*0.92,7,0,0,6.29);c.fill();
+  if(f.level>=7&&!opts.noSeal&&
+     (typeof fxQualityLevel!=="function"||fxQualityLevel()===0)&&
+     !(typeof fxReduced==="function"&&fxReduced())){
+    c.shadowColor="rgba(255,201,60,.9)";c.shadowBlur=12;
+  }
+  /* espessura 3D embaixo */
+  path(0,5,0);c.fillStyle=pal.edge;c.fill();
+  c.shadowBlur=0;
+  /* preenchimento saturado da raridade */
+  var grad=c.createLinearGradient(0,py-ry,0,py+ry);
   grad.addColorStop(0,pal.top);grad.addColorStop(0.45,pal.face);
   grad.addColorStop(1,pal.face);
-  c.fillStyle=grad;
-  roundRectOn(c,px,py,pw,ph-4,13);c.fill();
-  c.strokeStyle="rgba(255,255,255,.75)";c.lineWidth=2;
-  roundRectOn(c,px+1.5,py+1.5,pw-3,ph-7,12);c.stroke();
-  var dots=Math.max(1,Math.min(7,(stage||0)+1));
-  var gap=11, total=(dots-1)*gap;
-  for(var i=0;i<dots;i++){
-    var dx=cx-total/2+i*gap, dy=py+ph-9;
-    c.beginPath();c.arc(dx,dy,3.4,0,6.29);
-    c.fillStyle=pal.dot;c.fill();
-    c.lineWidth=1.4;c.strokeStyle="rgba(255,255,255,.9)";c.stroke();
+  c.globalAlpha=0.95;
+  path(0,0,0);c.fillStyle=grad;c.fill();
+  c.globalAlpha=1;
+  /* luz interna */
+  path(0,0,4);c.fillStyle="rgba(255,255,255,.16)";c.fill();
+  /* borda brilhante: escura por fora, clara por dentro */
+  path(0,0,0);c.lineWidth=3.5;c.strokeStyle=pal.edge;c.stroke();
+  path(0,0,3);c.lineWidth=2.5;c.strokeStyle="rgba(255,255,255,.85)";c.stroke();
+  if(!opts.noSeal){
+    if(f.level>=7){
+      c.font="18px Nunito,sans-serif";c.textAlign="center";
+      c.fillText("👑",px+rx-12,py-ry+16);
+    }
+    var bx=px+rx-9, by=py+ry-9;
+    c.beginPath();c.arc(bx,by,11.5,0,6.29);
+    c.fillStyle=pal.edge;c.fill();
+    c.lineWidth=2;c.strokeStyle="#fff";c.stroke();
+    c.fillStyle="#fff";c.font="900 13px Nunito,sans-serif";
+    c.textAlign="center";
+    c.fillText(String(f.level),bx,by+4.5);
   }
   c.restore();
 }
@@ -296,32 +317,8 @@ function silhouetteFor(dex,dw,color){
    [folha, x, y, largura, altura]. A folha baixa sob demanda
    (só quando uma espécie dela entra em cena) e cada espécie é
    recortada uma vez para um canvas em cache. */
-var CHIBI_MAP={
-"1":[0,14,0,228,256],"2":[0,268,0,231,256],"3":[0,512,24,256,207],"4":[0,780,0,231,256],"5":[0,1040,0,223,256],"6":[0,1280,25,256,206],
-"6-legendary":[0,1536,33,256,189],"7":[0,1797,0,245,256],"8":[0,0,282,256,203],"9":[0,256,271,256,225],"10":[0,544,256,192,256],"11":[0,809,256,173,256],
-"12":[0,1024,281,256,206],"13":[0,1323,256,169,256],"14":[0,1555,256,218,256],"15":[0,1792,271,256,226],"16":[0,22,512,211,256],"17":[0,279,512,210,256],
-"18":[0,537,512,205,256],"19":[0,768,541,256,198],"21":[0,1045,512,213,256],"23":[0,1289,512,237,256],"25":[0,1536,524,256,231],"26":[0,1792,530,256,219],
-"27":[0,0,794,256,204],"32":[0,256,771,256,249],"33":[0,512,769,256,253],"34":[0,768,772,256,247],"35":[0,1024,790,256,211],"37":[0,1280,789,256,213],
-"39":[0,1536,778,256,235],"41":[0,1792,772,256,247],"42":[0,12,1024,231,256],"43":[0,278,1024,211,256],"44":[0,518,1024,244,256],"45":[0,768,1034,256,236],
-"46":[0,1056,1024,191,256],"48":[0,1280,1024,255,256],"50":[0,1551,1024,226,256],"52":[0,1792,1034,256,236],"54":[0,30,1280,196,256],"56":[0,256,1283,256,249],
-"58":[0,512,1297,256,221],"59":[0,768,1283,256,250],"60":[0,1024,1292,256,232],"61":[0,1280,1327,256,161],"62":[0,1536,1318,256,180],"63":[0,1816,1280,208,256],
-"64":[0,10,1536,236,256],"65":[0,256,1551,256,225],"66":[0,512,1552,256,224],"67":[0,768,1545,256,237],"68":[0,1024,1579,256,170],"69":[0,1295,1536,226,256],
-"70":[0,1536,1542,256,244],"71":[0,1792,1556,256,216],"72":[0,19,1792,218,256],"73":[0,256,1815,256,209],"74":[0,513,1792,253,256],"75":[0,768,1814,256,212],
-"76":[0,1024,1797,256,246],"77":[0,1303,1792,210,256],"78":[0,1547,1792,233,256],"81":[0,1792,1826,256,187],"82":[1,0,58,256,139],"83":[1,256,8,256,240],
-"86":[1,512,1,256,253],"88":[1,768,10,256,235],"89":[1,1028,0,248,256],"90":[1,1285,0,245,256],"92":[1,1536,11,256,233],"93":[1,1792,4,256,248],
-"94":[1,0,258,256,251],"95":[1,274,256,219,256],"100":[1,512,256,255,256],"101":[1,768,256,256,255],"104":[1,1024,270,256,228],"106":[1,1307,256,201,256],
-"107":[1,1536,271,256,226],"109":[1,1792,284,256,200],"111":[1,0,515,256,250],"112":[1,256,525,256,230],"113":[1,512,535,256,210],"114":[1,768,517,256,246],
-"115":[1,1048,512,208,256],"122":[1,1280,522,256,235],"123":[1,1536,540,256,200],"124":[1,1792,525,256,230],"125":[1,0,788,256,215],"126":[1,280,768,207,256],
-"128":[1,520,768,239,256],"129":[1,790,768,212,256],"130":[1,1032,768,240,256],"131":[1,1280,783,256,226],"133":[1,1546,768,235,256],"134":[1,1792,772,256,248],
-"135":[1,0,1024,256,255],"138":[1,270,1024,228,256],"140":[1,512,1040,256,224],"142":[1,769,1024,253,256],"143":[1,1038,1024,227,256],"144":[1,1291,1024,233,256],
-"145":[1,1536,1051,256,202],"146":[1,1804,1024,232,256],"147":[1,9,1280,237,256],"148":[1,269,1280,230,256],"149":[1,512,1281,256,253],"150":[1,768,1295,256,226],
-"151":[1,1024,1295,256,225],"169":[1,1280,1329,256,158],"172":[1,1536,1298,256,220],"220":[1,1792,1284,256,247],"221":[1,5,1536,245,256],"251":[1,256,1537,256,253],
-"462":[1,512,1573,256,181],"473":[1,768,1556,256,216],"10033":[1,1024,1551,256,225],"10034":[1,1280,1549,256,229],"10035":[1,1536,1558,256,212],"10036":[1,1792,1560,256,208],
-"10037":[1,15,1792,225,256],"10038":[1,256,1795,256,250],"10041":[1,526,1792,228,256],"10042":[1,768,1797,256,245],"10043":[1,1024,1797,256,245],"10044":[1,1325,1792,166,256],
-"10073":[1,1536,1796,256,248],"10090":[1,1792,1806,256,228],"10100":[2,27,0,201,256],"10111":[2,256,0,256,255],"10195":[2,512,15,256,225],"10196":[2,768,19,256,218],
-"10197":[2,1024,3,256,249],"10198":[2,1280,17,256,221],"10199":[2,1562,0,204,256],"10201":[2,1792,11,256,234],"10202":[2,0,262,256,243],"10204":[2,256,265,256,237],
-"10205":[2,512,267,256,234],"10206":[2,768,265,256,237]
-};
+/* CHIBI_MAP vive em js/utils.js (carrega antes de todos os
+   renderizadores; o canvas e as telas leem o mesmo mapa). */
 var CHIBI_CACHE={}, CHIBI_SHEETS={};
 function chibiKeyFor(dex,opts){
   return (opts&&opts.chibiKey)||String(dex);
@@ -440,10 +437,19 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
       sx*=1-Math.sin(ph*2)*0.02*amp;}
   }
   if(opts.atk!=null){
-    var ap=Math.sin(Math.max(0,Math.min(1,opts.atk))*Math.PI);
-    sy*=1+ap*(hasChibi?0.13:0.05)*amp;
-    sx*=1-ap*(hasChibi?0.08:0.03)*amp;
-    if(opts.facing!=null)tilt+=Math.cos(opts.facing)*ap*0.05*amp;
+    /* Giro/balanço do golpe vem de attackAnimTransform (render
+       repassa tilt/squash): plantado, girando em torno da base.
+       Sem essas opções, gesto leve de reserva. */
+    if(opts.tilt!=null||opts.squashX!=null||opts.squashY!=null){
+      tilt+=opts.tilt||0;
+      sx*=opts.squashX||1;
+      sy*=opts.squashY||1;
+    }else{
+      var ap=Math.sin(Math.max(0,Math.min(1,opts.atk))*Math.PI);
+      sy*=1+ap*0.09*amp;
+      sx*=1-ap*0.05*amp;
+      tilt+=Math.sin(Math.max(0,Math.min(1,opts.atk))*Math.PI*2)*0.18*amp;
+    }
   }
   var hurt=Math.max(0,Math.min(1,opts.hurt||0));
   if(hurt>0){sy*=1-hurt*0.10; sx*=1+hurt*0.08;}
@@ -463,8 +469,12 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
   if(hurt>0&&opts.facing!=null)
     c.translate(-Math.cos(opts.facing)*hurt*w*0.06,
                 -Math.sin(opts.facing)*hurt*w*0.03);
+  /* Pivô na base: o corpo gira plantado na plataforma/caminho,
+     a cabeça varre de um lado para o outro, sombra fixa. */
+  c.translate(0,dh*0.38);
   c.rotate(tilt);
   c.scale(sx,sy);
+  c.translate(0,-dh*0.38);
   var q=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
   var flash=Math.max(opts.flash||0,hurt*0.85);
   if(hasChibi){

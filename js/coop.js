@@ -2277,7 +2277,7 @@ var COOP={
         var isMoltres=isFurySpecies(d.idx);
         return '<span class="opp-card r-'+d.rarity+'" title="'+d.name+
           (isMoltres?" · sem nível de mana":" · carta nível de mana "+(levels[i]||1)+" de 5")+'">'+
-          '<img src="'+imgSrc(d.dex)+'" alt="">'+
+          '<img src="'+imgSrc(d.dex,SPECIES[d.idx]&&SPECIES[d.idx].masterOnly&&d.dex===6?"6-legendary":null)+'" alt="">'+
           '<b>'+(isMoltres?"🔥":"L."+(levels[i]||1))+"</b></span>";
       }).join("");
       $("oppAvatar").src=imgSrc(partner.heroDex||

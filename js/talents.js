@@ -675,11 +675,12 @@ function hasTalent(state,id){
 function speciesDisplay(idx){
   var sp=SPECIES[idx], st=META.cards[idx], form=speciesForm(idx);
   if(form)return {name:form.name,dex:form.dex,type:form.type,types:form.types,
-    ability:form.ability,abilityDesc:form.desc,form:form};
-  return {name:sp.names[0],
-    dex:sp.dex[st&&st.unlocked?(st.level>=7?2:st.level>=4?1:0):0],
+    ability:form.ability,abilityDesc:form.desc,form:form,chibiKey:String(form.dex)};
+  var dex=sp.dex[st&&st.unlocked?(st.level>=7?2:st.level>=4?1:0):0];
+  return {name:sp.names[0],dex:dex,
     type:sp.type,types:[sp.type],ability:sp.ability,
-    abilityDesc:sp.desc,form:null};
+    abilityDesc:sp.desc,form:null,
+    chibiKey:sp.masterOnly&&dex===6?"6-legendary":String(dex)};
 }
 function heroDisplay(hero){
   return {name:hero.name,dex:hero.dex,type:hero.type,types:[hero.type],
@@ -856,7 +857,7 @@ function botSpeciesDisplay(profile,idx){
   var sp=SPECIES[idx];
   var form=activeFormForSpecies({talents:botTalentStateFor(profile,idx)},idx);
   if(form)return {name:form.name,dex:form.dex,type:form.type,types:form.types,
-    ability:form.ability,abilityDesc:form.desc,form:form};
+    ability:form.ability,abilityDesc:form.desc,form:form,chibiKey:String(form.dex)};
   return {name:sp.names[0],dex:sp.dex[0],type:sp.type,types:[sp.type],
     ability:sp.ability,abilityDesc:sp.desc,form:null};
 }

@@ -174,7 +174,7 @@ function renderTrophyRoad(){
               var sp=SPECIES[idx];
               return '<button type="button" class="trophy-card r-'+sp.rarity+'" data-road-card="'+idx+'"'+
                 ' aria-label="Detalhes de '+sp.names[0]+' ('+RARITY_LABEL[sp.rarity]+')">'+
-                '<img src="'+imgSrc(sp.dex[0])+'" alt=""><span>'+sp.names[0]+'</span></button>';
+                '<img src="'+imgSrc(sp.dex[0],sp.masterOnly?"6-legendary":null)+'" alt=""><span>'+sp.names[0]+'</span></button>';
             }).join("")+'</div>'
           :'<div class="trophy-arena-cards"><span>Prestígio da Liga — sem carta nova, prêmios maiores na trilha.</span></div>')+
         '</div>';

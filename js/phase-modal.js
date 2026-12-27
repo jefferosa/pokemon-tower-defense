@@ -53,7 +53,7 @@ var PhaseModal={
         var idx=META.deck[i], dd=speciesDisplay(idx);
         slots+='<button type="button" class="deck-slot r-'+SPECIES[idx].rarity+'" data-phase-card="'+idx+
           '" aria-label="Detalhes de '+dd.name+'">'+
-          '<img src="'+imgSrc(dd.dex)+'" alt="">'+
+          '<img src="'+imgSrc(dd.dex,dd.chibiKey)+'" alt="">'+
           talentStonesHTML(META.cards[idx],idx,"slot-stones")+
           '<span class="slot-name">'+dd.name+'</span>'+
           '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';

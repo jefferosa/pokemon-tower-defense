@@ -268,10 +268,16 @@ function fusionFramePath(c,x,y,stage,rx,ry){
     c.moveTo(x,y-ry);c.lineTo(x+rx,y);c.lineTo(x,y+ry);c.lineTo(x-rx,y);
     c.closePath();return;
   }
+  if(f.level===3){ /* quadrado de topo reto, diferente do losango 7 */
+    var hw=rx*0.92, hh=ry*0.98;
+    c.moveTo(x-hw,y-hh);c.lineTo(x+hw,y-hh);
+    c.lineTo(x+hw,y+hh);c.lineTo(x-hw,y+hh);
+    c.closePath();return;
+  }
   if(f.star){
     for(i=0;i<10;i++){
       a=-Math.PI/2+i*Math.PI/5;
-      var rr=i%2?0.58:1;
+      var rr=i%2?0.62:1;
       var px=x+Math.cos(a)*rx*rr, py=y+Math.sin(a)*ry*rr;
       if(i===0)c.moveTo(px,py);else c.lineTo(px,py);
     }
@@ -284,531 +290,21 @@ function fusionFramePath(c,x,y,stage,rx,ry){
   }
   c.closePath();
 }
-function drawFusionFrame(c,x,y,stage,scale,time){
-  var f=fusionShape(stage);
-  var rx=47*(scale||1), ry=43*(scale||1);
-  c.save();
-  if(f.level>=6&&(typeof fxQualityLevel!=="function"||fxQualityLevel()===0)&&
-     !(typeof fxReduced==="function"&&fxReduced())){
-    c.shadowColor=f.color;c.shadowBlur=12+Math.sin((time||0)*5)*3;
-  }
-  fusionFramePath(c,x,y,stage,rx,ry);
-  c.fillStyle=f.color+"22";c.fill();
-  c.lineWidth=f.level>=6?4:3;c.strokeStyle=f.dark;c.stroke();
-  fusionFramePath(c,x,y,stage,rx-3,ry-3);
-  c.lineWidth=2.5;c.strokeStyle=f.color;c.stroke();
-  c.shadowBlur=0;
-  if(f.crown){
-    c.font="24px Nunito,sans-serif";c.textAlign="center";
-    c.fillText("👑",x,y-ry+16);
-  }
-  /* selo com o número do nível de fusão */
-  var bx=x+rx-12, by=y+ry-12;
-  c.beginPath();c.arc(bx,by,13,0,6.29);
-  c.fillStyle=f.dark;c.fill();
-  c.lineWidth=2.5;c.strokeStyle="#fff";c.stroke();
-  c.fillStyle="#fff";c.font="900 15px Nunito,sans-serif";c.textAlign="center";
-  c.fillText(String(f.level),bx,by+5.5);
-  c.restore();
-}
-
-
-/* ===== FORMA DE FÚRIA DO MOLTRES (cercado pelos quatro lados) =====
-   O centro da cruz MUDA DE FORMA de verdade: asas de chama abertas
-   e erguidas atrás do corpo, crista/coroa de chamas, cauda em
-   pluma de fogo, corpo maior, erguido e dourado. Não é só brilho
-   nem selo. A transição é animada pelo relógio da batalha: cercou,
-   explosão curta de chamas e a forma cresce com overshoot; desfez
-   a cruz, asas/crista encolhem e ele volta ao Moltres normal.
-   Estado por tabuleiro+casa (jogador, bot e espelho separados). */
-var FURY_FORM_ANIM={};
-var FURY_FORM_BOARD_TIME={};
-function furyFormAnim(boardId,u,time){
-  boardId=boardId||"board";
-  /* Batalha nova (relógio voltou): limpa o estado daquele tabuleiro. */
-  if(FURY_FORM_BOARD_TIME[boardId]!==undefined&&
-     time<FURY_FORM_BOARD_TIME[boardId]-0.5){
-    Object.keys(FURY_FORM_ANIM).forEach(function(k){
-      if(k.indexOf(boardId+"|")===0)delete FURY_FORM_ANIM[k];
-    });
-  }
-  FURY_FORM_BOARD_TIME[boardId]=time;
-  var key2=boardId+"|"+u.c+","+u.r;
-  var isMoltres=u.species!==undefined&&isFurySpecies(u.species);
-  var fury=isMoltres&&!!u.fury;
-  var st=FURY_FORM_ANIM[key2];
-  function amountOf(s,t){
-    if(!s)return 0;
-    var dur=s.fury?0.45:0.30;
-    var p=Math.max(0,Math.min(1,(t-s.since)/dur));
-    var e=1-Math.pow(1-p,3); /* easeOutCubic */
-    return s.fury?s.from+(1-s.from)*e:s.from*(1-e);
-  }
-  if(!st){
-    st={fury:fury,since:time,from:0,species:u.species};
-    FURY_FORM_ANIM[key2]=st;
-  }else if(st.fury!==fury||st.species!==u.species){
-    st={fury:fury,since:time,from:amountOf(st,time),species:u.species};
-    FURY_FORM_ANIM[key2]=st;
-  }
-  var amount=isMoltres?amountOf(st,time):0;
-  var burst=0;
-  if(fury&&st.from<0.9){
-    var bp=(time-st.since)/0.5;
-    if(bp>=0&&bp<1)burst=bp;
-  }
-  return {amount:amount,burst:burst,fury:fury};
-}
-function pruneFuryFormAnim(boardId,units){
-  boardId=boardId||"board";
-  var alive={};
-  (units||[]).forEach(function(u){alive[boardId+"|"+u.c+","+u.r]=true;});
-  Object.keys(FURY_FORM_ANIM).forEach(function(k){
-    if(k.indexOf(boardId+"|")===0&&!alive[k])delete FURY_FORM_ANIM[k];
-  });
-}
-/* Uma pena de chama: lágrima alongada apontando para fora/cima. */
-function furyFeather(c,len,wid,wob){
-  c.beginPath();
-  c.moveTo(0,0);
-  c.quadraticCurveTo(len*0.35,-wid,len,0+wob);
-  c.quadraticCurveTo(len*0.55,wid*0.55,0,wid*0.35);
-  c.quadraticCurveTo(-len*0.08,wid*0.1,0,0);
-  c.closePath();
-}
-/* Asas + crista + cauda da forma de Fúria, atrás do sprite.
-   amount 0..1 = quanto da forma já apareceu (transição). */
-function drawFuryForm(c,ctr,u,time,amount){
-  if(amount<=0.01)return;
-  var reduced=fxReduced();
-  var flap=Math.sin(time*7+(u.c+u.r)*1.7)*0.06*(reduced?0.4:1);
-  var grow=0.55+0.45*amount;
-  c.save();
-  c.translate(ctr.x,ctr.y-6);
-  c.globalAlpha=Math.min(1,amount*1.6);
-  /* asas de chama: camadas de penas dos dois lados, erguidas */
-  var fq=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
-  var layers=(reduced||fq>=2)?
-    [["rgba(194,65,12,.92)",50,18],["rgba(255,176,60,.95)",38,12]]:
-    fq===1?
-    [["rgba(154,38,4,.92)",52,20],["rgba(234,88,12,.94)",45,15],
-     ["rgba(255,217,60,.97)",29,8]]:
-    [["rgba(154,38,4,.92)",52,20],["rgba(234,88,12,.94)",45,15],
-     ["rgba(255,150,40,.96)",38,12],["rgba(255,217,60,.97)",29,8]];
-  [-1,1].forEach(function(side){
-    layers.forEach(function(L,li){
-      for(var fi=0;fi<3;fi++){
-        c.save();
-        c.scale(side*grow,grow);
-        c.translate(4,-2-fi*3);
-        c.rotate(-0.95+fi*0.42+flap*(fi+1)*0.7+li*0.05);
-        var fg=c.createLinearGradient(0,0,L[1],0);
-        fg.addColorStop(0,L[0]);
-        fg.addColorStop(1,li>=2?"rgba(255,243,176,.95)":"rgba(255,176,60,.9)");
-        c.fillStyle=fg;
-        furyFeather(c,L[1]-fi*5,L[2]-fi*2.5,Math.sin(time*9+fi*2+side)*2.5);
-        c.fill();
-        c.restore();
-      }
-    });
-  });
-  /* cauda em pluma de fogo, para baixo dos dois lados */
-  [-1,0,1].forEach(function(off){
-    c.save();
-    c.translate(off*13*grow,16*grow);
-    c.rotate(Math.PI/2+off*0.5+Math.sin(time*8+off*2)*0.08);
-    c.scale(grow,grow);
-    var tg=c.createLinearGradient(0,0,34,0);
-    tg.addColorStop(0,"rgba(234,88,12,.9)");
-    tg.addColorStop(1,"rgba(255,217,60,.85)");
-    c.fillStyle=tg;
-    furyFeather(c,off===0?34:27,9,Math.sin(time*10+off)*2);
-    c.fill();
-    c.restore();
-  });
-  /* crista/coroa de chamas sobre a cabeça */
-  for(var ci=-2;ci<=2;ci++){
-    var ch=(ci===0?24:ci%2?17:20)*grow*(1+Math.sin(time*11+ci*1.9)*0.10);
-    var cx=ci*11*grow, cy=-26*grow;
-    var cg2=c.createLinearGradient(cx,cy,cx,cy-ch);
-    cg2.addColorStop(0,"rgba(234,88,12,.95)");
-    cg2.addColorStop(0.55,"rgba(255,150,40,.97)");
-    cg2.addColorStop(1,"rgba(255,243,176,.98)");
-    c.fillStyle=cg2;
-    c.beginPath();
-    c.moveTo(cx-6*grow,cy);
-    c.quadraticCurveTo(cx-7*grow,cy-ch*0.5,cx+ci*2.5,cy-ch);
-    c.quadraticCurveTo(cx+7*grow,cy-ch*0.5,cx+6*grow,cy);
-    c.quadraticCurveTo(cx,cy+4*grow,cx-6*grow,cy);
-    c.fill();
-  }
-  c.restore();
-}
-/* Explosão curta ao cercar: anel + raios de chama expandindo. */
-function drawFuryBurst(c,ctr,time,burst){
-  if(burst<=0||burst>=1)return;
-  var reduced=fxReduced();
-  c.save();
-  c.globalAlpha=(1-burst)*0.95;
-  c.strokeStyle="#ffd93c";c.lineWidth=5*(1-burst)+1.5;
-  c.beginPath();c.ellipse(ctr.x,ctr.y-6,14+burst*46,12+burst*40,0,0,6.29);c.stroke();
-  c.strokeStyle="rgba(255,123,60,.9)";c.lineWidth=3*(1-burst)+1;
-  c.beginPath();c.ellipse(ctr.x,ctr.y-6,8+burst*34,7+burst*29,0,0,6.29);c.stroke();
-  if(!reduced){
-    for(var i=0;i<12;i++){
-      var a=i/12*6.283+0.26;
-      var r0=16+burst*30, r1=r0+16*(1-burst)+6;
-      c.strokeStyle=i%2?"#ffb03c":"#ffe066";
-      c.lineWidth=3.5*(1-burst)+1;
-      c.beginPath();
-      c.moveTo(ctr.x+Math.cos(a)*r0,ctr.y-6+Math.sin(a)*r0*0.88);
-      c.lineTo(ctr.x+Math.cos(a)*r1,ctr.y-6+Math.sin(a)*r1*0.88);
-      c.stroke();
-    }
-  }
-  /* clarão branco-dourado no instante da transformação */
-  c.globalAlpha=(1-burst)*(1-burst)*0.55;
-  c.fillStyle="#fff3b0";
-  c.beginPath();c.ellipse(ctr.x,ctr.y-6,40,34,0,0,6.29);c.fill();
-  c.restore();
-}
-
-/* Desenha um tabuleiro completo numa geometria qualquer.
-   view: {phase,time,units,enemies,hero,selected,selectedInfo,
-          projectiles,particles,floats,shake,flash,paused,over}
-   units: [{c,r,stage,dex,aura,pop,fallback}]
-   enemies: [{dex,type,kind,name,size,dist,x,y,hp,maxHp,hpFrac,icons,flash,wob}]
-   hero: {x,y,dex,aura,pop,abilityReady} */
-/* Fundo estático do tabuleiro (gradiente, xadrez, decoração,
-   caminho, cristal e casas) desenhado UMA vez por fase/altura e
-   copiado a cada quadro — antes eram centenas de chamadas de
-   desenho por tabuleiro por quadro, nos dois lados do PvP. */
-var BOARD_BG_CACHE={};
-function drawCoopLot(c,geo,by,partner){
-  c.fillStyle=partner?"rgba(46,36,92,.82)":"rgba(58,74,26,.82)";
-  roundRectOn(c,geo.BX-12,by-12,COLS*geo.CW+24,ROWS*geo.CH+24,24);c.fill();
-  c.strokeStyle=partner?"rgba(167,139,250,.95)":"rgba(255,217,60,.95)";
-  c.lineWidth=5;
-  roundRectOn(c,geo.BX-9,by-9,COLS*geo.CW+18,ROWS*geo.CH+18,21);c.stroke();
-  for(var cc=0;cc<COLS;cc++)for(var rr=0;rr<ROWS;rr++){
-    var x=geo.BX+cc*geo.CW,y=by+rr*geo.CH;
-    c.fillStyle=partner
-      ?((cc+rr)%2?"rgba(150,130,220,.62)":"rgba(178,162,238,.66)")
-      :((cc+rr)%2?"rgba(163,217,92,.78)":"rgba(183,226,107,.82)");
-    roundRectOn(c,x+3,y+3,geo.CW-6,geo.CH-6,14);c.fill();
-    c.strokeStyle=partner?"rgba(76,29,149,.45)":"rgba(54,83,20,.28)";
-    c.lineWidth=2;c.stroke();
-    c.fillStyle="rgba(255,255,255,.72)";
-    c.save();c.translate(x+geo.CW/2,y+geo.CH/2);c.rotate(Math.PI/4);
-    c.fillRect(-3,-3,6,6);c.restore();
-  }
-}
-function boardBackground(geo,phase){
-  var key=phase.bg[0]+"|"+phase.bg[1]+"|"+phase.path+"|"+geo.H+"|"+geo.BY+
-    (geo.coop?"|coop-meio":"");
-  var hit=BOARD_BG_CACHE[key];
-  if(hit)return hit;
-  var S=1.25;
-  var cv=document.createElement("canvas");
-  cv.width=Math.round(748*S); cv.height=Math.round((geo.H+28)*S);
-  var c=cv.getContext("2d");
-  c.scale(S,S); c.translate(14,14);
-  /* Grama verde-amarelada de base (contraste com o caminho de
-     areia claro e quente); o tema da fase entra como véu por cima,
-     sem apagar a leitura do campo. */
-  var bg=c.createLinearGradient(0,0,0,geo.H);
-  bg.addColorStop(0,"#b5dd5e");bg.addColorStop(0.55,"#93cc4c");
-  bg.addColorStop(1,"#74b23e");
-  c.fillStyle=bg;c.fillRect(-14,-14,748,geo.H+28);
-  var tint=c.createLinearGradient(0,0,0,geo.H);
-  tint.addColorStop(0,phase.bg[0]);tint.addColorStop(1,phase.bg[1]);
-  c.globalAlpha=0.30;c.fillStyle=tint;
-  c.fillRect(-14,-14,748,geo.H+28);c.globalAlpha=1;
-  c.fillStyle="rgba(255,255,210,.10)";
-  for(var gx=0;gx<12;gx++)for(var gy=0;gy*60<geo.H;gy++){
-    if((gx+gy)%2===0)c.fillRect(gx*60,gy*60,60,60);
-  }
-  DECOR.forEach(function(d){
-    c.save();c.translate(d.x,d.y*geo.H/720);c.scale(d.s,d.s);
-    if(d.kind===0){
-      c.fillStyle="rgba(0,0,0,.18)";c.beginPath();c.ellipse(0,14,17,5,0,0,6.29);c.fill();
-      c.fillStyle="#6f4e2e";c.fillRect(-3,-2,6,16);
-      c.fillStyle="rgba(20,90,40,.75)";
-      c.beginPath();c.arc(0,-16,17,0,6.29);c.fill();
-      c.beginPath();c.arc(-12,-6,12,0,6.29);c.fill();
-      c.beginPath();c.arc(12,-6,12,0,6.29);c.fill();
-    }else if(d.kind===1){
-      c.fillStyle="rgba(90,90,110,.65)";
-      c.beginPath();c.ellipse(0,4,18,12,0,3.14,6.29);c.fill();
-      c.fillStyle="rgba(255,255,255,.25)";
-      c.beginPath();c.ellipse(-5,-3,8,5,-.4,0,6.29);c.fill();
-    }else{
-      ["#ff8fab","#ffd93c","#ffffff"].forEach(function(col,i){
-        c.fillStyle=col;
-        c.beginPath();c.arc(-12+i*12,(i%2)*8-4,4.5,0,6.29);c.fill();
-      });
-    }
-    c.restore();
-  });
-  if(geo.coop){
-    /* Mapa único: caminho do parceiro descendo (roxo), caminho do
-       jogador subindo (dourado) e faixa do meio compartilhada até
-       o portão. Setas mostram o sentido de cada fluxo. */
-    c.lineCap="round";c.lineJoin="round";
-    var strokePath=function(path,color,width){
-      c.strokeStyle=color;c.lineWidth=width;
-      c.beginPath();path.forEach(function(pt,i){
-        i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
-    };
-    strokePath(geo.partnerPath,"#b98a52",58);
-    strokePath(geo.path,"#b98a52",58);
-    strokePath(geo.partnerPath,"#e9d8b8",50);
-    strokePath(geo.path,"#f2c98a",50);
-    strokePath(geo.partnerPath,"#f4ead2",38);
-    strokePath(geo.path,"#f7d9a0",38);
-    /* faixa do meio: os dois fluxos juntos */
-    c.strokeStyle="#f7d9a0";c.lineWidth=52;
-    c.beginPath();c.moveTo(48,geo.midY);c.lineTo(790,geo.midY);c.stroke();
-    c.strokeStyle="rgba(124,58,237,.55)";c.lineWidth=5;
-    c.beginPath();c.moveTo(48,geo.midY-13);c.lineTo(664,geo.midY-13);c.stroke();
-    c.strokeStyle="rgba(217,119,6,.65)";c.lineWidth=5;
-    c.beginPath();c.moveTo(48,geo.midY+13);c.lineTo(664,geo.midY+13);c.stroke();
-    c.strokeStyle="rgba(0,0,0,.18)";c.lineWidth=4;c.setLineDash([16,20]);
-    c.beginPath();c.moveTo(48,geo.midY);c.lineTo(790,geo.midY);c.stroke();
-    c.setLineDash([]);
-    /* Bordas da faixa do meio: é aqui que a ajuda mútua acontece
-       (monstro do outro fluxo só vira alvo ao entrar nesta faixa). */
-    c.strokeStyle="rgba(255,201,60,.95)";c.lineWidth=4;
-    c.beginPath();c.moveTo(48,geo.midY-26);c.lineTo(664,geo.midY-26);c.stroke();
-    c.beginPath();c.moveTo(48,geo.midY+26);c.lineTo(664,geo.midY+26);c.stroke();
-    c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=2;
-    c.beginPath();c.moveTo(48,geo.midY-30);c.lineTo(664,geo.midY-30);c.stroke();
-    c.beginPath();c.moveTo(48,geo.midY+30);c.lineTo(664,geo.midY+30);c.stroke();
-    var arrow=function(x,y,dx,dy,color){
-      c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));
-      c.fillStyle=color;
-      c.beginPath();c.moveTo(15,0);c.lineTo(-9,-10);c.lineTo(-4,0);
-      c.lineTo(-9,10);c.closePath();c.fill();c.restore();
-    };
-    arrow(48,210,0,1,"rgba(109,40,217,.85)");
-    arrow(48,330,0,1,"rgba(109,40,217,.85)");
-    arrow(48,670,0,-1,"rgba(180,83,9,.9)");
-    arrow(48,550,0,-1,"rgba(180,83,9,.9)");
-    arrow(230,geo.midY,1,0,"rgba(146,64,14,.75)");
-    arrow(420,geo.midY,1,0,"rgba(146,64,14,.75)");
-    /* encontro no meio */
-    c.fillStyle="rgba(255,255,255,.9)";
-    c.beginPath();c.arc(48,geo.midY,17,0,6.29);c.fill();
-    c.strokeStyle="#d97706";c.lineWidth=4;
-    c.beginPath();c.arc(48,geo.midY,17,0,6.29);c.stroke();
-    c.font="17px Nunito,sans-serif";c.textAlign="center";
-    c.fillText("🤝",48,geo.midY+6);
-    /* portão compartilhado no meio-direita */
-    c.save();c.translate(geo.gateX,geo.gateY);
-    c.fillStyle="rgba(0,0,0,.25)";
-    c.beginPath();c.ellipse(0,42,34,9,0,0,6.29);c.fill();
-    c.fillStyle="#7c2d12";
-    roundRectOn(c,-34,-58,16,104,7);c.fill();
-    roundRectOn(c,18,-58,16,104,7);c.fill();
-    c.fillStyle="#9a3412";
-    roundRectOn(c,-42,-70,84,20,9);c.fill();
-    var gg=c.createLinearGradient(0,-52,0,44);
-    gg.addColorStop(0,"#aef3ff");gg.addColorStop(1,"#1d9ed1");
-    c.fillStyle=gg;c.strokeStyle="#0b6e96";c.lineWidth=3;
-    c.beginPath();
-    c.moveTo(0,-54);c.lineTo(24,-14);c.lineTo(14,42);c.lineTo(-14,42);
-    c.lineTo(-24,-14);c.closePath();c.fill();c.stroke();
-    c.fillStyle="rgba(255,255,255,.85)";
-    c.beginPath();c.moveTo(0,-54);c.lineTo(10,-16);c.lineTo(0,36);
-    c.lineTo(-10,-16);c.closePath();c.fill();
-    c.restore();
-    c.font="900 14px Nunito,sans-serif";c.textAlign="center";
-    var gateLabel="🚪 PORTÃO · ❤️❤️❤️ da dupla";
-    var gw=c.measureText(gateLabel).width+24;
-    c.fillStyle="rgba(69,26,3,.92)";
-    roundRectOn(c,Math.min(720-gw-6,geo.gateX-gw/2),geo.midY+58,gw,23,11);
-    c.fill();
-    c.strokeStyle="#ffd93c";c.lineWidth=2;
-    roundRectOn(c,Math.min(720-gw-6,geo.gateX-gw/2),geo.midY+58,gw,23,11);
-    c.stroke();
-    c.fillStyle="#fff";
-    c.fillText(gateLabel,Math.min(720-gw-6,geo.gateX-gw/2)+gw/2,geo.midY+74);
-    drawCoopLot(c,geo,geo.partnerBY,true);
-    drawCoopLot(c,geo,geo.BY,false);
-    BOARD_BG_CACHE[key]=cv;
-    return cv;
-  }
-  /* caminho: nasce embaixo-esquerda, sobe, atravessa o topo, desce e
-     termina embaixo-direita (cristal/limite do coração) */
-  c.lineCap="round";c.lineJoin="round";
-  var strokeGeoPath=function(color,width){
-    c.strokeStyle=color;c.lineWidth=width;
-    c.beginPath();geo.path.forEach(function(pt,i){
-      i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
-  };
-  /* pista larga de areia/terra bege-alaranjada emoldurando a grade:
-     borda escura, areia quente e miolo claro */
-  strokeGeoPath("#b98a52",58);
-  strokeGeoPath("#eebd7d",50);
-  strokeGeoPath("#f7d9a0",38);
-  /* grãozinhos de areia ao longo da pista (determinístico) */
-  c.fillStyle="rgba(160,110,55,.5)";
-  for(var sp2=0;sp2<90;sp2++){
-    var spt=posAtGeo(geo,(sp2+0.5)/90*geo.pathLen);
-    var off=((sp2*37)%29)-14;
-    c.beginPath();
-    c.arc(spt.x+off,spt.y+((sp2*53)%25)-12,2.2+(sp2%3),0,6.29);c.fill();
-  }
-  c.strokeStyle="rgba(146,96,40,.35)";c.lineWidth=4;c.setLineDash([16,20]);
-  c.beginPath();geo.path.forEach(function(pt,i){i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
-  c.setLineDash([]);
-  /* cristal embaixo-direita (limite: monstro que chega tira coração) */
-  c.save();c.translate(geo.crystalX,geo.crystalY);
-  c.fillStyle="rgba(0,0,0,.22)";c.beginPath();c.ellipse(0,34,24,7,0,0,6.29);c.fill();
-  var cg=c.createLinearGradient(0,-42,0,36);
-  cg.addColorStop(0,"#aef3ff");cg.addColorStop(1,"#1d9ed1");
-  c.fillStyle=cg;c.strokeStyle="#0b6e96";c.lineWidth=3;
-  c.beginPath();
-  c.moveTo(0,-46);c.lineTo(22,-12);c.lineTo(13,34);c.lineTo(-13,34);c.lineTo(-22,-12);
-  c.closePath();c.fill();c.stroke();
-  c.fillStyle="rgba(255,255,255,.8)";
-  c.beginPath();c.moveTo(0,-46);c.lineTo(9,-14);c.lineTo(0,30);c.lineTo(-9,-14);c.closePath();c.fill();
-  c.restore();
-  /* tabuleiro em destaque, com moldura e casas alternadas */
-  c.fillStyle="rgba(58,74,26,.82)";
-  roundRectOn(c,geo.BX-12,geo.BY-12,COLS*geo.CW+24,ROWS*geo.CH+24,24);c.fill();
-  c.strokeStyle="rgba(255,255,230,.85)";c.lineWidth=5;
-  roundRectOn(c,geo.BX-9,geo.BY-9,COLS*geo.CW+18,ROWS*geo.CH+18,21);c.stroke();
-  for(var cc=0;cc<COLS;cc++)for(var rr=0;rr<ROWS;rr++){
-    var x=geo.BX+cc*geo.CW,y=geo.BY+rr*geo.CH;
-    c.fillStyle=(cc+rr)%2?"rgba(163,217,92,.85)":"rgba(190,232,116,.88)";
-    roundRectOn(c,x+3,y+3,geo.CW-6,geo.CH-6,14);c.fill();
-    c.strokeStyle="rgba(74,110,32,.45)";c.lineWidth=2;c.stroke();
-    c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=1.6;
-    roundRectOn(c,x+5,y+5,geo.CW-10,geo.CH-14,12);c.stroke();
-    c.fillStyle="rgba(255,255,255,.72)";
-    c.save();c.translate(x+geo.CW/2,y+geo.CH/2);c.rotate(Math.PI/4);c.fillRect(-3,-3,6,6);c.restore();
-  }
-  BOARD_BG_CACHE[key]=cv;
-  return cv;
-}
-
-function drawPortalOn(c,x,y,time,partner){
-  var pulse=1+Math.sin(time*4+(partner?2:0))*0.08;
-  c.save();c.translate(x,y);
-  /* halo brilhante do portal de entrada */
-  var halo=c.createRadialGradient(0,0,4,0,0,52);
-  halo.addColorStop(0,partner?"rgba(196,181,253,.85)":"rgba(165,243,252,.9)");
-  halo.addColorStop(0.55,partner?"rgba(139,92,246,.38)":"rgba(56,189,248,.36)");
-  halo.addColorStop(1,"rgba(56,189,248,0)");
-  c.fillStyle=halo;
-  c.beginPath();c.arc(0,0,52,0,6.29);c.fill();
-  /* anel girando */
-  c.strokeStyle=partner?"rgba(221,214,254,.95)":"rgba(207,250,254,.95)";
-  c.lineWidth=3.5;c.setLineDash([12,9]);
-  c.lineDashOffset=-time*36;
-  c.beginPath();c.ellipse(0,0,30,38,0,0,6.29);c.stroke();
-  c.setLineDash([]);
-  c.scale(pulse,pulse);
-  c.fillStyle=partner?"#2e1065":"#3b2f7a";
-  c.beginPath();c.ellipse(0,0,24,32,0,0,6.29);c.fill();
-  c.fillStyle=partner?"#8b5cf6":"#7b61c9";
-  c.beginPath();c.ellipse(0,0,15,23,0,0,6.29);c.fill();
-  c.fillStyle=partner?"#ddd6fe":"#c9b8ff";
-  c.beginPath();c.ellipse(0,0,7,14,0,0,6.29);c.fill();
-  c.restore();
-}
-function drawMoltresCornersOn(c,geo,by,moltres,units){
-  if(!moltres||!moltres.inDeck)return;
-  MOLTRES_CORNERS.forEach(function(cell){
-    var cx=geo.BX+cell[0]*geo.CW, cy=by+cell[1]*geo.CH;
-    var occupied=(units||[]).some(function(u){
-      return u.c===cell[0]&&u.r===cell[1]&&isFurySpecies(u.species);
-    });
-    c.save();
-    c.fillStyle=occupied?"rgba(255,123,60,.34)":"rgba(255,123,60,.14)";
-    roundRectOn(c,cx+4,cy+4,geo.CW-8,geo.CH-8,14);c.fill();
-    c.strokeStyle=occupied?"rgba(255,176,60,.98)":"rgba(255,123,60,.75)";
-    c.lineWidth=occupied?4:3;c.setLineDash([9,6]);
-    roundRectOn(c,cx+6,cy+6,geo.CW-12,geo.CH-12,13);c.stroke();
-    c.setLineDash([]);
-    c.font="17px Nunito,sans-serif";c.textAlign="center";
-    c.fillText("🔥",cx+(cell[0]===0?15:geo.CW-15),
-      cy+(cell[1]===0?20:geo.CH-8));
-    c.restore();
-  });
-  var souls=moltres.souls||0, threshold=moltres.threshold||20;
-  var pill="👻 "+souls+"/"+threshold+(souls>=threshold?" ✦":"");
-  c.save();
-  c.font="900 14px Nunito,sans-serif";
-  var pw=c.measureText(pill).width+22;
-  c.fillStyle="rgba(60,18,0,.85)";
-  roundRectOn(c,geo.BX+6,by-25,pw,21,10);c.fill();
-  c.strokeStyle="rgba(255,176,60,.95)";c.lineWidth=1.8;
-  roundRectOn(c,geo.BX+6,by-25,pw,21,10);c.stroke();
-  c.fillStyle="#ffd93c";c.textAlign="center";
-  c.fillText(pill,geo.BX+6+pw/2,by-10.5);
-  c.restore();
-}
-function drawArticunoOverlayOn(c,geo,by,path,segs,pathLen,art,time){
-  if(!art||!(art.pathIceActive||art.blizzardActive||art.kingActive))return;
-  c.save();
-  if(art.pathIceActive){
-    c.lineCap="round";c.lineJoin="round";
-    c.strokeStyle=art.pathIceKind==="hostile"
-      ?"rgba(125,211,252,.55)":"rgba(186,230,253,.62)";
-    c.lineWidth=38;
-    c.beginPath();path.forEach(function(pt,i){
-      i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
-    c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=3;c.setLineDash([10,14]);
-    c.beginPath();path.forEach(function(pt,i){
-      i?c.lineTo(pt[0],pt[1]):c.moveTo(pt[0],pt[1]);});c.stroke();
-    c.setLineDash([]);
-    c.font="17px Nunito,sans-serif";c.textAlign="center";
-    for(var pi=0;pi<14;pi++){
-      var pp=posAtGeo({segs:segs,pathLen:pathLen},(pi+0.5)/14*pathLen);
-      c.fillText(pi%2?"❄️":"🧊",pp.x,pp.y+6);
-    }
-  }
-  if(art.blizzardActive||art.kingActive){
-    c.fillStyle=art.kingActive
-      ?"rgba(56,189,248,.16)":"rgba(186,230,253,.20)";
-    roundRectOn(c,geo.BX-10,by-10,COLS*geo.CW+20,ROWS*geo.CH+20,22);
-    c.fill();
-    c.font="18px Nunito,sans-serif";c.textAlign="center";
-    var flakes=fxReduced()?14:30;
-    for(var fi=0;fi<flakes;fi++){
-      var fx3=geo.BX+((fi*97+time*(55+(fi%5)*9))%(COLS*geo.CW));
-      var fy3=by-8+((fi*61+time*(95+(fi%4)*17))%(ROWS*geo.CH+24));
-      c.globalAlpha=0.55+((fi*37)%40)/100;
-      c.fillText(fi%4?"❄":"✦",fx3,fy3);
-    }
-    c.globalAlpha=1;
-    var icePill=art.kingActive?"👑 REI DO GELO":"❄️ TEMPESTADE DE NEVE";
-    c.font="900 14px Nunito,sans-serif";
-    var ipw=c.measureText(icePill).width+24;
-    var ipx=Math.max(8,Math.min(720-ipw-8,360-ipw/2));
-    var ipy=Math.max(8,by-28);
-    c.fillStyle="rgba(8,47,73,.88)";
-    roundRectOn(c,ipx,ipy,ipw,22,11);c.fill();
-    c.strokeStyle="rgba(125,211,252,.95)";c.lineWidth=1.8;
-    roundRectOn(c,ipx,ipy,ipw,22,11);c.stroke();
-    c.fillStyle="#e0f2fe";c.fillText(icePill,ipx+ipw/2,ipy+15.5);
-  }
-  c.restore();
-}
 function drawGuardiansOn(c,guardians,heroX,heroY,time){
   (guardians||[]).forEach(function(g,gi){
     var gx=heroX-52-gi*26, gy=heroY-24;
     c.save();
-    c.strokeStyle="rgba(255,176,60,"+(0.65+Math.sin(time*6+gi)*0.3)+")";
-    c.lineWidth=3.5;
-    c.beginPath();c.ellipse(gx,gy+34,34,10,0,0,6.29);c.stroke();
-    /* Guardião parado = imóvel; anima só no disparo (g.atk). */
+    drawUnitPlatform(c,gx,gy+6,80,68,"heroi",0,time,{noSeal:true});
+    /* Guardião parado = imóvel; anima só no disparo (g.atk),
+       com o sprite de Fúria do Moltres. */
     var gAtk=(typeof attackAnimState==="function")
       ?attackAnimState(g,time):null;
-    drawPokemonOn(c,gx,gy,78*(1+(g.pop||0)*0.25),146,
+    var gAnim=attackAnimTransform(gAtk);
+    drawPokemonOn(c,gx+gAnim.x,gy+gAnim.y,
+      78*(1+(g.pop||0)*0.25)*gAnim.scale,146,
       {front:true,state:"idle",time:time,seed:g.seed||0,fallback:"🔥",
+       chibiKey:"146-fury",tilt:gAnim.tilt,
+       squashX:gAnim.squashX,squashY:gAnim.squashY,flash:gAnim.flash,
        atk:gAtk?gAtk.p:null,
        rim:"rgba(255,150,40,.9)",
        facing:gAtk?Math.atan2(gAtk.dy||0,gAtk.dx||0):-Math.PI/2,
@@ -824,12 +320,7 @@ function drawGuardiansOn(c,guardians,heroX,heroY,time){
 }
 function drawHeroOn(c,hero,time){
   if(!hero)return;
-  c.fillStyle="rgba(0,0,0,.25)";
-  c.beginPath();c.ellipse(hero.x,hero.y+44,42,11,0,0,6.29);c.fill();
-  c.fillStyle="#8a6a1f";
-  c.beginPath();c.ellipse(hero.x,hero.y+38,40,13,0,0,6.29);c.fill();
-  c.fillStyle="#ffc93c";
-  c.beginPath();c.ellipse(hero.x,hero.y+34,40,13,0,0,6.29);c.fill();
+  drawUnitPlatform(c,hero.x,hero.y+2,116,104,"heroi",0,time,{noSeal:true});
   if(hero.abilityReady){
     c.strokeStyle="rgba(255,201,60,"+(0.6+Math.sin(time*6)*0.35)+")";
     c.lineWidth=4;
@@ -844,6 +335,7 @@ function drawHeroOn(c,hero,time){
   var hAnim=attackAnimTransform(hero.atk||null);
   drawPokemonOn(c,hero.x+hAnim.x,hero.y-10+hAnim.y,heroW*hAnim.scale,hero.dex,
     {front:true,state:"idle",time:time,seed:3,flash:hAnim.flash,
+     tilt:hAnim.tilt,squashX:hAnim.squashX,squashY:hAnim.squashY,
      atk:hero.atk?hero.atk.p:null,fallback:"⭐",
      rim:rarityPlatform("heroi").rim,
      facing:hero.atk?Math.atan2(hero.atk.dy||0,hero.atk.dx||0):-Math.PI/2});
@@ -1014,11 +506,13 @@ function drawBoard(c,geo,view){
       });
       c.restore();
     }
-    /* plataforma colorida por raridade + pontinhos de rank */
+    /* placa geométrica do nível de fusão, cor da raridade */
     drawUnitPlatform(c,ctr.x,ctr.y,geo.CW,geo.CH,
       (u.species!==undefined&&SPECIES[u.species])
         ?SPECIES[u.species].rarity:"comum",u.stage,time);
-    drawFusionFrame(c,ctr.x,ctr.y-6,u.stage,geo.coop?0.82:0.94,time);
+    if(u.species!==undefined&&isFurySpecies(u.species)&&
+       typeof chibiEntry==="function")
+      chibiEntry(146,{chibiKey:"146-fury"}); /* pré-carrega a Fúria */
     /* Forma transformada atrás do corpo (asas/crista/cauda), com a
        explosão da transformação por cima do brilho da casa. */
     drawFuryForm(c,ctr,u,time,furyAnim.amount);
@@ -1037,7 +531,10 @@ function drawBoard(c,geo,view){
       w*uAnim.scale,u.dex,
       {front:true,state:"idle",time:time,seed:u.c+u.r*2,
        chibiKey:(u.species!==undefined&&SPECIES[u.species]&&
-         SPECIES[u.species].masterOnly)?"6-legendary":null,
+         SPECIES[u.species].masterOnly)?"6-legendary"
+         :(u.species!==undefined&&isFurySpecies(u.species)&&
+           furyAnim.amount>=0.5)?"146-fury":null,
+       tilt:uAnim.tilt,squashX:uAnim.squashX,squashY:uAnim.squashY,
        atk:u.frozen?null:(u.atk?u.atk.p:null),fallback:u.fallback||"❓",
        rim:rarityPlatform((u.species!==undefined&&SPECIES[u.species])
          ?SPECIES[u.species].rarity:"comum").rim,
@@ -1204,9 +701,12 @@ function drawBoard(c,geo,view){
       c.strokeStyle=du.aura;c.lineWidth=4;
       c.beginPath();c.ellipse(du.x,du.y+42,46,13,0,0,6.29);c.stroke();
     }
-    drawFusionFrame(c,du.x,du.y-4,du.stage,1.08,time);
+    drawUnitPlatform(c,du.x,du.y,110,100,
+      (du.species!==undefined&&SPECIES[du.species])
+        ?SPECIES[du.species].rarity:"comum",du.stage,time);
     drawPokemonOn(c,du.x,du.y-8,(du.aura?108:100)+du.stage*3.5,du.dex,
       {front:true,state:"idle",time:time,seed:5,fallback:du.fallback||"❓",
+       chibiKey:du.chibiKey||null,
        facing:-Math.PI/2});
     if(du.iceKing||du.iceSign){
       c.font="22px Nunito,sans-serif";c.textAlign="center";
@@ -1375,7 +875,9 @@ function draw(){
       var ddisp=speciesDisplay(du2.species);
       var hover=dragHoverState(BoardDrag);
       dragView={active:true,fromC:BoardDrag.fromC,fromR:BoardDrag.fromR,
-        x:BoardDrag.x,y:BoardDrag.y,stage:du2.stage,
+        x:BoardDrag.x,y:BoardDrag.y,stage:du2.stage,species:du2.species,
+        chibiKey:ddisp.form?String(ddisp.dex)
+          :(SPECIES[du2.species].masterOnly?"6-legendary":null),
         dex:ddisp.form?ddisp.dex:fusionDex(du2.species,du2.stage),
         aura:ddisp.form?ddisp.form.fx.aura:null,
         iceSign:!!du2.iceSign,iceKing:!!du2.iceKing,

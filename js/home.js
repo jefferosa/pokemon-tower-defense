@@ -30,7 +30,7 @@ function renderHome(){
       slot.className="deck-slot r-"+SPECIES[idx].rarity;
       slot.setAttribute("aria-label","Detalhes de "+dd.name);
       /* Sem estrela de forma: só a marca pequena de talento no canto. */
-      slot.innerHTML='<img src="'+imgSrc(dd.dex)+'" alt="">'+
+      slot.innerHTML='<img src="'+imgSrc(dd.dex,dd.chibiKey)+'" alt="">'+
         talentStonesHTML(META.cards[idx],idx,"slot-stones")+
         '<span class="slot-name">'+dd.name+'</span>'+
         '<span class="slot-level">Nv.'+META.cards[idx].level+"</span>";

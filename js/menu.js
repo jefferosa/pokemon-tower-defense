@@ -134,7 +134,7 @@ function renderCollection(){
       slots+='<button class="deck-slot r-'+SPECIES[idx].rarity+(dd.form?' form-active':'')+'"'+
         (dd.form?' style="border-color:'+dd.form.fx.aura+';box-shadow:0 0 14px '+dd.form.fx.aura+'"':'')+
         ' data-deck-open="'+idx+'" aria-label="Detalhes de '+dd.name+'">'+
-        '<img src="'+imgSrc(dd.dex)+'" alt="">'+talentStonesHTML(META.cards[idx],idx,"slot-stones")+
+        '<img src="'+imgSrc(dd.dex,dd.chibiKey)+'" alt="">'+talentStonesHTML(META.cards[idx],idx,"slot-stones")+
         '<span class="slot-name">'+dd.name+'</span>'+
         '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
     }else{
@@ -200,7 +200,7 @@ function renderCollection(){
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
       '<span class="tile-rarity">'+RARITY_LABEL[sp.rarity]+" · "+categoryText(sp)+'</span>'+
-      '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
+      '<span class="tile-art"><img src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt=""></span>'+
       talentStonesHTML(st,idx,"tile-stones")+
       '<span class="tile-name">'+disp.name+'</span>'+
       '<span class="tile-target">'+targetingOf(sp).icon+" "+targetingOf(sp).label+'</span>'+
@@ -266,7 +266,7 @@ function renderHeroes(){
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
       '<span class="tile-rarity">'+heroRarityText(h)+" · "+categoryText(h)+'</span>'+
-      '<span class="tile-art"><img src="'+imgSrc(disp.dex)+'" alt=""></span>'+
+      '<span class="tile-art"><img src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt=""></span>'+
       /* Herói não tem árvore de talentos: sem símbolo de talento no tile. */
       '<span class="tile-name">'+heroRarity(h).icon+" "+disp.name+'</span>'+
       '<span class="tile-ability">'+disp.ability+'</span>'+

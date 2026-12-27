@@ -189,7 +189,7 @@ function openChest(ch){
     d.style.animationDelay=(i*0.12)+"s";
     if(rw.kind==="card"){
       d.innerHTML=(rw.isNew?'<span class="new-tag">NOVO!</span>':"")+
-        '<img src="'+imgSrc(SPECIES[rw.idx].dex[0])+'" alt="'+SPECIES[rw.idx].names[0]+'">'+
+        '<img src="'+imgSrc(SPECIES[rw.idx].dex[0],SPECIES[rw.idx].masterOnly?"6-legendary":null)+'" alt="'+SPECIES[rw.idx].names[0]+'">'+
         '<div class="rname">'+SPECIES[rw.idx].names[0]+'</div>'+
         '<div class="rqty">×'+formatNumber(rw.qty)+" cópias</div>"+
         '<div class="stats">'+RARITY_LABEL[rw.rarity]+(rw.isNew?" · desbloqueado!":"")+
@@ -277,7 +277,7 @@ function renderShop(){
     var rarity="comum", title="", artHTML="", sub="";
     if(off.kind==="card"){
       var sp=SPECIES[off.idx]; rarity=sp.rarity; title=sp.names[0]+" ×"+formatNumber(off.qty);
-      artHTML='<div class="art"><img src="'+imgSrc(sp.dex[0])+'" alt="'+sp.names[0]+'"></div>';
+      artHTML='<div class="art"><img src="'+imgSrc(sp.dex[0],sp.masterOnly?"6-legendary":null)+'" alt="'+sp.names[0]+'"></div>';
       sub=(rarity==="lendario"?"👑 ":"")+RARITY_LABEL[rarity]+" · "+categoryText(sp)+" · "+
         targetingText(sp)+(META.cards[off.idx].unlocked
           ?" · você tem "+formatNumber(META.cards[off.idx].copies)+" cópias"

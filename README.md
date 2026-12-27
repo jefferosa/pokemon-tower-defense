@@ -17,7 +17,7 @@ js/
   settings.js         Configurações do aparelho (⚙️): som, vibração, efeitos
   arenas.js           Arenas/troféus do PvP e desbloqueio de cartas por arena
   menu.js             Abas, campanha, coleção/deck, heróis
-  talents.js          Talentos: 2 caminhos × 4 fileiras (Nv. 9/11/13/15), só lendários + alguns épicos
+  talents.js          Talentos: fileiras 9/11/13 com escolha + talento único no Nv. 15, só lendários + alguns épicos
   hero-skills.js      Habilidades dos heróis: 4 investíveis + Segundo Vento, motor compartilhado jogador/bot/coop
   progression.js      Equipamentos, missões, Passe mensal, prêmios e modal de prêmio
   trophy-road.js      Trilha de Troféus subindo de baixo pra cima, marcos e baú lendário
@@ -80,32 +80,32 @@ http://localhost:8000.
   caixas expansíveis (toque para abrir/fechar) no detalhe, nas
   sinergias do deck (Coleção e modal da fase), no herói do hub/modal e
   na ajuda. Nada de ellipsis escondendo regra do jogo.
-- **Talentos: 2 caminhos × 4 fileiras 🧩:** nesta fase só têm árvore os
+- **Talentos: fileiras 9/11/13 com escolha + 15 único:** nesta fase só têm árvore os
   **lendários** (Articuno, Zapdos, Moltres, Celebi, Mewtwo, Mew e o
   **Charizard Lendário**) e alguns **épicos** (Gastly/Gengar,
   Dratini/Dragonite, Lapras, Snorlax e Aerodactyl; Abra/Alakazam ficou sem talentos na 1.59).
   Todas as outras cartas ficam sem talentos por enquanto, com aviso
   limpo no detalhe; **heróis** têm sistema próprio de habilidades
-  investíveis (ver 1.71). Cada árvore tem caminho da
-  esquerda e da direita, com **quatro fileiras**: fileira 1 libera no
-  **nível de coleção 9** (🧩 2), fileira 2 no **11** (🧩 3), fileira 3
-  no **13** (🧩 5) e a última no **15** (🧩 8) — 18 Fragmentos para
-  liberar as quatro, sempre exigindo a fileira anterior. Em cada
-  fileira liberada o jogador escolhe um lado e pode **alternar
-  tocando direto no talento do outro lado**, sem confirmar e sem
-  textos de "alternar grátis" nos nós; a **linha verde-limão**
-  mostra o lado ativo e só ele vale na batalha. A tela é
-  **"Info / Talentos"**: descrição do talento selecionado no topo
-  (números em azul), setas ‹ › para navegar entre os talentos e
-  árvore compacta numa tela só, com ícones pequenos, nome embaixo
-  (branco com contorno) e o **nível só no marco do meio**
-  (9/11/13/15), sem texto embaixo do ícone e sem ícone de
-  quebra-cabeça (custo/saldo em "fragmentos" por extenso; a aba
-  Talentos também é só texto). Liberar uma fileira nova continua
-  pelo botão (custa fragmentos), para não gastar sem querer. A **última fileira
-  muda a aparência** (imagem, nome, tipo, habilidade e aura) no
-  detalhe, coleção, deck e batalha, conforme o lado ativo — ex.:
-  Mewtwo Mega X/Y, Charizard Lendário Mega Charizard X/Gigantamax.
+  investíveis (ver 1.71). Cada árvore tem **quatro fileiras**:
+  nos **níveis de coleção 9, 11 e 13** o jogador escolhe entre
+  dois talentos (esquerda/direita; 2/3/5 fragmentos) e no **Nv. 15
+  é um talento só**, no centro da árvore (8 fragmentos) — 18
+  fragmentos para liberar as quatro, sempre exigindo a fileira
+  anterior. Nas fileiras de escolha dá para **alternar tocando
+  direto no talento do outro lado**, sem confirmar; a **linha
+  verde-limão** mostra o lado ativo e só ele vale na batalha. A
+  tela é **"Info / Talentos"** igual à referência: descrição
+  **inteira** do talento selecionado no topo (números em azul,
+  sem cortar), setas ‹ › para navegar, ícones com nome embaixo
+  (branco com contorno), **nível só no marco do meio** (9/11/13)
+  e o 15 no meio do nó final, sem ícone de quebra-cabeça
+  (custo/saldo em "fragmentos" por extenso). Liberar fileira nova
+  continua pelo botão. O **talento do Nv. 15 muda a aparência**
+  (imagem, nome, tipo, habilidade e aura) no detalhe, coleção,
+  deck e batalha — ex.: Charizard Lendário vira Mega Charizard X.
+  Quem já tinha liberado um dos dois lados antigos do Nv. 15
+  mantém a fileira paga e a forma/sprite que tinha; os efeitos
+  dos dois lados foram unificados no talento único.
   Efeitos são reais (dano, crítico, habilidade, controle, suporte,
   fusão, troca do Abra, Sincronia do Mewtwo). **Resetar** devolve os
   Fragmentos das fileiras liberadas. **Nível de coleção até 15** para
@@ -1526,4 +1526,33 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
   do time). Tetos anti-chefe em bloqueio, paralisia, onda segurada
   e abate instantâneo.
 - Versão 1.71 obrigatória, contentVersion 72, todos os `?v=72`
+  (checklist da 1.64). Sem APK novo, nenhum SQL novo.
+
+## Detalhe limpo + talento 15 único (1.72)
+
+- **Aba Atributos só com cartões azuis de números** (tipo,
+  categoria, alvo, dano, intervalo, crítico, dano bônus, recarga
+  do herói, DPS e números especiais da carta/herói). Os cartões
+  brancos de texto (Habilidade exclusiva, Efeito completo,
+  Talentos, Na partida e equivalentes) saíram de todas as cartas
+  e heróis — esse conteúdo continua completo na aba **Info**.
+- **Aba Talentos igual à referência**: descrição inteira do
+  talento selecionado no topo, sem cortar; fileiras 9/11/13 com
+  escolha esquerda/direita ligadas aos marcos do meio (nível só
+  no marco); **talento do Nv. 15 é um só**, no centro, com as
+  asinhas dos lados e o 15 no meio do nó. Alternar continua só
+  clicando, sem confirmar; sem ícone de quebra-cabeça.
+- **Unificação do Nv. 15 sem perda**: def única `r4:center`;
+  save antigo com `talents[4]` left/right mantém a fileira paga
+  e a forma/sprite daquele lado (`talentFinalFormSide`), liberação
+  nova grava `"center"` e usa a forma única. Os efeitos dos dois
+  lados antigos foram unidos em `mergeFinalFormFx` (maior
+  multiplicador de cada um, nenhum efeito especial perdido).
+  Bot do PvP gera o 15 como `"center"`.
+- **Detalhe da carta/herói em tela cheia** (100vw × 100dvh) com
+  rolagem interna do corpo: Carta/Atributos/Talentos/Info (e
+  Equip./Habilidades dos heróis) legíveis no celular, sem texto
+  cortado nem sobreposição; botões Usar no Deck/Atualizar
+  grudados embaixo da rolagem e abas sempre visíveis.
+- Versão 1.72 obrigatória, contentVersion 73, todos os `?v=73`
   (checklist da 1.64). Sem APK novo, nenhum SQL novo.

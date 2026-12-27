@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Três cartas novas: Mime Jr. épico (Mímica), Mr. Mime lendário (Cópia do Palco) e Magnemite épico (Vínculo Magnético e peças).",
-  "contentVersion": 66,
-  "contentVersionName": "1.65",
+  "changelog": "Magnemite épico agora libera na Arena 3 e Mr. Mime lendário na Arena 5.",
+  "contentVersion": 67,
+  "contentVersionName": "1.66",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.65"
+  "version": "1.66"
 }

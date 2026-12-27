@@ -240,14 +240,20 @@ function castPvpBossAbility(side,boss,def){
   }else if(def.id==="gengar"){
     var awake=units.filter(function(u){return !(u.frozenUntil>side.time)&&!((u.sleepUntil||0)>side.time);});
     var count=Math.min(strong?3:2,awake.length);
+    var slept=0, shielded=0;
     for(var f=0;f<count;f++){
       var pickIdx=Math.floor(rng()*awake.length);
       var victim=awake.splice(pickIdx,1)[0];
+      if(typeof consumeEngineerShield==="function"&&consumeEngineerShield(victim)){
+        shielded++;continue;
+      }
       victim.frozenUntil=side.time+(strong?3.5:3);
       victim.pop=Math.max(victim.pop||0,0.7);
+      slept++;
     }
-    if(!count)return;
-    text=def.icon+" Gengar fez "+count+" Pokémon seu"+(count>1?"s":"")+" dormir!";
+    if(!slept&&!shielded)return;
+    text=def.icon+" Gengar fez "+slept+" Pokémon seu"+(slept!==1?"s":"")+" dormir!"+
+      (shielded?" 🛡️ "+shielded+" escudo bloqueou.":"");
   }else if(def.id==="alakazam"){
     side.setSummonLockUntil(side.time+(strong?7:6));
     text=def.icon+" Alakazam bloqueou Invocar/subir cartas por "+

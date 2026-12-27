@@ -23,7 +23,7 @@ function speciesDisplayStats(idx,level){
   var a=isBlizzardSpecies(idx)?articunoStats(level):null;
   return {
     dmg: speciesCollectionDamage(idx,level)*tb.dmgMul,
-    rate: sp.rate*tb.rateMul,
+    rate: speciesRate(idx,level)*tb.rateMul,
     targeting: targetingText(sp),
     abilityMul: tb.abilityMul, mastery: tb.mastery,
     critChance: Math.min(0.75,(sp.crit||0)+(tb.critChance||0)),
@@ -255,6 +255,9 @@ var CardDetail={
     if(this.kind==="species"&&isFurySpecies(this.idx))body+='<p>'+furyText()+'</p>';
     if(this.kind==="species"&&isBlessSpecies(this.idx))body+='<p>'+blessText()+'</p>';
     if(this.kind==="species"&&isBlizzardSpecies(this.idx))body+='<p>'+articunoText()+'</p>';
+    if(this.kind==="species"&&isMimicSpecies(this.idx))body+='<p>'+mimicText()+'</p>';
+    if(this.kind==="species"&&isHarlequinSpecies(this.idx))body+='<p>'+harlequinText()+'</p>';
+    if(this.kind==="species"&&isEngineerSpecies(this.idx))body+='<p>'+engineerText()+'</p>';
     return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
   },
   cardTabHTML:function(d){
@@ -337,6 +340,9 @@ var CardDetail={
         tile("⏱️","Intervalo de ataque",fmt1(1/d.stats.rate)+"s","hot")+
         (isSwapSpecies(this.idx)?tile("🔮","Recarga da troca",SWAP_COOLDOWN+"s · sem custo de mana · purifica e dorme 2,5s","hot"):"")+
         (isFurySpecies(this.idx)?tile("🔥","Recarga do Sacrifício","15s","hot"):"")+
+        (isMimicSpecies(this.idx)?tile("🎭","Mímica","Funde com qualquer carta do mesmo nível (falha com Mr. Mime no deck)","hot"):"")+
+        (isHarlequinSpecies(this.idx)?tile("🃏","Redução da cópia","−"+Math.round(mrMimeStats(st.level).copyReduction*100)+"% de dano da cópia · 3 cartas/período = +20% dano e +10% mana no próximo","hot"):"")+
+        (isEngineerSpecies(this.idx)?tile("🧲","Vínculo","+"+fmt1(magnemiteStats(st.level).linkPct*100).replace(",0","")+"% de dano por Magnemite vinculado a mais (vizinhos em cruz)","hot"):"")+
         tile("💨","Ataques por segundo",fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate),"hot")+
         tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre (qualquer distância)","hot")+
         tile("💥","Crítico",fmt1((d.stats.critChance||0)*100).replace(",0","")+"% (dano dobrado; Machamp 2,5×)","hot")+
@@ -397,6 +403,15 @@ var CardDetail={
       (this.kind==="species"&&isSwapSpecies(this.idx)
         ?expandBoxHTML("🔮 Teletransporte (troca de lugar do Abra)",
           '<p>'+swapAbilityText()+'</p>',true):"")+
+      (this.kind==="species"&&isMimicSpecies(this.idx)
+        ?expandBoxHTML("🎭 Mímica (fusão do Mime Jr.)",
+          '<p>'+mimicText()+'</p>',true):"")+
+      (this.kind==="species"&&isHarlequinSpecies(this.idx)
+        ?expandBoxHTML("🃏 Cópia do Palco e cartas de baralho (Mr. Mime)",
+          '<p>'+harlequinText()+'</p>',true):"")+
+      (this.kind==="species"&&isEngineerSpecies(this.idx)
+        ?expandBoxHTML("🧲 Vínculo Magnético e peças (Magnemite)",
+          '<p>'+engineerText()+'</p>',true):"")+
       (this.kind==="species"&&isBlizzardSpecies(this.idx)
         ?expandBoxHTML("❄️ Tempestade de Neve, Sinal e Rei do Gelo (Articuno)",
           '<p>'+articunoText()+'</p>'+
@@ -429,7 +444,7 @@ var CardDetail={
       status.state==="available"?"Liberar · 🧩 "+def.cost:
       "🔒 Nv. "+def.reqLevel;
     var iconInner=def.kind==="form"&&def.form
-      ?'<img class="talent-form-img" src="'+imgSrc(def.form.dex)+'" alt="">'
+      ?'<img class="talent-form-img" src="'+imgSrc(def.form.dex,def.form.chibiKey)+'" alt="">'
       :'<span class="talent-node-glyph">'+def.icon+'</span>';
     var lock=status.state==="locked"
       ?'<span class="talent-lock" aria-hidden="true">🔒</span>':"";

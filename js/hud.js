@@ -237,23 +237,38 @@ function cellAtPoint(x,y){
   var c=Math.floor((x-BX)/CW), r=Math.floor((y-BY)/CH);
   return (c<0||c>=COLS||r<0||r>=ROWS)?null:{c:c,r:r};
 }
+
+function playerEngineerFusionPart(){
+  if(!G.engineer)G.engineer=createEngineerState(META.deck);
+  var ev=engineerFusionPart(G.engineer,G.board,
+    talentBonuses(engineerSpeciesIdx()),G.time);
+  if(ev){
+    var ctr=cellCenter(ev.target.c,ev.target.r);
+    burst(ctr.x,ctr.y,"#f5c518",16);
+    addFloat(ctr.x,ctr.y-84,ev.leveled?"🔩 Peça: fusão +1!":"🔩 Peça da fusão!",
+      "#ffe94d",15);
+    if(ev.shield)addFloat(ctr.x,ctr.y-104,"🛡️ Escudo!","#bdeaff",14);
+  }
+  return ev;
+}
 function mergeUnits(fromC,fromR,toC,toR){
   if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest)
     return COOP.sendAction({kind:"merge",fromC:fromC,fromR:fromR,
       toC:toC,toR:toR});
   var sel=G.board[key(fromC,fromR)], clicked=G.board[key(toC,toR)];
   if(!sel||!clicked||sel===clicked)return false;
-  /* Fusão normal só entre cartas IGUAIS (mesma carta e mesmo nível
-     de fusão); o resultado é uma carta aleatória do deck. */
-  if(clicked.species!==sel.species)return false;
-  if(clicked.stage!==sel.stage||sel.stage>=FUSION_MAX-1)return false;
+  /* Fusão normal entre cartas iguais; Mime Jr. funde com qualquer
+     carta do mesmo nível (falha com Mr. Mime no deck). */
+  if(!canMimicMerge(sel,clicked,META.deck))return false;
   var newSpecies=pick(META.deck);
   var newStage=sel.stage+1;
-  var articunoSignFusion=isBlizzardSpecies(sel.species)&&
-    (sel.iceSign||clicked.iceSign);
-  if(isFurySpecies(sel.species)&&G.moltres){
+  var articunoSignFusion=(isBlizzardSpecies(sel.species)&&sel.iceSign)||
+    (isBlizzardSpecies(clicked.species)&&clicked.iceSign);
+  var mimeTrapFusion=!!(sel.mimeCopy||clicked.mimeCopy)&&
+    talentBonuses(harlequinSpeciesIdx()).mimeTrap;
+  if((isFurySpecies(sel.species)||isFurySpecies(clicked.species))&&G.moltres){
     var soulsGained=gainMoltresSouls(G.moltres,
-      moltresMergeSouls(sel.stage,talentBonuses(sel.species)));
+      moltresMergeSouls(sel.stage,talentBonuses(furySpeciesIdx())));
     if(soulsGained>0){
       var sctr=cellCenter(toC,toR);
       addFloat(sctr.x,sctr.y-88,"👻 +"+soulsGained+" alma"+
@@ -271,7 +286,9 @@ function mergeUnits(fromC,fromR,toC,toR){
     (evolved?"EVOLUIU! ":"")+"Fusão "+fusionLevel(newStage)+" · "+
     fusionShape(newStage).name+" ✨","#ffc93c",18);
   gainMana(5+(talentBonuses(newSpecies).mergeMana||0));
+  if(mimeTrapFusion&&G.mime)addMimeTrap(G.mime,G.time,G.mode==="coop"?COOP_LEAK_DIST:pathLen);
   if(articunoSignFusion)triggerPlayerArticunoFusion(newStage);
+  playerEngineerFusionPart();
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
@@ -287,6 +304,10 @@ function blessMergeUnits(fromC,fromR,toC,toR){
     return COOP.sendAction({kind:"bless",fromC:fromC,fromR:fromR,
       toC:toC,toR:toR});
   var blessTarget=G.board[key(toC,toR)];
+  var blessSource=G.board[key(fromC,fromR)];
+  var blessMimeTrap=!!((blessSource&&blessSource.mimeCopy)||
+    (blessTarget&&blessTarget.mimeCopy))&&
+    talentBonuses(harlequinSpeciesIdx()).mimeTrap;
   var articunoSignBless=!!(blessTarget&&isBlizzardSpecies(blessTarget.species)&&
     blessTarget.iceSign);
   var ev=applyBlessMerge(G.board,key(fromC,fromR),key(toC,toR),
@@ -304,7 +325,9 @@ function blessMergeUnits(fromC,fromR,toC,toR){
   if(ev.survived)
     addFloat(fctr.x,fctr.y-62,"🍃 Celebi ficou!","#7bf0a8",16);
   gainMana(ev.mana);
+  if(blessMimeTrap&&G.mime)addMimeTrap(G.mime,G.time,G.mode==="coop"?COOP_LEAK_DIST:pathLen);
   if(articunoSignBless)triggerPlayerArticunoFusion(ev.toStage);
+  playerEngineerFusionPart();
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
@@ -330,11 +353,44 @@ function swapUnits(fromC,fromR,toC,toR){
   target.c=fromC;target.r=fromR;target.pop=0.7;target.frozenUntil=0;
   G.board[key(toC,toR)]=sel;
   G.board[key(fromC,fromR)]=target;
+  /* Mover pelo Abra encerra a cópia do Mr. Mime. */
+  revertMimeCopy(sel);revertMimeCopy(target);
   var a=cellCenter(fromC,fromR), b=cellCenter(toC,toR);
   burst(a.x,a.y,"#a78bfa",20);burst(b.x,b.y,"#a78bfa",20);
   addFloat(b.x,b.y-62,"TROCOU! 🔮💤","#c4b5fd",19);
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();
+  if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
+  return true;
+}
+
+function copyUnits(fromC,fromR,toC,toR){
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest)
+    return COOP.sendAction({kind:"copy",fromC:fromC,fromR:fromR,
+      toC:toC,toR:toR});
+  var sel=G.board[key(fromC,fromR)], target=G.board[key(toC,toR)];
+  if(!sel||!target)return false;
+  var tb=talentBonuses(sel.species);
+  var ev=applyMimeCopy(G.board,key(fromC,fromR),key(toC,toR),{
+    tb:tb,time:G.time,level:META.cards[sel.species].level,
+    targetLevel:META.cards[target.species]?META.cards[target.species].level:7,
+    targetCardLevel:battleCardLevel(target.species),
+    articunoTb:talentBonuses(blizzardSpeciesIdx())});
+  if(!ev)return false;
+  if(!G.mime)G.mime=createMimeState(META.deck);
+  var cardEv=gainMimeCard(G.mime,tb,summonCost());
+  if(cardEv.mana>0)gainMana(cardEv.mana);
+  var ctr=cellCenter(fromC,fromR);
+  burst(ctr.x,ctr.y,"#f272b8",24);burst(ctr.x,ctr.y,"#9b7ede",16);
+  addFloat(ctr.x,ctr.y-62,"🃏 Copiou! Cartas "+G.mime.cards,"#f9a8d4",16);
+  if(tb.mimeHammer){
+    var hammer=applyMimeHammer(G.enemies,function(e,amt,type){
+      damageEnemy(e,amt,type);},G.time,Math.random,"player");
+    if(hammer)addFloat(hammer.target.x,hammer.target.y-44,"🔨 Pancada!","#ffd93c",17);
+  }
+  G.selected={c:fromC,r:fromR};
+  sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
   if(window.COOP)COOP.notifyLocalChange();
   return true;
@@ -353,6 +409,21 @@ function dragHoverState(drag){
     if(target.stage>=FUSION_MAX-1)
       return {cell:cell,kind:"invalid",label:"COROA · MÁX"};
     return {cell:cell,kind:"bless",label:"SOLTE P/ SUBIR +1 ⏰"};
+  }
+  if(isHarlequinSpecies(source.species)&&!source.mimeCopy){
+    if(canMimeCopy(source,target,talentBonuses(source.species)))
+      return {cell:cell,kind:"copy",label:"SOLTE P/ COPIAR 🃏"};
+    return {cell:cell,kind:"invalid",label:"SÓ MESMO NÍVEL"};
+  }
+  if(target.species!==source.species&&
+     (isMimicSpecies(source.species)||isMimicSpecies(target.species))){
+    if(META.deck.some(function(idx){return isHarlequinSpecies(idx);}))
+      return {cell:cell,kind:"invalid",label:"MÍMICA FALHA"};
+    if(target.stage!==source.stage)
+      return {cell:cell,kind:"invalid",label:"FORMAS DIFERENTES"};
+    if(source.stage>=FUSION_MAX-1)
+      return {cell:cell,kind:"invalid",label:"COROA · MÁX"};
+    return {cell:cell,kind:"merge",label:"SOLTE P/ FUNDIR 🎭"};
   }
   if(isSwapSpecies(source.species)&&target.species!==source.species){
     if(target.stage!==source.stage)
@@ -424,6 +495,8 @@ function endBoardDrag(ev,cancelled){
     blessMergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
   }else if(hover&&hover.kind==="merge"){
     mergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
+  }else if(hover&&hover.kind==="copy"){
+    copyUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
   }else if(hover&&hover.kind==="swap"){
     swapUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
   }else{
@@ -434,6 +507,8 @@ function endBoardDrag(ev,cancelled){
         hover.label==="SÓ MESMA CARTA"?"Só funde com a mesma carta!":
         hover.label==="FORMAS DIFERENTES"?"Mesma carta, mesma forma!":
         hover.label==="COROA · MÁX"?"Coroa é o nível 7, o máximo — não sobe mais!":
+        hover.label==="MÍMICA FALHA"?"A Mímica falha com Mr. Mime no deck!":
+        hover.label==="SÓ MESMO NÍVEL"?"Mr. Mime copia só unidade do mesmo nível!":
         hover.label.indexOf("RECARGA")===0?"Teletransporte em recarga!":
         hover.label.indexOf("SEM MANA")===0?"Faltam "+SWAP_MANA_COST+" de mana p/ trocar!":
         "Não fundiu — arraste p/ cima de outra!";

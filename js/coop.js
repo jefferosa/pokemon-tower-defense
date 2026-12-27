@@ -1501,7 +1501,7 @@ var COOP={
       (units||[]).forEach(function(u){
         var nu={c:u.c,r:u.r,species:u.species,stage:u.stage,cool:0.3,
           pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,
-          blessFxUntil:u.blessFx?G.time+1:0,
+          blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,
           frozenUntil:u.frozen?G.time+1:0,
           swapCdUntil:G.time+(u.swapCdIn||0)};
         initArticunoUnit(nu,profile
@@ -1613,7 +1613,7 @@ var COOP={
           var nu={c:u.c,r:2-u.r,species:u.species,stage:u.stage,
             cool:rand(0,0.3),pop:u.pop||0,
             iceSign:!!u.iceSign,iceKing:!!u.iceKing,
-            blessFxUntil:u.blessFx?G.time+1:0,
+            blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,
             frozenUntil:u.frozen?G.time+1:0,
             swapCdUntil:G.time+(u.swapCdIn||0)};
           initArticunoUnit(nu,botTalentBonuses(profile,u.species),G.time);
@@ -1896,24 +1896,27 @@ var COOP={
         }
       }
     }else if(action.kind==="merge"||action.kind==="bless"||
-             action.kind==="swap"){
+             action.kind==="swap"||action.kind==="copy"){
       var fromC=action.fromC|0, fromR=2-(action.fromR|0);
       var toC=action.toC|0, toR=2-(action.toR|0);
       var from=sim.board[fromC+","+fromR], to=sim.board[toC+","+toR];
       if(from&&to&&from!==to){
-        if(action.kind==="merge"&&from.species===to.species&&
-           from.stage===to.stage&&from.stage<FUSION_MAX-1){
-          var signFusion=isBlizzardSpecies(from.species)&&
-            (from.iceSign||to.iceSign);
-          if(isFurySpecies(from.species)&&sim.moltres)
+        if(action.kind==="merge"&&canMimicMerge(from,to,deck)){
+          var signFusion=(isBlizzardSpecies(from.species)&&from.iceSign)||
+            (isBlizzardSpecies(to.species)&&to.iceSign);
+          if((from.mimeCopy||to.mimeCopy)&&botTalentBonuses(profile,harlequinSpeciesIdx()).mimeTrap&&sim.mime)
+            addMimeTrap(sim.mime,sim.time,COOP_LEAK_DIST);
+          if((isFurySpecies(from.species)||isFurySpecies(to.species))&&sim.moltres)
             gainMoltresSouls(sim.moltres,moltresMergeSouls(from.stage,
-              botTalentBonuses(profile,from.species)));
+              botTalentBonuses(profile,furySpeciesIdx())));
           var newSpecies=pick(deck), newStage=from.stage+1;
           delete sim.board[fromC+","+fromR];
           delete sim.board[toC+","+toR];
           sim.place(toC,toR,newSpecies,newStage);
           sim.gainMana(5+(botTalentBonuses(profile,newSpecies).mergeMana||0));
           if(signFusion)sim.triggerArticunoFusion(newStage);
+          if(sim.engineer)engineerFusionPart(sim.engineer,sim.board,
+            botTalentBonuses(profile,engineerSpeciesIdx()),sim.time);
           ok=true;
         }else if(action.kind==="bless"&&isBlessSpecies(from.species)){
           var signBless=isBlizzardSpecies(to.species)&&to.iceSign;
@@ -1921,7 +1924,11 @@ var COOP={
             botTalentBonuses(profile,from.species),sim.time);
           if(bev){
             sim.gainMana(bev.mana);
+            if((from.mimeCopy||to.mimeCopy)&&botTalentBonuses(profile,harlequinSpeciesIdx()).mimeTrap&&sim.mime)
+              addMimeTrap(sim.mime,sim.time,COOP_LEAK_DIST);
             if(signBless)sim.triggerArticunoFusion(bev.toStage);
+            if(sim.engineer)engineerFusionPart(sim.engineer,sim.board,
+              botTalentBonuses(profile,engineerSpeciesIdx()),sim.time);
             ok=true;
           }
         }else if(action.kind==="swap"&&isSwapSpecies(from.species)&&
@@ -1937,8 +1944,30 @@ var COOP={
             to.c=fromC; to.r=fromR; to.pop=0.7; to.frozenUntil=0;
             sim.board[toC+","+toR]=from;
             sim.board[fromC+","+fromR]=to;
+            revertMimeCopy(from);revertMimeCopy(to);
             ok=true;
           }
+        }
+      }
+    }else if(action.kind==="copy"){
+      var cFromC=action.fromC|0, cFromR=2-(action.fromR|0);
+      var cToC=action.toC|0, cToR=2-(action.toR|0);
+      var cFrom=sim.board[cFromC+","+cFromR], cTo=sim.board[cToC+","+cToR];
+      if(cFrom&&cTo&&cFrom!==cTo){
+        var cTb=botTalentBonuses(profile,cFrom.species);
+        var cEv=applyMimeCopy(sim.board,cFromC+","+cFromR,cToC+","+cToR,{
+          tb:cTb,time:sim.time,
+          level:(profile.levels&&profile.levels[cFrom.species])||7,
+          targetLevel:(profile.levels&&profile.levels[cTo.species])||7,
+          targetCardLevel:sim.cardLevels[cTo.species]||1,
+          articunoTb:botTalentBonuses(profile,blizzardSpeciesIdx())});
+        if(cEv){
+          if(!sim.mime)sim.mime=createMimeState(deck);
+          var cardEv2=gainMimeCard(sim.mime,cTb,sim.summonCost());
+          if(cardEv2.mana>0)sim.gainMana(cardEv2.mana);
+          if(cTb.mimeHammer)applyMimeHammer(G.enemies,function(e,amt,type){
+            damageEnemy(e,amt,type);},sim.time,Math.random,"partner");
+          ok=true;
         }
       }
     }else if(action.kind==="sacrifice"){
@@ -1993,7 +2022,7 @@ var COOP={
           ?talentUnlockedCount(profile
             ?{talents:botTalentStateFor(profile,u.species)}
             :META.cards[u.species]):null,
-        blessFx:(u.blessFxUntil||0)>time,
+        blessFx:(u.blessFxUntil||0)>time,mimeCopy:!!u.mimeCopy,chibiKey:disp.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:time<(u.engineerAreaUntil||0),engineerRate:time<(u.engineerRateUntil||0),
         iceSign:!!u.iceSign,iceKing:!!u.iceKing,
         atkAgo:(u.atkAt!==undefined&&time-u.atkAt<FX_ATK_DUR)
           ?Math.round((time-u.atkAt)*100)/100:null,
@@ -2141,7 +2170,7 @@ var COOP={
     (mine.units||[]).forEach(function(u){
       var nu={c:u.c,r:2-u.r,species:u.species,stage:u.stage,cool:0.3,
         pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,
-        blessFxUntil:u.blessFx?G.time+1:0,
+        blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,
         frozenUntil:u.frozen?G.time+1:0,
         swapCdUntil:G.time+(u.swapCdIn||0),
         atkAt:u.atkAgo!=null?G.time-u.atkAgo:undefined,
@@ -2345,7 +2374,7 @@ var COOP={
             furyNeighbors:b.furyNeighbors||0,
             talentRows:speciesHasTalents(u.species)
               ?talentUnlockedCount({talents:botTalentStateFor(sim.profile,u.species)}):null,
-            blessFx:(u.blessFxUntil||0)>sim.time,
+            blessFx:(u.blessFxUntil||0)>sim.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:sim.time<(u.engineerAreaUntil||0),engineerRate:sim.time<(u.engineerRateUntil||0),
             iceSign:!!u.iceSign,iceKing:!!u.iceKing,
             atk:attackAnimState(u,sim.time),
             fallback:TYPES[SPECIES[u.species].type].icon};
@@ -2374,7 +2403,7 @@ var COOP={
         alignSize:u.alignSize||0,alignH:u.alignH||0,alignV:!!u.alignV,
         harmony:!!u.harmony,fury:!!u.fury,superior:!!u.superior,
         furyNeighbors:u.furyNeighbors||0,talentRows:u.talentRows,
-        blessFx:!!u.blessFx,iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+        blessFx:!!u.blessFx,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,
         atk:u.atkAgo!=null?attackAnimState({atkAt:nowT-u.atkAgo,
           atkDx:u.atkDx||0,atkDy:-(u.atkDy||0),atkKind:u.atkKind},nowT):null,
         fallback:SPECIES[u.species]?TYPES[SPECIES[u.species].type].icon:"❓"};

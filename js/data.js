@@ -151,7 +151,25 @@ var SPECIES = [
    support:[{kind:"dmg",value:0.06}], target:"near", bless:true,
    dex:[251,251,251], names:["Celebi","Celebi Alfa","Celebi Supremo"],
    dmg:230, rate:1.1, crit:0.05, bonusDmg:69, heroCd:7, ability:"Bênção do Tempo",
-   desc:"Guardião da floresta: envenena e pode prender com cipós, e a aura dele dá +6% de dano para todo o time em campo. Bênção do Tempo: arraste o Celebi para cima de outra carta aliada em campo e ela sobe +1 nível de fusão na hora (círculo → triângulo → ... → coroa), mesmo com níveis de fusão diferentes — o Celebi é consumido na fusão e libera a casa dele. Não funciona em carta já na coroa (nível 7)."}
+   desc:"Guardião da floresta: envenena e pode prender com cipós, e a aura dele dá +6% de dano para todo o time em campo. Bênção do Tempo: arraste o Celebi para cima de outra carta aliada em campo e ela sobe +1 nível de fusão na hora (círculo → triângulo → ... → coroa), mesmo com níveis de fusão diferentes — o Celebi é consumido na fusão e libera a casa dele. Não funciona em carta já na coroa (nível 7)."},
+  /* Mime Jr. ÉPICO (índice 35): suporte especial de fusão. */
+  {arena:5, type:"psychic", rarity:"epico", cat:"suporte", target:"first", mimic:true,
+   dex:[439,439,439], names:["Mime Jr.","Mime Jr. Alfa","Mime Jr. Supremo"],
+   dmg:81, rate:1, crit:0.05, bonusDmg:24, heroCd:6, ability:"Mímica",
+   desc:"Suporte especial de dano baixo: ataca o primeiro da fila a cada 1s. Mímica: pode fundir com qualquer unidade do mesmo nível de fusão como se fosse cópia dela — arraste o Mime Jr. sobre outra carta, ou outra carta sobre ele. O resultado e os efeitos de fusão da outra unidade funcionam como de costume. Não funde com nível diferente nem na coroa. Se o Mr. Mime estiver no mesmo deck, a Mímica sempre falha."},
+  /* Mr. Mime LENDÁRIO (índice 36): copia outra unidade. */
+  {arena:6, type:"psychic", rarity:"lendario", cat:"suporte", target:"first", harlequin:true,
+   dex:[122,122,122], names:["Mr. Mime","Mr. Mime Alfa","Mr. Mime Supremo"],
+   dmg:61, rate:1, crit:0.05, bonusDmg:18, heroCd:5, ability:"Cópia do Palco",
+   desc:"Suporte especial de dano baixo: ataca o primeiro da fila a cada 1s. Arraste o Mr. Mime sobre outra unidade do mesmo nível de fusão e ele se transforma em cópia dela na casa dele, causando dano reduzido; habilidades que não causam dano não são alteradas. A cópia dura até a unidade ser fundida com outra ou movida pela troca do Abra. Cada cópia rende 1 carta de baralho para o objetivo do período."},
+  /* Magnemite Engenheiro ÉPICO (índice 37, carta separada do
+     Magnemite raro de suporte): dano elétrico com Vínculo entre
+     Magnemites adjacentes. Libera na Arena 6. */
+  {arena:6, type:"electric", rarity:"epico", cat:"dano", target:"first", engineer:true,
+   chibiKey:"81-engineer",
+   dex:[81,81,81], names:["Magnemite","Magnemite Alfa","Magnemite Supremo"],
+   dmg:380, rate:1/0.56, crit:0.05, bonusDmg:114, heroCd:6.5, ability:"Vínculo Magnético",
+   desc:"Carta épica de dano elétrico: ataca o primeiro da fila a cada 0,56s. Magnemites em casas vizinhas (cima, baixo, esquerda ou direita) ficam vinculados: cada Magnemite vinculado a mais aumenta o dano de todos do vínculo em 8,5% (+0,5% por nível de coleção), com teto de conexões. Diagonal não vincula. É uma carta separada do Magnemite raro de suporte."}
 ];
 /* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
    Exige o MESMO nível de fusão/forma ao redor da unidade. */
@@ -274,6 +292,83 @@ function blessText(){
     "apaga a aura, mas <b>não bloqueia</b> a fusão da Bênção. Talentos do Celebi podem dar chance "+
     "de subir <b>+2 níveis</b>, devolver <b>mana extra</b> e até de o <b>Celebi não ser consumido</b>.";
 }
+
+/* ===== MÍMICA (Mime Jr.) E CÓPIA DO PALCO (Mr. Mime) =====
+   Mime Jr. funde com qualquer carta do mesmo nível como cópia;
+   com Mr. Mime no mesmo deck, a Mímica sempre falha.
+   Mr. Mime arrastado sobre unidade do mesmo nível vira cópia
+   dela (dano reduzido); com o talento de nível 15, também pode
+   copiar nível inferior e assume o nível da copiada. */
+function isMimicSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].mimic);}
+function isHarlequinSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].harlequin);}
+function mimicSpeciesIdx(){for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].mimic)return i;return -1;}
+function harlequinSpeciesIdx(){for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].harlequin)return i;return -1;}
+function mimeJrStats(level){
+  level=Math.max(1,Math.min(15,level||1));
+  var dmg=81+15*(level-1);
+  return {dmg:dmg,bonusDmg:dmg*0.30,interval:1,rate:1,heroCd:6+0.5*(level-1)};
+}
+function mrMimeStats(level){
+  level=Math.max(1,Math.min(15,level||7));
+  var dmg=61+13*(level-1);
+  return {dmg:dmg,bonusDmg:dmg*0.30,interval:1,rate:1,
+    heroCd:5+0.5*Math.max(0,level-7),
+    copyReduction:Math.max(0.05,0.27-0.04*Math.max(0,level-7))};
+}
+function canMimicMerge(a,b,deck){
+  if(!a||!b||a===b||a.stage!==b.stage||a.stage>=FUSION_MAX-1)return false;
+  if(a.species===b.species)return true;
+  if(!isMimicSpecies(a.species)&&!isMimicSpecies(b.species))return false;
+  /* Com Mr. Mime no deck, a Mímica sempre falha. */
+  if((deck||[]).some(function(idx){return isHarlequinSpecies(idx);}))return false;
+  return true;
+}
+function mimicText(){
+  return "🎭 <b>Mímica (só do Mime Jr.):</b> carta <b>épica de suporte especial</b> da Arena 5, de dano baixo: "+
+    "<b>81 de dano (+15 por nível de coleção)</b>, ataca o <b>primeiro da fila a cada 1s</b> e reduz a recarga do herói em "+
+    "<b>6% (+0,5% por nível)</b>. Ele pode <b>fundir com qualquer unidade do mesmo nível de fusão</b> como se fosse cópia dela: "+
+    "arraste o <b>Mime Jr. sobre outra carta</b>, ou <b>outra carta sobre o Mime Jr.</b> O resultado é uma carta aleatória do deck "+
+    "no nível seguinte e os <b>efeitos de fusão da outra unidade funcionam como de costume</b> (Sinal de Gelo, almas do Moltres etc.). "+
+    "Mime Jr. com Mime Jr. funde normalmente. <b>Não funde com nível diferente nem na coroa.</b> "+
+    "Se o <b>Mr. Mime estiver no mesmo deck</b>, a Mímica <b>sempre falha</b> — só a fusão normal entre dois Mime Jr. continua valendo.";
+}
+function harlequinText(){
+  return "🃏 <b>Cópia do Palco (só do Mr. Mime):</b> carta <b>lendária de suporte especial</b> da Arena 6, de dano baixo: "+
+    "<b>61 de dano (+13 por nível de coleção)</b>, ataca o <b>primeiro da fila a cada 1s</b> e reduz a recarga do herói em "+
+    "<b>5% (+0,5% por nível acima do 7)</b>. <b>Arraste o Mr. Mime sobre outra unidade do mesmo nível de fusão</b> e ele "+
+    "<b>se transforma em cópia dela</b> na casa dele, com <b>dano reduzido</b> (27% a menos no nível 7, melhorando 4 pontos por nível, até 5% a menos). "+
+    "<b>Habilidades que não causam dano não são alteradas.</b> A cópia permanece até a unidade ser <b>fundida com outra</b> ou "+
+    "<b>movida pela troca do Abra</b>. Cada cópia rende <b>1 carta de baralho</b>: juntando <b>3 cartas</b> até o fim do período de 1 minuto, "+
+    "o time ganha <b>+20% de dano</b> e <b>+10% de ganho de mana</b> no período seguinte. "+
+    "Com o talento de nível 15 <b>Copiar e Colar</b>, ele também copia unidade de <b>nível inferior</b> e assume o nível dela.";
+}
+
+/* ===== VÍNCULO MAGNÉTICO (Magnemite Engenheiro épico) =====
+   Componente ortogonal de Magnemites: bônus por Magnemite a mais
+   no vínculo, teto base de 12 conexões contadas; Otimização
+   (talento) atinge o máximo já com 10 vinculados; Falange com
+   13+ aumenta o bônus de conexões em 30% e o dano crítico em 5%. */
+function isEngineerSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].engineer);}
+function engineerSpeciesIdx(){for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].engineer)return i;return -1;}
+function magnemiteStats(level){
+  level=Math.max(1,Math.min(15,level||1));
+  var dmg=380+56*(level-1);
+  var interval=Math.max(0.34,0.56-0.02*(level-1));
+  return {dmg:dmg,bonusDmg:dmg*0.30,interval:interval,rate:1/interval,
+    linkPct:0.085+0.005*(level-1),heroCd:6.5+0.5*(level-1)};
+}
+function engineerText(){
+  return "🧲 <b>Vínculo Magnético (só do Magnemite épico):</b> carta <b>épica de dano elétrico</b> da Arena 6: "+
+    "<b>380 de dano (+56 por nível de coleção)</b>, ataca o <b>primeiro da fila a cada 0,56s</b> "+
+    "(−0,02s por nível) e reduz a recarga do herói em <b>6,5% (+0,5% por nível)</b>. "+
+    "Magnemites em <b>casas vizinhas</b> (cima, baixo, esquerda ou direita; diagonal não conta) ficam "+
+    "<b>vinculados</b> — a faísca entre eles mostra o vínculo — e <b>cada Magnemite vinculado a mais</b> "+
+    "aumenta o dano de <b>todos do vínculo em 8,5% (+0,5% por nível)</b>, com teto de conexões contadas. "+
+    "Fundir, trocar de lugar ou perder um vizinho desfaz o vínculo na hora. "+
+    "É uma carta separada do Magnemite raro de suporte. Com talentos, ele lança <b>peças</b> ao surgir "+
+    "e a cada 30s, e na forma final vira <b>Magneton</b>: cada fusão também gera uma peça, que pode "+
+    "subir o nível de fusão de um Magnemite.";
+}
 function alignmentShortText(){
   return "🧠 Sincronia Mental: só Mewtwo alinhado ganha bônus — horizontal +35%/+55%/+85% de dano (3/4/5), "+
     "vertical +35% de velocidade e cruzamento em ✦ Harmonia (+50% de dano e ataque em área).";
@@ -314,16 +409,32 @@ function articunoStats(level){
 /* Dano/recarga exibidos e usados na batalha: Articuno tem escala
    própria; as outras cartas seguem dano base × nível de coleção. */
 function speciesCollectionDamage(idx,level){
+  if(isEngineerSpecies(idx))return magnemiteStats(level).dmg;
+  if(isMimicSpecies(idx))return mimeJrStats(level).dmg;
+  if(isHarlequinSpecies(idx))return mrMimeStats(level).dmg;
   if(isBlizzardSpecies(idx))return articunoStats(level).dmg;
   return SPECIES[idx].dmg*(typeof levelMul==="function"?levelMul(level):1);
 }
 function speciesCollectionBonusDamage(idx,level){
+  if(isEngineerSpecies(idx))return magnemiteStats(level).bonusDmg;
+  if(isMimicSpecies(idx))return mimeJrStats(level).bonusDmg;
+  if(isHarlequinSpecies(idx))return mrMimeStats(level).bonusDmg;
   if(isBlizzardSpecies(idx))return articunoStats(level).bonusDmg;
   return (SPECIES[idx].bonusDmg||0)*(typeof levelMul==="function"?levelMul(level):1);
 }
 function speciesHeroCd(idx,level){
+  if(isEngineerSpecies(idx))return magnemiteStats(level).heroCd;
+  if(isMimicSpecies(idx))return mimeJrStats(level).heroCd;
+  if(isHarlequinSpecies(idx))return mrMimeStats(level).heroCd;
   if(isBlizzardSpecies(idx))return articunoStats(level).heroCd;
   return (SPECIES[idx]&&SPECIES[idx].heroCd)||0;
+}
+function speciesRate(idx,level){
+  if(isEngineerSpecies(idx))return magnemiteStats(level).rate;
+  if(isMimicSpecies(idx))return mimeJrStats(level).rate;
+  if(isHarlequinSpecies(idx))return mrMimeStats(level).rate;
+  if(isBlizzardSpecies(idx))return articunoStats(level).rate;
+  return SPECIES[idx].rate;
 }
 function articunoText(){
   return "❄️ <b>Tempestade de Neve (só do Articuno):</b> lendário de "+
@@ -485,7 +596,7 @@ function fusionText(){
   return "Unidades têm 7 níveis de fusão, identificados só pela forma grande ao redor do Pokémon (sem número): círculo (1) → folha (2) → triângulo (3) → losango (4) → escudo (5) → hexágono (6) → heptágono com coroa (7, máximo), na cor de cada Pokémon. "+
     "Cada nível aumenta dano (×1 / ×2,2 / ×4,6 / ×9,2 / ×17,5 / ×32 / ×56), velocidade de ataque (+7% por nível, até +42%) e a força da habilidade (+18% por nível: queimadura, lentidão, controle, área e suporte crescem). "+
     "A espécie evolui nos marcos: fusão 1–2 forma base, 3–5 forma intermediária, 6–7 forma final. "+
-    "Fusão normal só entre cartas iguais (mesma carta e mesmo nível), arrastando uma sobre a outra: o resultado é uma carta aleatória do deck no nível seguinte. Exceções só por habilidade: Celebi sobe outra carta ao fundir com ela, e Abra troca de lugar.";
+    "Fusão normal só entre cartas iguais (mesma carta e mesmo nível), arrastando uma sobre a outra: o resultado é uma carta aleatória do deck no nível seguinte. Exceções só por habilidade: Celebi sobe outra carta ao fundir com ela, Abra troca de lugar, Mime Jr. funde com qualquer carta do mesmo nível (falha se Mr. Mime estiver no deck) e Mr. Mime vira cópia de outra unidade do mesmo nível.";
 }
 /* Compatibilidade de leitura: nomes antigos apontam para a fusão. */
 var STAGE_MUL=FUSION_DMG_MUL;

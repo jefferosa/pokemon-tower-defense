@@ -307,6 +307,8 @@ function BotSim(profile,seed,callbacks){
   this.supportManaTimer=0;
   this.moltres=createMoltresState(profile.deck);
   this.articuno=createArticunoState(profile.deck);
+  this.mime=createMimeState(profile.deck);
+  this.engineer=createEngineerState(profile.deck);
   this.guardians=[]; /* guardiões aliados (cooperativo) */
   this.guardianMode="pvp"; /* coop troca para aliado */
   this.coopUnified=false; /* coop: lote de cima do mapa único */
@@ -329,7 +331,8 @@ BotSim.prototype.geo=function(){
 };
 BotSim.prototype.gainMana=function(amount){
   if(!(amount>0))return 0;
-  var actual=amount*articunoManaGainMul(this.articuno,this.time);
+  var actual=amount*articunoManaGainMul(this.articuno,this.time)*
+    (this.mime&&this.time<(this.mime.bonusUntil||0)?1.10:1);
   this.mana+=actual;
   return actual;
 };
@@ -382,8 +385,9 @@ BotSim.prototype.emptyCells=function(){
 BotSim.prototype.summonCost=function(){return Math.min(60,10+this.summons*4);};
 BotSim.prototype.unitDps=function(u){
   var sp=SPECIES[u.species];
-  var lvl=this.profile.levels[u.species]||1;
-  var card=isFurySpecies(u.species)?1:(this.cardLevels[u.species]||1);
+  var lvl=u.mimeCopy?(u.mimeCopy.level||7):(this.profile.levels[u.species]||1);
+  var card=u.mimeCopy?(u.mimeCopy.cardLevel||1):
+    (isFurySpecies(u.species)?1:(this.cardLevels[u.species]||1));
   var tb=botTalentBonuses(this.profile,u.species);
   var disp=botSpeciesDisplay(this.profile,u.species);
   /* Mesmas regras do jogador: dano da carta é o dano do acerto (curto alcance já vem reforçado nos dados)
@@ -402,7 +406,7 @@ BotSim.prototype.unitDps=function(u){
   /* Bônus do tabuleiro uma vez por passo (cache por assinatura
      em computeBoardBonuses), não uma vez por unidade. */
   var bonusOpts={silenced:aura.silenced,
-     teamDmg:((this.hero.equip&&this.hero.equip.teamDmg)||0)+heroBuff,
+     teamDmg:((this.hero.equip&&this.hero.equip.teamDmg)||0)+heroBuff+(this.mime&&this.time<(this.mime.bonusUntil||0)?0.20:0),
      teamRate:(this.hero.equip&&this.hero.equip.teamRate)||0,
      alignMul:alignIdx>=0?botTalentBonuses(this.profile,alignIdx).alignMul:1,
      supportMulBySpecies:this._supportMulBySpecies};
@@ -411,9 +415,13 @@ BotSim.prototype.unitDps=function(u){
     Object.assign(bonusOpts,moltresBoardOpts(this.moltres,
       botTalentBonuses(this.profile,moltresIdx),this.time));
   var bonus=computeBoardBonuses(this.board,this.hero.def,bonusOpts)[u.c+","+u.r];
+  var link=engineerLinkInfo(this.board,u,
+    botTalentBonuses(this.profile,engineerSpeciesIdx()),
+    this.profile.levels[engineerSpeciesIdx()]||1);
   var dmg=speciesCollectionDamage(u.species,lvl)*FUSION_DMG_MUL[u.stage]*battleCardDmgMul(card)*tb.dmgMul*
-    (sp.shortRange?1:FREE_RANGE_DMG_MUL)*(bonus?bonus.dmgMul:1)*aura.unitDmgMul;
-  var rate=sp.rate*FUSION_RATE_MUL[u.stage]*battleCardRateMul(card)*tb.rateMul*(bonus?bonus.rateMul:1);
+    (sp.shortRange?1:FREE_RANGE_DMG_MUL)*(bonus?bonus.dmgMul:1)*aura.unitDmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1)*link.dmgMul;
+  var rate=speciesRate(u.species,lvl)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(card)*tb.rateMul*(bonus?bonus.rateMul:1)*
+    (this.time<(u.engineerRateUntil||0)?1.70:1);
   return {dmg:dmg,rate:rate,type:disp.type,target:sp.target||"first",
     abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type),
     tb:tb,harmony:!!(bonus&&bonus.harmony),
@@ -423,7 +431,10 @@ BotSim.prototype.unitDps=function(u){
     furyCritChance:bonus?bonus.furyCritChance||0:0,
     critChance:Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
       (bonus?bonus.furyCritChance||0:0)),
-    bonusDmg:speciesCollectionBonusDamage(u.species,lvl)*FUSION_DMG_MUL[u.stage]*tb.dmgMul,
+    bonusDmg:speciesCollectionBonusDamage(u.species,lvl)*FUSION_DMG_MUL[u.stage]*tb.dmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1),
+    critDmgMul:(tb.critDmgMul||2)*mimeCritDmgMul(this.board,botTalentBonuses(this.profile,harlequinSpeciesIdx()))*link.critDmgMul,
+    engineerLink:link,
+    engineerArea:this.time<(u.engineerAreaUntil||0)?{radius:92,factor:0.40}:null,
     furySplash:bonus?bonus.furySplash:null,
     fusionMul:FUSION_ABILITY_MUL[u.stage],
     shortRange:sp.shortRange?sp.shortRange+u.stage*6+(card-1)*4:0};
@@ -485,6 +496,8 @@ BotSim.prototype.spawnBoss=function(n,seed){
   this.spawnQueue=[];
   this.bossGate=true; this.bossResolved=false;
   this.lastAbsorption=absorption;
+  if(this.engineer)engineerBossAppeared(this.engineer,this.board,
+    botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time);
   return this.addEnemy(pvpBossSpec(n,seed,this.arena,this.timeline,absorption),0);
 };
 /* Pressão durante o chefe/espera NÃO é absorvida: fica segurada
@@ -676,6 +689,7 @@ BotSim.prototype.think=function(){
       sb.c=ac;sb.r=ar;sb.pop=0.7;
       this.board[sa.c+","+sa.r]=sa;
       this.board[sb.c+","+sb.r]=sb;
+      revertMimeCopy(sa);revertMimeCopy(sb);
       return;
     }
   }
@@ -695,7 +709,45 @@ BotSim.prototype.think=function(){
     if(bt&&(empties.length<=3||bt.stage>=2)&&Math.random()<0.55){
       var bev=applyBlessMerge(this.board,botCelebi.c+","+botCelebi.r,
         bt.c+","+bt.r,botTalentBonuses(this.profile,botCelebi.species),this.time);
-      if(bev){this.gainMana(bev.mana);if(bev.articunoSign)this.triggerArticunoFusion(bev.toStage);return;}
+      if(bev){this.gainMana(bev.mana);
+        if((botCelebi.mimeCopy||bt.mimeCopy)&&botTalentBonuses(this.profile,harlequinSpeciesIdx()).mimeTrap&&this.mime)
+          addMimeTrap(this.mime,this.time,this.coopUnified?COOP_LEAK_DIST:pathLen);
+        if(bev.articunoSign)this.triggerArticunoFusion(bev.toStage);
+        if(this.engineer)engineerFusionPart(this.engineer,this.board,
+          botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time);
+        return;}
+    }
+  }
+
+  /* Cópia do Mr. Mime do bot: copia a unidade mais forte do
+     mesmo nível (ou inferior com talento 15). */
+  var botMime=units.filter(function(u){
+    return isHarlequinSpecies(u.species)&&!u.mimeCopy;})[0];
+  if(botMime){
+    var mimeTb=botTalentBonuses(this.profile,botMime.species);
+    var copyTargets=units.filter(function(u){
+      return canMimeCopy(botMime,u,mimeTb);})
+      .sort(function(x,y){return y.stage-x.stage;});
+    if(copyTargets.length&&(empties.length<=6||Math.random()<0.5)){
+      var ct=copyTargets[0];
+      var cev=applyMimeCopy(this.board,botMime.c+","+botMime.r,
+        ct.c+","+ct.r,{tb:mimeTb,time:this.time,
+          level:this.profile.levels[botMime.species]||7,
+          targetLevel:this.profile.levels[ct.species]||7,
+          targetCardLevel:this.cardLevels[ct.species]||1,
+          articunoTb:botTalentBonuses(this.profile,blizzardSpeciesIdx())});
+      if(cev){
+        if(!this.mime)this.mime=createMimeState(this.profile.deck);
+        var cEv=gainMimeCard(this.mime,mimeTb,this.summonCost());
+        if(cEv.mana>0)this.gainMana(cEv.mana);
+        if(mimeTb.mimeHammer){
+          var selfHammer=this;
+          applyMimeHammer(this.enemies,function(e,amt,type){
+            selfHammer.damage(e,amt,type);},this.time,Math.random,
+            this.coopUnified?"partner":null);
+        }
+        return;
+      }
     }
   }
   /* Fundir SÓ entre cartas IGUAIS (mesma carta e mesmo nível de
@@ -717,7 +769,17 @@ BotSim.prototype.think=function(){
     .map(function(pk){return pairsByKey[pk];})
     .filter(function(list){
       return list.length>=2&&list[0].stage<Math.min(FUSION_MAX-1,botFusionCap-1);
-    })
+    });
+  /* Mime Jr. do bot funde com qualquer carta do mesmo nível,
+     salvo com Mr. Mime no deck (Mímica sempre falha). */
+  units.forEach(function(u){
+    if(!isMimicSpecies(u.species)||u.stage>=Math.min(FUSION_MAX-1,botFusionCap-1))return;
+    var partner=units.filter(function(o){
+      return o!==u&&o.species!==u.species&&canMimicMerge(u,o,this.profile.deck);
+    },this)[0];
+    if(partner)mergePairs.push([u,partner]);
+  },this);
+  mergePairs=mergePairs
     /* Não desfaz linha de Mewtwo/cruz de Moltres à toa, e não
        gasta Celebi em fusão normal (ele sobe outra carta). */
     .sort(function(x,y){
@@ -739,14 +801,18 @@ BotSim.prototype.think=function(){
     if(signFusion||empties.length<=3||Math.random()<mergeChance){
       var a=pair[0], b=pair[1];
       var newSpecies=pick(this.profile.deck);
-      if(isFurySpecies(a.species)&&this.moltres)
+      if((isFurySpecies(a.species)||isFurySpecies(b.species))&&this.moltres)
         gainMoltresSouls(this.moltres,
-          moltresMergeSouls(a.stage,botTalentBonuses(this.profile,a.species)));
+          moltresMergeSouls(a.stage,botTalentBonuses(this.profile,furySpeciesIdx())));
+      if((a.mimeCopy||b.mimeCopy)&&botTalentBonuses(this.profile,harlequinSpeciesIdx()).mimeTrap&&this.mime)
+        addMimeTrap(this.mime,this.time,this.coopUnified?COOP_LEAK_DIST:pathLen);
       delete this.board[a.c+","+a.r];
       delete this.board[b.c+","+b.r];
       this.place(b.c,b.r,newSpecies,pstage+1);
       this.gainMana(5+(botTalentBonuses(this.profile,newSpecies).mergeMana||0));
       if(signFusion)this.triggerArticunoFusion(pstage+1);
+      if(this.engineer)engineerFusionPart(this.engineer,this.board,
+        botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time);
       return;
     }
   }
@@ -784,6 +850,12 @@ BotSim.prototype.think=function(){
         if(tb2.harmony)score+=12;
         else if(tb2.alignH)score+=6+tb2.alignH;
         else if(tb2.alignV)score+=6;
+      }
+      if(isEngineerSpecies(species)){
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dir){
+          var nb=self2.board[(cell[0]+dir[0])+","+(cell[1]+dir[1])];
+          if(nb&&isEngineerSpecies(nb.species))score+=3;
+        });
       }
       if(isFurySpecies(species)){
         var trial2=Object.assign({},self2.board);
@@ -858,6 +930,10 @@ BotSim.prototype.step=function(dt){
     }
   }
   if(this.articuno)stepArticunoSide(this.articunoSide(0),dt);
+  if(this.mime)stepMimeState(this.mime,this.board,this.enemies,this.time,
+    botTalentBonuses(this.profile,harlequinSpeciesIdx()));
+  if(this.engineer)stepEngineerState(this.engineer,this.board,
+    botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time);
   var i,e;
   var stepAura=pvpBossAura(this.enemies,this.time);
   /* No mapa único quem move/vaza os monstros dos dois fluxos é o
@@ -959,11 +1035,11 @@ BotSim.prototype.step=function(dt){
     if((target.kind==="boss"||target.kind==="miniboss")&&st.bonusDmg)
       dmg+=st.bonusDmg;
     var critChance=Math.min(0.75,st.critChance||0);
-    if(critChance&&Math.random()<critChance)dmg*=(tb.critDmgMul||2);
+    if(critChance&&Math.random()<critChance)dmg*=(st.critDmgMul||tb.critDmgMul||2);
     self.damage(target,dmg,type);
     /* Talentos/Harmonia do bot: área, empurrão, lentidão, atordoar e mana. */
     var splashFx=tb.splash||null;
-    [st.harmonySplash,st.furySplash].forEach(function(extra){
+    [st.harmonySplash,st.furySplash,st.engineerArea].forEach(function(extra){
       if(!extra)return;
       splashFx=splashFx
         ?{radius:Math.max(splashFx.radius,extra.radius),
@@ -1877,7 +1953,7 @@ var PVP={
           alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
           fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
           talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
-          blessFx:(u.blessFxUntil||0)>G.time,
+          blessFx:(u.blessFxUntil||0)>G.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:G.time<(u.engineerAreaUntil||0),engineerRate:G.time<(u.engineerRateUntil||0),
           iceSign:!!u.iceSign,iceKing:!!u.iceKing,
           atkAgo:(u.atkAt!==undefined&&G.time-u.atkAt<FX_ATK_DUR)
             ?Math.round((G.time-u.atkAt)*100)/100:null,
@@ -2377,7 +2453,7 @@ var PVP={
             alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
             fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
             talentRows:speciesHasTalents(u.species)?talentUnlockedCount({talents:botTalentStateFor(bot.profile,u.species)}):null,
-            blessFx:(u.blessFxUntil||0)>bot.time,
+            blessFx:(u.blessFxUntil||0)>bot.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:bot.time<(u.engineerAreaUntil||0),engineerRate:bot.time<(u.engineerRateUntil||0),
             iceSign:!!u.iceSign,iceKing:!!u.iceKing,
             atk:attackAnimState(u,bot.time),
             fallback:TYPES[SPECIES[u.species].type].icon};
@@ -2448,7 +2524,7 @@ var PVP={
       u.superior=!!raw.superior;
       u.talentRows=raw.talentRows!=null?raw.talentRows:null;
       u.furyNeighbors=raw.furyNeighbors!=null?raw.furyNeighbors:(b.furyNeighbors||0);
-      u.blessFx=!!raw.blessFx;
+      u.blessFx=!!raw.blessFx;u.mimeCopy=!!raw.mimeCopy;u.chibiKey=raw.chibiKey||null;u.engineerShield=raw.engineerShield||0;u.engineerArea=!!raw.engineerArea;u.engineerRate=!!raw.engineerRate;
       u.iceSign=!!raw.iceSign;u.iceKing=!!raw.iceKing;
       u.formId=raw.formId||null;
       var ma=mf.unitAtk[u.c+","+u.r];

@@ -23,6 +23,8 @@ function startBattle(phaseIdx,mode){
     cardLevels:{}, kills:0, leaked:0, supportManaTimer:0, summonLockUntil:0, /* nível de mana de cada carta NESTA partida (1 a 5; Moltres fica fora) */
     moltres:null, guardians:[], /* Sacrifício Ígneo/almas e guardiões aliados temporários */
     articuno:null, /* Tempestade de Neve/Sinal/Rei do Gelo */
+    mime:null, /* cartas de baralho/cópias/armadilhas do Mr. Mime */
+    engineer:null, /* vínculo/peças do Magnemite Engenheiro */
     totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
     hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0,
       /* Herói não ataca constantemente: só a habilidade, com recarga.
@@ -33,6 +35,8 @@ function startBattle(phaseIdx,mode){
   META.deck.forEach(function(idx){G.cardLevels[idx]=1;});
   G.moltres=createMoltresState(META.deck);
   G.articuno=createArticunoState(META.deck);
+  G.mime=createMimeState(META.deck);
+  G.engineer=createEngineerState(META.deck);
   placeUnit(1,1,pick(META.deck),0);
   placeUnit(3,1,pick(META.deck),0);
   $("menuScreen").classList.add("hidden");
@@ -292,6 +296,17 @@ function spawnEnemy(spec){
      e.side!=="partner"){
     showBossAnnounce({kind:e.kind,name:e.name,dex:e.dex,
       detail:e.kind==="boss"?"Se passar, tira 2 corações!":"Se passar, tira 1 coração."});
+  }
+  if((e.kind==="boss"||e.kind==="miniboss")&&G.engineer&&e.side!=="partner"){
+    var bossPart=engineerBossAppeared(G.engineer,G.board,
+      talentBonuses(engineerSpeciesIdx()),G.time);
+    if(bossPart){
+      var bctr=cellCenter(bossPart.target.c,bossPart.target.r);
+      addFloat(bctr.x,bctr.y-62,"🔩 Peça do chefe!","#ffe94d",15);
+    }
+    if(G.mode==="coop"&&window.COOP&&COOP.partnerSim&&COOP.partnerSim.engineer)
+      engineerBossAppeared(COOP.partnerSim.engineer,COOP.partnerSim.board,
+        botTalentBonuses(COOP.partner,engineerSpeciesIdx()),G.time);
   }
   return e;
 }
@@ -626,7 +641,8 @@ function articunoManaGainMul(state,time){
    (PvP: oponente ganha 40%; campanha/coop: dono ganha 160%). */
 function gainMana(amount){
   if(!G||!(amount>0))return 0;
-  var actual=amount*articunoManaGainMul(G.articuno,G.time);
+  var actual=amount*articunoManaGainMul(G.articuno,G.time)*
+    (G.mime&&G.time<(G.mime.bonusUntil||0)?1.10:1);
   G.mana+=actual;
   return actual;
 }
@@ -672,6 +688,7 @@ function articunoDamageFactor(e,atkType,time,opts){
     if(time<(e.iceArmorBreakUntil||0))armor+=0.40;
     factor*=1+Math.min(frostArmorCap(e),armor);
   }
+  if(time<(e.mimeArmorUntil||0))factor*=1.15;
   if(time<(e.iceShieldUntil||0)){
     factor*=0.60;
     if(atkType==="ghost")factor*=0.85;
@@ -782,6 +799,7 @@ function applyArticunoRecipientEffect(ctx,event){
       .sort(function(a,b){return b.stage-a.stage;});
     var n=Math.max(1,Math.min(8,event.count||1));
     units.slice(0,n).forEach(function(u){
+      if(typeof consumeEngineerShield==="function"&&consumeEngineerShield(u))return;
       u.frozenUntil=time+(event.dur||5);
       u.pop=Math.max(u.pop||0,0.8);
       count++;
@@ -1155,6 +1173,229 @@ function computeBoardBonusesFresh(board,heroDef,opts){
   out._lines=lines;
   return out;
 }
+
+/* ===== MR. MIME: CÓPIA, CARTAS DE BARALHO E ARMADILHA =====
+   Período de 1 minuto (onda/minuto adaptado): cada cópia rende
+   1 carta; com 3 cartas (2 com Objetivo do Palco) ao fim do
+   período, o próximo período tem +20% de dano do time e +10%
+   de ganho de mana. Cópia é unidade enfraquecida. */
+
+/* ===== MAGNEMITE ENGENHEIRO: VÍNCULO E PEÇAS =====
+   Vínculo = componente ortogonal de Magnemites épicos (cópia do
+   Mr. Mime de um Magnemite também conta, pois vira a espécie).
+   Peça: ao surgir o primeiro Magnemite e a cada 30s (talento
+   fileira 1), num Magnemite aleatório + vizinhos Magnemites. */
+function createEngineerState(deck){
+  return {inDeck:(deck||[]).some(function(idx){return isEngineerSpecies(idx);}),
+    nextPartAt:null,partsLaunched:0};
+}
+function engineerUnits(board){
+  return Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){return u&&isEngineerSpecies(u.species);});
+}
+function engineerLinkInfo(board,u,tb,level){
+  if(!u||!isEngineerSpecies(u.species))
+    return {size:0,connections:0,bonus:0,dmgMul:1,critDmgMul:1,phalanx:false};
+  var seen={}, queue=[u], comp=[];
+  seen[u.c+","+u.r]=true;
+  while(queue.length){
+    var cur=queue.shift(); comp.push(cur);
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dir){
+      var nk=(cur.c+dir[0])+","+(cur.r+dir[1]);
+      var nb=(board||{})[nk];
+      if(nb&&!seen[nk]&&isEngineerSpecies(nb.species)){
+        seen[nk]=true;queue.push(nb);
+      }
+    });
+  }
+  var size=comp.length;
+  var maxCounted=(tb&&tb.engineerMaxAt)?Math.max(0,tb.engineerMaxAt-1):12;
+  var connections=Math.min(Math.max(0,size-1),maxCounted);
+  var bonus=connections*magnemiteStats(level||1).linkPct;
+  var phalanx=!!(tb&&tb.engineerPhalanx&&size>=13);
+  if(phalanx)bonus*=1.30;
+  return {size:size,connections:connections,bonus:bonus,
+    dmgMul:1+bonus,critDmgMul:phalanx?1.05:1,phalanx:phalanx,
+    units:comp};
+}
+function consumeEngineerShield(u){
+  if(!u||!(u.engineerShield>0))return false;
+  u.engineerShield--;
+  u.pop=Math.max(u.pop||0,0.8);
+  return true;
+}
+function launchEngineerPart(state,board,tb,time,rng,opts){
+  opts=opts||{}; rng=rng||Math.random;
+  var units=engineerUnits(board);
+  if(!units.length||!tb||!tb.engineerPart)return null;
+  var pool=opts.exclude?units.filter(function(u){return u!==opts.exclude;}):units;
+  if(!pool.length)pool=units;
+  var target=pool[Math.floor(rng()*pool.length)];
+  var affected=[target];
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dir){
+    var nb=(board||{})[(target.c+dir[0])+","+(target.r+dir[1])];
+    if(nb&&isEngineerSpecies(nb.species))affected.push(nb);
+  });
+  affected.forEach(function(u){
+    if(tb.engineerPart==="area")u.engineerAreaUntil=(time||0)+10;
+    else if(tb.engineerPart==="rate")u.engineerRateUntil=(time||0)+10;
+    u.pop=Math.max(u.pop||0,0.8);
+  });
+  var shield=false, leveled=false;
+  if(tb.engineerShieldChance&&rng()<tb.engineerShieldChance){
+    target.engineerShield=Math.min(2,(target.engineerShield||0)+1);
+    shield=true;
+  }
+  if(tb.engineerPartLevelChance&&target.stage<FUSION_MAX-1&&
+     rng()<tb.engineerPartLevelChance){
+    target.stage++;target.pop=1;leveled=true;
+  }
+  if(state)state.partsLaunched=(state.partsLaunched||0)+1;
+  var ev={target:target,affected:affected,kind:tb.engineerPart,
+    shield:shield,leveled:leveled,ricochet:null};
+  if(!opts.noRicochet&&tb.engineerRicochetChance&&units.length>1&&
+     rng()<tb.engineerRicochetChance){
+    ev.ricochet=launchEngineerPart(state,board,tb,time,rng,
+      {noRicochet:true,exclude:target});
+  }
+  return ev;
+}
+function stepEngineerState(state,board,tb,time,rng){
+  if(!state||!tb||!tb.engineerPart)return null;
+  if(!engineerUnits(board).length){state.nextPartAt=null;return null;}
+  if(state.nextPartAt===null||state.nextPartAt===undefined||
+     time>=state.nextPartAt){
+    var ev=launchEngineerPart(state,board,tb,time,rng);
+    state.nextPartAt=time+30;
+    return ev;
+  }
+  return null;
+}
+function engineerBossAppeared(state,board,tb,time,rng){
+  rng=rng||Math.random;
+  if(!tb||!tb.engineerBossPartChance)return null;
+  if(rng()>=tb.engineerBossPartChance)return null;
+  return launchEngineerPart(state,board,tb,time,rng);
+}
+function engineerFusionPart(state,board,tb,time,rng){
+  if(!tb||!tb.engineerFusionPart)return null;
+  return launchEngineerPart(state,board,tb,time,rng);
+}
+function createMimeState(deck){
+  return {inDeck:(deck||[]).some(function(idx){return isHarlequinSpecies(idx);}),
+    cards:0,nextPeriodAt:60,bonusUntil:0,traps:[]};
+}
+function mimeCopyCount(board){
+  return Object.keys(board||{}).filter(function(k){
+    return !!(board[k]&&board[k].mimeCopy);}).length;
+}
+function mimeCritDmgMul(board,tb){
+  if(!tb||!tb.mimeCritArt)return 1;
+  var n=mimeCopyCount(board);
+  return (n===0||n>3)?1.25:1;
+}
+function gainMimeCard(state,tb,summonCostValue,rng){
+  if(!state)return {cards:0,extra:false,mana:0};
+  rng=rng||Math.random;
+  state.cards=(state.cards||0)+1;
+  var extra=false;
+  if(tb&&tb.mimeExtraCardChance&&rng()<tb.mimeExtraCardChance){
+    state.cards++;extra=true;
+  }
+  var mana=0;
+  if(tb&&tb.mimeCardsToMana&&state.cards>=tb.mimeCardsToMana){
+    state.cards-=tb.mimeCardsToMana;
+    mana=summonCostValue||0;
+  }
+  return {cards:state.cards,extra:extra,mana:mana};
+}
+function revertMimeCopy(u){
+  if(!u||!u.mimeCopy)return false;
+  u.species=harlequinSpeciesIdx();
+  delete u.mimeCopy;
+  u.iceSign=false;u.iceKing=false;
+  u.pop=Math.max(u.pop||0,0.8);
+  return true;
+}
+function canMimeCopy(src,tgt,tb){
+  if(!src||!tgt||src===tgt||src.mimeCopy)return false;
+  if(!isHarlequinSpecies(src.species))return false;
+  if(tgt.stage===src.stage)return true;
+  return !!(tb&&tb.mimeCopyLower&&tgt.stage<src.stage);
+}
+function applyMimeCopy(board,fromKey,toKey,opts){
+  opts=opts||{};
+  var src=board[fromKey], tgt=board[toKey];
+  if(!canMimeCopy(src,tgt,opts.tb))return null;
+  var copiedSpecies=tgt.species;
+  src.stage=tgt.stage;
+  src.species=copiedSpecies;
+  src.mimeCopy={level:opts.targetLevel||7,
+    cardLevel:opts.targetCardLevel||1,
+    reduction:mrMimeStats(opts.level||7).copyReduction,
+    expiresAt:(opts.tb&&opts.tb.mimeCopyReturn)
+      ?(opts.time||0)+opts.tb.mimeCopyReturn:0};
+  src.pop=1;
+  if(isBlizzardSpecies(copiedSpecies))
+    initArticunoUnit(src,opts.articunoTb||emptyTalentBonuses(),opts.time||0);
+  return {unit:src,copiedSpecies:copiedSpecies,stage:src.stage,
+    reduction:src.mimeCopy.reduction};
+}
+function applyMimeHammer(enemies,damageFn,time,rng,ownerSide){
+  rng=rng||Math.random;
+  var alive=(enemies||[]).filter(function(e){
+    return e&&!e.dead&&e.hp>0&&coopCanTarget(ownerSide||null,e);});
+  if(!alive.length)return null;
+  var target=alive[Math.floor(rng()*alive.length)];
+  var cap=target.kind==="boss"?0.03:target.kind==="miniboss"?0.05:0.10;
+  var dmg=Math.min(target.hp*0.10,target.maxHp*cap);
+  alive.slice().forEach(function(e){
+    if(e===target)damageFn(e,dmg,"psychic");
+    else if(Math.hypot(e.x-target.x,e.y-target.y)<=90)
+      damageFn(e,dmg*0.5,"psychic");
+  });
+  return {target:target,dmg:dmg};
+}
+function addMimeTrap(state,time,pathLength,rng){
+  if(!state)return null;
+  rng=rng||Math.random;
+  var trap={dist:(pathLength||1000)*(0.15+rng()*0.7),
+    until:(time||0)+15};
+  state.traps=state.traps||[];
+  state.traps.push(trap);
+  return trap;
+}
+function stepMimeState(state,board,enemies,time,tb){
+  if(!state)return {bonus:false,reverted:[],trapped:0};
+  var out={bonus:false,reverted:[],trapped:0};
+  while(time>=(state.nextPeriodAt||60)){
+    var goal=(tb&&tb.mimeCardGoal)||3;
+    if((state.cards||0)>=goal){
+      state.bonusUntil=state.nextPeriodAt+60;
+      out.bonus=true;
+    }
+    state.cards=0;
+    state.nextPeriodAt=(state.nextPeriodAt||60)+60;
+  }
+  Object.keys(board||{}).forEach(function(k){
+    var u=board[k];
+    if(u&&u.mimeCopy&&u.mimeCopy.expiresAt&&time>=u.mimeCopy.expiresAt){
+      revertMimeCopy(u);out.reverted.push(u);
+    }
+  });
+  state.traps=(state.traps||[]).filter(function(t){return time<t.until;});
+  state.traps.forEach(function(trap){
+    (enemies||[]).forEach(function(e){
+      if(e&&!e.dead&&!e.mimeTrapHit&&(e.dist||0)>=trap.dist){
+        e.mimeTrapHit=true;
+        e.mimeArmorUntil=time+2;
+        e.mimeSilenceUntil=time+2;
+        out.trapped++;
+      }
+    });
+  });
+  return out;
+}
 /* ===== BÊNÇÃO DO TEMPO (Celebi) — fusão especial =====
    Arrastar o Celebi para cima de outra carta aliada: ESSA carta
    sobe +1 nível de fusão (mesmo com níveis diferentes) e o Celebi
@@ -1203,7 +1444,9 @@ function supportManaPerTick(board){
 }
 function unitStats(u){
   var sp=SPECIES[u.species], tb=talentBonuses(u.species), disp=speciesDisplay(u.species);
-  var cardLevel=battleCardLevel(u.species);
+  var cardLevel=u.mimeCopy?(u.mimeCopy.cardLevel||1):battleCardLevel(u.species);
+  var collectionLevel=u.mimeCopy?(u.mimeCopy.level||7):META.cards[u.species].level;
+  var mimeTb=talentBonuses(harlequinSpeciesIdx());
   /* Auras de chefe do PvP: Snorlax silencia suporte/Sincronia,
      Muk reduz o dano dos Pokémon do tabuleiro. */
   var aura=(G&&G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies,G.time)
@@ -1217,7 +1460,7 @@ function unitStats(u){
     if(sm&&sm!==1)supportMulBySpecies[di]=sm;
   });
   var moltresIdx=furySpeciesIdx();
-  var bonusOpts={silenced:aura.silenced,teamDmg:(equip.teamDmg||0)+heroBuff,
+  var bonusOpts={silenced:aura.silenced,teamDmg:(equip.teamDmg||0)+heroBuff+(G&&G.mime&&G.time<(G.mime.bonusUntil||0)?0.20:0),
      teamRate:equip.teamRate||0,
      alignMul:alignIdx>=0?talentBonuses(alignIdx).alignMul:1,
      supportMulBySpecies:supportMulBySpecies};
@@ -1225,17 +1468,25 @@ function unitStats(u){
     Object.assign(bonusOpts,moltresBoardOpts(G.moltres,talentBonuses(moltresIdx),G.time));
   var bonus=(G&&G.board)?computeBoardBonuses(G.board,G.hero?G.hero.def:null,
     bonusOpts)[key(u.c,u.r)]:null;
+  var engTb=talentBonuses(engineerSpeciesIdx());
+  var link=(G&&G.board)?engineerLinkInfo(G.board,u,engTb,
+    META.cards[engineerSpeciesIdx()]?META.cards[engineerSpeciesIdx()].level:1)
+    :{dmgMul:1,critDmgMul:1,size:0,bonus:0};
+  var engineerArea=(G&&G.time<(u.engineerAreaUntil||0))
+    ?{radius:92,factor:0.40}:null;
+  var engineerRateMul=(G&&G.time<(u.engineerRateUntil||0))?1.70:1;
   return {
     type:disp.type, abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type), form:tb.form,
     bonus:bonus, talentFx:tb,
     fusionLevel:fusionLevel(u.stage), evoStage:evoStageOf(u.stage),
     fusionMul:FUSION_ABILITY_MUL[u.stage],
-    dmg: speciesCollectionDamage(u.species,META.cards[u.species].level)*
+    dmg: speciesCollectionDamage(u.species,collectionLevel)*
       FUSION_DMG_MUL[u.stage]*
       battleCardDmgMul(cardLevel)*tb.dmgMul*(sp.shortRange?1:FREE_RANGE_DMG_MUL)*
-      (bonus?bonus.dmgMul:1)*aura.unitDmgMul,
-    rate: sp.rate*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
-      (bonus?bonus.rateMul:1),
+      (bonus?bonus.dmgMul:1)*aura.unitDmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1)*link.dmgMul,
+    rate: speciesRate(u.species,collectionLevel)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
+      (bonus?bonus.rateMul:1)*engineerRateMul,
+    engineerLink:link, engineerArea:engineerArea,
     harmony:!!(bonus&&bonus.harmony),
     harmonySplash:bonus?bonus.harmonySplash:null,
     fury:!!(bonus&&bonus.fury), superior:!!(bonus&&bonus.superior),
@@ -1245,8 +1496,9 @@ function unitStats(u){
     furyCritChance:bonus?bonus.furyCritChance||0:0,
     critChance:Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
       (bonus?bonus.furyCritChance||0:0)),
-    bonusDmg:speciesCollectionBonusDamage(u.species,META.cards[u.species].level)*
-      FUSION_DMG_MUL[u.stage]*tb.dmgMul,
+    bonusDmg:speciesCollectionBonusDamage(u.species,collectionLevel)*
+      FUSION_DMG_MUL[u.stage]*tb.dmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1),
+    critDmgMul:(tb.critDmgMul||2)*mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul,
     furySplash:bonus?bonus.furySplash:null,
     target: sp.target||"first",
     shortRange: sp.shortRange?sp.shortRange+u.stage*6+(cardLevel-1)*4:0
@@ -1404,7 +1656,7 @@ function applyHit(e,proj){
   var genericCrit=Math.min(0.65,(proj.critChance||0)+(tb.critChance||0));
   var critHit=false;
   if(genericCrit&&proj.ability!=="fighting"&&proj.ability!=="dragon"&&Math.random()<genericCrit){
-    dmg*=(tb.critDmgMul||2);critHit=true;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ffd93c",16);
+    dmg*=(proj.critDmgMul||tb.critDmgMul||2);critHit=true;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ffd93c",16);
   }
   if(proj.ability==="fighting"&&Math.random()<Math.min(0.5,(mastery?0.40:0.25)*m)){dmg*=2.5;critHit=true;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ff8fa3",16);}
   if(proj.ability==="dragon"&&Math.random()<Math.min(0.5,(mastery?0.30:0.15)*m)){dmg*=2;critHit=true;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#c9b8ff",16);}
@@ -1523,7 +1775,7 @@ function applyHit(e,proj){
   /* Extras de talento/forma + Harmonia do Mewtwo: vale a maior área
      (sem somar duas explosões no mesmo acerto). */
   var splashFx=tb.splash||null;
-  [proj.harmonySplash,proj.furySplash].forEach(function(extra){
+  [proj.harmonySplash,proj.furySplash,proj.engineerSplash].forEach(function(extra){
     if(!extra)return;
     splashFx=splashFx
       ?{radius:Math.max(splashFx.radius,extra.radius),
@@ -1888,6 +2140,28 @@ function update(dt){
     }
   }
   if(G.articuno)stepArticunoSide(playerArticunoSide(0),dt);
+  if(G.mime){
+    var mimeEv=stepMimeState(G.mime,G.board,G.enemies,G.time,
+      talentBonuses(harlequinSpeciesIdx()));
+    if(mimeEv.bonus)addFloat(360,BY+118,"🃏 Objetivo! Time +20% dano e +10% mana","#f9a8d4",16);
+    mimeEv.reverted.forEach(function(u){
+      var rctr=cellCenter(u.c,u.r);
+      addFloat(rctr.x,rctr.y-62,"🎩 Voltou a Mr. Mime","#f9a8d4",15);
+    });
+  }
+  if(G.engineer){
+    var partEv=stepEngineerState(G.engineer,G.board,
+      talentBonuses(engineerSpeciesIdx()),G.time);
+    if(partEv){
+      var pctr=cellCenter(partEv.target.c,partEv.target.r);
+      burst(pctr.x,pctr.y,"#f5c518",16);
+      addFloat(pctr.x,pctr.y-62,partEv.kind==="area"?"🔩 Peça: área!":"🔩 Peça: +70% vel.",
+        "#ffe94d",15);
+      if(partEv.shield)addFloat(pctr.x,pctr.y-82,"🛡️ Escudo!","#bdeaff",14);
+      if(partEv.leveled)addFloat(pctr.x,pctr.y-82,"⬆ Fusão +1!","#ffc93c",15);
+      if(partEv.ricochet)addFloat(pctr.x,pctr.y-102,"↩️ Ricochete!","#ffe94d",14);
+    }
+  }
   var bossAura=(G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies,G.time)
     :{enemySpeedMul:1};
   for(var i=G.enemies.length-1;i>=0;i--){
@@ -1988,8 +2262,9 @@ function update(dt){
         G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
           ability:st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,dmg:st.dmg,speed:620,species:u.species,
           style:style,ang:ang,seed:rand(0,6.28),
-          critChance:st.critChance||0,bonusDmg:st.bonusDmg||0,
+          critChance:st.critChance||0,critDmgMul:st.critDmgMul||2,bonusDmg:st.bonusDmg||0,
           harmony:st.harmony,harmonySplash:st.harmonySplash,
+          engineerSplash:st.engineerArea||null,
           fury:st.fury,superior:st.superior,furySplash:st.furySplash});
       });
     }

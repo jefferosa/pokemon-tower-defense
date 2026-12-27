@@ -423,12 +423,20 @@ function drawBoard(c,geo,view){
          Abra: troca com diferente da mesma forma. Fusão normal:
          só a MESMA carta na mesma forma. */
       var isBless=view.selectedInfo.bless&&o.stage<FUSION_MAX-1;
-      var isSwap=!isBless&&view.selectedInfo.swap&&
-        o.species!==view.selectedInfo.species&&o.stage===view.selectedInfo.stage;
-      var isMerge=!isBless&&!isSwap&&o.species===view.selectedInfo.species&&
+      var isCopy=!isBless&&view.selectedInfo.harlequin&&
+        (o.stage===view.selectedInfo.stage||
+         (view.selectedInfo.copyLower&&o.stage<view.selectedInfo.stage));
+      var isMimic=!isBless&&!isCopy&&!view.selectedInfo.deckHasMrMime&&
+        o.species!==view.selectedInfo.species&&
+        (view.selectedInfo.mimic||isMimicSpecies(o.species))&&
         o.stage===view.selectedInfo.stage&&o.stage<FUSION_MAX-1;
-      if(!isBless&&!isSwap&&!isMerge)return;
-      c.strokeStyle=isBless?"#4cc96f":isSwap?"#a78bfa":"#ffc93c";c.lineWidth=4;
+      var isSwap=!isBless&&!isCopy&&!isMimic&&view.selectedInfo.swap&&
+        o.species!==view.selectedInfo.species&&o.stage===view.selectedInfo.stage;
+      var isMerge=!isBless&&!isCopy&&!isSwap&&(isMimic||
+        (o.species===view.selectedInfo.species&&
+        o.stage===view.selectedInfo.stage&&o.stage<FUSION_MAX-1));
+      if(!isBless&&!isCopy&&!isSwap&&!isMerge)return;
+      c.strokeStyle=isBless?"#4cc96f":isCopy?"#f272b8":isSwap?"#a78bfa":"#ffc93c";c.lineWidth=4;
       roundRectOn(c,geo.BX+o.c*geo.CW+5,geo.BY+o.r*geo.CH+5,geo.CW-10,geo.CH-10,15);c.stroke();
     });
   }
@@ -440,18 +448,18 @@ function drawBoard(c,geo,view){
     var hc=view.drag.hoverCell;
     var hcol=view.drag.hoverKind==="merge"?"#ffc93c":
              view.drag.hoverKind==="swap"?"#a78bfa":
-             view.drag.hoverKind==="bless"?"#4cc96f":"#fb7185";
+             view.drag.hoverKind==="bless"?"#4cc96f":view.drag.hoverKind==="copy"?"#f272b8":"#fb7185";
     c.save();
     c.fillStyle=view.drag.hoverKind==="merge"?"rgba(255,201,60,.30)":
                 view.drag.hoverKind==="swap"?"rgba(167,139,250,.32)":
-                view.drag.hoverKind==="bless"?"rgba(76,201,111,.34)":"rgba(251,113,133,.22)";
+                view.drag.hoverKind==="bless"?"rgba(76,201,111,.34)":view.drag.hoverKind==="copy"?"rgba(242,114,184,.34)":"rgba(251,113,133,.22)";
     roundRectOn(c,geo.BX+hc.c*geo.CW+3,geo.BY+hc.r*geo.CH+3,geo.CW-6,geo.CH-6,15);c.fill();
     c.strokeStyle=hcol;c.lineWidth=5;
     roundRectOn(c,geo.BX+hc.c*geo.CW+4,geo.BY+hc.r*geo.CH+4,geo.CW-8,geo.CH-8,15);c.stroke();
     var hlabel=view.drag.hoverLabel||
       (view.drag.hoverKind==="merge"?"SOLTE P/ FUNDIR ✨":
        view.drag.hoverKind==="swap"?"SOLTE P/ TROCAR 🔮":
-       view.drag.hoverKind==="bless"?"SOLTE P/ SUBIR +1 ⏰":"NÃO FUNDE");
+       view.drag.hoverKind==="bless"?"SOLTE P/ SUBIR +1 ⏰":view.drag.hoverKind==="copy"?"SOLTE P/ COPIAR 🃏":"NÃO FUNDE");
     c.font="900 15px Nunito,sans-serif";c.textAlign="center";
     c.lineWidth=4;c.strokeStyle="rgba(0,0,0,.65)";
     var hx=geo.BX+hc.c*geo.CW+geo.CW/2, hy=geo.BY+hc.r*geo.CH+22;
@@ -465,6 +473,34 @@ function drawBoard(c,geo,view){
   /* Sincronia Mental do Mewtwo nos dois lotes. */
   if(geo.coop)drawAlignmentLinesOn(c,geo,geo.partnerBY,view.partnerLines,time);
   drawAlignmentLinesOn(c,geo,geo.BY,view.lines,time);
+
+  /* Vínculo Magnético: faísca discreta entre Magnemites vizinhos. */
+  (function(){
+    var byCell={};
+    (view.units||[]).forEach(function(u){
+      if(u.species!==undefined&&isEngineerSpecies(u.species))
+        byCell[(u.owner||"player")+":"+u.c+","+u.r]=u;
+    });
+    c.save();
+    Object.keys(byCell).forEach(function(k){
+      var u=byCell[k];
+      [[1,0],[0,1]].forEach(function(dir){
+        var nb=byCell[(u.owner||"player")+":"+(u.c+dir[0])+","+(u.r+dir[1])];
+        if(!nb)return;
+        var by1=u.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
+        var by2=nb.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
+        var a=cellCenterGeo({BX:geo.BX,BY:by1,CW:geo.CW,CH:geo.CH},u.c,u.r);
+        var b=cellCenterGeo({BX:geo.BX,BY:by2,CW:geo.CW,CH:geo.CH},nb.c,nb.r);
+        c.strokeStyle="rgba(245,197,24,"+(0.55+Math.sin(time*7+u.c+u.r)*0.25)+")";
+        c.lineWidth=3;c.setLineDash([7,6]);
+        c.beginPath();c.moveTo(a.x,a.y-8);c.lineTo(b.x,b.y-8);c.stroke();
+        c.setLineDash([]);
+        c.fillStyle="#ffe94d";
+        c.beginPath();c.arc((a.x+b.x)/2,(a.y+b.y)/2-8,4,0,6.29);c.fill();
+      });
+    });
+    c.restore();
+  })();
   /* Pokémon no tabuleiro */
   (view.units||[]).forEach(function(u){
     var unitBY=u.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
@@ -532,7 +568,8 @@ function drawBoard(c,geo,view){
         ?SPECIES[u.species].rarity:"comum",u.stage,time,
       {scale:(u.owner!=="partner"&&view.selected&&
           view.selected.c===u.c&&view.selected.r===u.r)?1.02:1,
-       colorKey:(u.species!==undefined&&SPECIES[u.species]&&
+       colorKey:u.chibiKey&&u.chibiKey!=="122"&&u.chibiKey!=="81"?u.chibiKey:
+        (u.species!==undefined&&SPECIES[u.species]&&
         SPECIES[u.species].masterOnly)?"6-legendary"
         :(u.species!==undefined&&isFurySpecies(u.species)&&
           furyAnim.amount>=0.5)?"146-fury":String(u.dex)});
@@ -557,7 +594,8 @@ function drawBoard(c,geo,view){
     drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-10-7*furyAnim.amount+uAnim.y,
       w*uAnim.scale,u.dex,
       {front:true,state:"idle",time:time,seed:u.c+u.r*2,
-       chibiKey:(u.species!==undefined&&SPECIES[u.species]&&
+       chibiKey:u.chibiKey&&u.chibiKey!=="122"?u.chibiKey:
+         (u.species!==undefined&&SPECIES[u.species]&&
          SPECIES[u.species].masterOnly)?"6-legendary"
          :(u.species!==undefined&&isFurySpecies(u.species)&&
            furyAnim.amount>=0.5)?"146-fury":null,
@@ -626,6 +664,22 @@ function drawBoard(c,geo,view){
       c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.6)";
       c.strokeText("⏰+1",ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
       c.fillStyle="#7bf0a8";c.fillText("⏰+1",ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
+    }
+    if(u.mimeCopy){
+      c.font="900 13px Nunito,sans-serif";c.textAlign="center";
+      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.6)";
+      c.strokeText("🃏 CÓPIA",ctr.x,ctr.y-geo.CH/2+16);
+      c.fillStyle="#f9a8d4";c.fillText("🃏 CÓPIA",ctr.x,ctr.y-geo.CH/2+16);
+    }
+    if(u.species!==undefined&&isEngineerSpecies(u.species)){
+      var engBadges=[];
+      if(u.engineerShield>0)engBadges.push("🛡️");
+      if(u.engineerArea)engBadges.push("🔥");
+      if(u.engineerRate)engBadges.push("⚡");
+      if(engBadges.length){
+        c.font="15px Nunito,sans-serif";c.textAlign="center";
+        c.fillText(engBadges.join(""),ctr.x-geo.CW/2+20,ctr.y-geo.CH/2+20);
+      }
     }
     if(u.frozen||u.sleeping){
       /* Dormindo/congelado: não ataca (Abra após trocar idem). */
@@ -742,6 +796,11 @@ function drawBoard(c,geo,view){
     }
     c.restore();
   }
+  (view.mimeTraps||[]).forEach(function(trap){
+    var tp=posAtGeo(geo,trap.dist||0);
+    c.font="24px Nunito,sans-serif";c.textAlign="center";
+    c.fillText("🎁",tp.x,tp.y+8);
+  });
   /* inimigos: primeiro os que acabaram de morrer caindo (só
      visual), depois os vivos andando na direção do caminho */
   if(typeof animTrackDeaths==="function"){
@@ -881,7 +940,7 @@ function draw(){
       alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
       fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
       talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
-      blessFx:(u.blessFxUntil||0)>G.time,
+      blessFx:(u.blessFxUntil||0)>G.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:G.time<(u.engineerAreaUntil||0),engineerRate:G.time<(u.engineerRateUntil||0),
       iceSign:!!u.iceSign,iceKing:!!u.iceKing,atk:attackAnimState(u,G.time),
       frozen:(u.frozenUntil||0)>G.time,sleeping:((u.sleepUntil||0)>G.time),swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
@@ -893,7 +952,11 @@ function draw(){
        destaque, o círculo de curto alcance e os contornos de
        fusão/troca/bênção. */
     selectedInfo={stage:su.stage,species:su.species,swap:isSwapSpecies(su.species),
-      bless:isBlessSpecies(su.species),shortRange:sst.shortRange};
+      bless:isBlessSpecies(su.species),mimic:isMimicSpecies(su.species),
+      harlequin:isHarlequinSpecies(su.species)&&!su.mimeCopy,
+      copyLower:!!talentBonuses(su.species).mimeCopyLower,
+      deckHasMrMime:META.deck.some(function(idx){return isHarlequinSpecies(idx);}),
+      shortRange:sst.shortRange};
   }
   var heroDisp=heroDisplay(G.hero.def);
   var dragView=null;
@@ -904,8 +967,7 @@ function draw(){
       var hover=dragHoverState(BoardDrag);
       dragView={active:true,fromC:BoardDrag.fromC,fromR:BoardDrag.fromR,
         x:BoardDrag.x,y:BoardDrag.y,stage:du2.stage,species:du2.species,
-        chibiKey:ddisp.form?String(ddisp.dex)
-          :(SPECIES[du2.species].masterOnly?"6-legendary":null),
+        chibiKey:ddisp.chibiKey||null,
         dex:ddisp.form?ddisp.dex:fusionDex(du2.species,du2.stage),
         aura:ddisp.form?ddisp.form.fx.aura:null,
         iceSign:!!du2.iceSign,iceKing:!!du2.iceKing,
@@ -927,7 +989,7 @@ function draw(){
       boardId:"coop",
       drag:dragView,
       phase:phase,
-      time:G.time,units:allUnits,enemies:G.enemies,
+      time:G.time,units:allUnits,enemies:G.enemies,mimeTraps:G.mime?G.mime.traps:[],
       hero:{x:coopGeo.heroX,y:coopGeo.heroY,dex:heroDisp.dex,
         aura:heroDisp.form?heroDisp.form.fx.aura:null,
         atk:attackAnimState(G.hero,G.time),
@@ -954,7 +1016,7 @@ function draw(){
     boardId:"player",
     drag:dragView,
     phase:phase,
-    time:G.time,units:units,enemies:G.enemies,
+    time:G.time,units:units,enemies:G.enemies,mimeTraps:G.mime?G.mime.traps:[],
     hero:{x:G.hero.x,y:G.hero.y,dex:heroDisp.dex,
       aura:heroDisp.form?heroDisp.form.fx.aura:null,atk:attackAnimState(G.hero,G.time),
       pop:G.hero.pop,abilityReady:G.hero.abilityCd<=0},

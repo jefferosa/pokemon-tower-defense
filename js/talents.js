@@ -382,6 +382,34 @@ FORM_PATHS.dragoniteCard=[
    Gigantamax — duas das muitas formas dele, uma por caminho. */
 FORM_PATHS.charizardLegendary=[FORM_PATHS.charizard[0],FORM_PATHS.charizard[2]];
 
+
+/* Mr. Mime: forma superior Copiar e Colar nos dois caminhos. */
+FORM_PATHS.mrMime=[
+  {id:"palco", name:"Mr. Mime Arlequim do Palco", dex:122, chibiKey:"122-form",
+   types:["psychic","fairy"], type:"psychic",
+   ability:"Copiar e Colar", abilityKind:"psychic",
+   desc:"Forma superior: pode copiar unidade do mesmo nível de fusão ou de nível inferior, assumindo o nível da copiada. +12% de dano.",
+   fx:{dmgMul:1.12, mastery:true, mimeCopyLower:true, aura:"#f272b8"}},
+  {id:"transmorfo", name:"Mr. Mime Transmorfo Supremo", dex:122, chibiKey:"122-form",
+   types:["psychic","fairy"], type:"fairy",
+   ability:"Copiar e Colar", abilityKind:"fairy",
+   desc:"Forma superior: pode copiar unidade do mesmo nível de fusão ou de nível inferior, assumindo o nível da copiada. +12% de velocidade de ataque.",
+   fx:{rateMul:1.12, mastery:true, mimeCopyLower:true, aura:"#9b7ede"}}
+];
+
+/* Magnemite Engenheiro: forma superior Magneton (Progresso). */
+FORM_PATHS.magnemiteEngineer=[
+  {id:"magneton-incendiario", name:"Magneton Incendiário", dex:82, chibiKey:"82-engineer",
+   types:["electric","steel"], type:"electric",
+   ability:"Progresso", abilityKind:"electric",
+   desc:"Forma superior Magneton: cada fusão também gera uma peça, e a peça tem 10% de chance de subir o nível de fusão do Magnemite que a recebe. +12% de dano.",
+   fx:{dmgMul:1.12, mastery:true, engineerFusionPart:true, engineerPartLevelChance:0.10, aura:"#f5c518"}},
+  {id:"magneton-turbo", name:"Magneton Turbo", dex:82, chibiKey:"82-engineer",
+   types:["electric","steel"], type:"steel",
+   ability:"Progresso", abilityKind:"steel",
+   desc:"Forma superior Magneton: cada fusão também gera uma peça, e a peça tem 10% de chance de subir o nível de fusão do Magnemite que a recebe. +12% de velocidade de ataque.",
+   fx:{rateMul:1.12, mastery:true, engineerFusionPart:true, engineerPartLevelChance:0.10, aura:"#9fb4c7"}}
+];
 /* ===== ÁRVORES NOVAS: 2 caminhos × 4 fileiras (Nv. 9/11/13/15) ===== */
 var TALENT_ROWS=[
   {row:1, reqLevel:9,  cost:2},
@@ -497,17 +525,34 @@ var TALENT_TREES={
      T("🐉","Garra Draconiana","+15% de chance de crítico (dano dobrado).",{critChance:0.15})],
     [T("☀️","Sol Interior","Ataques incendeiam a área: vizinhos recebem 50% do dano. +12% de dano.",{splash:{radius:96,factor:0.50},dmgMul:1.12}),
      T("💥","Fúria Lendária","+18% de dano e +10% de chance de crítico.",{dmgMul:1.18,critChance:0.10})]
+  ]},
+  mrMime:{formKey:"mrMime",rows:[
+    [T("🃏","Objetivo do Palco","O objetivo de cartas fica mais fácil: bastam 2 cartas de baralho no período para o bônus de +20% de dano e +10% de ganho de mana no período seguinte.",{mimeCardGoal:2}),
+     T("🎩","Truques do Transmorfo","A cópia volta a ser Mr. Mime após 20s. Ao juntar 5 cartas de baralho, elas viram mana igual a 100% do custo atual de Invocar.",{mimeCopyReturn:20,mimeCardsToMana:5})],
+    [T("🎭","Arte da Imitação","Se houver 0 ou mais de 3 unidades enfraquecidas (cópias) em campo, todas as suas unidades ganham +25% de dano crítico.",{mimeCritArt:true}),
+     T("✨","Apresentação Magistral","40% de chance de ganhar 1 carta de baralho extra sempre que receber uma carta.",{mimeExtraCardChance:0.40})],
+    [T("🔨","Pancada do Bobo","Ao copiar, um martelo cai num monstro aleatório: 10% da vida atual dele em área (teto menor contra mini-chefe/chefão).",{mimeHammer:true}),
+     T("🎁","Brinquedo Surpresa","Quando uma unidade enfraquecida (cópia) é fundida, surge uma armadilha no caminho por 15s: monstro que passar recebe −15% de armadura e fica silenciado por 2s, uma vez por monstro.",{mimeTrap:true})]
+  ]},
+  magnemiteEngineer:{formKey:"magnemiteEngineer",rows:[
+    [T("🔥","Rajada Incendiária","Ao surgir e a cada 30s, lança uma peça: um Magnemite aleatório e os Magnemites vizinhos ganham ataque em área (vizinhos do alvo recebem 40% do dano) por 10s.",{engineerPart:"area"}),
+     T("⚡","Recarga Rápida","Ao surgir e a cada 30s, lança uma peça: um Magnemite aleatório e os Magnemites vizinhos ganham +70% de velocidade de ataque por 10s.",{engineerPart:"rate"})],
+    [T("🛡️","Tela Protetora","A peça tem 35% de chance de criar um escudo no Magnemite que a recebe: o escudo bloqueia um efeito negativo (dormir/congelar) e some.",{engineerShieldChance:0.35}),
+     T("↩️","Prorrogação","A peça tem 15% de chance de ricochetear em outro Magnemite. Quando um chefe ou mini-chefe aparece, 35% de chance de lançar uma peça.",{engineerRicochetChance:0.15,engineerBossPartChance:0.35})],
+    [T("⚙️","Otimização","O bônus de conexões do Vínculo atinge o máximo já com 10 Magnemites vinculados.",{engineerMaxAt:10}),
+     T("🧲","Falange","Com 13 ou mais Magnemites vinculados, o bônus de conexões aumenta 30% e o dano crítico aumenta 5%.",{engineerPhalanx:true})]
   ]}
 };
 /* Qual árvore cada espécie usa (alinhado por índice com SPECIES,
-   35 cartas). null = SEM talentos nesta fase. */
+   38 cartas). null = SEM talentos nesta fase. */
 /* Índices de SPECIES: 9 Gastly, 10 Abra (SEM talentos), 11 Dratini, 24 Lapras,
    25 Snorlax, 26 Aerodactyl, 28 Zapdos, 29 Moltres, 30 Mewtwo,
-   31 Mew, 32 Articuno, 33 Charizard Lendário, 34 Celebi. */
+   31 Mew, 32 Articuno, 33 Charizard Lendário, 34 Celebi,
+   35 Mime Jr. (SEM talentos), 36 Mr. Mime, 37 Magnemite Engenheiro. */
 var SPECIES_TALENT_KEY=[null,null,null,null,null,null,null,null,null,
   "gengar",null,"dragonite",null,null,null,null,null,null,null,
   null,null,null,null,null,"lapras","snorlax","aerodactyl",null,
-  "zapdos","moltres","mewtwo","mew","articuno","charizardLegendary","celebi"];
+  "zapdos","moltres","mewtwo","mew","articuno","charizardLegendary","celebi",null,"mrMime","magnemiteEngineer"];
 function talentTreeForSpecies(idx){
   var key=SPECIES_TALENT_KEY[idx];
   return (key&&TALENT_TREES[key])?TALENT_TREES[key]:null;
@@ -675,12 +720,12 @@ function hasTalent(state,id){
 function speciesDisplay(idx){
   var sp=SPECIES[idx], st=META.cards[idx], form=speciesForm(idx);
   if(form)return {name:form.name,dex:form.dex,type:form.type,types:form.types,
-    ability:form.ability,abilityDesc:form.desc,form:form,chibiKey:String(form.dex)};
+    ability:form.ability,abilityDesc:form.desc,form:form,chibiKey:form.chibiKey||String(form.dex)};
   var dex=sp.dex[st&&st.unlocked?(st.level>=7?2:st.level>=4?1:0):0];
   return {name:sp.names[0],dex:dex,
     type:sp.type,types:[sp.type],ability:sp.ability,
     abilityDesc:sp.desc,form:null,
-    chibiKey:sp.masterOnly&&dex===6?"6-legendary":String(dex)};
+    chibiKey:sp.chibiKey||(sp.masterOnly&&dex===6?"6-legendary":String(dex))};
 }
 function heroDisplay(hero){
   return {name:hero.name,dex:hero.dex,type:hero.type,types:[hero.type],
@@ -762,7 +807,13 @@ function emptyTalentBonuses(){
     articunoSign:false,articunoManaFusion:false,
     articunoFreezeFusion:false,articunoBlizzardFusionChance:0,
     articunoFusionDurationMul:1,articunoIcePath:false,
-    articunoShieldFusion:false,articunoKing:false};
+    articunoShieldFusion:false,articunoKing:false,
+    mimeCardGoal:0,mimeCopyReturn:0,mimeCardsToMana:0,
+    mimeCritArt:false,mimeExtraCardChance:0,mimeHammer:false,
+    mimeTrap:false,mimeCopyLower:false,
+    engineerPart:null,engineerShieldChance:0,engineerRicochetChance:0,
+    engineerBossPartChance:0,engineerMaxAt:0,engineerPhalanx:false,
+    engineerFusionPart:false,engineerPartLevelChance:0};
 }
 function applyTalentFx(b,fx){
   if(!fx)return b;
@@ -821,6 +872,22 @@ function applyTalentFx(b,fx){
   if(fx.articunoIcePath)b.articunoIcePath=true;
   if(fx.articunoShieldFusion)b.articunoShieldFusion=true;
   if(fx.articunoKing)b.articunoKing=true;
+  if(fx.mimeCardGoal)b.mimeCardGoal=b.mimeCardGoal?Math.min(b.mimeCardGoal,fx.mimeCardGoal):fx.mimeCardGoal;
+  if(fx.mimeCopyReturn)b.mimeCopyReturn=fx.mimeCopyReturn;
+  if(fx.mimeCardsToMana)b.mimeCardsToMana=fx.mimeCardsToMana;
+  if(fx.mimeCritArt)b.mimeCritArt=true;
+  if(fx.mimeExtraCardChance)b.mimeExtraCardChance=Math.min(0.8,b.mimeExtraCardChance+fx.mimeExtraCardChance);
+  if(fx.mimeHammer)b.mimeHammer=true;
+  if(fx.mimeTrap)b.mimeTrap=true;
+  if(fx.mimeCopyLower)b.mimeCopyLower=true;
+  if(fx.engineerPart)b.engineerPart=fx.engineerPart;
+  if(fx.engineerShieldChance)b.engineerShieldChance=Math.min(0.8,b.engineerShieldChance+fx.engineerShieldChance);
+  if(fx.engineerRicochetChance)b.engineerRicochetChance=Math.min(0.8,b.engineerRicochetChance+fx.engineerRicochetChance);
+  if(fx.engineerBossPartChance)b.engineerBossPartChance=Math.min(0.8,b.engineerBossPartChance+fx.engineerBossPartChance);
+  if(fx.engineerMaxAt)b.engineerMaxAt=fx.engineerMaxAt;
+  if(fx.engineerPhalanx)b.engineerPhalanx=true;
+  if(fx.engineerFusionPart)b.engineerFusionPart=true;
+  if(fx.engineerPartLevelChance)b.engineerPartLevelChance=Math.min(0.8,b.engineerPartLevelChance+fx.engineerPartLevelChance);
   return b;
 }
 function bonusesFromTalentState(state,idx){
@@ -857,9 +924,10 @@ function botSpeciesDisplay(profile,idx){
   var sp=SPECIES[idx];
   var form=activeFormForSpecies({talents:botTalentStateFor(profile,idx)},idx);
   if(form)return {name:form.name,dex:form.dex,type:form.type,types:form.types,
-    ability:form.ability,abilityDesc:form.desc,form:form,chibiKey:String(form.dex)};
+    ability:form.ability,abilityDesc:form.desc,form:form,chibiKey:form.chibiKey||String(form.dex)};
   return {name:sp.names[0],dex:sp.dex[0],type:sp.type,types:[sp.type],
-    ability:sp.ability,abilityDesc:sp.desc,form:null};
+    ability:sp.ability,abilityDesc:sp.desc,form:null,
+    chibiKey:sp.chibiKey||String(sp.dex[0])};
 }
 function grantTalentShards(qty){
   qty=Math.max(0,qty|0);

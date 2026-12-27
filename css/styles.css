@@ -4235,3 +4235,53 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .talent-footbar .talent-board-foot{font-size:11.5px}
   .talent-footbar .talent-reset{min-height:28px;padding:4px 8px;font-size:11px}
 }
+
+/* ===== Habilidades do herói (4 investíveis + Segundo Vento) ===== */
+.hero-skills-screen{display:flex;flex-direction:column;gap:10px}
+.hero-skill-box{background:linear-gradient(180deg,#2b3a67,#1d2947);
+  border:2px solid #4a6db3;border-radius:16px;padding:12px;color:#eef4ff}
+.hero-skill-box.locked{filter:saturate(.55)}
+.hero-skill-head{display:flex;align-items:center;gap:10px}
+.hero-skill-glyph{font-size:34px;background:#16223d;border:2px solid #5b82c9;
+  border-radius:12px;width:56px;height:56px;display:flex;align-items:center;
+  justify-content:center;flex:0 0 auto}
+.hero-skill-head h3{margin:0;font-size:19px}
+.hero-skill-head small{color:#bcd2f5}
+.hero-skill-desc{margin:10px 0;line-height:1.45}
+.hero-skill-req{margin:6px 0;color:#ffd166;font-weight:700}
+.hero-skill-req.open{color:#7bf0a8}
+.hero-skill-extra{margin:6px 0;padding:8px 10px;border-radius:10px;
+  background:rgba(255,209,102,.14);color:#ffe9b0;line-height:1.4}
+.hero-skill-extra.on{background:rgba(123,240,168,.18);color:#c9ffe0}
+.hero-skill-param{display:flex;align-items:center;gap:9px;padding:8px 0;
+  border-top:1px solid rgba(255,255,255,.14)}
+.hero-skill-param .hsp-icon{font-size:22px;flex:0 0 auto}
+.hero-skill-param .hsp-body{flex:1;min-width:0;display:flex;
+  flex-direction:column;gap:4px}
+.hero-skill-pips{display:flex;gap:2px;flex-wrap:wrap}
+.hero-skill-pips i{width:9px;height:9px;border-radius:3px;
+  background:rgba(255,255,255,.18);display:block}
+.hero-skill-pips i.on{background:#7bf0a8}
+.hero-skill-param.maxed .hero-skill-pips i.on{background:#ffd166}
+.hsp-values{text-align:right;display:flex;flex-direction:column}
+.hsp-values b{font-size:17px}
+.hsp-next{color:#7bf0a8;font-weight:700}
+.hsp-values small{color:#bcd2f5}
+.hsp-btns{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+.hsp-btns .btn{min-width:86px}
+.hsp-btns .btn:disabled{opacity:.45}
+.hero-skill-icons{display:flex;gap:8px;justify-content:space-between}
+.hero-skill-icon{position:relative;flex:1;background:#22345c;color:#eef4ff;
+  border:2px solid #4a6db3;border-radius:14px;padding:8px 2px 6px;
+  display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.hero-skill-icon.on{border-color:#ffd166;background:#31497e;
+  box-shadow:0 0 0 2px rgba(255,209,102,.35)}
+.hero-skill-icon.locked{filter:grayscale(.7);opacity:.75}
+.hero-skill-icon .hsi-glyph{font-size:26px;line-height:1.1}
+.hero-skill-icon .hsi-lock{position:absolute;top:2px;right:5px;font-size:13px}
+.hero-skill-icon small{color:#bcd2f5;font-weight:700}
+.hero-skill-actions{display:flex;justify-content:center}
+@media (max-width:420px){
+  .hsp-btns .btn{min-width:74px;padding-left:6px;padding-right:6px}
+  .hero-skill-icon .hsi-glyph{font-size:22px}
+}

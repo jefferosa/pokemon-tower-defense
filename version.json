@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Magnemite Engenheiro rebalanceado (dano menor, forte é o vínculo) e agora evolui em batalha: Magnemite, Magneton e Magnezone.",
-  "contentVersion": 68,
-  "contentVersionName": "1.67",
+  "changelog": "Magnemites vinculados agora mostram o vínculo: contorno ciano na casa e raio elétrico ligando os vizinhos.",
+  "contentVersion": 69,
+  "contentVersionName": "1.68",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.67"
+  "version": "1.68"
 }

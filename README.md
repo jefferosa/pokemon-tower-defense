@@ -1245,8 +1245,8 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
     nível ou inferior, assumindo o nível da copiada).
   - **Magnemite épico** (Arena 3 desde a 1.66; na 1.65 era Arena 6 — dano elétrico, carta SEPARADA do
     Magnemite raro de suporte já existente — mesma espécie, papel
-    diferente, como o Charizard Lendário): dano 380 +56/nível,
-    intervalo 0,56s −0,02s/nível, recarga do herói 6,5% +0,5%.
+    diferente, como o Charizard Lendário): dano 145 +11/nível (rebalanceado na 1.67),
+    intervalo 0,56s −0,02s/nível (piso 0,40s), recarga do herói 6,5% +0,5%.
     **Vínculo Magnético**: Magnemites épicos vizinhos em cruz
     (ortogonal; diagonal não) formam um vínculo; cada Magnemite a
     mais no grupo aumenta o dano de TODOS do grupo em 8,5%
@@ -1260,7 +1260,7 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
     vinculados), Prorrogação (15% de ricochete em outro Magnemite;
     35% de peça quando um chefe aparece), Falange (13+ vinculados:
     bônus de conexões +30% e +5% de dano crítico) e Nv. 15
-    Progresso (forma Magneton: cada fusão também gera peça; a peça
+    Progresso (forma Magnezone desde a 1.67: cada fusão também gera peça; a peça
     tem 10% de subir +1 nível de fusão do Magnemite alvo).
 - Entram em baús/loja/coleção/deck/bot como as demais da raridade
   (pools por arena/raridade); Mr. Mime nunca é prêmio de subir de
@@ -1290,4 +1290,27 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
 - Quem já tinha desbloqueado qualquer uma das duas mantém a carta.
   Mime Jr. segue na Arena 5.
 - Versão 1.66 obrigatória, contentVersion 67, todos os `?v=67`
+  (checklist da 1.64). Sem APK novo, nenhum SQL novo.
+
+## Magnemite rebalanceado + evolução (1.67)
+
+- **Dano corrigido**: o Magnemite épico estava com DPS ~3× o do
+  Moltres lendário (772 de dano a cada 0,42s no Nv. 8). Agora é
+  **145 +11/nível**, intervalo 0,56s −0,02s/nível com piso de
+  0,40s: DPS individual ~73–76% do Moltres no mesmo nível de
+  coleção (Nv. 7: 211/0,44s ≈ 480 contra 654; Nv. 15: 299/0,40s
+  ≈ 748 contra 1.018). O forte dele continua sendo o **vínculo**
+  em grupo. Mime Jr. (291 de DPS no Nv. 15) e Mr. Mime (243)
+  conferidos: seguem bem abaixo dos equivalentes, sem mudança.
+- **Evolução em batalha** como as outras linhas: fusão 1–2
+  Magnemite, 3–5 **Magneton**, 6–7 **Magnezone**, sempre com
+  capacete/engrenagem de engenheiro (chaves `81-engineer`,
+  `82-engineer`, `462-engineer`, parado + ataque nas folhas
+  sheet-2/attack-2), sem confundir com o Magnemite raro. A forma
+  de talento Nv. 15 virou **Magnezone** Incendiário/Turbo (ids
+  mantidos, save intacto). Mime Jr. e Mr. Mime não evoluem um
+  para o outro: são cartas separadas (épica e lendária), como
+  Scyther/Lapras repetem a forma Alfa/Supremo.
+- Intervalo no detalhe agora com 2 casas (0,42s, ganho −0,02s).
+- Versão 1.67 obrigatória, contentVersion 68, todos os `?v=68`
   (checklist da 1.64). Sem APK novo, nenhum SQL novo.

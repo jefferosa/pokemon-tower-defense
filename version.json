@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Magnemites vinculados agora mostram o vínculo: contorno ciano na casa e raio elétrico ligando os vizinhos.",
-  "contentVersion": 69,
-  "contentVersionName": "1.68",
+  "changelog": "Tela de Talentos refeita: descrição no topo, árvore compacta com linha acesa no lado escolhido e nível só no marco do meio.",
+  "contentVersion": 70,
+  "contentVersionName": "1.69",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.68"
+  "version": "1.69"
 }

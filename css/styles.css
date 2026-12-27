@@ -4285,3 +4285,108 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .hsp-btns .btn{min-width:74px;padding-left:6px;padding-right:6px}
   .hero-skill-icon .hsi-glyph{font-size:22px}
 }
+
+/* ===== 1.72: detalhe em tela cheia, Atributos só números e
+   talento do Nv. 15 único no centro =====
+   Pedidos de 27/12/2026: tirar os cartões brancos de texto da aba
+   Atributos (já estão na Info), aba Talentos exatamente como a
+   referência (15 é um só, descrição sem cortar) e tela de
+   informações em tela cheia com rolagem se necessário. */
+#cardDetailOverlay{padding:0}
+#cardDetailOverlay .card-detail-modal{
+  width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
+  border-radius:0;border:0;padding:10px 10px calc(8px + env(safe-area-inset-bottom,0px));
+}
+.card-detail-body{
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;padding-right:0;
+}
+.card-detail-body>*{flex:0 0 auto;min-width:0;max-width:100%}
+.detail-close{top:calc(8px + env(safe-area-inset-top,0px));right:8px}
+.detail-info-head{padding-right:48px}
+.detail-actions{position:sticky;bottom:0;z-index:5}
+.card-detail-tabs{flex:0 0 auto}
+
+/* Atributos: só cartões azuis de números, ícone à esquerda. */
+.attr-grid{grid-auto-rows:auto;align-content:start}
+.attr-tile{
+  display:flex;align-items:center;gap:10px;min-height:64px;
+  background:linear-gradient(180deg,#67e8f9,#22d3ee);color:#0c2d4d;
+  border:2px solid rgba(255,255,255,.55);
+  box-shadow:0 3px 0 rgba(8,47,73,.35);
+}
+.attr-tile .attr-label{color:#155e75}
+.attr-tile b{color:#082f49;font-size:16px;overflow-wrap:break-word}
+.attr-tile .stat-gain{color:#15803d}
+
+/* Talentos: a tela rola junto com o detalhe; descrição inteira. */
+.talent-screen{height:auto;min-height:100%}
+.talent-stage{overflow:visible;flex:0 0 auto}
+.talent-desc-box p{
+  max-height:none;overflow:visible;font-size:14px;line-height:1.42;
+}
+.talent-board{
+  flex:0 0 auto;grid-template-rows:none;grid-auto-rows:auto;
+  padding:2px 20px 10px;
+}
+.talent-branch{min-height:calc(var(--talent-icon) + 2.3em + var(--talent-row-pad))}
+.talent-board::before{
+  top:calc(var(--talent-row-pad) + var(--talent-icon)/2);
+  bottom:calc(var(--talent-icon)/2 + 2.3em + var(--talent-row-pad));
+}
+.talent-board.lit-rows-1::before{
+  background:linear-gradient(180deg,#a3e635 0 25%,#5b7a99 25% 100%);
+}
+.talent-board.lit-rows-2::before{
+  background:linear-gradient(180deg,#a3e635 0 50%,#5b7a99 50% 100%);
+}
+.talent-board.lit-rows-3::before{
+  background:linear-gradient(180deg,#a3e635 0 75%,#5b7a99 75% 100%);
+}
+.talent-board.lit-rows-4::before{background:#a3e635}
+.talent-nav{top:auto;bottom:38%}
+
+/* Nv. 15: um nó só no centro, asinhas dos lados, 15 no meio. */
+.talent-branch.talent-final-row{
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:start;justify-items:center;
+}
+.talent-branch.talent-final-row::before{left:50%;right:auto;width:0}
+.talent-branch.talent-final-row .talent-node.v3{
+  width:min(46vw,190px);justify-self:center;position:relative;z-index:2;
+}
+.talent-branch.talent-final-row .talent-node.v3 .talent-node-icon{
+  width:calc(var(--talent-icon)*1.22);height:calc(var(--talent-icon)*1.22);
+  border-radius:16px;position:relative;
+}
+.talent-final-level{
+  position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);
+  width:58px;height:42px;z-index:4;pointer-events:none;
+  filter:drop-shadow(0 3px 3px rgba(15,23,42,.45));
+}
+.talent-final-level svg{width:100%;height:100%;display:block}
+.talent-branch.talent-final-row .talent-node.v3 b{margin-top:15px}
+.talent-final-wing{
+  align-self:start;justify-self:center;width:44px;height:34px;
+  margin-top:calc(var(--talent-row-pad) + var(--talent-icon)*.28);
+  background:linear-gradient(180deg,#d7e3ef,#93a7bd);
+  border:3px solid #22364f;opacity:.85;
+}
+.talent-final-wing.left{
+  clip-path:polygon(100% 18%,38% 0,52% 42%,8% 34%,34% 78%,100% 92%);
+  border-radius:8px;
+}
+.talent-final-wing.right{
+  clip-path:polygon(0 18%,62% 0,48% 42%,92% 34%,66% 78%,0 92%);
+  border-radius:8px;
+}
+.talent-branch.talent-final-row.lit-center .talent-final-wing{
+  background:linear-gradient(180deg,#fef3c7,#f6c945);opacity:1;
+}
+@media (max-height:700px){
+  .talent-desc-box p{font-size:13.5px;line-height:1.38;max-height:none}
+}
+@media (max-height:600px){
+  .talent-desc-box p{font-size:13px;line-height:1.36;max-height:none}
+  .attr-tile{min-height:56px}
+}

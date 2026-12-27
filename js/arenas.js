@@ -185,12 +185,12 @@ function speciesUnlockedAtArena(arenaN){
 
 /* ===== Épicos/lendários liberados por arena =====
    A partir da Arena 2 já começa a ter chance de vir épico e
-   lendário: +1 épico por arena (Abra 2, Gastly 3, Scyther 4,
-   Dratini 5, Lapras 6, Snorlax 7, Aerodactyl 8, Magikarp 9) e
-   lendários liberando aos poucos (Articuno 2, Zapdos 4, Moltres 6,
-   Celebi 7, Mew 8, Mewtwo 9 e Charizard Lendário 10 — este só em
-   fontes difíceis, fora de sorteio comum). Contagem no sorteio:
-   A2/A3 1, A4/A5 2, A6 3, A7 4, A8 5, A9 6, A10 6 (+Charizard). */
+   lendário: épicos liberando aos poucos (Abra 2, Gastly e
+   Magnemite Engenheiro 3, Scyther 4, Dratini e Mime Jr. 5,
+   Lapras 6, Snorlax 7, Aerodactyl 8, Magikarp 9) e lendários
+   liberando aos poucos (Articuno 2, Zapdos 4, Mr. Mime 5,
+   Moltres 6, Celebi 7, Mew 8, Mewtwo 9 e Charizard Lendário
+   10 — este só em fontes difíceis, fora de sorteio comum). */
 function rarityUnlockCounts(arenaN){
   var n=arenaPowerLevel(arenaN==null?currentArena().n:arenaN);
   var counts={epico:0,lendario:0,lendarioSorteio:0};

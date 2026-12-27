@@ -157,15 +157,15 @@ var SPECIES = [
    dex:[439,439,439], names:["Mime Jr.","Mime Jr. Alfa","Mime Jr. Supremo"],
    dmg:81, rate:1, crit:0.05, bonusDmg:24, heroCd:6, ability:"Mímica",
    desc:"Suporte especial de dano baixo: ataca o primeiro da fila a cada 1s. Mímica: pode fundir com qualquer unidade do mesmo nível de fusão como se fosse cópia dela — arraste o Mime Jr. sobre outra carta, ou outra carta sobre ele. O resultado e os efeitos de fusão da outra unidade funcionam como de costume. Não funde com nível diferente nem na coroa. Se o Mr. Mime estiver no mesmo deck, a Mímica sempre falha."},
-  /* Mr. Mime LENDÁRIO (índice 36): copia outra unidade. */
-  {arena:6, type:"psychic", rarity:"lendario", cat:"suporte", target:"first", harlequin:true,
+  /* Mr. Mime LENDÁRIO (índice 36): copia outra unidade. Arena 5. */
+  {arena:5, type:"psychic", rarity:"lendario", cat:"suporte", target:"first", harlequin:true,
    dex:[122,122,122], names:["Mr. Mime","Mr. Mime Alfa","Mr. Mime Supremo"],
    dmg:61, rate:1, crit:0.05, bonusDmg:18, heroCd:5, ability:"Cópia do Palco",
    desc:"Suporte especial de dano baixo: ataca o primeiro da fila a cada 1s. Arraste o Mr. Mime sobre outra unidade do mesmo nível de fusão e ele se transforma em cópia dela na casa dele, causando dano reduzido; habilidades que não causam dano não são alteradas. A cópia dura até a unidade ser fundida com outra ou movida pela troca do Abra. Cada cópia rende 1 carta de baralho para o objetivo do período."},
   /* Magnemite Engenheiro ÉPICO (índice 37, carta separada do
      Magnemite raro de suporte): dano elétrico com Vínculo entre
-     Magnemites adjacentes. Libera na Arena 6. */
-  {arena:6, type:"electric", rarity:"epico", cat:"dano", target:"first", engineer:true,
+     Magnemites adjacentes. Libera na Arena 3. */
+  {arena:3, type:"electric", rarity:"epico", cat:"dano", target:"first", engineer:true,
    chibiKey:"81-engineer",
    dex:[81,81,81], names:["Magnemite","Magnemite Alfa","Magnemite Supremo"],
    dmg:380, rate:1/0.56, crit:0.05, bonusDmg:114, heroCd:6.5, ability:"Vínculo Magnético",
@@ -333,7 +333,7 @@ function mimicText(){
     "Se o <b>Mr. Mime estiver no mesmo deck</b>, a Mímica <b>sempre falha</b> — só a fusão normal entre dois Mime Jr. continua valendo.";
 }
 function harlequinText(){
-  return "🃏 <b>Cópia do Palco (só do Mr. Mime):</b> carta <b>lendária de suporte especial</b> da Arena 6, de dano baixo: "+
+  return "🃏 <b>Cópia do Palco (só do Mr. Mime):</b> carta <b>lendária de suporte especial</b> da Arena 5, de dano baixo: "+
     "<b>61 de dano (+13 por nível de coleção)</b>, ataca o <b>primeiro da fila a cada 1s</b> e reduz a recarga do herói em "+
     "<b>5% (+0,5% por nível acima do 7)</b>. <b>Arraste o Mr. Mime sobre outra unidade do mesmo nível de fusão</b> e ele "+
     "<b>se transforma em cópia dela</b> na casa dele, com <b>dano reduzido</b> (27% a menos no nível 7, melhorando 4 pontos por nível, até 5% a menos). "+
@@ -358,7 +358,7 @@ function magnemiteStats(level){
     linkPct:0.085+0.005*(level-1),heroCd:6.5+0.5*(level-1)};
 }
 function engineerText(){
-  return "🧲 <b>Vínculo Magnético (só do Magnemite épico):</b> carta <b>épica de dano elétrico</b> da Arena 6: "+
+  return "🧲 <b>Vínculo Magnético (só do Magnemite épico):</b> carta <b>épica de dano elétrico</b> da Arena 3: "+
     "<b>380 de dano (+56 por nível de coleção)</b>, ataca o <b>primeiro da fila a cada 0,56s</b> "+
     "(−0,02s por nível) e reduz a recarga do herói em <b>6,5% (+0,5% por nível)</b>. "+
     "Magnemites em <b>casas vizinhas</b> (cima, baixo, esquerda ou direita; diagonal não conta) ficam "+

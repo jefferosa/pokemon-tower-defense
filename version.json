@@ -1,1 +1,10 @@
-{"apkUrl": "", "apkVersionName": "1.0", "changelog": "Nível de fusão só pela forma grande e colorida ao redor do Pokémon, sem número. Sacrifício do Moltres tocando na foto dele embaixo. Tela inicial mais limpa: só os três riscos no topo, com Missões, Passe, Trilha, Carreira, Amigos e Configurações no menu.", "contentVersion": 63, "contentVersionName": "1.62", "mandatory": true, "minShellVersion": 1, "version": "1.62"}
+{
+  "apkUrl": "",
+  "apkVersionName": "1.0",
+  "changelog": "Tabuleiro um pouco maior, sem um Pokémon por cima do outro. Moltres sem texto no dock e Sacrifício pode ativar mesmo com os cantos vazios (entra em recarga). Modal do PvP limpo, só o essencial.",
+  "contentVersion": 64,
+  "contentVersionName": "1.63",
+  "mandatory": true,
+  "minShellVersion": 1,
+  "version": "1.63"
+}

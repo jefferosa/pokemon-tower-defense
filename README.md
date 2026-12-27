@@ -1175,3 +1175,18 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
   Trilha, Carreira, Amigos **e Configurações** (som, vibração,
   efeitos, nome no jogo, como jogar e sair da conta), deixando o
   hub ainda mais limpo.
+
+## Tabuleiro maior + Sacrifício vazio + modal limpo (1.63)
+
+- Casas maiores (112×100; Cooperativo 112×84) e forma/sprite um pouco
+  menores: vizinhos não se sobrepõem e o nível de fusão continua
+  identificável só pela forma, sem número.
+- Moltres no dock sem texto: só selo 🔥, varredura de recarga e brilho
+  quando pronto. Tocar na foto ativa o Sacrifício mesmo sem Moltres nos
+  quatro cantos: entra em recarga e nada acontece (sem almas, bônus,
+  guardião ou mana). Vale jogador e Cooperativo; o bot só usa com
+  Moltres nos cantos.
+- Modal do PvP Ranqueado limpo: arena/troféus, quanto falta para a
+  próxima arena, recorde V/D, escolha/montar decks e Procurar oponente.
+  Campanha/Cooperativo/amistoso no mesmo espírito, mantendo deck,
+  fase/andar e recompensas essenciais.

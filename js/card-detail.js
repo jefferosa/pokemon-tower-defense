@@ -6,12 +6,14 @@
    - Info (sobre a unidade): como ataca, prioridade de alvo,
      habilidade completa (só as seções da própria carta), suporte
      e prévia no tabuleiro.
-   - Talentos: árvore vertical com eixo central e marcos
-     9/11/13/15, dois caminhos × quatro fileiras; tocar num nó
-     mostra a descrição no painel do topo e, numa fileira já
-     liberada, tocar no talento do outro lado alterna na hora,
-     sem confirmar. Liberar fileira nova continua pelo botão
-     (custa Fragmentos). Só
+   - Talentos: tela "Info / Talentos" com descrição do talento
+     selecionado no topo (números em destaque), setas para navegar
+     entre os talentos e árvore compacta de uma tela só — ícones
+     pequenos com nome embaixo, eixo central com marcos 9/11/13/15
+     e linha verde-limão no lado escolhido. Tocar num nó mostra a
+     descrição dele e, numa fileira já liberada, tocar no talento
+     do outro lado alterna na hora, sem confirmar. Liberar fileira
+     nova continua pelo botão (custa Fragmentos). Só
      lendários e alguns épicos têm árvore; os demais (e os heróis)
      mostram isso de forma limpa.
    - Nenhuma descrição corta: o corpo da aba rola por dentro e os
@@ -314,7 +316,7 @@ var CardDetail={
           (d.next?' · ganho do Nv. '+(st.level+1)+' em verde':" · nível máximo")+'</p></div></div>'+
         '<div class="attr-grid">'+
           tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types))+
-          tile("🧩","Categoria",d.category)+
+          tile("🏷️","Categoria",d.category)+
           tile(heroRarity(d.hero).icon,"Raridade",heroRarityText(d.hero)+" · poder "+d.stats.power,"hot")+
           tile("⭐","Dano da habilidade","≈ "+fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg),"hot")+
           tile("⏱️","Recarga da habilidade",fmt1(d.stats.cd)+"s","hot")+
@@ -326,7 +328,7 @@ var CardDetail={
           tile("🎒","Equipamentos",eq.items.length
             ?eq.items.map(function(it){return equipmentLabel(it)+" — "+equipmentBonusText(it);}).join("<br>")
             :"Nenhum equipado. Ganhe em baús, missões e passe; equipe na aba 🎒 Equip.","wide")+
-          tile("🧩","Talentos",talentTxt,"wide")+
+          tile("✦","Talentos",talentTxt,"wide")+
           tile("🔒","Onde conseguir",heroObtainText(d.hero),"wide")+
         '</div>'+this.actionsHTML(d);
     }
@@ -335,7 +337,7 @@ var CardDetail={
         (d.next?' · ganho do Nv. '+(st.level+1)+' em verde':" · nível máximo")+'</p></div></div>'+
       '<div class="attr-grid">'+
         tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types))+
-        tile("🧩","Categoria",d.category)+
+        tile("🏷️","Categoria",d.category)+
         tile("🎯","Alvo",d.stats.targeting)+
         tile("⚔️","Dano",fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg),"hot")+
         tile("⏱️","Intervalo de ataque",fmt1(1/d.stats.rate)+"s","hot")+
@@ -356,7 +358,7 @@ var CardDetail={
         tile("✨","Habilidade exclusiva",d.ability,"wide")+
         tile("📖","Efeito completo",d.abilityDesc+" "+d.abilityNumbers,"wide")+
         (d.support?tile("💚","Suporte ao time",d.support,"wide"):"")+
-        tile("🧩","Talentos",talentTxt,"wide")+
+        tile("✦","Talentos",talentTxt,"wide")+
         tile("🎴","Na partida",(isFurySpecies(this.idx)?"Moltres NÃO tem nível de mana na partida: toque na foto dele embaixo para o Sacrifício Ígneo nos cantos marcados; almas e Fúria completam o kit. As outras cartas do deck sobem até o nível 5 pagando mana. ":"Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). ")+fusionText()+" Fundir só arrastando uma carta para cima de outra IGUAL (mesma carta e mesma forma): o resultado é uma carta aleatória do deck no nível seguinte. Clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (sem custo de mana, recarga 7s).":"")+(isBlessSpecies(this.idx)?" Esta carta sobe outra ao fundir: arraste o Celebi para cima de outra carta aliada e ela sobe +1 nível de fusão, com o Celebi consumido.":"")+(isBlizzardSpecies(this.idx)?" Com talento, o Articuno pode surgir com o Sinal de Gelo ❄️: fundir um Articuno com Sinal com outro Articuno igual dispara o efeito do caminho ativo; o Celebi sobre um Articuno com Sinal também dispara.":"")+"","wide")+
       '</div>'+
       this.actionsHTML(d);
@@ -379,7 +381,7 @@ var CardDetail={
         "O <b>símbolo no canto da carta</b> muda a cada fileira liberada: triângulo (Nv. 9), quadrado (Nv. 11), hexágono (Nv. 13) e emblema com asas e coroa (Nv. 15) — na coleção, no deck e no detalhe; em campo ele não aparece. "+
         "Em cada fileira liberada, <b>toque no talento do outro lado para alternar na hora</b>; a última fileira "+
         "muda a aparência para <b>"+d.paths.map(function(p){return p.name;}).join("</b> ou <b>")+
-        "</b>, conforme o lado ativo. Veja na aba 🧩 Talentos."
+        "</b>, conforme o lado ativo. Veja na aba Talentos."
       :(this.kind==="hero"
         ?"Heróis não têm talentos por enquanto — a força está na habilidade única, na raridade e nos equipamentos."
         :"Sem talentos por enquanto — nesta fase só cartas lendárias e alguns épicos têm árvore. A força dele está na habilidade, na categoria e nas sinergias do deck.");
@@ -434,16 +436,28 @@ var CardDetail={
           '<p>Na batalha, fusão normal é <b>só entre cartas iguais</b>: arraste uma carta para cima de <b>outra igual, com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até heptágono com heptágono) e solte — o resultado é uma <b>carta aleatória do seu deck</b> no nível de fusão seguinte, na casa do alvo. <b>Carta diferente ou nível diferente não funde.</b> <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, carta/forma diferente, heptágono (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana. Exceções só por habilidade própria de fusão ou reposicionamento, descritas na seção da carta que a tem.</p>'+
           '<p>A carta do deck sobe até o <b>nível 5 de mana na partida</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível), separado do nível de coleção e do nível de fusão da unidade.'+
           (isFurySpecies(this.idx)?' <b>Exceção: o Moltres não tem nível de mana</b> — ele usa o Sacrifício Ígneo, as almas e a Fúria.':"")+'</p>',false))+
-      expandBoxHTML("🧩 Talentos",'<p>'+talentInfo+'</p>',false)+
+      expandBoxHTML("✦ Talentos",'<p>'+talentInfo+'</p>',false)+
       this.actionsHTML(d);
+  },
+  talentDescHTML:function(desc){
+    /* Números em destaque na caixa de descrição, como na referência. */
+    return String(desc||"").replace(
+      /([+−-]?\d+(?:[.,]\d+)?(?:\s?%|s|×)?)/g,
+      '<strong class="talent-num">$1</strong>');
+  },
+  talentInfoHeadHTML:function(d){
+    return '<div class="talent-info-head">'+
+      '<span class="talent-info-thumb r-'+d.rarity+'">'+
+        '<img src="'+d.img+'" alt=""></span>'+
+      '<div class="talent-info-title"><h2>Info</h2><p>Talentos</p></div>'+
+      '<span class="talent-info-spacer" aria-hidden="true"></span></div>';
   },
   talentNodeHTML:function(d,def){
     var status=talentStatus(d.state,def,d.defs);
     var selected=this.selectedTalentId===def.id;
-    var stateTxt=status.state==="active"?"✓ ATIVO":
-      status.state==="switchable"?"": /* tocar alterna na hora, sem texto */
-      status.state==="available"?"Liberar · 🧩 "+def.cost:
-      "🔒 Nv. "+def.reqLevel;
+    var stateTxt=status.state==="active"?"ativo":
+      status.state==="available"?"pronto para liberar":
+      status.state==="locked"?"bloqueado":"";
     var iconInner=def.kind==="form"&&def.form
       ?'<img class="talent-form-img" src="'+imgSrc(def.form.dex,def.form.chibiKey)+'" alt="">'
       :'<span class="talent-node-glyph">'+def.icon+'</span>';
@@ -451,55 +465,52 @@ var CardDetail={
       ?'<span class="talent-lock" aria-hidden="true">🔒</span>':"";
     return '<button type="button" class="talent-node v3 '+def.kind+' '+def.side+' '+status.state+
       (selected?" selected":"")+'" data-talent="'+def.id+'" '+
-      'aria-label="Talento '+def.name+'. '+def.desc+' '+stateTxt+'">'+
+      'aria-label="Talento '+def.name+'. '+def.desc+' '+stateTxt+'"'+
+      (selected?' aria-current="true"':"")+'>'+
       '<span class="talent-node-icon">'+iconInner+lock+'</span>'+
       '<b>'+def.name+'</b>'+
-      (stateTxt?'<span class="talent-state">'+stateTxt+'</span>':"")+
     '</button>';
   },
   talentDetailHTML:function(d,def){
     if(!def)return "";
     var status=talentStatus(d.state,def,d.defs);
-    var sideTxt=def.side==="left"?"esquerda":"direita";
     var action="";
     if(status.state==="available")
       action='<button type="button" class="btn green talent-unlock-btn" id="talentUnlockBtn">'+
-        'Liberar · 🧩 '+def.cost+'</button>';
-    var stateTxt=status.state==="active"?"✓ ativo na batalha":
-      status.state==="switchable"?"toque nele para ativar":
-      status.state==="available"?"pronto para liberar":"🔒 "+status.reason;
-    return '<div class="talent-detail" aria-live="polite">'+
-      '<div class="talent-detail-head"><span class="talent-node-icon big">'+def.icon+'</span>'+
-        '<div><b>'+def.name+'</b><span>'+
-        (def.kind==="form"?"🌟 Forma final":'Fileira '+def.row)+' · '+sideTxt+
-        ' · Coleção Nv. '+def.reqLevel+' · custo 🧩 '+def.cost+
-        ' · saldo 🧩 '+(META.talentShards||0)+'</span>'+
-        '<span class="talent-detail-state">'+stateTxt+'</span></div>'+action+'</div>'+
-      '<p>'+def.desc+'</p></div>';
+        'Liberar · '+def.cost+' fragmentos</button>';
+    else
+      action='<span class="talent-status-pill '+status.state+'">'+
+        (status.state==="active"?"✓ Ativo":
+         status.state==="switchable"?"Toque para ativar":
+         "🔒 "+status.reason)+'</span>';
+    return '<section class="talent-desc-box" aria-live="polite">'+
+      '<div class="talent-desc-head"><b>'+def.name+'</b>'+
+        '<span class="talent-desc-meta">'+def.cost+' fragmentos</span>'+action+'</div>'+
+      '<p>'+this.talentDescHTML(def.desc)+'</p></section>';
   },
   talentsTabHTML:function(d){
     var st=d.state;
-    var head='<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
-        '<h2>🧩 Talentos</h2><p>'+d.baseName+
-        (d.hasTalents?' · saldo: <b>🧩 '+(META.talentShards||0)+' Fragmentos</b> · '+
-          talentUnlockedCount(st)+'/4 fileiras liberadas':'')+'</p></div></div>';
     var notice=META.talentNotice
-      ?'<p class="path-note talent-notice">'+META.talentNotice+'</p>':"";
+      ?'<p class="path-note talent-notice">'+META.talentNotice.replace(/\uD83E\uDDE9\s?/g,"")+'</p>':"";
     if(!d.hasTalents){
       var who=this.kind==="hero"
         ?"Heróis não têm árvore de talentos por enquanto: a força deles está na "+
           "habilidade única, na raridade e nos equipamentos 🎒."
         :"Nesta fase, só as cartas <b>lendárias</b> e alguns <b>épicos</b> têm talentos.";
-      return head+notice+
-        '<div class="talent-empty">'+
-          '<span class="talent-empty-icon">🌿</span>'+
-          '<h3>Sem talentos por enquanto</h3>'+
-          '<p>'+who+'</p>'+
-          '<p>O '+d.baseName+' continua forte do jeito dele: <b>'+d.ability+'</b> — '+
-          d.abilityDesc+'</p>'+
-          (d.support?'<p>'+d.support+'</p>':"")+
-          '<p>Suba o nível de coleção com cópias (até o Nv. 15) e monte sinergias no deck para ele render ainda mais.</p>'+
-        '</div>'+
+      return '<div class="talent-screen talent-screen-empty">'+
+        this.talentInfoHeadHTML(d)+
+        '<div class="talent-stage">'+notice+
+          '<div class="talent-empty">'+
+            '<span class="talent-empty-icon">🌿</span>'+
+            '<h3>Sem talentos por enquanto</h3>'+
+            '<p>'+who+'</p>'+
+            '<p>O '+d.baseName+' continua forte do jeito dele: <b>'+d.ability+'</b> — '+
+            d.abilityDesc+'</p>'+
+            (d.support?'<p>'+d.support+'</p>':"")+
+            '<p>Suba o nível de coleção com cópias (até o Nv. 15) e monte sinergias no deck para ele render ainda mais.</p>'+
+          '</div></div>'+
+        '<div class="talent-footbar"><p class="talent-board-foot">'+
+          d.baseName+' · sem árvore de talentos</p></div></div>'+
         this.actionsHTML(d);
     }
     var self=this;
@@ -521,31 +532,38 @@ var CardDetail={
       var milestone='<span class="talent-milestone m'+r.row+(active?" lit":"")+
         '" aria-label="Fileira '+r.row+', nível de coleção '+r.reqLevel+
         ', custo '+r.cost+' Fragmentos'+(active?", liberada":"")+'">'+
-        talentSymbolSVG(r.row,r.reqLevel)+
-        '<small>🧩 '+r.cost+'</small></span>';
-      return '<div class="talent-branch'+(r.row===4?" talent-final-row":"")+
+        '<i class="talent-axis" aria-hidden="true"></i>'+
+        talentSymbolSVG(r.row,r.reqLevel)+'</span>';
+      return '<div class="talent-branch row-'+r.row+
+        (r.row===4?" talent-final-row":"")+
         (active?" lit-"+active:"")+'">'+
         self.talentNodeHTML(d,left)+milestone+self.talentNodeHTML(d,right)+
       '</div>';
     }).join("");
     var spent=talentSpent(st,d.defs);
     var nextRow=TALENT_ROWS[unlocked]||null;
-    var footer=META.talentNotice?META.talentNotice:(unlocked>=4
-      ?"🏆 Todas as fileiras liberadas — toque num talento para alternar."
-      :"Próxima fileira: <b>Nv. "+nextRow.reqLevel+"</b> por 🧩 "+nextRow.cost+
-       " · "+unlocked+"/4 liberadas"+
-       (unlocked>0?" · toque num talento para alternar":""));
+    var footer=META.talentNotice?META.talentNotice.replace(/\uD83E\uDDE9\s?/g,""):(unlocked>=4
+      ?"🏆 Todas as fileiras liberadas · saldo: "+(META.talentShards||0)+" fragmentos"
+      :"Os Talentos estarão disponíveis a partir do nível <b>"+
+       nextRow.reqLevel+"</b> · custa "+nextRow.cost+
+       " fragmentos · saldo: "+(META.talentShards||0));
     return '<div class="talent-screen">'+
-      '<div class="talent-panel">'+
+      this.talentInfoHeadHTML(d)+
+      '<div class="talent-stage">'+
         this.talentDetailHTML(d,selectedDef)+
-        '<div class="talent-board" role="group" aria-label="Árvore de talentos de '+d.baseName+'">'+
+        '<button type="button" class="talent-nav prev" data-talent-step="-1" '+
+          'aria-label="Talento anterior">‹</button>'+
+        '<button type="button" class="talent-nav next" data-talent-step="1" '+
+          'aria-label="Próximo talento">›</button>'+
+        '<div class="talent-board lit-rows-'+unlocked+'" role="group" aria-label="Árvore de talentos de '+d.baseName+'">'+
           branches+
         '</div>'+
       '</div>'+
       '<div class="talent-footbar"><p class="talent-board-foot">'+footer+'</p>'+
       (spent>0
-        ?'<button class="btn secondary talent-reset" id="talentResetBtn">'+
-           (this.resetArmed?"⚠️ Confirmar reset?":"↩ Resetar · devolve 🧩 "+spent)+'</button>'
+        ?'<button class="btn secondary talent-reset" id="talentResetBtn" '+
+           'aria-label="Resetar talentos e devolver '+spent+' Fragmentos">'+
+           (this.resetArmed?"⚠️ Confirmar?":"↩ "+spent+" fragmentos")+'</button>'
         :'')+
       '</div></div>';
   },
@@ -609,7 +627,7 @@ var CardDetail={
     $("cardDetailTabs").innerHTML=
       '<button class="detail-tab'+(this.tab==="card"?" on":"")+'" data-detail-tab="card">🎴<span>Carta</span></button>'+
       '<button class="detail-tab'+(this.tab==="attrs"?" on":"")+'" data-detail-tab="attrs">📊<span>Atributos</span></button>'+
-      '<button class="detail-tab'+(this.tab==="talents"?" on":"")+'" data-detail-tab="talents">🧩<span>Talentos'+
+      '<button class="detail-tab detail-tab-talents'+(this.tab==="talents"?" on":"")+'" data-detail-tab="talents"><span>Talentos'+
         (d.hasTalents?" "+talentUnlockedCount(d.state)+"/4":"")+'</span></button>'+
       (this.kind==="hero"
         ?'<button class="detail-tab'+(this.tab==="equip"?" on":"")+'" data-detail-tab="equip">🎒<span>Equip.</span></button>':"")+
@@ -679,6 +697,18 @@ var CardDetail={
           renderMeta();
           SaveManager.persistLocal();
         }
+        self.render();
+      });
+    });
+    $("cardDetailBody").querySelectorAll("[data-talent-step]").forEach(function(b){
+      b.addEventListener("click",function(){
+        if(!d.defs.length)return;
+        var i=d.defs.findIndex(function(x){return x.id===self.selectedTalentId;});
+        var dir=+b.getAttribute("data-talent-step")||1;
+        i=((i<0?0:i)+dir+d.defs.length)%d.defs.length;
+        self.selectedTalentId=d.defs[i].id;
+        self.resetArmed=false;
+        $("cardDetailBody").scrollTop=0;
         self.render();
       });
     });

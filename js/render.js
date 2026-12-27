@@ -163,13 +163,13 @@ function layoutBattleArena(){
   if(G&&G.mode==="coop"){
     /* Mapa único do Cooperativo: altura lógica fixa e simétrica,
        para os dois lotes caberem sem achatar as casas. */
-    if(ARENA_H!==COOP_MAP_H||BY!==548)layoutCoopArena();
+    if(ARENA_H!==COOP_MAP_H||BY!==542)layoutCoopArena();
     G.hero.x=HERO_X;G.hero.y=HERO_Y;
     return;
   }
   var h=Math.round(ARENA_W*wrap.clientHeight/wrap.clientWidth);
   h=Math.max(410,Math.min(1450,h));
-  if(h===ARENA_H&&CH===96)return;
+  if(h===ARENA_H&&CH===100)return;
   layoutArena(h);
   if(G){G.hero.x=HERO_X;G.hero.y=HERO_Y;}
 }
@@ -340,7 +340,7 @@ function drawGuardiansOn(c,guardians,heroX,heroY,time){
 }
 function drawHeroOn(c,hero,time){
   if(!hero)return;
-  drawUnitPlatform(c,hero.x,hero.y+2,116,104,"heroi",0,time,{noSeal:true,colorKey:String(hero.dex)});
+  drawUnitPlatform(c,hero.x,hero.y+2,112,100,"heroi",0,time,{noSeal:true,colorKey:String(hero.dex)});
   if(hero.abilityReady){
     c.strokeStyle="rgba(255,201,60,"+(0.6+Math.sin(time*6)*0.35)+")";
     c.lineWidth=4;
@@ -531,7 +531,7 @@ function drawBoard(c,geo,view){
       (u.species!==undefined&&SPECIES[u.species])
         ?SPECIES[u.species].rarity:"comum",u.stage,time,
       {scale:(u.owner!=="partner"&&view.selected&&
-          view.selected.c===u.c&&view.selected.r===u.r)?1.07:1,
+          view.selected.c===u.c&&view.selected.r===u.r)?1.02:1,
        colorKey:(u.species!==undefined&&SPECIES[u.species]&&
         SPECIES[u.species].masterOnly)?"6-legendary"
         :(u.species!==undefined&&isFurySpecies(u.species)&&
@@ -543,7 +543,8 @@ function drawBoard(c,geo,view){
        explosão da transformação por cima do brilho da casa. */
     drawFuryForm(c,ctr,u,time,furyAnim.amount);
     drawFuryBurst(c,ctr,time,furyAnim.burst);
-    var w=((u.aura?98:88)+u.stage*3)*(geo.coop?0.80:1)*(1+0.16*furyAnim.amount)*(u.superior?1.18:1)*(u.iceKing?1.14:1)*(1+(u.pop||0)*0.35);
+    var w=((u.aura?90:82)+u.stage*2.5)*(geo.coop?0.86:1)*(1+0.16*furyAnim.amount)*(u.superior?1.18:1)*(u.iceKing?1.14:1)*(1+(u.pop||0)*0.18);
+    w=Math.min(w,geo.CW*(geo.coop?0.88:0.97));
     var uAnim=attackAnimTransform(u.atk||null);
     if(uAnim.flash>0.02){
       c.save();c.globalAlpha=uAnim.flash*0.55;
@@ -727,11 +728,11 @@ function drawBoard(c,geo,view){
       c.strokeStyle=du.aura;c.lineWidth=4;
       c.beginPath();c.ellipse(du.x,du.y+42,46,13,0,0,6.29);c.stroke();
     }
-    drawUnitPlatform(c,du.x,du.y,110,100,
+    drawUnitPlatform(c,du.x,du.y,112,100,
       (du.species!==undefined&&SPECIES[du.species])
         ?SPECIES[du.species].rarity:"comum",du.stage,time,
-      {scale:1.08,colorKey:du.chibiKey||String(du.dex)});
-    drawPokemonOn(c,du.x,du.y-8,(du.aura?100:92)+du.stage*3,du.dex,
+      {scale:1,colorKey:du.chibiKey||String(du.dex)});
+    drawPokemonOn(c,du.x,du.y-8,(du.aura?92:84)+du.stage*2.5,du.dex,
       {front:true,state:"idle",time:time,seed:5,fallback:du.fallback||"❓",
        chibiKey:du.chibiKey||null,
        facing:-Math.PI/2});

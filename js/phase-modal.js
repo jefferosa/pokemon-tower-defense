@@ -68,15 +68,7 @@ var PhaseModal={
         '</span></button>'+
       '<span class="vs">+</span>'+
       '<div class="phase-deck-slots">'+slots+'</div>'+
-    '</div>'+
-    '<details class="expand-box phase-hero-note"><summary>'+heroRarityText(hero)+' global: <b>'+heroDisp.ability+
-    '</b> — toque p/ ler tudo</summary><div class="expand-body"><p>'+heroDisp.abilityDesc+'</p>'+
-    '<p>Raridade: <b>'+heroRarityText(hero)+'</b> — quanto maior, mais forte a habilidade e mais difícil de conseguir cópias.</p>'+
-    '<p>🎒 Equipamentos: '+(heroEquipmentBonuses(hero.id).items.length
-      ?heroEquipmentBonuses(hero.id).items.map(function(it){return equipmentLabel(it);}).join(" · ")
-      :"nenhum equipado (baús/missões/passe)")+'</p>'+
-    '<p>Troque o herói na aba Heróis. Toque numa carta do time para ver atributos, talentos e a descrição completa.</p></div></details>'+
-    deckSynergyHTML(META.deck);
+    '</div>';
   },
   coopSeasonHTML:function(){
     var mod=coopMonthlyModifier(), now=new Date();
@@ -160,10 +152,9 @@ var PhaseModal={
   },
   coopChaptersHTML:function(){
     var coop=ensureCoop(), html=this.coopSeasonHTML();
-    html+='<p class="coop-dungeon-note">Toque num capítulo, escolha o andar e '+
-      'toque em <b>▶ Jogar</b>. Andar concluído pode repetir para farmar '+
-      'ouro — o baú só vem na 1ª vitória. Liberado até o <b>Andar '+
-      coop.unlocked+'</b>'+(coopInfiniteUnlocked()?" + ♾️ Infinito":"")+'.</p>';
+    html+='<p class="coop-dungeon-note">Liberado até o <b>Andar '+
+      coop.unlocked+'</b>'+(coopInfiniteUnlocked()?" + ♾️ Infinito":"")+
+      ' · baú só na 1ª vitória.</p>';
     if(this.coopClaimMsg)
       html+='<p class="coop-claim-msg">🎁 '+this.coopClaimMsg+'</p>';
     for(var st=1;st<=6;st++){
@@ -207,30 +198,14 @@ var PhaseModal={
     var cleared=!def.infinite&&coopFloorCleared(this.coopFloor);
     var deckValid=META.deck.length>=5;
     var chips=def.infinite?[
-      "♾️ Andar Infinito · base de 25 ondas e continua sem fim",
-      "🗺️ Mapa único · 🚪 portão no meio · ❤️❤️❤️ juntos da dupla",
-      "✨ Mana dividida · 🪙 ouro por onda · 🏆 recorde: "+
-        ensureCoop().infiniteBest+" ondas",
-      "⭐ Chefe a cada 5 ondas · 👑 chefão a cada 10 (tira 2 ❤️)"
+      "♾️ Andar Infinito · recorde: "+ensureCoop().infiniteBest+" ondas",
+      "🪙 Ouro por onda"
     ]:[
-      "🏰 Capítulo "+def.stage+" · "+def.stageDef.name+" · Andar "+
-        def.floor+" · "+def.name+(cleared?" · ✓ concluído":""),
-      "🗺️ Mapa único: parceiro em cima descendo, você embaixo subindo · "+
-        "❤️❤️❤️ juntos (chefão tira 2)",
-      "🌊 "+def.waves+" ondas neste andar · 👑 "+def.bossCount+" chefes",
-      "👑 "+def.bossCount+" chefes: "+def.bosses.map(function(b){
-        return (b.kind==="boss"?"👑 ":"⭐ ")+b.name+" (onda "+b.wave+")";
-      }).join(" · "),
+      "🌊 "+def.waves+" ondas · 👑 "+def.bossCount+" chefes",
       "🪙 "+formatNumber(cleared?def.goldRepeat:def.goldFirst)+
-        (cleared?" ao repetir (baú só na 1ª vitória ✓)"
-          :" na 1ª conclusão")+
         (def.isMilestone?" · "+def.milestoneChest.icon+" "+
-          def.milestoneChest.name+
-          (def.milestoneChest.kind==="legendary"
-            ?" — "+def.milestoneChest.desc:""):""),
-      "💪 Poder recomendado: nível médio ~"+def.powerLevel+" · DPS ~"+
-        formatNumber(def.recommendedDps),
-      "✨ Mana das eliminações dividida entre a dupla"
+          def.milestoneChest.name:""),
+      "💪 Poder recomendado: DPS ~"+formatNumber(def.recommendedDps)
     ];
     return '<div class="phase-modal-scroll coop-setup-scroll">'+
       '<button type="button" class="btn secondary coop-back-btn" '+
@@ -292,46 +267,22 @@ var PhaseModal={
       var fMatchArena=Math.min(fArena.n,friend.arena||1);
       title="🤝 PvP Amistoso";
       desc=(this.friendlyRematch?"Revanche contra ":"Desafiar ")+
-        (friend.display_name||"seu amigo")+
-        " para uma batalha amistosa — mesma batalha do PvP, "+
-        "sem valer troféu. Escolha o deck e envie o desafio; "+
-        "ele tem 60 segundos para aceitar.";
+        (friend.display_name||"seu amigo")+".";
       bossImg=imgSrc(6); bossAlt="Charizard, símbolo do PvP amistoso";
-      chips=["⚔️ Desafio para "+(friend.display_name||"amigo")+
-          (friend.username?" (@"+friend.username+")":""),
-        "🤝 Sem troféus — não conta para a ranqueada nem para a Trilha",
-        "🎁 Sem recompensa: é só pela diversão (nada de farmar combinando)",
-        "❤️❤️❤️ 3 corações · monstro que passa vira pressão no oponente",
-        "🏟️ Monstros e chefes na Arena "+fMatchArena+
-          " (a menor dos dois, mesmo com diferença grande)",
-        "⏱️ Monstros mais fortes pelo TEMPO, igual dos dois lados",
-        "👑 Chefe a cada 1 min, com habilidade única",
-        "⏳ O desafio vale 60 segundos e pode ser cancelado"];
+      chips=["🤝 Sem troféus nem recompensa",
+        "🏟️ Arena "+fMatchArena+" (a menor dos dois)",
+        "⏳ 60 segundos para aceitar"];
     }else if(pvp){
       var arena=currentArena(), next=nextArena(), pvpSt=pvpState();
-      var newCards=next?speciesUnlockedAtArena(next.n):[];
       title="🏆 PvP Ranqueado";
-      desc="Batalha online contra outro treinador — se ninguém aparecer, "+
-        "um bot da sua arena entra. Vença para ganhar troféus e subir de arena!";
+      desc="Vença para ganhar troféus e subir de arena.";
       bossImg=imgSrc(6); bossAlt="Charizard, símbolo do PvP ranqueado";
       chips=["⚔️ Arena "+arena.n+" · "+arena.icon+" "+arena.name,
         "🏆 "+formatNumber(pvpTrophies())+" troféus"+
           " · faltam "+formatNumber(next.trophies-pvpTrophies())+" p/ Arena "+next.n+
           (arena.prestige?" · prestígio da Liga":""),
-        "❤️❤️❤️ 3 corações · monstro que passa vira pressão no oponente",
-        "🔎 Busca primeiro na sua arena; se ninguém aparecer, amplia para uma arena acima ou abaixo",
-        "🛡️ Contra arena maior, quem está na arena menor não perde troféus se perder — e ganha normalmente se vencer",
-        "⏱️ Monstros mais fortes pelo TEMPO, igual dos dois lados — matar rápido não adianta a próxima leva",
-        "♾️ Sem limite de tempo — acaba só nos corações",
-        "👑 Chefe a cada 1 min, com habilidade única (Mr. Mime embaralha, Mewtwo baixa nível…)",
-        "🌀 Chefe absorve os monstros do campo e vira HP — só ele fica em campo até cair",
-        "🎁 Subir de arena paga 🪙 moedas + 💎 gemas + 🧩 Fragmentos + 🎒 equipamento (1 vez por arena) · herói raro na Arena 3, épico na 6 e herói 👑 lendário na 10 · carta lendária não vem por subir de arena: é sorte em baú ou compra cara na loja · depois da 10, a Liga continua a cada +300 troféus (11 aos 2.900, 12 aos 3.200…)",
-        epicLegendaryUnlockText(),
         "📊 "+pvpSt.wins+" vitórias · "+pvpSt.losses+" derrotas"+
-          (pvpSt.best?" · recorde 🏆 "+formatNumber(pvpSt.best):""),
-        newCards.length?"🎴 Arena "+next.n+" libera: "+
-          newCards.map(function(idx){return SPECIES[idx].names[0];}).join(", ")
-          :"🎴 Cartas liberadas por arena (151 de Kanto)"];
+          (pvpSt.best?" · recorde 🏆 "+formatNumber(pvpSt.best):"")];
     }else if(coop){
       var cdef=coopFloorDef(this.coopFloor);
       var cleared=!cdef.infinite&&coopFloorCleared(this.coopFloor);
@@ -375,10 +326,9 @@ var PhaseModal={
       var rewardCoins=600+this.phase*300+(clearedPhases[this.phase]?0:1000);
       var rewardGems=clearedPhases[this.phase]?0:2+Math.floor(this.phase/2);
       var rewardShards=!clearedPhases[this.phase]&&this.phase>=3?1:0;
-      chips=[p.waves+" ondas","❤️❤️❤️ 3 corações (chefão tira 2)","Inimigos: "+typeNames,"👑 Chefão final: "+p.boss,
-        "💪 Poder recomendado: DPS do deck ~"+formatNumber(Math.round(650*Math.pow(1.45,this.phase))),
-        "Recompensa: 🪙 "+formatNumber(rewardCoins)+(rewardGems?" + 💎 "+rewardGems:"")+(rewardShards?" + 🧩 "+rewardShards:"")+(clearedPhases[this.phase]?" (gemas/Fragmentos só na 1ª vitória)":""),
-        clearedPhases[this.phase]?"✓ Fase vencida · "+starTxt:"Estrelas: "+starTxt];
+      chips=["🌊 "+p.waves+" ondas","👑 Chefão final: "+p.boss,
+        "🎁 Recompensa: 🪙 "+formatNumber(rewardCoins)+(rewardGems?" + 💎 "+rewardGems:"")+(rewardShards?" + 🧩 "+rewardShards:""),
+        clearedPhases[this.phase]?"✓ Fase vencida · "+starTxt:"⭐ "+starTxt];
     }
     var deckValid=META.deck.length>=5;
     var startBtn=locked

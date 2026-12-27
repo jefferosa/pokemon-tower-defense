@@ -224,7 +224,7 @@ function furyText(){
   return "🔥 <b>Sacrifício Ígneo + Fúria Ígnea (só do Moltres):</b> o Moltres <b>não tem nível de mana na partida</b> — "+
     "ele não aparece para subir com mana e não recebe esse bônus; as outras cartas do deck continuam até o nível 5. "+
     "Com Moltres no deck, os <b>quatro cantos do tabuleiro</b> ficam marcados com chamas. "+
-    "<b>Tocar na foto do Moltres embaixo</b> (recarga de <b>15s</b>, mostrada sobre a foto) ativa o <b>🔥 Sacrifício Ígneo</b> e absorve todos os Moltres nesses cantos: "+
+    "<b>Tocar na foto do Moltres embaixo</b> (recarga de <b>15s</b>, mostrada sobre a foto) ativa o <b>🔥 Sacrifício Ígneo</b> e absorve todos os Moltres nesses cantos — sem Moltres nos cantos, ele entra em recarga e nada acontece: "+
     "devolve <b>100% do custo atual de Invocar por Moltres sacrificado</b>, os Moltres restantes ganham "+
     "<b>+20% de dano por 10s</b> e cada <b>2 sacrificados</b> invocam um <b>Guardião Ígneo</b> — no PvP ele nasce "+
     "no campo do oponente; nos outros modos, luta ao seu lado por 12s. Sem Moltres nos cantos, o toque avisa e a recarga não é consumida. "+
@@ -508,19 +508,19 @@ var PHASES = [
    sobem pela esquerda, atravessam o topo, descem pela direita e
    terminam na parte de baixo-direita, onde fica o cristal/limite que
    tira coração. O herói guarda o cristal, embaixo à direita. */
-var COLS=5, ROWS=3, BX=96, BY=199, CW=104, CH=96;
+var COLS=5, ROWS=3, BX=76, BY=210, CW=112, CH=100;
 var ARENA_W=720, ARENA_H=720;
 var PATH=[], pathSegs=[], pathLen=0;
-var PORTAL_X=48, PORTAL_Y=535, CRYSTAL_X=664, CRYSTAL_Y=535;
-var HERO_X=592, HERO_Y=535;
+var PORTAL_X=40, PORTAL_Y=544, CRYSTAL_X=680, CRYSTAL_Y=544;
+var HERO_X=612, HERO_Y=544;
 function arenaGeometry(height){
   /* Altura mínima menor e caminho mais justo ao tabuleiro: no PvP
      dividido o tabuleiro do oponente cabe sem achatar as casas e o
      do jogador não precisa de cenário exagerado para compensar. */
   var H=Math.max(410,Math.min(1450,Math.round(height)||720));
-  var by=Math.round((H-409)/2)+57;
-  var top=by-34, bottom=by+318;
-  var path=[[-60,bottom],[48,bottom],[48,top],[664,top],[664,bottom],[790,bottom]];
+  var by=Math.round((H-368)/2)+34;
+  var top=by-34, bottom=by+334;
+  var path=[[-60,bottom],[40,bottom],[40,top],[680,top],[680,bottom],[790,bottom]];
   var segs=[], len=0;
   for(var i=0;i<path.length-1;i++){
     var dx=path[i+1][0]-path[i][0], dy=path[i+1][1]-path[i][1];
@@ -528,10 +528,10 @@ function arenaGeometry(height){
     segs.push({x1:path[i][0],y1:path[i][1],x2:path[i+1][0],y2:path[i+1][1],len:segLen,start:len});
     len+=segLen;
   }
-  return {W:720,H:H,BX:96,BY:by,CW:104,CH:96,topY:top,bottomY:bottom,
+  return {W:720,H:H,BX:76,BY:by,CW:112,CH:100,topY:top,bottomY:bottom,
     path:path,segs:segs,pathLen:len,
-    portalX:48,portalY:bottom,crystalX:664,crystalY:bottom,
-    heroX:592,heroY:bottom};
+    portalX:40,portalY:bottom,crystalX:680,crystalY:bottom,
+    heroX:612,heroY:bottom};
 }
 function layoutArena(height){
   var g=arenaGeometry(height);
@@ -548,13 +548,13 @@ function layoutArena(height){
    os dois caminhos se encontram antes do portão compartilhado.
    Monstros do parceiro nascem em cima e DESCEM pela esquerda;
    os do jogador nascem embaixo e SOBEM pela esquerda. Os dois
-   fluxos se encontram no meio (48,440) e seguem juntos até o
-   portão (664,440): quem atravessa tira dos 3 corações da dupla.
+   fluxos se encontram no meio (40,440) e seguem juntos até o
+   portão (680,440): quem atravessa tira dos 3 corações da dupla.
    A geometria é simétrica (espelho y' = 880 − y), então no
    online cada jogador vê o próprio lote embaixo e o do parceiro
    em cima, no mesmo mapa. */
-var COOP_MAP_H=920, COOP_MID_Y=440, COOP_GATE_X=664;
-var COOP_MERGE_DIST=496; /* distância até o encontro no meio */
+var COOP_MAP_H=920, COOP_MID_Y=440, COOP_GATE_X=680;
+var COOP_MERGE_DIST=488; /* distância até o encontro no meio */
 /* Ajuda mútua SÓ na faixa do meio: unidade de um lado só pode
    mirar/atingir monstro do outro fluxo depois que ele entra no
    meio (dist >= COOP_MERGE_DIST, onde os caminhos se encontram e
@@ -571,7 +571,7 @@ function coopTargetableEnemies(enemies,ownerSide){
     return e&&!e.dead&&coopCanTarget(ownerSide,e);
   });
 }
-var COOP_LEAK_DIST=1112; /* distância até o portão */
+var COOP_LEAK_DIST=1128; /* distância até o portão */
 function coopPathSegs(path){
   var segs=[], len=0;
   for(var i=0;i<path.length-1;i++){
@@ -584,26 +584,26 @@ function coopPathSegs(path){
   return {segs:segs,pathLen:len};
 }
 function coopGeometry(){
-  var playerPath=[[-60,828],[48,828],[48,COOP_MID_Y],
+  var playerPath=[[-60,828],[40,828],[40,COOP_MID_Y],
     [COOP_GATE_X,COOP_MID_Y],[790,COOP_MID_Y]];
-  var partnerPath=[[-60,52],[48,52],[48,COOP_MID_Y],
+  var partnerPath=[[-60,52],[40,52],[40,COOP_MID_Y],
     [COOP_GATE_X,COOP_MID_Y],[790,COOP_MID_Y]];
   var pp=coopPathSegs(playerPath), pa=coopPathSegs(partnerPath);
-  return {coop:true,W:720,H:COOP_MAP_H,BX:96,BY:548,partnerBY:92,
-    CW:104,CH:80,midY:COOP_MID_Y,gateX:COOP_GATE_X,gateY:COOP_MID_Y,
+  return {coop:true,W:720,H:COOP_MAP_H,BX:76,BY:542,partnerBY:86,
+    CW:112,CH:84,midY:COOP_MID_Y,gateX:COOP_GATE_X,gateY:COOP_MID_Y,
     topY:52,bottomY:828,path:playerPath,segs:pp.segs,pathLen:pp.pathLen,
     partnerPath:partnerPath,partnerSegs:pa.segs,
     partnerPathLen:pa.pathLen,mergeDist:COOP_MERGE_DIST,
-    leakDist:COOP_LEAK_DIST,portalX:48,portalY:828,partnerPortalY:52,
-    crystalX:COOP_GATE_X,crystalY:COOP_MID_Y,heroX:592,heroY:828,
-    partnerHeroX:592,partnerHeroY:52};
+    leakDist:COOP_LEAK_DIST,portalX:40,portalY:828,partnerPortalY:52,
+    crystalX:COOP_GATE_X,crystalY:COOP_MID_Y,heroX:612,heroY:828,
+    partnerHeroX:612,partnerHeroY:52};
 }
 function coopPartnerGeometry(){
   var g=coopGeometry();
   return {coop:true,W:720,H:g.H,BX:g.BX,BY:g.partnerBY,CW:g.CW,CH:g.CH,
     midY:g.midY,gateX:g.gateX,gateY:g.gateY,topY:g.topY,bottomY:g.bottomY,
     path:g.partnerPath,segs:g.partnerSegs,pathLen:g.partnerPathLen,
-    portalX:48,portalY:g.partnerPortalY,crystalX:g.gateX,crystalY:g.gateY,
+    portalX:40,portalY:g.partnerPortalY,crystalX:g.gateX,crystalY:g.gateY,
     heroX:g.partnerHeroX,heroY:g.partnerHeroY};
 }
 function layoutCoopArena(){

@@ -271,7 +271,7 @@ function drawUnitPlatform(c,cx,cy,cw,ch,rarity,stage,time,opts){
   var px=cx, py=cy-ch*0.02;
   /* Forma grande, ocupando quase toda a casa: é ela que diz o
      nível, sem selo numérico embaixo. */
-  var ry=ch*0.50*(opts.scale||1), rx=Math.min(cw*0.50,ry*1.16)*(opts.scale||1);
+  var ry=ch*0.42*(opts.scale||1), rx=Math.min(cw*0.44,ry*1.22)*(opts.scale||1);
   if(f.level===2){rx*=1.02;ry*=1.03;}
   if(f.level===3){rx*=1.02;}
   if(f.level===6){rx*=1.01;}
@@ -302,8 +302,8 @@ function drawUnitPlatform(c,cx,cy,cw,ch,rarity,stage,time,opts){
   path(0,0,7);c.fillStyle="rgba(255,255,255,.13)";c.fill();
   /* contorno bem grosso: fio escuro por fora + branco largo,
      para a forma ler de longe no tamanho real da casa */
-  path(0,0,0);c.lineWidth=11;c.strokeStyle=pal.edge;c.stroke();
-  path(0,0,0);c.lineWidth=7.5;c.strokeStyle="#ffffff";c.stroke();
+  path(0,0,0);c.lineWidth=9;c.strokeStyle=pal.edge;c.stroke();
+  path(0,0,0);c.lineWidth=6;c.strokeStyle="#ffffff";c.stroke();
   path(0,0,5);c.lineWidth=2.5;c.strokeStyle=pal.edge;
   c.globalAlpha=0.75;c.stroke();c.globalAlpha=1;
   if(f.level>=7&&!opts.noSeal){
@@ -687,7 +687,7 @@ var BOARD_BG_CACHE={};
 function boardBackground(geo,phase){
   var bg=(phase&&phase.bg)||["#9ede6b","#6fbf45"];
   var pathColor=(phase&&phase.path)||"#ecd29a";
-  var key=[geo.H,geo.BY,geo.coop?1:0,geo.mirrored?1:0,
+  var key=[geo.H,geo.BX,geo.BY,geo.CW,geo.CH,geo.partnerBY||0,geo.coop?1:0,geo.mirrored?1:0,
     bg[0],bg[1],pathColor].join("|");
   var hit=BOARD_BG_CACHE[key];
   if(hit)return hit;
@@ -712,9 +712,9 @@ function boardBackground(geo,phase){
     c.stroke();c.restore();
   }
   var paths=geo.coop?[geo.partnerPath,geo.path]:[geo.path];
-  paths.forEach(function(p){strokePath(p,70,"rgba(120,84,40,.55)");});
-  paths.forEach(function(p){strokePath(p,62,pathColor);});
-  paths.forEach(function(p){strokePath(p,50,"rgba(255,255,255,.18)");});
+  paths.forEach(function(p){strokePath(p,64,"rgba(120,84,40,.55)");});
+  paths.forEach(function(p){strokePath(p,56,pathColor);});
+  paths.forEach(function(p){strokePath(p,45,"rgba(255,255,255,.18)");});
   /* pedrinhas determinísticas no caminho */
   c.fillStyle="rgba(120,84,40,.35)";
   paths.forEach(function(p){
@@ -747,16 +747,16 @@ function boardBackground(geo,phase){
     drawCells(geo.partnerBY);
     /* faixa do meio com bordas douradas */
     c.fillStyle="rgba(255,201,60,.14)";
-    c.fillRect(80,geo.midY-42,560,84);
+    c.fillRect(68,geo.midY-42,584,84);
     c.strokeStyle="rgba(255,201,60,.85)";c.lineWidth=3;
-    c.beginPath();c.moveTo(80,geo.midY-42);c.lineTo(640,geo.midY-42);
-    c.moveTo(80,geo.midY+42);c.lineTo(640,geo.midY+42);c.stroke();
+    c.beginPath();c.moveTo(68,geo.midY-42);c.lineTo(652,geo.midY-42);
+    c.moveTo(68,geo.midY+42);c.lineTo(652,geo.midY+42);c.stroke();
   }
   drawCells(geo.BY);
   /* decoração (árvores/pedras) fora do tabuleiro */
   if(typeof DECOR!=="undefined")DECOR.forEach(function(d){
     var y=d.y*geo.H/720;
-    if(y>geo.BY-50&&y<geo.BY+ROWS*geo.CH+50&&d.x>70&&d.x<650)return;
+    if(y>geo.BY-50&&y<geo.BY+ROWS*geo.CH+50&&d.x>64&&d.x<656)return;
     if(d.kind===1){
       c.fillStyle="rgba(0,0,0,.15)";
       c.beginPath();c.ellipse(d.x,y+8,16*d.s,5*d.s,0,0,6.29);c.fill();

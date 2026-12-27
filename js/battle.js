@@ -134,7 +134,7 @@ function moltresDockStatus(){
   return {cdLeft:cdLeft,cdTotal:cdTotal,corners:corners,
     souls:G&&G.moltres?(G.moltres.souls||0):0,
     threshold:moltresSoulsThreshold(tb),
-    ready:!!(G&&!G.over&&cdLeft<=0&&corners>0)};
+    ready:!!(G&&!G.over&&cdLeft<=0)};
 }
 function buildBattleCards(){
   var dm=$("deckMini"); dm.innerHTML="";
@@ -145,7 +145,7 @@ function buildBattleCards(){
     b.className="dm r-"+sp.rarity;
     b.id="battleCard-"+idx;
     var noMana=hasNoManaLevel(idx);
-    b.innerHTML='<span class="dm-level">'+(noMana?"🔥":"L.1")+'</span>'+
+    b.innerHTML='<span class="dm-level">'+(noMana?"":"L.1")+'</span>'+
       '<img src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt="">'+
       (noMana?'<span class="dm-ability-seal" aria-hidden="true">🔥</span>'
         :'<span class="dm-up" aria-hidden="true">⬆</span>')+
@@ -162,31 +162,25 @@ function updateBattleCards(){
     var sp=SPECIES[idx], level=battleCardLevel(idx), maxed=level>=BATTLE_CARD_MAX;
     var noMana=hasNoManaLevel(idx);
     var cost=maxed||noMana?0:battleCardCost(level);
-    b.querySelector(".dm-level").textContent=noMana?"🔥":"L."+level;
+    b.querySelector(".dm-level").textContent=noMana?"":"L."+level;
     b.classList.toggle("maxed",maxed&&!noMana);
     b.classList.toggle("no-mana-level",noMana);
     b.classList.toggle("can-up",!noMana&&!maxed&&!G.over&&G.mana>=cost);
     if(noMana){
-      /* Estado da habilidade sobre a foto: selo 🔥, varredura de
-         recarga e linha compacta cantos/almas, sem botão separado. */
+      /* Estado da habilidade sobre a foto, sem texto: só selo 🔥,
+         varredura de recarga e brilho quando pronta. */
       var st=moltresDockStatus();
-      b.querySelector(".dm-cost").textContent=
-        (st.cdLeft>0?"⏳ "+Math.ceil(st.cdLeft)+"s"
-          :st.corners>0?"🔥 "+st.corners+" no canto"
-          :"cantos vazios")+" · almas "+st.souls+"/"+st.threshold;
+      b.querySelector(".dm-cost").textContent="";
       b.style.setProperty("--ability-cd",
         (st.cdTotal>0?Math.round(st.cdLeft/st.cdTotal*100):0)+"%");
       b.classList.toggle("ability-ready",st.ready);
-      b.classList.toggle("ability-empty",st.cdLeft<=0&&st.corners===0);
+      b.classList.remove("ability-empty");
       b.classList.toggle("ability-cooldown",st.cdLeft>0);
       var estado=st.cdLeft>0?"em recarga por "+Math.ceil(st.cdLeft)+"s"
-        :st.corners>0?st.corners+" Moltres no canto, pronta"
-        :"sem Moltres nos cantos marcados";
+        :"pronta";
       b.setAttribute("aria-label",speciesDisplay(idx).name+
-        " — toque na foto para ativar o Sacrifício Ígneo ("+estado+
-        "; almas "+st.souls+" de "+st.threshold+").");
-      b.title=speciesDisplay(idx).name+" · toque na foto: Sacrifício Ígneo ("+
-        estado+" · almas "+st.souls+"/"+st.threshold+")";
+        " — toque na foto para ativar o Sacrifício Ígneo ("+estado+").");
+      b.title=speciesDisplay(idx).name+" · Sacrifício Ígneo ("+estado+")";
       return;
     }
     b.querySelector(".dm-cost").textContent=maxed?"Nv. 5 MÁX":"🧪 "+cost;
@@ -528,17 +522,24 @@ function moltresBoardOpts(state,tb,time){
     moltresFuryDmgPerMoltres:(tb&&tb.furyDmgPerMoltres)||0
   };
 }
-/* Ativa o Sacrifício num tabuleiro qualquer. Sem Moltres nos
-   cantos ou em recarga: devolve {ok:false,reason} sem consumir
-   nada. Com sucesso: absorve os cantos, almas, bônus e quantos
-   guardiões nascem (1 a cada 2 sacrificados). A mana devolvida é
-   100% do custo atual de Invocar por Moltres sacrificado. */
+/* Ativa o Sacrifício num tabuleiro qualquer. Em recarga: devolve
+   {ok:false,reason} sem reiniciar nada. Sem Moltres nos cantos:
+   ativa mesmo assim, entra em recarga e nada acontece (sem almas,
+   bônus, guardião ou mana). Com Moltres nos cantos: absorve os
+   cantos, almas, bônus e quantos guardiões nascem (1 a cada 2
+   sacrificados). A mana devolvida é 100% do custo atual de
+   Invocar por Moltres sacrificado. */
 function applyMoltresSacrifice(board,state,tb,time,summonCostValue){
   if(!state||!state.inDeck)return {ok:false,reason:"no-moltres"};
   if(time<(state.cdUntil||0))
     return {ok:false,reason:"cooldown",cdLeft:state.cdUntil-time};
   var corners=moltresCornerUnits(board);
-  if(!corners.length)return {ok:false,reason:"empty-corners"};
+  if(!corners.length){
+    state.cdUntil=time+moltresSacrificeCd(tb);
+    return {ok:true,empty:true,count:0,corners:[],mana:0,
+      soulsGained:0,souls:state.souls||0,guardians:0,
+      buff:0,buffUntil:state.buffUntil||0,cdUntil:state.cdUntil};
+  }
   var souls=0;
   corners.forEach(function(u){
     souls+=(tb&&tb.soulsByFusion)?fusionLevel(u.stage):1;
@@ -1651,21 +1652,23 @@ function useSacrifice(){
       toast("🔥 Sacrifício em recarga: "+Math.ceil(gst.cdLeft)+"s");
       updateBattleCards();return false;
     }
-    if(gst.corners===0){
-      toast("🔥 Sem Moltres nos cantos marcados");
-      updateBattleCards();return false;
-    }
+    /* Cantos vazios também ativa: o anfitrião aplica a recarga. */
     COOP.sendAction({kind:"sacrifice"});return true;
   }
   var idx=furySpeciesIdx(), tb=talentBonuses(idx);
   var ev=applyMoltresSacrifice(G.board,G.moltres,tb,G.time,summonCost());
   if(!ev.ok){
-    if(ev.reason==="empty-corners")
-      toast("🔥 Sem Moltres nos cantos marcados");
-    else if(ev.reason==="cooldown")
+    if(ev.reason==="cooldown")
       toast("🔥 Sacrifício em recarga: "+Math.ceil(ev.cdLeft)+"s");
     updateBattleCards();
     return false;
+  }
+  if(ev.empty){
+    /* Ativou sem Moltres nos cantos: só a recarga, nada acontece. */
+    updateHUD();
+    if(window.PVP)PVP.notifyLocalChange();
+    if(window.COOP)COOP.notifyLocalChange();
+    return true;
   }
   gainMana(ev.mana);
   ev.corners.forEach(function(u){

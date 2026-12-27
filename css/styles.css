@@ -2551,7 +2551,7 @@ canvas#arena{touch-action:none}
    (js/render.js), então a casa tem a mesma proporção dos dois lados.
    ===================================================================== */
 #battleScreen.pvp-split .opp-arena-wrap{
-  width:min(94%,calc(27dvh * 720 / 440));
+  width:min(98%,calc(28.5dvh * 720 / 440));
   height:auto;aspect-ratio:720/440;flex:0 0 auto;align-self:center;
   border:2px solid rgba(255,255,255,.22);border-top:0;
   border-radius:0 0 14px 14px;background:#5da24e;
@@ -3243,18 +3243,18 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 #battleScreen.coop-map .wave-banner{display:block!important}
 #battleScreen.coop-map .arena-wrap{
   flex:1 1 auto;min-height:0;align-self:center;
-  width:min(100%,var(--app-width),calc((100dvh - 248px)*720/920));
+  width:min(100%,var(--app-width),calc((100dvh - 236px)*720/920));
   aspect-ratio:720/920;max-height:100%;
 }
 #battleScreen.coop-map canvas#arena{width:100%;height:100%}
 @media (max-height:700px){
   #battleScreen.coop-map .arena-wrap{
-    width:min(100%,var(--app-width),calc((100dvh - 240px)*720/920));
+    width:min(100%,var(--app-width),calc((100dvh - 228px)*720/920));
   }
 }
 @media (max-height:600px){
   #battleScreen.coop-map .arena-wrap{
-    width:min(100%,var(--app-width),calc((100dvh - 232px)*720/920));
+    width:min(100%,var(--app-width),calc((100dvh - 220px)*720/920));
   }
 }
 
@@ -3961,3 +3961,7 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .mode-caption{font-size:10.5px}
   .home-menu-item{min-height:56px}
 }
+
+/* 1.63: Moltres no dock sem texto; tabuleiro maior sem sobreposição. */
+.deck-mini .dm.no-mana-level .dm-cost,
+.deck-mini .dm.no-mana-level .dm-level{display:none}

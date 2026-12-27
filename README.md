@@ -1190,3 +1190,22 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
   próxima arena, recorde V/D, escolha/montar decks e Procurar oponente.
   Campanha/Cooperativo/amistoso no mesmo espírito, mantendo deck,
   fase/andar e recompensas essenciais.
+
+## Atualização troca todos os arquivos (1.64)
+
+- Causa do bug "modal antigo continua": só o HTML era recarregado com
+  `?v=`; CSS, JS e folhas de sprite iam sem versão e o aparelho
+  (navegador/WebView) reaproveitava o cache velho, mesmo após aceitar
+  a atualização obrigatória.
+- Agora TODOS os assets locais levam `?v=<contentVersion>`:
+  `css/styles.css` e os 30 `js/*.js` no `index.html`, e as folhas
+  `assets/sprites-chibi/sheet-*.webp`/`attack-*.webp` e
+  `assets/moltres.png` via `ASSET_V` (`js/utils.js`/`js/anim-sprites.js`),
+  derivado de `window.GAME_CONTENT_VERSION` embutido no `index.html`.
+- `js/update-check.js` compara a versão publicada também com a versão
+  embutida na página: HTML velho em cache se autocorrige pedindo a
+  atualização, mesmo se o registro local já dizia estar atualizado.
+- **Checklist de cada publicação:** subir `contentVersion` no
+  `version.json`, trocar `GAME_CONTENT_VERSION` e todos os `?v=` do
+  `index.html` para o mesmo número. Login e save intactos; sem APK novo
+  (a casca já limpa o cache ao aplicar atualização e carrega `?v=`).

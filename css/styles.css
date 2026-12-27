@@ -3112,39 +3112,37 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   box-shadow:0 0 0 2px rgba(255,176,60,.55),0 0 14px rgba(255,123,60,.55)}
 .deck-mini .dm.no-mana-level img{filter:drop-shadow(0 5px 6px rgba(0,0,0,.45))}
 .deck-mini .dm.no-mana-level .dm-cost{color:#ffd93c}
-/* Botão Sacrifício Ígneo ao lado de Invocar. */
-.summon-bar .sacrifice-btn{
-  flex:0 0 auto;width:124px;min-height:46px;height:46px;padding:4px 6px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
-  border-radius:15px;border:2px solid rgba(255,176,60,.85);
-  background:linear-gradient(180deg,#9a3412,#431407);color:#fff;
-  font-family:"Baloo 2",sans-serif;line-height:1.08;
-  box-shadow:0 5px 0 #2a0d02,0 8px 18px rgba(0,0,0,.4)}
-.summon-bar .sacrifice-btn.hidden{display:none}
-.summon-bar .sacrifice-btn .sacrifice-title{font-size:15.5px;font-weight:900;white-space:nowrap}
-.summon-bar .sacrifice-btn .sacrifice-sub{font-size:10.5px;font-weight:900;color:#ffd93c;white-space:nowrap}
-.summon-bar .sacrifice-btn.ready{
-  background:linear-gradient(180deg,#ea580c,#7c2d12);
-  box-shadow:0 5px 0 #431407,0 0 16px rgba(255,150,40,.75)}
-.summon-bar .sacrifice-btn.empty{opacity:.78}
-.summon-bar .sacrifice-btn:disabled{opacity:.62;filter:grayscale(.25)}
-#battleScreen.pvp-split .summon-bar .sacrifice-btn{
-  width:112px;min-height:42px;height:42px}
-#battleScreen.pvp-split .summon-bar .sacrifice-btn .sacrifice-title{font-size:14px}
-#battleScreen.pvp-split .summon-bar .sacrifice-btn .sacrifice-sub{font-size:9.5px}
+/* Habilidade na foto do dock (carta sem nível de mana, ex.:
+   Moltres): selo 🔥, varredura de recarga sobre a foto e linha
+   compacta cantos/almas. Sem botão separado. */
+.deck-mini .dm.no-mana-level{overflow:hidden}
+.deck-mini .dm.no-mana-level::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;
+  background:conic-gradient(from -90deg,rgba(10,5,2,.62) var(--ability-cd,0%),transparent var(--ability-cd,0%));
+  pointer-events:none;z-index:2}
+.deck-mini .dm.no-mana-level .dm-level,
+.deck-mini .dm.no-mana-level .dm-cost{z-index:3}
+.deck-mini .dm-ability-seal{
+  position:absolute;top:2px;right:4px;z-index:3;
+  width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+  font-size:14px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 50% 35%,#ffd93c,#ea580c 72%,#7c2d12);
+  border:2px solid rgba(255,255,255,.85);
+  box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.deck-mini .dm.no-mana-level .dm-cost{
+  font-size:10.5px;letter-spacing:-.2px;color:#ffd93c}
+.deck-mini .dm.no-mana-level.ability-ready{
+  border-color:#ffd93c;
+  box-shadow:0 0 0 2px rgba(255,217,60,.9),0 0 18px rgba(255,150,40,.9)}
+.deck-mini .dm.no-mana-level.ability-ready .dm-ability-seal{
+  animation:cardUpBounce .7s infinite alternate}
+.deck-mini .dm.no-mana-level.ability-empty .dm-ability-seal{
+  filter:grayscale(.7) brightness(.8)}
+@media (prefers-reduced-motion:reduce){
+  .deck-mini .dm.no-mana-level.ability-ready .dm-ability-seal{animation:none}
+}
 /* Atributos da carta em 6 caixas (dano/intervalo/alvo/crítico/bônus/recarga). */
 .detail-stats.species-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media (max-width:380px){
-  .summon-bar{gap:6px;padding-left:6px;padding-right:6px}
-  .summon-bar .mana-box{min-width:58px;padding:0 7px}
-  .summon-bar .sacrifice-btn{width:112px}
-  .summon-bar .sacrifice-btn .sacrifice-title{font-size:14px}
-  .summon-bar .sacrifice-btn .sacrifice-sub{font-size:9.5px}
-  #battleScreen.pvp-split .summon-bar .sacrifice-btn{width:104px}
-}
-@media (max-height:700px){
-  .summon-bar .sacrifice-btn{min-height:42px;height:42px}
-}
 
 /* ===== Cooperativo em capítulos (1.30) ===== */
 .coop-modifier{
@@ -3898,18 +3896,10 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 .home-deck .deck-slot .slot-level{font-size:11px}
 .mode-pvp-row{flex:0 0 auto;display:flex;flex-direction:column;gap:5px}
 .mode-big-pvp{min-height:64px;font-size:clamp(22px,6.2vw,27px);border-radius:22px}
-.home-menu-btn{
-  position:relative;flex:0 0 auto;width:100%;min-height:56px;border-radius:18px;
-  display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;
-  padding:10px 16px;cursor:pointer;font:inherit;
-  font-family:"Baloo 2";font-weight:900;font-size:20px;color:#fff;
-  background:linear-gradient(180deg,#334155,#1e293b);
-  border:1.5px solid rgba(147,197,253,.45);
-  box-shadow:0 5px 0 #0b1226,0 12px 22px rgba(0,0,0,.35);
-}
-.home-menu-btn:active{transform:translateY(3px)}
-.home-menu-hint{font-size:12px;font-weight:850;color:#bfdbfe}
-.home-menu-btn .prog-badge{position:absolute;top:-8px;right:-6px}
+/* Menu nos três riscos ☰ do topo, no lugar da engrenagem:
+   só o ícone, com selo de pendências quando houver. */
+.home-menu-top-btn{position:relative;font-size:23px;font-weight:900;line-height:1}
+.home-menu-top-btn .prog-badge{position:absolute;top:-7px;right:-7px;z-index:2}
 .mode-row{flex:0 0 auto;gap:12px;padding-top:0}
 .mode-choice{gap:5px}
 .mode-big{min-height:60px;font-size:clamp(18px,5.4vw,23px);border-radius:20px}
@@ -3943,7 +3933,6 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .home-deck .deck-slot{padding:5px 2px}
   .home-deck .deck-slot img{height:26px}
   .mode-big-pvp{min-height:52px}
-  .home-menu-btn{min-height:46px;font-size:18px;padding:7px 14px}
   .mode-big{min-height:50px}
 }
 @media (max-height:600px){
@@ -3968,8 +3957,6 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .home-deck .deck-slot .slot-level{font-size:9.5px}
   .mode-big-pvp{min-height:46px;font-size:20px}
   #homePvpInfo{display:none}
-  .home-menu-btn{min-height:42px;font-size:17px;padding:6px 12px}
-  .home-menu-hint{display:none}
   .mode-big{min-height:44px;font-size:16.5px}
   .mode-caption{font-size:10.5px}
   .home-menu-item{min-height:56px}

@@ -1579,3 +1579,30 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
 - Versão 1.73 obrigatória, contentVersion 74, todos os `?v=74`
   (checklist da 1.64). Sem APK novo, nenhum SQL novo, nenhuma
   regra/economia/save alterado.
+
+## Sprite do Zapdos carregado (1.74)
+
+- Pedido de 27/12/2026 com imagem do Tesla carregado: sprite
+  chibi nova do **Zapdos carregado** (parado + ataque), gerada a
+  partir do Zapdos atual no estilo aprovado — olhos ciano
+  brilhando, arcos/faíscas ciano ao redor das asas e da crista,
+  pontas das penas azul-marinho, orbes de energia nas pontas das
+  asas, pose imponente, sem bobinas. Chave `145-charged` nas
+  folhas `sheet-2.webp`/`attack-2.webp` (fundo branco removido,
+  conferida sobre fundo de tabuleiro verde/areia em tamanho de
+  casa).
+- Em campo, Zapdos com cargas iguais ao nível de fusão usa a
+  sprite carregada; ao descarregar volta à normal. Vale jogador,
+  bot/oponente espelhado do PvP, cooperativo (dois lotes) e
+  arrasto — todos já levavam `zapdosCharged`/cargas na view, a
+  troca é centralizada em `zapdosChargedChibiKey` no
+  `js/render.js`, com pré-carga da folha para não piscar.
+  Contador de cargas, anel e selo ⚡ CARREGADO mantidos.
+- **Megawatt + carregado:** variante própria
+  `145-megawatt-charged` (parado + ataque, bobinas/orbes visíveis
+  com arcos mais fortes e olhos ciano), para a forma do talento
+  15 continuar distinguível; símbolo de fusão dourado nessa
+  variante e ciano no carregado comum.
+- Versão 1.74 obrigatória, contentVersion 75, todos os `?v=75`
+  (checklist da 1.64). Sem APK novo, nenhum SQL novo, nenhuma
+  regra/número/save alterado.

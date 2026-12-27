@@ -1,6 +1,6 @@
-/* Tela inicial (hub limpo): herói/deck em destaque,
-   seleção de modo (Campanha e Cooperativo) e atalhos para
-   Coleção, Heróis, Baús e Loja. */
+/* Tela inicial limpa: perfil/arena enxutos, herói+deck em bloco
+   único, PvP em destaque, Campanha/Cooperativo lado a lado e um
+   menu só agrupando Missões, Passe, Trilha, Carreira e Amigos. */
 function renderHome(){
   var hero=heroById(META.heroId), disp=heroDisplay(hero);
   var img=$("homeHeroImg");
@@ -9,7 +9,7 @@ function renderHome(){
   if(profileImg){profileImg.src=imgSrc(disp.dex);profileImg.alt="Herói "+disp.name;}
   $("homeProfileName").textContent=
     (window.Account&&Account.user)?Account.displayName():"Treinador Pokémon";
-  $("homeProfileMeta").textContent=heroRarityText(hero)+" "+disp.name+" · salvo ✓";
+  $("homeProfileMeta").textContent=heroRarityText(hero)+" "+disp.name;
   $("homeHeroLevel").textContent=heroRarity(hero).icon+" "+heroRarity(hero).label+" · Nv. "+META.heroes[hero.id].level;
   $("homeHeroLevel").className="hero-level-badge r-"+hero.rarity;
   $("homeHeroName").textContent=heroRarity(hero).icon+" "+disp.name;
@@ -47,9 +47,8 @@ function renderHome(){
   $("homeArenaLabel").textContent="Arena "+arena.n+" · "+arena.icon+" "+arena.name;
   $("homeArenaFill").style.width=Math.round(arenaProgress()*100)+"%";
   $("homeArenaInfo").textContent="🏆 "+formatNumber(trophies)+
-    " · faltam "+formatNumber(next.trophies-trophies)+" p/ Arena "+next.n+
-    (arena.prestige?" · prestígio da Liga":"");
-  $("homePvpInfo").textContent="Vença p/ subir de arena";
+    " · faltam "+formatNumber(next.trophies-trophies)+" p/ Arena "+next.n;
+  $("homePvpInfo").textContent="Vença e suba de arena";
   /* Aviso da migração de escada/prêmios: mostra uma vez, já logado. */
   if(META.arenaRewardNotice&&window.Account&&Account.user&&
      !(window.ADMIN&&ADMIN.enabled)){
@@ -65,8 +64,7 @@ function renderHome(){
     ?"🎁 Baú do Andar "+pendingChests[0]+" pronto p/ resgatar!"
     :coopInfiniteUnlocked()
     ?"♾️ Andar Infinito liberado · recorde "+coop.infiniteBest+" ondas"
-    :coopStage.icon+" Estágio "+coopStage.stage+" · Andar "+
-     coop.unlocked+" de 100 · farm de ouro 🪙";
+    :coopStage.icon+" Andar "+coop.unlocked+" de 100 · farm de ouro 🪙";
 }
 function formatNumber(n){
   return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
@@ -76,11 +74,22 @@ $("modePvpBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);Pha
 $("modeCampaignBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("campaign");});
 $("modeCoopBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openCoop();});
 $("homeHelpBtn").addEventListener("click",function(){$("helpOverlay").classList.add("show");});
-$("modeMissionsBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("missions");});
-$("modePassBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("pass");});
-$("modeTrophyBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("trophies");});
-$("modeCareerBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("career");});
-$("modeFriendsBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("friends");});
+/* Um menu só: abre o painel com Missões, Passe, Trilha, Carreira
+   e Amigos; escolher um item fecha o painel e abre a tela dele. */
+function openHomeMenu(){$("homeMenuOverlay").classList.add("show");}
+function closeHomeMenu(){$("homeMenuOverlay").classList.remove("show");}
+$("homeMenuBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);openHomeMenu();});
+$("closeHomeMenuBtn").addEventListener("click",closeHomeMenu);
+$("homeMenuOverlay").addEventListener("click",function(ev){
+  if(ev.target===$("homeMenuOverlay"))closeHomeMenu();
+});
+[["modeMissionsBtn","missions"],["modePassBtn","pass"],
+ ["modeTrophyBtn","trophies"],["modeCareerBtn","career"],
+ ["modeFriendsBtn","friends"]].forEach(function(pair){
+  $(pair[0]).addEventListener("click",function(){
+    beep(880,.08,"sine",.05);closeHomeMenu();showTab(pair[1]);
+  });
+});
 $("homeArenaBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("trophies");});
 /* Selos de resgate pendente nos botões do hub. */
 (function(){
@@ -93,6 +102,10 @@ $("homeArenaBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);s
     if(pb){pb.textContent=badges.pass;pb.classList.toggle("hidden",!badges.pass);}
     if(tb){tb.textContent=badges.trophies;tb.classList.toggle("hidden",!badges.trophies);}
     if(cb){cb.textContent=badges.career;cb.classList.toggle("hidden",!badges.career);}
+    var fb=$("friendsBadge"), menuBadge=$("homeMenuBadge");
+    var pending=(badges.missions||0)+(badges.pass||0)+(badges.trophies||0)+
+      (badges.career||0)+((fb&&!fb.classList.contains("hidden"))?(parseInt(fb.textContent,10)||0):0);
+    if(menuBadge){menuBadge.textContent=pending;menuBadge.classList.toggle("hidden",!pending);}
   };
 })();
 $("homeHeroInfo").addEventListener("click",function(){CardDetail.openHero(META.heroId);});

@@ -218,6 +218,8 @@ var Friends={
       badge.textContent=incoming;
       badge.classList.toggle("hidden",!incoming);
     }
+    /* Selo do botão Menu do hub soma pedidos de amizade pendentes. */
+    if(window.renderHome)renderHome();
   },
 
   /* ----- convite para o Cooperativo ----- */

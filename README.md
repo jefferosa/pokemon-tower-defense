@@ -1827,3 +1827,22 @@ Sem APK novo e sem SQL novo; números, economia e save intactos.
   do arrasto, e se um alvo válido mesmo assim não executar
   (ex.: envio ao anfitrião do cooperativo), o jogo avisa
   "🃏 Cópia não foi — tente de novo!" em vez de silêncio.
+
+## Mime Jr. e Mr. Mime chibi de verdade (1.78)
+
+Atualização obrigatória (`contentVersion 79`, todos os `?v=79`).
+Sem APK novo e sem SQL novo; regras, números e save intactos.
+
+- As sprites da 1.77 ficaram em proporção normal; refeitas no
+  **chibi dos outros Pokémon**: cabeça enorme vista de cima
+  ocupando a maior parte da sprite, corpinho bem curto embaixo e
+  contorno grosso, comparadas lado a lado com Pikachu, Charizard
+  e Celebi em tamanho de casa (~96px) sobre grama e areia.
+- **Mime Jr.** (chapéu azul pontudo com bolinha branca, rosto
+  rosa, nariz vermelho, círculo vermelho no peito), **Mr. Mime**
+  (cabelo azul em duas pontas, ombros/joelhos rosas, círculo rosa
+  no peito, mãos brancas, sapatos azuis de palhaço) e a **forma
+  de talento 15** (cartola roxa, gravata borboleta, capa roxa,
+  argolas douradas), parado + ataque, empacotados nas mesmas
+  células das folhas sem deslocar as demais. Fontes novas em
+  `assets/sprites-chibi/mime-src/*-chibi-*.png`.

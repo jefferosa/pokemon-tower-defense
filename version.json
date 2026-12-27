@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Tabuleiro um pouco maior, sem um Pokémon por cima do outro. Moltres sem texto no dock e Sacrifício pode ativar mesmo com os cantos vazios (entra em recarga). Modal do PvP limpo, só o essencial.",
-  "contentVersion": 64,
-  "contentVersionName": "1.63",
+  "changelog": "Correção da atualização: agora ela troca todos os arquivos do jogo (telas, estilos e imagens), sem reaproveitar arquivos antigos guardados no aparelho.",
+  "contentVersion": 65,
+  "contentVersionName": "1.64",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.63"
+  "version": "1.64"
 }

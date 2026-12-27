@@ -4390,3 +4390,65 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .talent-desc-box p{font-size:13px;line-height:1.36;max-height:none}
   .attr-tile{min-height:56px}
 }
+
+/* ===== 1.73: layout no navegador do PC (telas largas) =====
+   Causa do print de 27/12/2026: a 1.72 pôs o detalhe da carta em
+   100vw, então no PC a aba Talentos esticava de ponta a ponta
+   (nós longe do eixo, linhas enormes, nomes sobre as linhas),
+   enquanto o resto do app já era uma coluna de --app-width
+   (560px) centralizada. Correção só de CSS, sem mudar regra:
+   - detalhe da carta/herói: tela cheia no celular, mas nunca
+     mais largo que a coluna do app; no PC fica centralizado
+     com fundo discreto ao redor, igual ao hub/batalha;
+   - árvore de talentos volta a ser compacta (nós perto do eixo,
+     linhas curtas) e preenche a altura da coluna sem deixar
+     um vazio azul embaixo no monitor alto;
+   - modais largos (baú), toast e chip de chefe ganham teto na
+     mesma largura, para nada esticar além da coluna. */
+#cardDetailOverlay .card-detail-modal{
+  width:min(100vw,var(--app-width));
+  max-width:var(--app-width);
+  margin:0 auto;
+}
+.modal.wide{max-width:min(94vw,var(--app-width))}
+.toast{max-width:min(92vw,520px)}
+.boss-chip{max-width:min(72vw,400px)}
+.auth-card{width:min(100vw,var(--app-width));margin:0 auto}
+
+/* Talentos: a tela ocupa a altura da coluna e a árvore distribui
+   as 4 fileiras nela (como na referência), sem esticar na
+   horizontal. Em tela baixa o corpo do detalhe rola por dentro,
+   com a altura mínima de cada fileira preservada. */
+.talent-screen{height:auto;min-height:100%}
+.talent-screen-empty{min-height:0}
+.talent-stage{flex:1;min-height:0}
+.talent-board{
+  flex:1;min-height:0;
+  grid-template-rows:repeat(4,minmax(0,1fr));
+}
+.talent-board::before{
+  top:calc(var(--talent-row-pad) + var(--talent-icon)/2);
+  bottom:calc(25% - var(--talent-row-pad) - var(--talent-icon)/2);
+}
+.talent-board.lit-rows-1::before{
+  background:linear-gradient(180deg,#a3e635 0 33.4%,#5b7a99 33.4% 100%);
+}
+.talent-board.lit-rows-2::before{
+  background:linear-gradient(180deg,#a3e635 0 66.7%,#5b7a99 66.7% 100%);
+}
+.talent-board.lit-rows-3::before{
+  background:linear-gradient(180deg,#a3e635 0 100%,#5b7a99 100% 100%);
+}
+.talent-branch.talent-final-row .talent-node.v3{width:min(46%,190px)}
+
+@media (min-width:561px){
+  /* PC/tablet largo: coluna do app com bordas e sombra, fundo
+     discreto ao redor — hub, batalha, login e detalhe iguais. */
+  .wrap,#battleScreen,.auth-card,
+  #cardDetailOverlay .card-detail-modal{
+    border-left:1px solid rgba(255,255,255,.16);
+    border-right:1px solid rgba(255,255,255,.16);
+    box-shadow:0 0 55px rgba(0,0,0,.55);
+  }
+  #cardDetailOverlay{background:rgba(3,8,28,.82)}
+}

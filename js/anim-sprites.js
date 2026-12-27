@@ -1,31 +1,24 @@
-/* ===== VISUAL DE BATALHA (personagens animados de verdade) =====
-   Câmera de cima com leve inclinação, Pokémon DE FRENTE, grandes
-   na casa (70–100%), como torres plantadas — e ANIMADOS quadro a
-   quadro: o ciclo oficial animado de frente de cada espécie
-   (sprites animados da geração V, GIF por dex) é decodificado
-   aqui mesmo, sem biblioteca externa, e tocado no canvas SÓ
-   quando há ação:
+/* ===== VISUAL DE BATALHA (sprites chibi de cima) =====
+   Personagens no estilo chibi top-down: cabeça enorme vista de
+   cima-frente, corpinho curto embaixo, contorno escuro grosso e
+   sombreamento cartoon brilhante (3 folhas em
+   assets/sprites-chibi/sheet-*.webp, com transparência, mapa
+   CHIBI_MAP abaixo; formas de talento pelo dex da forma e o
+   Charizard Lendário na chave "6-legendary"). Regras do movimento:
    - parado no tabuleiro (unidade, herói, guardião, arrastando):
-     IMÓVEL na pose de frente da arte oficial grande sobre a
-     plataforma — sem ciclo idle, sem balanço, sem virada, e sem
-     nem baixar/decodificar o GIF;
-   - atacar (unidade) ou usar a habilidade (herói): aí sim toca
-     o ciclo animado durante o golpe, com avanço/recuo mirando o
-     alvo (attackAnimTransform) + flash no disparo, e volta à
-     pose parada ao terminar;
+     IMÓVEL sobre a plataforma — sem idle, sem balanço, sem virada;
+   - atacar (unidade) ou usar a habilidade (herói): aí sim anima,
+     com avanço/recuo mirando o alvo (attackAnimTransform),
+     squash-and-stretch do golpe e flash, voltando à pose parada;
    - dano: flash branco (silhueta), recuo e amassada;
    - morrer: cai de lado, afunda e some (fantasma só visual);
-   - monstros do caminho menores que a casa, ciclo preso à
-     distância percorrida (parou/congelou, o ciclo para junto);
+   - monstros do caminho menores que a casa, balanço de caminhada
+     preso à distância percorrida (parou/congelou, fica imóvel);
      chefões bem maiores. Sem espelhar a imagem de um lado para
      o outro: o personagem fica de frente, só inclina de leve.
-   Todos os dex do jogo (115) têm GIF animado nessa fonte. O GIF
-   baixa sob demanda (só de quem está atacando ou andando pelo
-   caminho), os quadros decodificados ficam em cache com teto de
-   espécies e, enquanto carrega ou se a rede falhar, o golpe sai
-   com a arte oficial parada + avanço/flash como reserva — o jogo
-   nunca quebra por causa do visual. Pixel art ampliada
-   sem borrar (imageSmoothing desligado no desenho do quadro).
+   Se o sprite chibi de uma espécie faltar ou falhar, cai para o
+   ciclo animado oficial (GIF decodificado aqui mesmo) e depois
+   para a arte oficial parada — o jogo nunca quebra pelo visual.
    A plataforma colorida por raridade + pontinhos de rank ficam em
    drawUnitPlatform. É só visual: nenhuma regra de batalha muda. */
 
@@ -294,6 +287,112 @@ function silhouetteFor(dex,dw,color){
   return cv;
 }
 
+
+/* ---- sprites chibi top-down (assets do próprio jogo) ----
+   Os 140 sprites vivem em 3 folhas (assets/sprites-chibi/
+   sheet-0.webp, sheet-1.webp, sheet-2.webp; grade de células
+   256x256) para a publicação ser viável. CHIBI_MAP diz onde
+   cada chave (dex, forma de talento ou "6-legendary") está:
+   [folha, x, y, largura, altura]. A folha baixa sob demanda
+   (só quando uma espécie dela entra em cena) e cada espécie é
+   recortada uma vez para um canvas em cache. */
+var CHIBI_MAP={
+"1":[0,14,0,228,256],"2":[0,268,0,231,256],"3":[0,512,24,256,207],"4":[0,780,0,231,256],"5":[0,1040,0,223,256],"6":[0,1280,25,256,206],
+"6-legendary":[0,1536,33,256,189],"7":[0,1797,0,245,256],"8":[0,0,282,256,203],"9":[0,256,271,256,225],"10":[0,544,256,192,256],"11":[0,809,256,173,256],
+"12":[0,1024,281,256,206],"13":[0,1323,256,169,256],"14":[0,1555,256,218,256],"15":[0,1792,271,256,226],"16":[0,22,512,211,256],"17":[0,279,512,210,256],
+"18":[0,537,512,205,256],"19":[0,768,541,256,198],"21":[0,1045,512,213,256],"23":[0,1289,512,237,256],"25":[0,1536,524,256,231],"26":[0,1792,530,256,219],
+"27":[0,0,794,256,204],"32":[0,256,771,256,249],"33":[0,512,769,256,253],"34":[0,768,772,256,247],"35":[0,1024,790,256,211],"37":[0,1280,789,256,213],
+"39":[0,1536,778,256,235],"41":[0,1792,772,256,247],"42":[0,12,1024,231,256],"43":[0,278,1024,211,256],"44":[0,518,1024,244,256],"45":[0,768,1034,256,236],
+"46":[0,1056,1024,191,256],"48":[0,1280,1024,255,256],"50":[0,1551,1024,226,256],"52":[0,1792,1034,256,236],"54":[0,30,1280,196,256],"56":[0,256,1283,256,249],
+"58":[0,512,1297,256,221],"59":[0,768,1283,256,250],"60":[0,1024,1292,256,232],"61":[0,1280,1327,256,161],"62":[0,1536,1318,256,180],"63":[0,1816,1280,208,256],
+"64":[0,10,1536,236,256],"65":[0,256,1551,256,225],"66":[0,512,1552,256,224],"67":[0,768,1545,256,237],"68":[0,1024,1579,256,170],"69":[0,1295,1536,226,256],
+"70":[0,1536,1542,256,244],"71":[0,1792,1556,256,216],"72":[0,19,1792,218,256],"73":[0,256,1815,256,209],"74":[0,513,1792,253,256],"75":[0,768,1814,256,212],
+"76":[0,1024,1797,256,246],"77":[0,1303,1792,210,256],"78":[0,1547,1792,233,256],"81":[0,1792,1826,256,187],"82":[1,0,58,256,139],"83":[1,256,8,256,240],
+"86":[1,512,1,256,253],"88":[1,768,10,256,235],"89":[1,1028,0,248,256],"90":[1,1285,0,245,256],"92":[1,1536,11,256,233],"93":[1,1792,4,256,248],
+"94":[1,0,258,256,251],"95":[1,274,256,219,256],"100":[1,512,256,255,256],"101":[1,768,256,256,255],"104":[1,1024,270,256,228],"106":[1,1307,256,201,256],
+"107":[1,1536,271,256,226],"109":[1,1792,284,256,200],"111":[1,0,515,256,250],"112":[1,256,525,256,230],"113":[1,512,535,256,210],"114":[1,768,517,256,246],
+"115":[1,1048,512,208,256],"122":[1,1280,522,256,235],"123":[1,1536,540,256,200],"124":[1,1792,525,256,230],"125":[1,0,788,256,215],"126":[1,280,768,207,256],
+"128":[1,520,768,239,256],"129":[1,790,768,212,256],"130":[1,1032,768,240,256],"131":[1,1280,783,256,226],"133":[1,1546,768,235,256],"134":[1,1792,772,256,248],
+"135":[1,0,1024,256,255],"138":[1,270,1024,228,256],"140":[1,512,1040,256,224],"142":[1,769,1024,253,256],"143":[1,1038,1024,227,256],"144":[1,1291,1024,233,256],
+"145":[1,1536,1051,256,202],"146":[1,1804,1024,232,256],"147":[1,9,1280,237,256],"148":[1,269,1280,230,256],"149":[1,512,1281,256,253],"150":[1,768,1295,256,226],
+"151":[1,1024,1295,256,225],"169":[1,1280,1329,256,158],"172":[1,1536,1298,256,220],"220":[1,1792,1284,256,247],"221":[1,5,1536,245,256],"251":[1,256,1537,256,253],
+"462":[1,512,1573,256,181],"473":[1,768,1556,256,216],"10033":[1,1024,1551,256,225],"10034":[1,1280,1549,256,229],"10035":[1,1536,1558,256,212],"10036":[1,1792,1560,256,208],
+"10037":[1,15,1792,225,256],"10038":[1,256,1795,256,250],"10041":[1,526,1792,228,256],"10042":[1,768,1797,256,245],"10043":[1,1024,1797,256,245],"10044":[1,1325,1792,166,256],
+"10073":[1,1536,1796,256,248],"10090":[1,1792,1806,256,228],"10100":[2,27,0,201,256],"10111":[2,256,0,256,255],"10195":[2,512,15,256,225],"10196":[2,768,19,256,218],
+"10197":[2,1024,3,256,249],"10198":[2,1280,17,256,221],"10199":[2,1562,0,204,256],"10201":[2,1792,11,256,234],"10202":[2,0,262,256,243],"10204":[2,256,265,256,237],
+"10205":[2,512,267,256,234],"10206":[2,768,265,256,237]
+};
+var CHIBI_CACHE={}, CHIBI_SHEETS={};
+function chibiKeyFor(dex,opts){
+  return (opts&&opts.chibiKey)||String(dex);
+}
+function chibiCrop(e,sheetImg){
+  var m=e.map;
+  var cv=document.createElement("canvas");
+  cv.width=m[3];cv.height=m[4];
+  cv.getContext("2d").drawImage(sheetImg,m[1],m[2],m[3],m[4],
+    0,0,m[3],m[4]);
+  e.canvas=cv;e.w=m[3];e.h=m[4];e.state="ready";
+}
+function chibiSheet(n){
+  var s=CHIBI_SHEETS[n];
+  if(s){
+    if(s.state==="error"&&Date.now()-s.at>60000){
+      delete CHIBI_SHEETS[n];s=null;
+    }else return s;
+  }
+  s={state:"loading",img:new Image(),waiters:[],at:Date.now()};
+  CHIBI_SHEETS[n]=s;
+  s.img.onload=function(){
+    s.state="ready";
+    s.waiters.forEach(function(e){chibiCrop(e,s.img);});
+    s.waiters=[];
+  };
+  s.img.onerror=function(){
+    s.state="error";s.at=Date.now();
+    s.waiters.forEach(function(e){e.state="error";e.at=s.at;});
+    s.waiters=[];
+  };
+  s.img.src="assets/sprites-chibi/sheet-"+n+".webp";
+  return s;
+}
+function chibiEntry(dex,opts){
+  if(typeof document==="undefined"||typeof Image==="undefined")
+    return null;
+  var key=chibiKeyFor(dex,opts);
+  var map=CHIBI_MAP[key];
+  if(!map)return null; /* sem chibi: fallback GIF/arte oficial */
+  var e=CHIBI_CACHE[key];
+  if(e){
+    if(e.state==="error"&&Date.now()-e.at>60000){
+      delete CHIBI_CACHE[key];e=null;
+    }else return e;
+  }
+  e={state:"loading",canvas:null,w:map[3],h:map[4],map:map,
+     at:Date.now()};
+  CHIBI_CACHE[key]=e;
+  var sheet=chibiSheet(map[0]);
+  if(sheet.state==="ready")chibiCrop(e,sheet.img);
+  else if(sheet.state==="error"){e.state="error";e.at=sheet.at;}
+  else sheet.waiters.push(e);
+  return e;
+}
+function chibiSilhouette(key,canvas,color){
+  var ck=key+"|"+color;
+  var hit=SILHOUETTE_CACHE[ck];
+  if(hit)return hit;
+  if(typeof document==="undefined")return null;
+  var cv=document.createElement("canvas");
+  cv.width=canvas.width;cv.height=canvas.height;
+  var cc=cv.getContext("2d");
+  cc.drawImage(canvas,0,0);
+  cc.globalCompositeOperation="source-in";
+  cc.fillStyle=color;cc.fillRect(0,0,cv.width,cv.height);
+  if(SILHOUETTE_N>220){SILHOUETTE_CACHE={};SILHOUETTE_N=0;}
+  SILHOUETTE_CACHE[ck]=cv;SILHOUETTE_N++;
+  return cv;
+}
+
 /* Desenha o Pokémon DE FRENTE, centrado em (x,y), largura w.
    opts: {time, seed, state:"idle"|"walk", phase (ciclo do passo),
           atk:0..1|null, hurt:0..1, dead:0..1|null, facing (rad),
@@ -306,16 +405,23 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
   var t=opts.time||0, seed=opts.seed||0;
   /* Animação SÓ na ação: atacando (unidade/herói/guardião),
      andando pelo caminho (monstro/chefão) ou morrendo. Parado no
-     tabuleiro é pose imóvel da arte oficial — e nem dispara o
+     tabuleiro é o sprite chibi imóvel — e nem dispara o
      download/decodificação do GIF. */
+  var chibi=chibiEntry(dex,opts);
+  var hasChibi=!!(chibi&&chibi.state==="ready"&&chibi.canvas);
   var wantAnim=opts.state==="walk"||opts.atk!=null||opts.dead!=null;
-  var entry=(wantAnim&&typeof document!=="undefined")
+  var entry=(!hasChibi&&wantAnim&&typeof document!=="undefined")
     ?animGifEntry(dex):null;
   var animated=!!(entry&&entry.state==="ready");
   var im=(typeof imgFor==="function")?imgFor(dex):null;
-  if(!animated&&(!im||!im.complete||!im.naturalWidth))return false;
+  if(!hasChibi&&!animated&&(!im||!im.complete||!im.naturalWidth))
+    return false;
   var dw,dh;
-  if(animated){
+  if(hasChibi){
+    var cfit=Math.min(w*1.14/chibi.w,(w*1.08)/chibi.h);
+    dw=chibi.w*cfit;
+    dh=chibi.h*cfit;
+  }else if(animated){
     /* Cabe na caixa da casa mantendo a proporção do sprite,
        ancorado embaixo (pés na plataforma/caminho). */
     var fit=Math.min(w*1.12/entry.w,(w*1.04)/entry.h);
@@ -328,12 +434,15 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
   if(opts.state==="walk"){
     /* O ciclo animado já anda; só um pulinho leve por cima. */
     var ph=(opts.phase||0)*Math.PI*2;
-    hop=-Math.abs(Math.sin(ph))*w*0.02*amp;
-    tilt=Math.sin(ph)*0.03*amp;
+    hop=-Math.abs(Math.sin(ph))*w*(hasChibi?0.045:0.02)*amp;
+    tilt=Math.sin(ph)*(hasChibi?0.07:0.03)*amp;
+    if(hasChibi){sy*=1+Math.sin(ph*2)*0.03*amp;
+      sx*=1-Math.sin(ph*2)*0.02*amp;}
   }
   if(opts.atk!=null){
     var ap=Math.sin(Math.max(0,Math.min(1,opts.atk))*Math.PI);
-    sy*=1+ap*0.05*amp; sx*=1-ap*0.03*amp;
+    sy*=1+ap*(hasChibi?0.13:0.05)*amp;
+    sx*=1-ap*(hasChibi?0.08:0.03)*amp;
     if(opts.facing!=null)tilt+=Math.cos(opts.facing)*ap*0.05*amp;
   }
   var hurt=Math.max(0,Math.min(1,opts.hurt||0));
@@ -358,6 +467,25 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
   c.scale(sx,sy);
   var q=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
   var flash=Math.max(opts.flash||0,hurt*0.85);
+  if(hasChibi){
+    var ckey=chibiKeyFor(dex,opts);
+    if(opts.glow&&q===0&&!reduced){
+      c.shadowColor=opts.glow;c.shadowBlur=16;
+    }
+    if(opts.filter&&"filter" in c)c.filter=opts.filter;
+    c.drawImage(chibi.canvas,-dw/2,-dh/2,dw,dh);
+    if("filter" in c)c.filter="none";
+    c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
+    if(flash>0.03){
+      var cwhite=chibiSilhouette(ckey,chibi.canvas,"#ffffff");
+      if(cwhite){
+        c.globalAlpha*=Math.min(0.8,flash);
+        c.drawImage(cwhite,-dw/2,-dh/2,dw,dh);
+      }
+    }
+    c.restore();
+    return true;
+  }
   if(animated){
     /* Tempo do ciclo: andando usa a distância percorrida, então
        monstro parado/congelado congela o ciclo junto. No golpe o

@@ -1036,6 +1036,8 @@ function drawBoard(c,geo,view){
     drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-10-7*furyAnim.amount+uAnim.y,
       w*uAnim.scale,u.dex,
       {front:true,state:"idle",time:time,seed:u.c+u.r*2,
+       chibiKey:(u.species!==undefined&&SPECIES[u.species]&&
+         SPECIES[u.species].masterOnly)?"6-legendary":null,
        atk:u.frozen?null:(u.atk?u.atk.p:null),fallback:u.fallback||"❓",
        rim:rarityPlatform((u.species!==undefined&&SPECIES[u.species])
          ?SPECIES[u.species].rarity:"comum").rim,

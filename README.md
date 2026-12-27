@@ -1556,3 +1556,26 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
   grudados embaixo da rolagem e abas sempre visíveis.
 - Versão 1.72 obrigatória, contentVersion 73, todos os `?v=73`
   (checklist da 1.64). Sem APK novo, nenhum SQL novo.
+
+## Layout no PC sem esticar (1.73)
+
+- Causa do print de 27/12/2026 no navegador do PC: a 1.72 pôs o
+  detalhe da carta em `100vw`, então a aba Talentos esticava de
+  ponta a ponta no monitor (nós longe do eixo, linhas enormes),
+  enquanto hub, batalha e login já eram uma coluna de
+  `--app-width` (560px) centralizada.
+- Correção só de CSS: detalhe da carta/herói em tela cheia no
+  celular, mas nunca mais largo que a coluna do app — no PC fica
+  centralizado com fundo discreto ao redor, igual às outras
+  telas. Árvore de talentos compacta de novo (nós perto do eixo,
+  linhas curtas, nomes sem sobreposição, descrição inteira no
+  topo, talento 15 único no centro com asinhas) e preenchendo a
+  altura da coluna sem vazio embaixo no monitor alto; em tela
+  baixa o corpo do detalhe rola por dentro.
+- Conferência das outras telas no PC: hub/coleção/baús/loja já
+  viviam na coluna de 560px; batalha e navegação inferior idem.
+  Modal largo de baú, toast e chip de chefe ganharam teto na
+  mesma largura para nada esticar além da coluna.
+- Versão 1.73 obrigatória, contentVersion 74, todos os `?v=74`
+  (checklist da 1.64). Sem APK novo, nenhum SQL novo, nenhuma
+  regra/economia/save alterado.

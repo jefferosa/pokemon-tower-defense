@@ -570,6 +570,24 @@ function drawHeroFxOn(c,heroFx,heroX,heroY,time){
   }
   c.restore();
 }
+/* Sprite do Zapdos carregado: com cargas iguais ao nível de
+   fusão ele troca para a sprite eletrificada (olhos ciano
+   brilhando, arcos e orbes), como o Tesla carregado da
+   referência; ao descarregar volta à normal. Se for a forma
+   Megawatt do talento 15, usa a variante Megawatt carregada
+   (bobinas visíveis), para a forma continuar distinguível. */
+function zapdosViewCharged(u){
+  if(!u||u.species===undefined||typeof isZapdosSpecies!=="function"||
+     !isZapdosSpecies(u.species))return false;
+  var max=u.zapdosMaxCharges||(typeof fusionLevel==="function"
+    ?fusionLevel(u.stage):1);
+  return !!u.zapdosCharged||(u.zapdosCharges||0)>=max;
+}
+function zapdosChargedChibiKey(u){
+  if(!zapdosViewCharged(u))return null;
+  return u.chibiKey==="145-megawatt"
+    ?"145-megawatt-charged":"145-charged";
+}
 function drawBoard(c,geo,view){
   var phase=view.phase, time=view.time||0;
   c.save();
@@ -737,14 +755,24 @@ function drawBoard(c,geo,view){
         ?SPECIES[u.species].rarity:"comum",u.stage,time,
       {scale:(u.owner!=="partner"&&view.selected&&
           view.selected.c===u.c&&view.selected.r===u.r)?1.02:1,
-       colorKey:u.chibiKey&&u.chibiKey!=="122"&&u.chibiKey!=="81"?u.chibiKey:
+       colorKey:zapdosChargedChibiKey(u)||
+        (u.chibiKey&&u.chibiKey!=="122"&&u.chibiKey!=="81"?u.chibiKey:
         (u.species!==undefined&&SPECIES[u.species]&&
         SPECIES[u.species].masterOnly)?"6-legendary"
         :(u.species!==undefined&&isFurySpecies(u.species)&&
-          furyAnim.amount>=0.5)?"146-fury":String(u.dex)});
+          furyAnim.amount>=0.5)?"146-fury":String(u.dex))});
     if(u.species!==undefined&&isFurySpecies(u.species)&&
        typeof chibiEntry==="function")
       chibiEntry(146,{chibiKey:"146-fury"}); /* pré-carrega a Fúria */
+    if(u.species!==undefined&&typeof isZapdosSpecies==="function"&&
+       isZapdosSpecies(u.species)&&typeof chibiEntry==="function"){
+      /* pré-carrega a sprite carregada (e a de ataque) para a
+         troca não piscar quando ele ficar carregado */
+      var zKey=u.chibiKey==="145-megawatt"
+        ?"145-megawatt-charged":"145-charged";
+      chibiEntry(145,{chibiKey:zKey});
+      chibiEntry(145,{chibiKey:zKey},true);
+    }
     /* Forma transformada atrás do corpo (asas/crista/cauda), com a
        explosão da transformação por cima do brilho da casa. */
     drawFuryForm(c,ctr,u,time,furyAnim.amount);
@@ -763,11 +791,12 @@ function drawBoard(c,geo,view){
     drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-10-7*furyAnim.amount+uAnim.y,
       w*uAnim.scale,u.dex,
       {front:true,state:"idle",time:time,seed:u.c+u.r*2,
-       chibiKey:u.chibiKey&&u.chibiKey!=="122"?u.chibiKey:
+       chibiKey:zapdosChargedChibiKey(u)||
+         (u.chibiKey&&u.chibiKey!=="122"?u.chibiKey:
          (u.species!==undefined&&SPECIES[u.species]&&
          SPECIES[u.species].masterOnly)?"6-legendary"
          :(u.species!==undefined&&isFurySpecies(u.species)&&
-           furyAnim.amount>=0.5)?"146-fury":null,
+           furyAnim.amount>=0.5)?"146-fury":null),
        tilt:uAnim.tilt,squashX:uAnim.squashX,squashY:uAnim.squashY,
        atk:u.frozen?null:(u.atk?u.atk.p:null),fallback:u.fallback||"❓",
        rim:rarityPlatform((u.species!==undefined&&SPECIES[u.species])
@@ -999,10 +1028,10 @@ function drawBoard(c,geo,view){
     drawUnitPlatform(c,du.x,du.y,112,100,
       (du.species!==undefined&&SPECIES[du.species])
         ?SPECIES[du.species].rarity:"comum",du.stage,time,
-      {scale:1,colorKey:du.chibiKey||String(du.dex)});
+      {scale:1,colorKey:zapdosChargedChibiKey(du)||du.chibiKey||String(du.dex)});
     drawPokemonOn(c,du.x,du.y-8,(du.aura?92:84)+du.stage*2.5,du.dex,
       {front:true,state:"idle",time:time,seed:5,fallback:du.fallback||"❓",
-       chibiKey:du.chibiKey||null,
+       chibiKey:zapdosChargedChibiKey(du)||du.chibiKey||null,
        facing:-Math.PI/2});
     if(du.iceKing||du.iceSign){
       c.font="22px Nunito,sans-serif";c.textAlign="center";
@@ -1190,6 +1219,8 @@ function draw(){
         aura:ddisp.form?ddisp.form.fx.aura:null,
         iceSign:!!du2.iceSign,iceKing:!!du2.iceKing,
         zapdosCharges:du2.zapdosCharges||0,
+        zapdosMaxCharges:fusionLevel(du2.stage),
+        zapdosCharged:zapdosIsCharged(du2),
         fallback:TYPES[ddisp.type].icon,
         hoverCell:hover?hover.cell:null,
         hoverKind:hover?hover.kind:null,hoverLabel:hover?hover.label:null};

@@ -33,7 +33,7 @@ js/
   pvp.js              PvP ranqueado online (Realtime) + bot por arena + PvP amistoso entre amigos
   coop.js             Cooperativo em mapa único (lotes, ajuda mútua, 3 corações da dupla, mana dividida) + bot aliado
   friends.js          Amigos: busca por nome, pedidos, presença online, convite p/ Cooperativo e desafio amistoso
-  anim-sprites.js     Visual de batalha: sprites chibi top-down (assets/sprites-chibi/), imóvel parado e animação só no ataque/caminhada, plataforma por raridade
+  anim-sprites.js     Visual de batalha: sprites chibi top-down (assets/sprites-chibi/), imóvel parado, giro só no ataque/caminhada, placa geométrica de fusão por raridade
   render.js           Desenho da arena (canvas)
   hud.js              HUD, interação, loop principal e botões
   save.js             Serialização interna do progresso + autosave local
@@ -468,44 +468,54 @@ no do bot e no espelho online (projéteis em voo vão no snapshot). É só
 visual: nenhuma regra de batalha muda. Há teto de partículas por
 tabuleiro e a configuração de efeitos visuais reduz as partículas.
 
-## Visual de batalha (1.55)
+## Visual de batalha (1.56)
 
 A batalha é no estilo cartoon de cima: os Pokémon são
 **personagens chibi top-down** — cabeça enorme vista de
 cima-frente, corpinho curto embaixo, contorno escuro grosso e
 sombreamento brilhante — grandes na casa (70–100%), plantados
-como torres sobre uma **plataforma colorida por raridade**
-(comum verde, raro azul, épico roxo, lendário dourado) com
-**pontinhos de rank** do nível de fusão na base. São **140
-sprites** empacotados em **3 folhas** `assets/sprites-chibi/
-sheet-0.webp`, `sheet-1.webp` e `sheet-2.webp` (grade de
-células 256x256, folhas de 2048px, com transparência, ~1,85 MB
-no total; mapa `CHIBI_MAP` em `js/anim-sprites.js`, folha
+como torres sobre uma **placa geométrica preenchida do nível de
+fusão** (círculo → triângulo → quadrado de topo reto →
+pentágono → hexágono → estrela → losango com coroa), **colorida
+pela raridade** (comum verde-azulado, raro azul, épico roxo,
+lendário/herói dourado), com borda brilhante, espessura embaixo
+e selo com o número do nível; herói e guardião usam placa
+circular sem selo. São **141 sprites** empacotados em **3
+folhas** `assets/sprites-chibi/sheet-0.webp`, `sheet-1.webp` e
+`sheet-2.webp` (grade de células 256x256, com transparência,
+~1,87 MB no total; mapa `CHIBI_MAP` em `js/utils.js`, folha
 baixada sob demanda e espécie recortada para canvas em cache):
 os 115 dex de batalha (cartas com evoluções, heróis, monstros e
 chefes), as 24 formas de talento (Mega/Gigantamax/Alola, pelo
-dex da forma) e o Charizard Lendário dourado (chave
-`6-legendary`, distinto do Charizard comum). **Parado no tabuleiro, o Pokémon fica
-imóvel** na plataforma: sem idle, sem balanço, sem virada. A
-**animação acontece só no ataque** (unidade) ou na habilidade
-(herói): avanço/recuo mirando o alvo, squash-and-stretch do
-golpe e flash, voltando à pose parada ao terminar. Ao tomar
+dex da forma), o Charizard Lendário dourado (chave
+`6-legendary`) e o **Moltres de Fúria** (chave `146-fury`,
+sprite separada maior e mais imponente, usada quando o Moltres
+cercado entra em Fúria/forma superior e no guardião; o Moltres
+normal foi refeito, reconhecível pelo bico longo, crista e asas
+de chamas). **Parado no tabuleiro, o Pokémon fica imóvel** na
+placa: sem idle, sem balanço, sem virada. A **animação acontece
+só no ataque** (unidade) ou na habilidade (herói): **giro rápido
+do corpo plantado na casa** — preparo para um lado, golpe para o
+outro girando em torno da base, avanço curto, squash-and-stretch
+e flash no golpe, assentando de volta à pose parada. Ao tomar
 dano, flash branco, recuo e amassada; ao morrer, cai de lado e
-some. O tabuleiro é **grama verde-amarelada** com casas
-quadradas de cantos arredondados e **caminho largo de areia
-bege-alaranjada** emoldurando a grade, com **portal brilhante**
-na entrada e cristal legível na saída. Monstros comuns são
-**menores que a casa**, em fila pelo perímetro com balanço de
-caminhada preso à distância percorrida (parou/congelou, fica
-imóvel); chefões são bem maiores. Se um sprite chibi faltar ou
-falhar, o desenho cai para o ciclo animado oficial (GIF
-decodificado no próprio jogo) e depois para a arte oficial —
-o jogo nunca quebra por causa do visual. Vale na campanha, no
-PvP (oponente espelhado) e no Cooperativo (dois fluxos).
-Projéteis, partículas, flashes e **números de dano grandes
-subindo** dão o brilho sem poluir. É só visual: regras de
-batalha/economia intactas. (`js/anim-sprites.js` +
-`js/render.js` + `assets/sprites-chibi/`)
+some. Os **mesmos sprites chibi aparecem em todas as telas**
+(coleção, deck do hub e montagem, detalhe da carta/herói,
+preparação/modal, loja/baús, dock da batalha, deck do
+oponente/parceiro, resultado, avatar/orbe e login): o recorte da
+folha substitui a arte oficial preservando caixa, classes,
+filtros de bloqueado/cinza e a marca de talento; enquanto a
+folha baixa ou se ela falhar, fica a arte oficial. O tabuleiro é
+**grama verde-amarelada** com casas quadradas de cantos
+arredondados e **caminho largo de areia bege-alaranjada**
+emoldurando a grade, com **portal brilhante** na entrada e
+cristal legível na saída. Monstros comuns são **menores que a
+casa**, em fila pelo perímetro com balanço de caminhada preso à
+distância percorrida (parou/congelou, fica imóvel); chefões são
+bem maiores. Se um sprite chibi faltar ou falhar no canvas, o
+desenho cai para o ciclo animado oficial (GIF decodificado no
+próprio jogo) e depois para a arte oficial parada. É só visual:
+nenhuma regra de batalha muda.
 
 ## Heróis, equipamentos, missões e Passe de Batalha
 

@@ -269,6 +269,8 @@ function mergeUnits(fromC,fromR,toC,toR){
     talentBonuses(harlequinSpeciesIdx()).mimeTrap;
   var zapdosInvolved=isZapdosSpecies(sel.species)||
     isZapdosSpecies(clicked.species)||isZapdosSpecies(newSpecies);
+  var hadBubble=G.time<(sel.heroBubbleUntil||0)||
+    G.time<(clicked.heroBubbleUntil||0);
   if((isFurySpecies(sel.species)||isFurySpecies(clicked.species))&&G.moltres){
     var soulsGained=gainMoltresSouls(G.moltres,
       moltresMergeSouls(sel.stage,talentBonuses(furySpeciesIdx())));
@@ -293,6 +295,8 @@ function mergeUnits(fromC,fromR,toC,toR){
   if(articunoSignFusion)triggerPlayerArticunoFusion(newStage);
   notifyPlayerZapdosFusion({c:toC,r:toR},G.board[key(toC,toR)],zapdosInvolved);
   playerEngineerFusionPart();
+  if(G.heroFx)heroFxOnFusion(playerHeroSide(),{c:toC,r:toR},
+    G.board[key(toC,toR)],hadBubble);
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
@@ -315,6 +319,7 @@ function blessMergeUnits(fromC,fromR,toC,toR){
   var articunoSignBless=!!(blessTarget&&isBlizzardSpecies(blessTarget.species)&&
     blessTarget.iceSign);
   var blessZapdosInvolved=!!(blessTarget&&isZapdosSpecies(blessTarget.species));
+  var blessHadBubble=!!(blessTarget&&G.time<(blessTarget.heroBubbleUntil||0));
   var ev=applyBlessMerge(G.board,key(fromC,fromR),key(toC,toR),
     talentBonuses(G.board[key(fromC,fromR)]?G.board[key(fromC,fromR)].species:-1),
     G.time);
@@ -334,6 +339,8 @@ function blessMergeUnits(fromC,fromR,toC,toR){
   if(articunoSignBless)triggerPlayerArticunoFusion(ev.toStage);
   notifyPlayerZapdosFusion({c:toC,r:toR},ev.to,blessZapdosInvolved);
   playerEngineerFusionPart();
+  if(G.heroFx)heroFxOnFusion(playerHeroSide(),{c:toC,r:toR},ev.to,
+    blessHadBubble);
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
@@ -401,8 +408,33 @@ function copyUnits(fromC,fromR,toC,toR){
   if(window.COOP)COOP.notifyLocalChange();
   return true;
 }
+function transformLacaioUnit(fromC,fromR){
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest)
+    return COOP.sendAction({kind:"lacaio",fromC:fromC,fromR:fromR});
+  var unit=G.board[key(fromC,fromR)];
+  if(!unit||!G.heroFx)return false;
+  if(!heroFxTransformLacaio(playerHeroSide(),unit)){
+    addFloat(G.hero.x,G.hero.y-96,"🐉 Lacaio em recarga!","#fda4af",15);
+    return false;
+  }
+  delete G.board[key(fromC,fromR)];
+  G.selected=null;
+  burst(G.hero.x-58,G.hero.y,"#c9b8ff",20);
+  sfx("merge");updateHUD();
+  if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
+  return true;
+}
 function dragHoverState(drag){
   if(!drag||!drag.active)return null;
+  /* Dragonite: arrastar unidade até o retrato do herói vira lacaio. */
+  if(G.heroFx&&G.heroFx.heroId==="dragonite"&&
+     Math.hypot(drag.x-G.hero.x,drag.y-G.hero.y)<76){
+    if(G.time<G.heroFx.lacaioNext)
+      return {cell:null,kind:"invalid",
+        label:"LACAIO EM "+Math.ceil(G.heroFx.lacaioNext-G.time)+"s"};
+    return {cell:null,kind:"lacaio",label:"SOLTE P/ VIRAR LACAIO 🐉"};
+  }
   var cell=cellAtPoint(drag.x,drag.y);
   if(!cell)return {cell:null,kind:"invalid",label:"NÃO FUNDE"};
   if(cell.c===drag.fromC&&cell.r===drag.fromR)return {cell:cell,kind:"origin"};
@@ -497,7 +529,9 @@ function endBoardDrag(ev,cancelled){
   var pt=canvasPoint(ev);
   drag.x=pt.x; drag.y=pt.y;
   var hover=dragHoverState(drag);
-  if(hover&&hover.kind==="bless"){
+  if(hover&&hover.kind==="lacaio"){
+    transformLacaioUnit(drag.fromC,drag.fromR);
+  }else if(hover&&hover.kind==="bless"){
     blessMergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
   }else if(hover&&hover.kind==="merge"){
     mergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);

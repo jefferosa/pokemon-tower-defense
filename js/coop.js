@@ -455,6 +455,8 @@ function coopBotProfile(floor){
     }
   });
   profile.heroLevel=Math.min(profile.heroLevel||1,cap+2);
+  profile.heroSkills=botHeroSkills(heroById(profile.heroId),
+    profile.heroLevel);
   profile.name=profile.name.replace(" (Bot)","")+" (Bot aliado)";
   profile.floor=floor;
   return profile;
@@ -519,6 +521,7 @@ var COOP={
       heroId:META.heroId, heroDex:heroDisp.dex,
       heroRarity:heroById(META.heroId).rarity,
       heroLevel:META.heroes[META.heroId].level,
+      heroSkills:META.heroes[META.heroId].skills||{},
       equip:{abilityDmg:equip.abilityDmg,cd:equip.cd,crit:equip.crit,
         teamDmg:equip.teamDmg,teamRate:equip.teamRate,
         startMana:equip.startMana}
@@ -1502,7 +1505,9 @@ var COOP={
         var nu={c:u.c,r:u.r,species:u.species,stage:u.stage,cool:0.3,
           pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,
           blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,
-          frozenUntil:u.frozen?G.time+1:0,
+          heroBubbleUntil:u.heroBubble?G.time+2:0,
+        heroBubbleKind:u.heroBubble||null,
+        frozenUntil:u.frozen?G.time+1:0,
           swapCdUntil:G.time+(u.swapCdIn||0)};
         initArticunoUnit(nu,profile
           ?botTalentBonuses(profile,u.species)
@@ -1886,6 +1891,10 @@ var COOP={
         sim.mana-=cost; sim.summons++;
         var cell=pick(empties), sp=pick(deck);
         sim.place(cell[0],cell[1],sp,0);
+        if(sim.heroFx){
+          heroFxManaSpent(sim.heroSide(),cost);
+          heroFxOnSummon(sim.heroSide(),cost);
+        }
         var ctr=cellCenterGeo(sim.geo(),cell[0],cell[1]);
         burstFx(sim.fxParticles,ctr.x,ctr.y,
           attackStyleFor(sp,SPECIES[sp].type,SPECIES[sp].type),12,
@@ -1899,6 +1908,7 @@ var COOP={
         var upCost=battleCardCost(level);
         if(level<BATTLE_CARD_MAX&&sim.mana>=upCost){
           sim.mana-=upCost; sim.cardLevels[idx]=level+1; ok=true;
+          if(sim.heroFx)heroFxManaSpent(sim.heroSide(),upCost);
         }
       }
     }else if(action.kind==="merge"||action.kind==="bless"||
@@ -1916,9 +1926,13 @@ var COOP={
             gainMoltresSouls(sim.moltres,moltresMergeSouls(from.stage,
               botTalentBonuses(profile,furySpeciesIdx())));
           var newSpecies=pick(deck), newStage=from.stage+1;
+          var pairBubble=sim.time<(from.heroBubbleUntil||0)||
+            sim.time<(to.heroBubbleUntil||0);
           delete sim.board[fromC+","+fromR];
           delete sim.board[toC+","+toR];
           sim.place(toC,toR,newSpecies,newStage);
+          if(sim.heroFx)heroFxOnFusion(sim.heroSide(),
+            {c:toC,r:toR},sim.board[toC+","+toR],pairBubble);
           sim.gainMana(5+(botTalentBonuses(profile,newSpecies).mergeMana||0));
           if(signFusion)sim.triggerArticunoFusion(newStage);
           sim.notifyZapdosFusion({c:toC,r:toR},sim.board[toC+","+toR],
@@ -1934,6 +1948,8 @@ var COOP={
             botTalentBonuses(profile,from.species),sim.time);
           if(bev){
             sim.gainMana(bev.mana);
+            if(sim.heroFx)heroFxOnFusion(sim.heroSide(),
+              {c:toC,r:toR},bev.to,sim.time<(to.heroBubbleUntil||0));
             if((from.mimeCopy||to.mimeCopy)&&botTalentBonuses(profile,harlequinSpeciesIdx()).mimeTrap&&sim.mime)
               addMimeTrap(sim.mime,sim.time,COOP_LEAK_DIST);
             if(signBless)sim.triggerArticunoFusion(bev.toStage);
@@ -2003,6 +2019,14 @@ var COOP={
       }
     }else if(action.kind==="hero"){
       ok=sim.useHeroAbility(true);
+    }else if(action.kind==="lacaio"){
+      var lacC=action.fromC|0, lacR=2-(action.fromR|0);
+      var lacUnit=sim.board[lacC+","+lacR];
+      if(lacUnit&&sim.heroFx&&
+         heroFxTransformLacaio(sim.heroSide(),lacUnit)){
+        delete sim.board[lacC+","+lacR];
+        ok=true;
+      }
     }
     if(ok){
       this.syncSharedHearts();
@@ -2042,6 +2066,8 @@ var COOP={
         atkAgo:(u.atkAt!==undefined&&time-u.atkAt<FX_ATK_DUR)
           ?Math.round((time-u.atkAt)*100)/100:null,
         atkDx:u.atkDx||0,atkDy:u.atkDy||0,atkKind:u.atkKind||"shot",
+        heroBubble:time<(u.heroBubbleUntil||0)
+          ?(u.heroBubbleKind||"charizard"):null,
         frozen:(u.frozenUntil||0)>time,
         swapCdIn:Math.max(0,(u.swapCdUntil||0)-time)};
     });
@@ -2071,6 +2097,7 @@ var COOP={
       cardLevels:deck.map(function(idx){return cardLevels[idx]||1;}),
       articuno:articunoSnapshot(articuno,time),
       zapdos:zapdosSnapshot(zapdos,time),
+      heroFx:heroFxSnapshot(isPartner?sim.heroFx:G.heroFx,time),
       moltres:moltres?{inDeck:moltres.inDeck,souls:moltres.souls||0,
         threshold:moltresSoulsThreshold(isPartner
           ?botTalentBonuses(this.partner,furySpeciesIdx())
@@ -2223,6 +2250,25 @@ var COOP={
       G.articuno.manaGainMul=mine.articuno.manaGainMul||1;
     }
     G.zapdos=restoreZapdosState(mine.zapdos,META.deck,G.time);
+    if(mine.heroFx&&G.heroFx){
+      G.heroFx.souls=mine.heroFx.souls||0;
+      G.heroFx.barrel=mine.heroFx.barrel?{
+        dist:mine.heroFx.barrel.dist,
+        hp:(mine.heroFx.barrel.hpFrac||0)*1000,maxHp:1000,
+        until:G.time+(mine.heroFx.barrel.left||0),
+        explosion:0,bornAt:G.time}:null;
+      G.heroFx.traps=(mine.heroFx.traps||[]).map(function(t){
+        return {dist:t.dist,until:G.time+(t.left||0),
+          slowPct:0.2,kind:t.kind};
+      });
+      G.heroFx.lich=mine.heroFx.lich?{
+        dist:mine.heroFx.lich.dist,
+        until:G.time+(mine.heroFx.lich.left||0),cool:0.3,pop:1}:null;
+      G.heroFx.lacaio=mine.heroFx.lacaio?{
+        species:mine.heroFx.lacaio.species,
+        stage:mine.heroFx.lacaio.stage,cool:0.3,pop:1}:null;
+      G.heroFx.holdUntil=G.time+(mine.heroFx.holdIn||0);
+    }
     G.guardians=(mine.guardians||[]).map(function(g){
       return {until:G.time+(g.left||0),cool:0.2,swift:!!g.swift,
         dmg:0,rate:1.1,pop:g.pop||0,seed:g.seed||1};
@@ -2255,6 +2301,7 @@ var COOP={
       cardLevels:host.cardLevels||[],units:host.units||[],
       hero:host.hero||null,moltres:host.moltres||null,
       articuno:host.articuno||null,zapdos:host.zapdos||null,
+      heroFx:host.heroFx||null,
       guardians:host.guardians||[]};
     this.oppDeckSig="";
     updateHUD(); updateAbilityBtn();
@@ -2398,6 +2445,8 @@ var COOP={
             iceSign:!!u.iceSign,iceKing:!!u.iceKing,
             zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
             zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
+            heroBubble:sim.time<(u.heroBubbleUntil||0)
+              ?(u.heroBubbleKind||"charizard"):null,
             atk:attackAnimState(u,sim.time),
             fallback:TYPES[SPECIES[u.species].type].icon};
         }),
@@ -2409,6 +2458,9 @@ var COOP={
         guardians:sim.guardians||[],
         articuno:articunoView(sim.articuno,sim.time),
         zapdos:zapdosView(sim.zapdos,sim.time),
+        heroFx:heroFxView(sim.heroFx,sim.time,function(dist){
+          return coopPosAt("partner",dist);
+        },geo.heroX,geo.heroY),
         hero:{x:geo.heroX,y:geo.heroY,
           dex:this.partner.heroDex||sim.hero.def.dex,aura:null,
           atk:attackAnimState(sim.hero,sim.time),
@@ -2426,7 +2478,7 @@ var COOP={
         alignSize:u.alignSize||0,alignH:u.alignH||0,alignV:!!u.alignV,
         harmony:!!u.harmony,fury:!!u.fury,superior:!!u.superior,
         furyNeighbors:u.furyNeighbors||0,talentRows:u.talentRows,
-        blessFx:!!u.blessFx,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,
+        blessFx:!!u.blessFx,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,heroBubble:u.heroBubble||null,
         atk:u.atkAgo!=null?attackAnimState({atkAt:nowT-u.atkAgo,
           atkDx:u.atkDx||0,atkDy:-(u.atkDy||0),atkKind:u.atkKind},nowT):null,
         fallback:SPECIES[u.species]?TYPES[SPECIES[u.species].type].icon:"❓"};
@@ -2440,6 +2492,9 @@ var COOP={
       moltres:st.moltres||null,
       articuno:articunoSnapshotView(st.articuno),
       zapdos:zapdosSnapshotView(st.zapdos),
+      heroFx:heroFxSnapshotView(st.heroFx,function(dist){
+        return coopPosAt("partner",dist);
+      },geo.heroX,geo.heroY),
       guardians:(st.guardians||[]).map(function(g){
         return {swift:!!g.swift,pop:g.pop||0,seed:g.seed||1,
           atkAt:g.atkAgo!=null?nowT-g.atkAgo:undefined,

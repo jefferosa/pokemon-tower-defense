@@ -282,9 +282,9 @@ function renderHeroes(){
       /* Herói não tem árvore de talentos: sem símbolo de talento no tile. */
       '<span class="tile-name">'+heroRarity(h).icon+" "+disp.name+'</span>'+
       '<span class="tile-ability">'+disp.ability+'</span>'+
-      '<span class="tile-target">⭐ só habilidade · recarga '+h.cd+'s</span>'+
+      '<span class="tile-target">⭐ habilidade principal · recarga '+h.cd+'s</span>'+
       (st.unlocked
-        ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+talentProgressText(st,heroTalentDefs(h))+'</span>'+
+        ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+heroSkillProgressText(h,st)+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
          '<span class="tile-copies">'+(st.level>=COLLECTION_MAX?"MÁX ⭐":formatNumber(st.copies)+"/"+formatNumber(need)+" cópias")+'</span>'
         :'<span class="tile-level">🔒 '+heroObtainShort(h)+'</span>');

@@ -92,6 +92,20 @@ function mirrorOppView(view){
     if(pa.vr!==undefined&&pa.shape!=="ring")m.vr=-pa.vr;
     return m;
   });
+  if(view.heroFx){
+    var hf={}; for(var hk2 in view.heroFx)hf[hk2]=view.heroFx[hk2];
+    var flipEnt=function(o){
+      if(!o)return o;
+      var m={}; for(var kk in o)m[kk]=o[kk];
+      if(o.y!==undefined)m.y=mirrorY(o.y);
+      return m;
+    };
+    hf.barrel=flipEnt(view.heroFx.barrel);
+    hf.lich=flipEnt(view.heroFx.lich);
+    hf.lacaio=flipEnt(view.heroFx.lacaio);
+    hf.traps=(view.heroFx.traps||[]).map(flipEnt);
+    out.heroFx=hf;
+  }
   out.floats=(view.floats||[]).map(function(fl){
     var m={}; for(var kk in fl)m[kk]=fl[kk];
     m.y=mirrorY(fl.y);
@@ -481,6 +495,81 @@ function drawEngineerLinksOn(c,geo,view,time){
   c.restore();
   return pairs.length;
 }
+/* Entidades das habilidades do herói: barril elétrico bloqueando
+   o caminho (com barra de HP), poça do frasco, Guardião Espectral
+   acompanhando o primeiro monstro, lacaio ao lado do herói e
+   contador de Almas. Vale jogador, oponente espelhado e os dois
+   lotes do cooperativo. */
+function drawHeroFxOn(c,heroFx,heroX,heroY,time){
+  if(!heroFx)return;
+  c.save();
+  (heroFx.traps||[]).forEach(function(trap){
+    c.fillStyle=trap.kind==="blastoise"
+      ?"rgba(56,150,248,.35)":"rgba(74,222,128,.35)";
+    c.beginPath();c.ellipse(trap.x,trap.y+8,52,20,0,0,6.29);c.fill();
+    c.strokeStyle=trap.kind==="blastoise"
+      ?"rgba(125,211,252,.9)":"rgba(123,240,168,.9)";
+    c.lineWidth=2.5;
+    c.beginPath();c.ellipse(trap.x,trap.y+8,52,20,0,0,6.29);c.stroke();
+    c.font="24px Nunito,sans-serif";c.textAlign="center";
+    c.fillText("🧪",trap.x,trap.y-6);
+  });
+  if(heroFx.barrel){
+    var b=heroFx.barrel;
+    c.fillStyle="rgba(0,0,0,.25)";
+    c.beginPath();c.ellipse(b.x,b.y+30,34,10,0,0,6.29);c.fill();
+    c.strokeStyle="rgba(255,233,77,"+(0.65+Math.sin(time*7)*0.3)+")";
+    c.lineWidth=3.5;
+    c.beginPath();c.ellipse(b.x,b.y+4,42,38,0,0,6.29);c.stroke();
+    c.font="52px Nunito,sans-serif";c.textAlign="center";
+    c.fillText("🛢️",b.x,b.y+20);
+    c.font="900 13px Nunito,sans-serif";
+    c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
+    c.strokeText("⚡",b.x,b.y-26);c.fillStyle="#ffe94d";
+    c.fillText("⚡",b.x,b.y-26);
+    var bw=64,bx=b.x-bw/2,by=b.y-46;
+    c.fillStyle="rgba(0,0,0,.55)";
+    roundRectOn(c,bx,by,bw,9,4);c.fill();
+    c.fillStyle="#ffe94d";
+    roundRectOn(c,bx+1,by+1,Math.max(0,(bw-2)*(b.hpFrac||0)),7,3);c.fill();
+  }
+  if(heroFx.lich){
+    var l=heroFx.lich;
+    c.strokeStyle="rgba(201,184,255,"+(0.6+Math.sin(time*6)*0.3)+")";
+    c.lineWidth=3.5;
+    c.beginPath();c.ellipse(l.x,l.y,52,46,0,0,6.29);c.stroke();
+    drawPokemonOn(c,l.x,l.y-6,86,94,
+      {front:true,state:"idle",time:time,seed:11,fallback:"👻",
+       rim:"rgba(201,184,255,.95)",facing:-Math.PI/2,
+       filter:"saturate(1.3) brightness(1.08)",
+       glow:"rgba(167,139,250,.9)"});
+    c.font="900 12px Nunito,sans-serif";c.textAlign="center";
+    c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
+    c.strokeText("👻 Guardião",l.x,l.y-52);
+    c.fillStyle="#e9e2ff";c.fillText("👻 Guardião",l.x,l.y-52);
+  }
+  if(heroFx.lacaio){
+    var lac=heroFx.lacaio;
+    drawUnitPlatform(c,lac.x,lac.y+8,80,68,"heroi",lac.stage,time,
+      {noSeal:true,colorKey:String(lac.dex)});
+    drawPokemonOn(c,lac.x,lac.y-4,76,lac.dex,
+      {front:true,state:"idle",time:time,seed:5,fallback:"🐉",
+       rim:"rgba(201,184,255,.9)",facing:-Math.PI/2,
+       glow:"rgba(167,139,250,.8)"});
+    c.font="900 12px Nunito,sans-serif";c.textAlign="center";
+    c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
+    c.strokeText("🐉 lacaio",lac.x,lac.y-46);
+    c.fillStyle="#e9e2ff";c.fillText("🐉 lacaio",lac.x,lac.y-46);
+  }
+  if(heroFx.heroId==="dragonite"&&(heroFx.souls||0)>0){
+    c.font="900 14px Nunito,sans-serif";c.textAlign="center";
+    c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
+    var stxt="👻 "+heroFx.souls+" Almas";
+    c.strokeText(stxt,heroX,heroY-72);
+    c.fillStyle="#e9e2ff";c.fillText(stxt,heroX,heroY-72);
+  }
+  c.restore();
+}
 function drawBoard(c,geo,view){
   var phase=view.phase, time=view.time||0;
   c.save();
@@ -506,6 +595,9 @@ function drawBoard(c,geo,view){
     geo.partnerHeroX,geo.partnerHeroY,time);
   drawProfessorOn(c,view.zapdos,geo.heroX,geo.heroY,time);
   if(geo.coop)drawProfessorOn(c,view.partnerZapdos,
+    geo.partnerHeroX,geo.partnerHeroY,time);
+  drawHeroFxOn(c,view.heroFx,geo.heroX,geo.heroY,time);
+  if(geo.coop)drawHeroFxOn(c,view.partnerHeroFx,
     geo.partnerHeroX,geo.partnerHeroY,time);
   /* Seleção (toque/clique): SEM faixa nem texto descritivo — só o
      destaque da casa, o círculo de curto alcance quando houver e
@@ -785,6 +877,23 @@ function drawBoard(c,geo,view){
       c.fillText(zTxt,ctr.x,zY+12.5);
       c.restore();
     }
+    if(u.heroBubble){
+      /* Bolha do herói épico: círculo translúcido ao redor. */
+      c.save();
+      c.fillStyle=u.heroBubble==="gengar"
+        ?"rgba(167,139,250,.16)":"rgba(125,216,247,.16)";
+      c.beginPath();c.ellipse(ctr.x,ctr.y-4,52,48,0,0,6.29);c.fill();
+      c.strokeStyle=u.heroBubble==="gengar"
+        ?"rgba(201,184,255,.95)":"rgba(189,234,255,.95)";
+      c.lineWidth=3;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-4,52,48,0,0,6.29);c.stroke();
+      c.strokeStyle="rgba(255,255,255,.8)";c.lineWidth=2;
+      c.beginPath();c.arc(ctr.x-24,ctr.y-30,13,Math.PI*0.9,Math.PI*1.5);
+      c.stroke();
+      c.font="16px Nunito,sans-serif";c.textAlign="center";
+      c.fillText("🫧",ctr.x+geo.CW/2-18,ctr.y-geo.CH/2+22);
+      c.restore();
+    }
     if(u.frozen||u.sleeping){
       /* Dormindo/congelado: não ataca (Abra após trocar idem). */
       c.font="19px Nunito,sans-serif";c.textAlign="center";
@@ -1050,6 +1159,7 @@ function draw(){
       zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
       zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
       atk:attackAnimState(u,G.time),
+      heroBubble:G.time<(u.heroBubbleUntil||0)?(u.heroBubbleKind||"charizard"):null,
       frozen:(u.frozenUntil||0)>G.time,sleeping:((u.sleepUntil||0)>G.time),swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
   });
@@ -1115,6 +1225,10 @@ function draw(){
       partnerArticuno:pv?pv.articuno:null,
       zapdos:zapdosView(G.zapdos,G.time),
       partnerZapdos:pv?pv.zapdos:null,
+      heroFx:heroFxView(G.heroFx,G.time,function(dist){
+        return coopPosAt("player",dist);
+      },coopGeo.heroX,coopGeo.heroY),
+      partnerHeroFx:pv?pv.heroFx:null,
       projectiles:G.projectiles.concat(pv?pv.projectiles:[]),
       particles:G.particles.concat(pv?pv.particles:[]),
       floats:G.floats,
@@ -1137,6 +1251,9 @@ function draw(){
     guardians:G.guardians||[],
     articuno:articunoView(G.articuno,G.time),
     zapdos:zapdosView(G.zapdos,G.time),
+    heroFx:heroFxView(G.heroFx,G.time,function(dist){
+      return posAt(dist);
+    },G.hero.x,G.hero.y),
     projectiles:G.projectiles,particles:G.particles,floats:G.floats,
     shake:G.shake,flash:G.flash,paused:G.paused,over:G.over
   });

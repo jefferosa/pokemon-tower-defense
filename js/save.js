@@ -43,7 +43,10 @@ function importSave(code){
       var conv=convertTalents(s.talents,heroTalentDefs(h),hlvl);
       META.talentShards+=conv.refund;
       if(conv.refund>0)talentRefundTotal+=conv.refund;
-      META.heroes[h.id]={unlocked:!!s.unlocked,level:hlvl,copies:Math.max(0,s.copies|0),talents:conv.talents};
+      /* Habilidades do herói: save antigo (sem o campo) entra sem
+         pontos investidos, com os pontos do nível livres. */
+      META.heroes[h.id]={unlocked:!!s.unlocked,level:hlvl,copies:Math.max(0,s.copies|0),talents:conv.talents,
+        skills:window.sanitizeHeroSkills?sanitizeHeroSkills(h,hlvl,s.skills):{}};
     }
   });
   if(talentRefundTotal>0)
@@ -145,7 +148,15 @@ function progressScore(state){
   var heroes=state.heroes||{};
   Object.keys(heroes).forEach(function(k){
     var h=heroes[k];
-    if(h&&h.unlocked)score+=2000+(h.level||1)*80+Math.min(h.copies||0,50)+(Array.isArray(h.talents)?h.talents.length:Object.keys(h.talents||{}).length)*300;
+    if(h&&h.unlocked){
+      var skillPts=0;
+      Object.keys(h.skills||{}).forEach(function(sid){
+        Object.keys(h.skills[sid]||{}).forEach(function(pid){
+          skillPts+=h.skills[sid][pid]|0;
+        });
+      });
+      score+=2000+(h.level||1)*80+Math.min(h.copies||0,50)+skillPts*5;
+    }
   });
   score+=Math.min(state.coins||0,5000)/10+Math.min(state.gems||0,500)+Math.min(state.talentShards||0,100)*20;
   if(state.equipment&&Array.isArray(state.equipment.items))

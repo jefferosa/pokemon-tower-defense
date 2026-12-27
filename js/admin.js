@@ -42,6 +42,7 @@ function adminApply(){
   HEROES.forEach(function(h){
     var st=META.heroes[h.id];
     st.unlocked=true;st.level=COLLECTION_MAX;st.copies=Math.max(st.copies,999);
+    st.skills=botHeroSkills(h,COLLECTION_MAX);
   });
   unlockedUpTo=PHASES.length-1;
   /* ADM testa todas as arenas/cartas, inclusive prestígio acima da

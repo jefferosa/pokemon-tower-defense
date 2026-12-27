@@ -268,6 +268,8 @@ function botProfileFor(playerTrophies){
     }),
     heroId:hero.id, heroDex:hero.dex, heroRarity:hero.rarity,
     heroLevel:Math.max(1,Math.min(COLLECTION_MAX,power+(power>=10?5:0))),
+    heroSkills:botHeroSkills(hero,
+      Math.max(1,Math.min(COLLECTION_MAX,power+(power>=10?5:0)))),
     /* Equipamentos do bot conforme a arena (sem inventário real):
        bônus modestos, como um jogador daquela arena teria. */
     equip:{abilityDmg:Math.min(0.30,(power-1)*0.035),
@@ -310,11 +312,13 @@ function BotSim(profile,seed,callbacks){
   this.mime=createMimeState(profile.deck);
   this.engineer=createEngineerState(profile.deck);
   this.zapdos=createZapdosState(profile.deck);
+  this.heroFx=createHeroFx(this.hero.def,this.hero.level,
+    profile.heroSkills||botHeroSkills(this.hero.def,this.hero.level));
   this.guardians=[]; /* guardiões aliados (cooperativo) */
   this.guardianMode="pvp"; /* coop troca para aliado */
   this.coopUnified=false; /* coop: lote de cima do mapa único */
   this.manual=false; /* coop online: parceiro humano comanda */
-  this.fxProjectiles=[]; this.fxParticles=[]; /* só visual */
+  this.fxProjectiles=[]; this.fxParticles=[]; this.fxFloats=[]; /* só visual */
   this.thinkTimer=1;
   this.summonLockUntil=0; this.bossN=0;
   this.bossGate=false; this.bossResolved=false; this.pendingPressure=[];
@@ -327,16 +331,93 @@ BotSim.prototype.place=function(c,r,species,stage){
   initArticunoUnit(u,botTalentBonuses(this.profile,species),this.time||0);
   initZapdosUnit(u);
   this.board[c+","+r]=u;
+  if(this.heroFx)heroFxOnSummonUnit(this.heroSide(),u);
 };
 BotSim.prototype.geo=function(){
   return this.coopUnified?coopPartnerGeometry():OPP_GEO;
 };
-BotSim.prototype.gainMana=function(amount){
+BotSim.prototype.gainMana=function(amount,source){
   if(!(amount>0))return 0;
   var actual=amount*articunoManaGainMul(this.articuno,this.time)*
     (this.mime&&this.time<(this.mime.bonusUntil||0)?1.10:1);
+  if(this.heroFx)actual=heroFxManaGain(this.heroSide(),actual,source);
   this.mana+=actual;
   return actual;
+};
+/* Adaptador do bot/parceiro para o motor de habilidades. */
+BotSim.prototype.heroSide=function(scaleOverride){
+  var self=this, geo=this.geo();
+  var coop=this.coopUnified;
+  return {
+    fx:this.heroFx, hero:this.hero.def, level:this.hero.level,
+    mode:coop?"coop":"pvp", owner:coop?"partner":null,
+    allyFx:coop&&window.G&&G.heroFx?G.heroFx:null,
+    board:function(){return self.board;},
+    enemies:function(){return self.enemies;},
+    time:function(){return self.time;},
+    scale:function(){
+      if(scaleOverride)return scaleOverride;
+      var equip=self.hero.equip||{};
+      return levelMul(self.hero.level)*(coop
+        ?(1+0.05*((window.COOP&&COOP.wave)||0))
+        :(1+0.16*self.timeline/60))*heroPowerMul(self.hero.def)*
+        (1+(equip.abilityDmg||0));
+    },
+    canTarget:function(e){
+      return coopCanTarget(coop?"partner":null,e);
+    },
+    damage:function(e,amt,type){self.damage(e,amt,type);},
+    addDot:function(e,kind,dps,dur){
+      addDotAt(e,kind,dps,dur,false,0,self.time,coop?"partner":"bot");
+    },
+    gainManaRaw:function(amt){self.mana+=amt;},
+    gainAllyManaRaw:function(amt){
+      if(window.G)G.mana+=amt;
+    },
+    cross:function(ev){
+      if(coop){if(window.G)heroFxReceive(playerHeroSide(),ev);}
+      else if(self.cb&&self.cb.onHeroEffect)self.cb.onHeroEffect(ev);
+    },
+    floatAt:function(x,y,text,color,size){
+      if(coop&&window.G)addFloat(x,y,text,color,size);
+      else self.fxFloats.push({x:x,y:y,text:text,color:color,
+        size:size||14,life:1});
+    },
+    burstAt:function(x,y,color,n){
+      burstFx(self.fxParticles,x,y,"hero",n,{speed:200});
+    },
+    impactFx:function(e){
+      if(self.hero.def.id==="pikachu")
+        fxPushParticle(self.fxParticles,{bolt:true,
+          x1:geo.heroX,y1:geo.heroY-20,x2:e.x,y2:e.y,
+          life:.18,max:.18,color:"#ffe94d",seed:rand(0,6.28)});
+      else heroImpactFx(self.fxParticles,e.x,e.y,self.hero.def.id);
+    },
+    projectileFx:function(e,lacaio){
+      self.fxProjectiles.push({x:geo.heroX-58,y:geo.heroY-30,
+        tx:e.x,ty:e.y,target:e,species:lacaio.species,
+        type:SPECIES[lacaio.species].type,speed:700,visualOnly:true});
+    },
+    cellCenter:function(c,r){return cellCenterGeo(geo,c,r);},
+    geo:function(){return {BX:geo.BX,BY:geo.BY,CW:geo.CW,CH:geo.CH,
+      heroX:geo.heroX,heroY:geo.heroY,pathLen:geo.pathLen};},
+    posAt:function(dist){
+      return coop?coopPosAt("partner",dist):posAtGeo(geo,dist);
+    },
+    enemyPos:function(e){
+      return e.side?enemyPos(e):posAtGeo(geo,e.dist);
+    },
+    pathLen:function(){return coop?COOP_LEAK_DIST:pathLen;},
+    healHeart:function(){
+      if(coop&&window.G&&G.lives<G.maxLives)G.lives++;
+      else if(self.hearts<3)self.hearts++;
+    },
+    refundHeroCd:function(frac){
+      self.hero.abilityCd=Math.max(0,self.hero.abilityCd-
+        self.hero.def.cd*frac);
+    },
+    rng:Math.random
+  };
 };
 BotSim.prototype.zapdosContext=function(){
   if(!this.zapdos)this.zapdos=createZapdosState(this.profile.deck);
@@ -425,9 +506,13 @@ BotSim.prototype.unitDps=function(u){
   }
   /* Bônus do tabuleiro uma vez por passo (cache por assinatura
      em computeBoardBonuses), não uma vez por unidade. */
+  var heroTeam=this.heroFx?heroFxTeamBonuses(this.heroFx,this.time)
+    :{dmg:0,rate:0,crit:0,critDmg:0};
+  var bubbleMul=this.heroFx?heroFxUnitMul(this.heroFx,u,this.time)
+    :{dmgMul:1,rateMul:1,crit:0,critDmg:0,bubble:false};
   var bonusOpts={silenced:aura.silenced,
-     teamDmg:((this.hero.equip&&this.hero.equip.teamDmg)||0)+heroBuff+(this.mime&&this.time<(this.mime.bonusUntil||0)?0.20:0),
-     teamRate:(this.hero.equip&&this.hero.equip.teamRate)||0,
+     teamDmg:((this.hero.equip&&this.hero.equip.teamDmg)||0)+heroBuff+heroTeam.dmg+(this.mime&&this.time<(this.mime.bonusUntil||0)?0.20:0),
+     teamRate:((this.hero.equip&&this.hero.equip.teamRate)||0)+heroTeam.rate,
      alignMul:alignIdx>=0?botTalentBonuses(this.profile,alignIdx).alignMul:1,
      supportMulBySpecies:this._supportMulBySpecies};
   var moltresIdx=furySpeciesIdx();
@@ -438,10 +523,10 @@ BotSim.prototype.unitDps=function(u){
   var link=engineerLinkInfo(this.board,u,
     botTalentBonuses(this.profile,engineerSpeciesIdx()),
     this.profile.levels[engineerSpeciesIdx()]||1);
-  var dmg=speciesCollectionDamage(u.species,lvl)*FUSION_DMG_MUL[u.stage]*battleCardDmgMul(card)*tb.dmgMul*
+  var dmg=speciesCollectionDamage(u.species,lvl)*FUSION_DMG_MUL[u.stage]*bubbleMul.dmgMul*battleCardDmgMul(card)*tb.dmgMul*
     (sp.shortRange?1:FREE_RANGE_DMG_MUL)*(bonus?bonus.dmgMul:1)*aura.unitDmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1)*link.dmgMul;
   var rate=speciesRate(u.species,lvl)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(card)*tb.rateMul*(bonus?bonus.rateMul:1)*
-    (this.time<(u.engineerRateUntil||0)?1.70:1);
+    (this.time<(u.engineerRateUntil||0)?1.70:1)*bubbleMul.rateMul;
   var zapdosInfo=null;
   var bonusDmg=speciesCollectionBonusDamage(u.species,lvl)*FUSION_DMG_MUL[u.stage]*tb.dmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1);
   if(isZapdosSpecies(u.species)){
@@ -463,10 +548,12 @@ BotSim.prototype.unitDps=function(u){
     extraTargets:bonus?bonus.extraTargets||0:0,
     furyCritChance:bonus?bonus.furyCritChance||0:0,
     critChance:Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
+      heroTeam.crit+bubbleMul.crit+
       (bonus?bonus.furyCritChance||0:0)+
       (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0)),
-    bonusDmg:bonusDmg,
-    critDmgMul:(tb.critDmgMul||2)*mimeCritDmgMul(this.board,botTalentBonuses(this.profile,harlequinSpeciesIdx()))*link.critDmgMul,
+    bonusDmg:bonusDmg, heroBubble:bubbleMul.bubble,
+    critDmgMul:((tb.critDmgMul||2)+heroTeam.critDmg+bubbleMul.critDmg)*
+      mimeCritDmgMul(this.board,botTalentBonuses(this.profile,harlequinSpeciesIdx()))*link.critDmgMul,
     engineerLink:link,
     engineerArea:this.time<(u.engineerAreaUntil||0)?{radius:92,factor:0.40}:null,
     furySplash:bonus?bonus.furySplash:null,
@@ -605,47 +692,12 @@ BotSim.prototype.useHeroAbility=function(force){
       this.geo().heroX-120,this.geo().heroY-160,"hero",this.time);
     ringFx(this.fxParticles,this.geo().heroX,this.geo().heroY-10,
       attackStyleFor(null,type,type),64);
-    var push=function(e,amount){
-      if(e.dead)return;
-      applyPushback(e,amount,self.time);
-      var pos=e.side?enemyPos(e):posAtGeo(self.geo(),e.dist);e.x=pos.x;e.y=pos.y;
-    };
-    var dot=function(e,kind,dps,dur){
-      addDotAt(e,kind,dps,dur,false,0,self.time,
-        self.coopUnified?"partner":"bot");
-    };
-    alive.slice().forEach(function(e){
-      if(hid==="pikachu")
-        fxPushParticle(self.fxParticles,{bolt:true,x1:self.geo().heroX,y1:self.geo().heroY-20,
-          x2:e.x,y2:e.y,life:.18,max:.18,color:"#ffe94d",seed:rand(0,6.28)});
-      else heroImpactFx(self.fxParticles,e.x,e.y,hid);
-      if(hid==="pikachu"){
-        self.damage(e,self.hero.def.abilityBase*s,type);
-        applyHardControl(e,self.hero.def.control||1.3,self.time,{hero:true});
-      }else if(hid==="charizard"){
-        self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead)dot(e,"fire",(self.hero.def.dotBase||1352)*s,4.5);
-      }else if(hid==="blastoise"){
-        self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead){push(e,self.hero.def.push||125);applySlow(e,self.hero.def.slowFactor||0.35,self.hero.def.slowDur||3.8,self.time);}
-      }else if(hid==="venusaur"){
-        self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead){applyHardControl(e,self.hero.def.control||2.3,self.time,{hero:true});dot(e,"poison",(self.hero.def.dotBase||988)*s,4);}
-      }else if(hid==="gengar"){
-        self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead){applyHardControl(e,self.hero.def.control||3.8,self.time,{hero:true});push(e,self.hero.def.push||55);
-          var botGhostRule=bossResistance(e);
-          var botPct=botGhostRule?Math.min(0.014,botGhostRule.dotPctCap):0.014;
-          dot(e,"ghost",Math.max((self.hero.def.dotBase||936)*s,Math.min(e.maxHp*botPct,1872*s)),4);}
-      }else{ /* dragonite */
-        self.damage(e,self.hero.def.abilityBase*s,type);
-        if(!e.dead){push(e,self.hero.def.push||85);applySlow(e,self.hero.def.slowFactor||0.55,self.hero.def.slowDur||2.5,self.time);}
-      }
-    });
-    if(hid==="venusaur"){
-      this.heroBuffUntil=this.time+(this.hero.def.buffDur||6);this.heroBuffDmg=this.hero.def.buff||0.25;
-      if(this.hearts<3)this.hearts++;
-    }
+    /* Mesmo kit investível do jogador (js/hero-skills.js). */
+    var side=this.heroSide(s);
+    heroFxActivate(side);
+    var wind=heroFxSecondWind(side);
+    if(wind>0)this.hero.abilityCd=Math.max(0,
+      this.hero.abilityCd-this.hero.def.cd*wind);
     if(!this.coopUnified)
       this.enemies=this.enemies.filter(function(en){return !en.dead;});
     return true;
@@ -747,6 +799,9 @@ BotSim.prototype.think=function(){
       var bev=applyBlessMerge(this.board,botCelebi.c+","+botCelebi.r,
         bt.c+","+bt.r,botTalentBonuses(this.profile,botCelebi.species),this.time);
       if(bev){this.gainMana(bev.mana);
+        if(this.heroFx)heroFxOnFusion(this.heroSide(),
+          {c:bt.c,r:bt.r},bev.to,
+          this.time<(bt.heroBubbleUntil||0));
         if((botCelebi.mimeCopy||bt.mimeCopy)&&botTalentBonuses(this.profile,harlequinSpeciesIdx()).mimeTrap&&this.mime)
           addMimeTrap(this.mime,this.time,this.coopUnified?COOP_LEAK_DIST:pathLen);
         if(bev.articunoSign)this.triggerArticunoFusion(bev.toStage);
@@ -846,9 +901,13 @@ BotSim.prototype.think=function(){
           moltresMergeSouls(a.stage,botTalentBonuses(this.profile,furySpeciesIdx())));
       if((a.mimeCopy||b.mimeCopy)&&botTalentBonuses(this.profile,harlequinSpeciesIdx()).mimeTrap&&this.mime)
         addMimeTrap(this.mime,this.time,this.coopUnified?COOP_LEAK_DIST:pathLen);
+      var pairBubble=this.time<(a.heroBubbleUntil||0)||
+        this.time<(b.heroBubbleUntil||0);
       delete this.board[a.c+","+a.r];
       delete this.board[b.c+","+b.r];
       this.place(b.c,b.r,newSpecies,pstage+1);
+      if(this.heroFx)heroFxOnFusion(this.heroSide(),
+        {c:b.c,r:b.r},this.board[b.c+","+b.r],pairBubble);
       this.gainMana(5+(botTalentBonuses(this.profile,newSpecies).mergeMana||0));
       if(signFusion)this.triggerArticunoFusion(pstage+1);
       this.notifyZapdosFusion({c:b.c,r:b.r},this.board[b.c+","+b.r],
@@ -868,7 +927,9 @@ BotSim.prototype.think=function(){
   },this);
   if(upgradable.length&&(empties.length===0||Math.random()<0.25)){
     var idx=pick(upgradable);
-    this.mana-=battleCardCost(this.cardLevels[idx]);
+    var upCost=battleCardCost(this.cardLevels[idx]);
+    this.mana-=upCost;
+    if(this.heroFx)heroFxManaSpent(this.heroSide(),upCost);
     this.cardLevels[idx]++;
     return;
   }
@@ -923,6 +984,21 @@ BotSim.prototype.think=function(){
       if(score>bestScore){bestScore=score;bestCell=cell;}
     });
     this.place(bestCell[0],bestCell[1],species,0);
+    if(this.heroFx){
+      heroFxManaSpent(this.heroSide(),cost);
+      heroFxOnSummon(this.heroSide(),cost);
+    }
+  }
+  /* Dragonite do bot: transforma a unidade mais fraca em lacaio
+     quando o tabuleiro está cheio o bastante. */
+  if(this.heroFx&&this.heroFx.heroId==="dragonite"&&
+     this.time>=this.heroFx.lacaioNext&&units.length>=8&&
+     Math.random()<0.5){
+    var lacCand=units.slice().sort(function(x,y){
+      return x.stage-y.stage;
+    })[0];
+    if(lacCand&&heroFxTransformLacaio(this.heroSide(),lacCand))
+      delete this.board[lacCand.c+","+lacCand.r];
   }
 };
 BotSim.prototype.damage=function(e,amount,atkType,opts){
@@ -933,6 +1009,8 @@ BotSim.prototype.damage=function(e,amount,atkType,opts){
   e.hp-=dealt;
   if(e.hp<=0){
     e.dead=true; this.kills++;
+    if(this.time<(e.heroFlaskMarkUntil||0)&&(e.heroFlaskManaInc||0)>0)
+      e.reward=Math.round(e.reward*(1+e.heroFlaskManaInc));
     this.gainMana(this.cb&&this.cb.onKillReward
       ?this.cb.onKillReward(e.reward):e.reward);
     if(e.guardian&&e.guardianDemote)demoteRandomUnit(this.board);
@@ -954,6 +1032,9 @@ BotSim.prototype.step=function(dt){
   },this);
   stepVisualProjectiles(this.fxProjectiles,this.fxParticles,dt);
   stepParticlesFx(this.fxParticles,dt);
+  this.fxFloats=(this.fxFloats||[]).filter(function(fl){
+    fl.life-=dt; fl.y-=34*dt; return fl.life>0;
+  });
   this.supportManaTimer+=dt;
   if(this.supportManaTimer>=5){
     this.supportManaTimer=0;
@@ -974,7 +1055,8 @@ BotSim.prototype.step=function(dt){
     /* Ritmo de decisão sobe com a arena (sem trapaça de mana). */
     this.thinkTimer=Math.max(0.65,2.35-arenaPowerLevel(this.arena)*0.17)*rand(0.8,1.25);
   }
-  if(!this.coopUnified&&this.spawnQueue.length&&!this.bossGate){
+  if(!this.coopUnified&&this.spawnQueue.length&&!this.bossGate&&
+     !(this.heroFx&&this.time<(this.heroFx.holdUntil||0))){
     this.spawnTimer-=dt;
     if(this.spawnTimer<=0){
       this.addEnemy(this.spawnQueue.shift(),0);
@@ -985,6 +1067,7 @@ BotSim.prototype.step=function(dt){
   if(this.mime)stepMimeState(this.mime,this.board,this.enemies,this.time,
     botTalentBonuses(this.profile,harlequinSpeciesIdx()));
   if(this.zapdos)stepZapdosState(this.zapdos,this.time);
+  if(this.heroFx)heroFxStep(this.heroSide(),dt);
   if(this.engineer)stepEngineerState(this.engineer,this.board,
     botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time,Math.random,
     {zapdos:this.zapdosContext()});
@@ -1007,7 +1090,11 @@ BotSim.prototype.step=function(dt){
     var iceSpeed=articunoEnemySpeedFactor(e,this.articuno,this.time);
     slow=Math.min(slow,iceSpeed.frost)*iceSpeed.path;
     if(this.time<e.stunUntil)slow=0;
-    e.dist+=e.speed*slow*(e.bossId?stepAura.bossSpeedMul:stepAura.enemySpeedMul)*dt;
+    var desiredDist=e.dist+e.speed*slow*
+      (e.bossId?stepAura.bossSpeedMul:stepAura.enemySpeedMul)*dt;
+    if(this.heroFx)
+      desiredDist=heroFxEnemyAdvance(this.heroSide(),e,dt,desiredDist);
+    e.dist=desiredDist;
     var epos=posAtGeo(this.geo(),e.dist); e.x=epos.x; e.y=epos.y;
     if(e.flash>0)e.flash-=dt;
     if(e.dist>=pathLen-4){
@@ -1273,7 +1360,8 @@ var PVP={
           talentRows:speciesHasTalents(idx)?talentUnlockedCount(META.cards[idx]):null};
       }),
       heroId:META.heroId, heroDex:heroDisp.dex, heroRarity:heroById(META.heroId).rarity,
-      heroLevel:META.heroes[META.heroId].level
+      heroLevel:META.heroes[META.heroId].level,
+      heroSkills:META.heroes[META.heroId].skills||{}
     };
   },
 
@@ -1767,6 +1855,14 @@ var PVP={
       if(self.state==="playing"&&G&&!G.over)
         self.receiveGuardian(p);
     });
+    ch.on("broadcast",{event:"heroFx"},function(msg){
+      var p=msg&&msg.payload; if(!p)return;
+      self.lastOppSeen=Date.now();
+      if(self.state==="playing"&&G&&!G.over&&G.heroFx){
+        heroFxReceive(playerHeroSide(),p);
+        self.broadcastState();
+      }
+    });
     ch.on("broadcast",{event:"articuno"},function(msg){
       var p=msg&&msg.payload; if(!p)return;
       self.lastOppSeen=Date.now();
@@ -1919,6 +2015,11 @@ var PVP={
           receiveArticunoEffect(event);
           self.updateOppPanel();
         },
+        onHeroEffect:function(event){
+          if(self.state!=="playing"||!G||G.over||!G.heroFx)return;
+          heroFxReceive(playerHeroSide(),event);
+          self.updateOppPanel();
+        },
         onDefeat:function(){self.finish(true,"opponent-hearts");}
       });
       this.bot.arena=this.matchArena;
@@ -1995,6 +2096,25 @@ var PVP={
     }
     return false;
   },
+  /* Efeito cruzado das habilidades do herói (roubo de mana,
+     paralisia, espírito, maldição): contra bot aplica direto;
+     online vai por broadcast validado no recebimento. */
+  sendHeroEffect:function(event){
+    if(this.state!=="playing"||!G||G.over||!event)return false;
+    if(this.isBot&&this.bot){
+      heroFxReceive(this.bot.heroSide(),event);
+      this.updateOppPanel();
+      return true;
+    }
+    if(this.matchChannel){
+      try{
+        this.matchChannel.send({type:"broadcast",event:"heroFx",
+          payload:event});
+        return true;
+      }catch(e){return false;}
+    }
+    return false;
+  },
   snapshotState:function(){
     if(!G)return {hearts:3,kills:0,damage:0,units:[],enemies:[],cardLevels:[]};
     var heroDisp=heroDisplay(G.hero.def);
@@ -2029,6 +2149,8 @@ var PVP={
           atkAgo:(u.atkAt!==undefined&&G.time-u.atkAt<FX_ATK_DUR)
             ?Math.round((G.time-u.atkAt)*100)/100:null,
           atkDx:u.atkDx||0,atkDy:u.atkDy||0,atkKind:u.atkKind||"shot",
+          heroBubble:G.time<(u.heroBubbleUntil||0)
+            ?(u.heroBubbleKind||"charizard"):null,
           frozen:(u.frozenUntil||0)>G.time};
       }),
       enemies:G.enemies.map(function(e){
@@ -2059,6 +2181,7 @@ var PVP={
       cardLevels:META.deck.map(function(idx){return G.cardLevels[idx]||1;}),
       articuno:articunoSnapshot(G.articuno,G.time),
       zapdos:zapdosSnapshot(G.zapdos,G.time),
+      heroFx:heroFxSnapshot(G.heroFx,G.time),
       moltres:G.moltres?{inDeck:G.moltres.inDeck,souls:G.moltres.souls||0,
         threshold:moltresSoulsThreshold(talentBonuses(furySpeciesIdx())),
         cdIn:Math.max(0,(G.moltres.cdUntil||0)-G.time),
@@ -2529,6 +2652,8 @@ var PVP={
             iceSign:!!u.iceSign,iceKing:!!u.iceKing,
             zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
             zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
+            heroBubble:bot.time<(u.heroBubbleUntil||0)
+              ?(u.heroBubbleKind||"charizard"):null,
             atk:attackAnimState(u,bot.time),
             fallback:TYPES[SPECIES[u.species].type].icon};
         }),
@@ -2538,12 +2663,16 @@ var PVP={
         guardians:bot.guardians||[],
         articuno:articunoView(bot.articuno,bot.time),
         zapdos:zapdosView(bot.zapdos,bot.time),
+        heroFx:heroFxView(bot.heroFx,bot.time,function(dist){
+          return posAtGeo(OPP_GEO,dist);
+        },OPP_GEO.heroX,OPP_GEO.heroY),
         hero:{x:OPP_GEO.heroX,y:OPP_GEO.heroY,
           dex:this.opponent.heroDex||bot.hero.def.dex,aura:null,
           atk:attackAnimState(bot.hero,bot.time),
           pop:bot.hero.pop||0,abilityReady:bot.hero.abilityCd<=0},
         selected:null,selectedInfo:null,
-        projectiles:bot.fxProjectiles,particles:bot.fxParticles,floats:[],
+        projectiles:bot.fxProjectiles,particles:bot.fxParticles,
+        floats:bot.fxFloats||[],
         shake:0,flash:0,paused:false,over:this.state==="finished"
       };
     }
@@ -2604,6 +2733,7 @@ var PVP={
       u.zapdosCharges=raw.zapdosCharges||0;
       u.zapdosMaxCharges=raw.zapdosMaxCharges||fusionLevel(u.stage);
       u.zapdosCharged=!!raw.zapdosCharged;u.zapdosExtra=!!raw.zapdosExtra;
+      u.heroBubble=raw.heroBubble||null;
       u.formId=raw.formId||null;
       var ma=mf.unitAtk[u.c+","+u.r];
       u.atk=ma?attackAnimState({atkAt:ma.at,atkDx:ma.dx,atkDy:ma.dy,
@@ -2615,6 +2745,9 @@ var PVP={
       moltres:st.moltres||null,guardians:[],
       articuno:articunoSnapshotView(st.articuno),
       zapdos:zapdosSnapshotView(st.zapdos),
+      heroFx:heroFxSnapshotView(st.heroFx,function(dist){
+        return posAtGeo(OPP_GEO,dist);
+      },OPP_GEO.heroX,OPP_GEO.heroY),
       enemies:(st.enemies||[]).map(function(e){
         return {dex:e.dex,type:e.type,kind:e.kind,name:e.name,size:e.size,
           dist:(e.distFrac||0)*OPP_GEO.pathLen,hpFrac:e.hpFrac,

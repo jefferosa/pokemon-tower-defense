@@ -31,8 +31,11 @@ function startBattle(phaseIdx,mode){
       /* Herói não ataca constantemente: só a habilidade, com recarga.
          Começa parcialmente carregada para a primeira ativação. */
       abilityCd:Math.min(12,hero.cd*0.45), pop:0, equip:equip},
-    heroBuffUntil:0, heroBuffDmg:0
+    heroBuffUntil:0, heroBuffDmg:0,
+    heroFx:null /* habilidades investíveis do herói (js/hero-skills.js) */
   };
+  G.heroFx=createHeroFx(hero,META.heroes[hero.id].level,
+    META.heroes[hero.id].skills);
   META.deck.forEach(function(idx){G.cardLevels[idx]=1;});
   G.moltres=createMoltresState(META.deck);
   G.articuno=createArticunoState(META.deck);
@@ -71,6 +74,7 @@ function placeUnit(c,r,speciesIdx,stage){
   initArticunoUnit(u,talentBonuses(speciesIdx),G?G.time:0);
   initZapdosUnit(u);
   G.board[key(c,r)]=u;
+  if(G.heroFx)heroFxOnSummonUnit(playerHeroSide(),u);
 }
 function emptyCells(){
   var out=[];
@@ -93,6 +97,10 @@ function summon(){
   G.mana-=cost; G.summons++;
   var cell=pick(empties), sp=pick(META.deck);
   placeUnit(cell[0],cell[1],sp,0);
+  if(G.heroFx){
+    heroFxManaSpent(playerHeroSide(),cost);
+    heroFxOnSummon(playerHeroSide(),cost);
+  }
   var ctr=cellCenter(cell[0],cell[1]);
   burst(ctr.x,ctr.y,TYPES[SPECIES[sp].type].color,14);
   sfx("summon"); updateHUD(); trackMission("summon",1);
@@ -214,6 +222,7 @@ function upgradeBattleCard(idx){
   var cost=battleCardCost(level);
   if(G.mana<cost){toast("🧪 Faltam "+cost+" de mana");return;}
   G.mana-=cost;
+  if(G.heroFx)heroFxManaSpent(playerHeroSide(),cost);
   G.cardLevels[idx]=level+1;
   var b=$("battleCard-"+idx);
   if(b){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");}
@@ -645,12 +654,76 @@ function articunoManaGainMul(state,time){
 }
 /* Ganho de mana do jogador já com o Sinal de Gelo aplicado
    (PvP: oponente ganha 40%; campanha/coop: dono ganha 160%). */
-function gainMana(amount){
+function gainMana(amount,source){
   if(!G||!(amount>0))return 0;
   var actual=amount*articunoManaGainMul(G.articuno,G.time)*
     (G.mime&&G.time<(G.mime.bonusUntil||0)?1.10:1);
+  if(G.heroFx)actual=heroFxManaGain(playerHeroSide(),actual,source);
   G.mana+=actual;
   return actual;
+}
+/* Adaptador do jogador para o motor de habilidades do herói. */
+function playerHeroSide(scaleOverride){
+  var partner=(window.COOP&&COOP.partnerSim)||null;
+  return {
+    fx:G.heroFx, hero:G.hero.def, level:G.hero.level, mode:G.mode,
+    owner:"player",
+    allyFx:partner?partner.heroFx:null,
+    board:function(){return G.board;},
+    enemies:function(){return G.enemies;},
+    time:function(){return G.time;},
+    scale:function(){return scaleOverride||heroScale();},
+    canTarget:function(e){return coopCanTarget("player",e);},
+    damage:function(e,amt,type){damageEnemy(e,amt,type);},
+    addDot:function(e,kind,dps,dur){addDot(e,kind,dps,dur,false);},
+    gainManaRaw:function(amt){G.mana+=amt;updateHUD();},
+    gainAllyManaRaw:function(amt){
+      if(partner){partner.mana+=amt;}
+    },
+    cross:function(ev){
+      if(G.mode==="pvp"&&window.PVP)PVP.sendHeroEffect(ev);
+      else if(G.mode==="coop"&&partner)
+        heroFxReceive(partner.heroSide(),ev);
+    },
+    floatAt:function(x,y,text,color,size){addFloat(x,y,text,color,size);},
+    burstAt:function(x,y,color,n){burst(x,y,color,n);},
+    impactFx:function(e){
+      if(G.hero.def.id==="pikachu")lightning(G.hero.x,G.hero.y-20,e.x,e.y);
+      else heroImpactFx(G.particles,e.x,e.y,G.hero.def.id);
+    },
+    projectileFx:function(e,lacaio){
+      G.projectiles.push({x:G.hero.x-58,y:G.hero.y-30,target:e,
+        type:SPECIES[lacaio.species].type,
+        ability:SPECIES[lacaio.species].type,stage:lacaio.stage,
+        fusionMul:FUSION_ABILITY_MUL[lacaio.stage],dmg:0,speed:700,
+        species:lacaio.species,style:"hero-lacaio",
+        ang:Math.atan2(e.y-(G.hero.y-30),e.x-(G.hero.x-58)),
+        seed:rand(0,6.28),critChance:0,bonusDmg:0,harmony:false,
+        harmonySplash:null,fury:false,superior:false,furySplash:null,
+        visualOnly:true});
+    },
+    cellCenter:function(c,r){return cellCenter(c,r);},
+    geo:function(){return {BX:BX,BY:BY,CW:CW,CH:CH,
+      heroX:HERO_X,heroY:HERO_Y,pathLen:pathLen};},
+    posAt:function(dist){
+      return G.mode==="coop"?coopPosAt("player",dist):posAt(dist);
+    },
+    enemyPos:function(e){return enemyPos(e);},
+    pathLen:function(){return G.mode==="coop"?COOP_LEAK_DIST:pathLen;},
+    healHeart:function(){
+      if(G.lives<G.maxLives){
+        G.lives++;
+        addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"+1 ❤️","#7bf0a8",18);
+        if(G.mode==="pvp"&&window.PVP)PVP.onLocalHeartsChanged();
+      }
+    },
+    refundHeroCd:function(frac){
+      G.hero.abilityCd=Math.max(0,
+        G.hero.abilityCd-heroAbilityCdTotal()*frac);
+      updateAbilityBtn();
+    },
+    rng:Math.random
+  };
 }
 function frostArmorCap(e){
   return e&&e.kind==="boss"?0.30:e&&e.kind==="miniboss"?0.40:
@@ -1718,8 +1791,12 @@ function unitStats(u){
     if(sm&&sm!==1)supportMulBySpecies[di]=sm;
   });
   var moltresIdx=furySpeciesIdx();
-  var bonusOpts={silenced:aura.silenced,teamDmg:(equip.teamDmg||0)+heroBuff+(G&&G.mime&&G.time<(G.mime.bonusUntil||0)?0.20:0),
-     teamRate:equip.teamRate||0,
+  var heroTeam=(G&&G.heroFx)?heroFxTeamBonuses(G.heroFx,G.time)
+    :{dmg:0,rate:0,crit:0,critDmg:0};
+  var bubbleMul=(G&&G.heroFx)?heroFxUnitMul(G.heroFx,u,G.time)
+    :{dmgMul:1,rateMul:1,crit:0,critDmg:0,bubble:false};
+  var bonusOpts={silenced:aura.silenced,teamDmg:(equip.teamDmg||0)+heroBuff+heroTeam.dmg+(G&&G.mime&&G.time<(G.mime.bonusUntil||0)?0.20:0),
+     teamRate:(equip.teamRate||0)+heroTeam.rate,
      alignMul:alignIdx>=0?talentBonuses(alignIdx).alignMul:1,
      supportMulBySpecies:supportMulBySpecies};
   if(G&&G.moltres&&moltresIdx>=0)
@@ -1734,7 +1811,7 @@ function unitStats(u){
     ?{radius:92,factor:0.40}:null;
   var engineerRateMul=(G&&G.time<(u.engineerRateUntil||0))?1.70:1;
   var baseDmg=speciesCollectionDamage(u.species,collectionLevel)*
-      FUSION_DMG_MUL[u.stage]*
+      FUSION_DMG_MUL[u.stage]*bubbleMul.dmgMul*
       battleCardDmgMul(cardLevel)*tb.dmgMul*(sp.shortRange?1:FREE_RANGE_DMG_MUL)*
       (bonus?bonus.dmgMul:1)*aura.unitDmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1)*link.dmgMul;
   var zapdosInfo=null, finalDmg=baseDmg;
@@ -1764,7 +1841,7 @@ function unitStats(u){
     fusionMul:FUSION_ABILITY_MUL[u.stage],
     dmg: finalDmg, zapdos:zapdosInfo,
     rate: speciesRate(u.species,collectionLevel)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
-      (bonus?bonus.rateMul:1)*engineerRateMul,
+      (bonus?bonus.rateMul:1)*engineerRateMul*bubbleMul.rateMul,
     engineerLink:link, engineerArea:engineerArea,
     harmony:!!(bonus&&bonus.harmony),
     harmonySplash:bonus?bonus.harmonySplash:null,
@@ -1774,10 +1851,13 @@ function unitStats(u){
     extraTargets:bonus?bonus.extraTargets||0:0,
     furyCritChance:bonus?bonus.furyCritChance||0:0,
     critChance:Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
+      heroTeam.crit+bubbleMul.crit+
       (bonus?bonus.furyCritChance||0:0)+
       (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0)),
     bonusDmg:finalBonusDmg,
-    critDmgMul:(tb.critDmgMul||2)*mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul,
+    heroBubble:bubbleMul.bubble,
+    critDmgMul:((tb.critDmgMul||2)+heroTeam.critDmg+bubbleMul.critDmg)*
+      mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul,
     furySplash:bonus?bonus.furySplash:null,
     target: sp.target||"first",
     shortRange: sp.shortRange?sp.shortRange+u.stage*6+(cardLevel-1)*4:0
@@ -1885,6 +1965,8 @@ function damageEnemy(e,amount,atkType,opts){
 function killEnemy(e){
   if(e.dead)return; e.dead=true;
   G.kills++;
+  if(G.time<(e.heroFlaskMarkUntil||0)&&(e.heroFlaskManaInc||0)>0)
+    e.reward=Math.round(e.reward*(1+e.heroFlaskManaInc));
   var manaSplit=null;
   if(G.mode==="coop"&&window.COOP&&COOP.state==="playing")
     manaSplit=COOP.onLocalKill(e.reward); /* mana dividida com o parceiro */
@@ -2258,9 +2340,11 @@ function heroScale(){
     heroPowerMul(G.hero.def)*
     heroTalentBonuses(G.hero.def.id).abilityMul*(1+(equip.abilityDmg||0));
 }
-/* Habilidade única de cada herói: o herói NÃO
-   ataca constantemente — só age aqui, ao ativar, com recarga.
-   Equipamentos aumentam dano/crítico e reduzem a recarga. */
+/* Habilidade principal de cada herói: o herói NÃO ataca
+   constantemente — a principal ativa aqui, com recarga, e as
+   outras habilidades investíveis são passivas/condicionais
+   (js/hero-skills.js). Equipamentos aumentam dano/crítico e
+   reduzem a recarga. */
 function useAbility(){
   if(!G||G.over||G.paused||G.hero.abilityCd>0)return;
   if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
@@ -2285,68 +2369,13 @@ function useAbility(){
   ringFx(G.particles,G.hero.x,G.hero.y-10,attackStyleFor(null,hType,hType),64);
   sfx("ability"); trackMission("heroAbility",1);
   addFloat(G.hero.x+30,G.hero.y-70,h.ability+(crit?" CRÍTICO!":"!"),"#ffc93c",20);
-  var pushBack=function(e,amount){
-    if(e.dead)return 0;
-    var actual=applyPushback(e,amount,G.time);
-    var pos=enemyPos(e);e.x=pos.x;e.y=pos.y;
-    return actual;
-  };
-  if(h.id==="pikachu"){
-    alive.forEach(function(e){
-      lightning(G.hero.x,G.hero.y-20,e.x,e.y);
-      damageEnemy(e,h.abilityBase*s,hType);
-      applyHardControl(e,h.control||1.3,G.time,{hero:true});
-    });
-  }else if(h.id==="charizard"){
-    alive.forEach(function(e){
-      heroImpactFx(G.particles,e.x,e.y,"charizard");
-      damageEnemy(e,h.abilityBase*s,hType);
-      if(!e.dead)addDot(e,"fire",(h.dotBase||1352)*s,4.5,false);
-    });
-  }else if(h.id==="blastoise"){
-    /* Escorregão: empurra de volta, lentidão forte e dano. */
-    alive.forEach(function(e){
-      heroImpactFx(G.particles,e.x,e.y,"blastoise");
-      damageEnemy(e,h.abilityBase*s,hType);
-      if(!e.dead){
-        var slipped=pushBack(e,h.push||125);
-        applySlow(e,h.slowFactor||0.35,h.slowDur||3.8,G.time);
-        if(slipped>2)addFloat(e.x,e.y-e.size-16,"💦 Escorregou!","#7dd8f7",13);
-      }
-    });
-  }else if(h.id==="venusaur"){
-    alive.forEach(function(e){
-      heroImpactFx(G.particles,e.x,e.y,"venusaur");
-      damageEnemy(e,h.abilityBase*s,hType);
-      if(!e.dead){
-        var rooted=applyHardControl(e,h.control||2.3,G.time,{hero:true})>0;
-        addDot(e,"plant",(h.dotBase||988)*s,4,false);
-        if(rooted)addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
-      }
-    });
-    G.heroBuffUntil=G.time+(h.buffDur||6);G.heroBuffDmg=h.buff||0.25;
-    addFloat(360,BY+120,"✨ Time +25% de dano por 6s!","#7bf0a8",17);
-    if(G.lives<G.maxLives){G.lives++;addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"+1 ❤️","#7bf0a8",18);}
-    if(G.mode==="pvp"&&window.PVP)PVP.onLocalHeartsChanged();
-  }else if(h.id==="gengar"){
-    alive.forEach(function(e){
-      heroImpactFx(G.particles,e.x,e.y,"gengar");
-      damageEnemy(e,h.abilityBase*s,hType);
-      if(!e.dead){
-        applyHardControl(e,h.control||3.8,G.time,{hero:true});
-        pushBack(e,h.push||55);
-        var heroGhostRule=bossResistance(e);
-        var heroPct=heroGhostRule?Math.min(0.014,heroGhostRule.dotPctCap):0.014;
-        addDot(e,"ghost",Math.max((h.dotBase||936)*s,Math.min(e.maxHp*heroPct,1872*s)),4,false);
-      }
-    });
-  }else if(h.id==="dragonite"){
-    alive.forEach(function(e){
-      heroImpactFx(G.particles,e.x,e.y,"dragonite");
-      damageEnemy(e,h.abilityBase*s,hType);
-      if(!e.dead){pushBack(e,h.push||85);applySlow(e,h.slowFactor||0.55,h.slowDur||2.5,G.time);}
-    });
-  }
+  /* Kit investível do herói (js/hero-skills.js): a habilidade
+     principal de cada raridade + Segundo Vento. */
+  var side=playerHeroSide(s);
+  heroFxActivate(side);
+  var wind=heroFxSecondWind(side);
+  if(wind>0)G.hero.abilityCd=Math.max(0,
+    G.hero.abilityCd-heroAbilityCdTotal()*wind);
   updateHUD(); updateAbilityBtn();
   if(window.PVP)PVP.notifyLocalChange();
   if(window.COOP)COOP.notifyLocalChange();
@@ -2423,7 +2452,8 @@ function update(dt){
   }
   /* PvP durante o chefe/espera: nenhum monstro novo nasce. */
   var pvpBossGate=G.mode==="pvp"&&window.PVP&&PVP.bossGateActive();
-  if(G.spawnQueue.length&&!pvpBossGate){
+  var heroHold=G.heroFx&&G.time<(G.heroFx.holdUntil||0);
+  if(G.spawnQueue.length&&!pvpBossGate&&!heroHold){
     G.spawnTimer-=dt;
     if(G.spawnTimer<=0){
       spawnEnemy(G.spawnQueue.shift());
@@ -2445,6 +2475,7 @@ function update(dt){
     });
   }
   if(G.zapdos)stepZapdosState(G.zapdos,G.time);
+  if(G.heroFx)heroFxStep(playerHeroSide(),dt);
   if(G.engineer){
     var partEv=stepEngineerState(G.engineer,G.board,
       talentBonuses(engineerSpeciesIdx()),G.time,Math.random,
@@ -2491,7 +2522,15 @@ function update(dt){
     }
     slow=Math.min(slow,iceSpeed.frost)*pathFactor;
     if(G.time<e.stunUntil)slow=0;
-    e.dist+=e.speed*slow*(e.bossId?(bossAura.bossSpeedMul||1):bossAura.enemySpeedMul)*dt;
+    var desiredDist=e.dist+e.speed*slow*
+      (e.bossId?(bossAura.bossSpeedMul||1):bossAura.enemySpeedMul)*dt;
+    if(G.heroFx)
+      desiredDist=heroFxEnemyAdvance(playerHeroSide(),e,dt,desiredDist);
+    if(G.mode==="coop"&&window.COOP&&COOP.partnerSim&&
+       COOP.partnerSim.heroFx)
+      desiredDist=heroFxEnemyAdvance(COOP.partnerSim.heroSide(),e,dt,
+        desiredDist);
+    e.dist=desiredDist;
     var pos=enemyPos(e); e.x=pos.x; e.y=pos.y;
     var leakAt=G.mode==="coop"?COOP_LEAK_DIST:pathLen-4;
     if(e.dist>=leakAt){
@@ -2582,7 +2621,7 @@ function update(dt){
     if(!t||t.dead){G.projectiles.splice(p,1);continue;}
     var dx=t.x-pr.x, dy=(t.y-6)-pr.y, dist=Math.hypot(dx,dy);
     var step=pr.speed*dt;
-    if(dist<=step+6){applyHit(t,pr);G.projectiles.splice(p,1);}
+    if(dist<=step+6){if(!pr.visualOnly)applyHit(t,pr);G.projectiles.splice(p,1);}
     else{pr.ang=Math.atan2(dy,dx);pr.x+=dx/dist*step;pr.y+=dy/dist*step;
       if((pr.fury||pr.style==="moltres"||pr.style==="charizardL")&&
          !fxReduced()&&fxQualityLevel()===0&&Math.random()<0.4)

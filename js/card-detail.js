@@ -109,9 +109,9 @@ function expandBoxHTML(title,body,open){
 
 var CardDetail={
   kind:"species", idx:0, heroId:"pikachu", tab:"card",
-  resetArmed:false, selectedTalentId:null,
+  resetArmed:false, selectedTalentId:null, selectedHeroSkill:0,
   openSpecies:function(idx){this.kind="species";this.idx=idx;this.tab="card";this.resetArmed=false;this.selectedTalentId=null;this.show();},
-  openHero:function(id){this.kind="hero";this.heroId=id;this.tab="card";this.resetArmed=false;this.selectedTalentId=null;this.show();},
+  openHero:function(id){this.kind="hero";this.heroId=id;this.tab="card";this.resetArmed=false;this.selectedTalentId=null;this.selectedHeroSkill=0;this.show();},
   show:function(){$("cardDetailOverlay").classList.add("show");this.render();},
   close:function(){$("cardDetailOverlay").classList.remove("show");},
   step:function(dir){
@@ -176,7 +176,7 @@ var CardDetail={
   },
   rangeText:function(d){
     if(this.kind==="hero")
-      return heroRarityText(d.hero)+": não ataca constantemente. Só age ao ativar a habilidade única no botão circular da batalha, com recarga — guarde para a horda ou o chefão. Quanto maior a raridade, mais forte a habilidade.";
+      return heroRarityText(d.hero)+": não ataca constantemente. A habilidade principal ativa no botão circular da batalha, com recarga — guarde para a horda ou o chefão. As outras habilidades são passivas/condicionais: invista pontos nelas na aba Habilidades. Quanto maior a raridade, mais forte o kit.";
     return d.shortRange
       ?"👻 Curto alcance ("+d.shortRange+"): só ataca monstros próximos a ela no tabuleiro — em troca, bate muito mais forte."
       :"🌐 Alcance livre: ataca monstros em qualquer ponto do caminho, seguindo a prioridade de alvo dela.";
@@ -324,7 +324,7 @@ var CardDetail={
     var talentTxt=d.hasTalents
       ?talentStonesHTML(st,this.kind==="species"?this.idx:null,"attr-stones")+" "+
        talentUnlockedCount(st)+"/4 fileiras · "+(d.form?d.form.name:"sem forma final ainda")
-      :(this.kind==="hero"?"heróis sem talentos por enquanto":"sem talentos por enquanto");
+      :(this.kind==="hero"?heroSkillProgressText(d.hero,st):"sem talentos por enquanto");
     if(this.kind==="hero"){
       var eq=d.stats.equip;
       return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
@@ -344,7 +344,7 @@ var CardDetail={
           tile("🎒","Equipamentos",eq.items.length
             ?eq.items.map(function(it){return equipmentLabel(it)+" — "+equipmentBonusText(it);}).join("<br>")
             :"Nenhum equipado. Ganhe em baús, missões e passe; equipe na aba 🎒 Equip.","wide")+
-          tile("✦","Talentos",talentTxt,"wide")+
+          tile("✦","Habilidades",talentTxt+" · invista na aba Habilidades","wide")+
           tile("🔒","Onde conseguir",heroObtainText(d.hero),"wide")+
         '</div>'+this.actionsHTML(d);
     }
@@ -401,7 +401,7 @@ var CardDetail={
         "muda a aparência para <b>"+d.paths.map(function(p){return p.name;}).join("</b> ou <b>")+
         "</b>, conforme o lado ativo. Veja na aba Talentos."
       :(this.kind==="hero"
-        ?"Heróis não têm talentos por enquanto — a força está na habilidade única, na raridade e nos equipamentos."
+        ?"O herói tem <b>4 habilidades investíveis + Segundo Vento</b>: pontos vêm do nível de coleção (10 no Nv. 1, +7 por nível, até 108 no Nv. 15), a 3ª habilidade abre com 30 pontos investidos, a 4ª com 60 e o Segundo Vento (e o efeito adicional de cada habilidade) com 80. Investir e resetar é grátis fora de batalha — veja na aba Habilidades."
         :"Sem talentos por enquanto — nesta fase só cartas lendárias e alguns épicos têm árvore. A força dele está na habilidade, na categoria e nas sinergias do deck.");
     return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
         '<h2>ℹ️ Sobre a unidade</h2><p>'+d.name+" · "+d.rarityLabel+" · "+d.category+'</p></div></div>'+
@@ -457,7 +457,9 @@ var CardDetail={
           '<p>Na batalha, fusão normal é <b>só entre cartas iguais</b>: arraste uma carta para cima de <b>outra igual, com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até heptágono com heptágono) e solte — o resultado é uma <b>carta aleatória do seu deck</b> no nível de fusão seguinte, na casa do alvo. <b>Carta diferente ou nível diferente não funde.</b> <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, carta/forma diferente, heptágono (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana. Exceções só por habilidade própria de fusão ou reposicionamento, descritas na seção da carta que a tem.</p>'+
           '<p>A carta do deck sobe até o <b>nível 5 de mana na partida</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível), separado do nível de coleção e do nível de fusão da unidade.'+
           (isFurySpecies(this.idx)?' <b>Exceção: o Moltres não tem nível de mana</b> — ele usa o Sacrifício Ígneo, as almas e a Fúria.':"")+'</p>',false))+
-      expandBoxHTML("✦ Talentos",'<p>'+talentInfo+'</p>',false)+
+      (this.kind==="hero"
+        ?expandBoxHTML("✦ Habilidades do herói",'<p>'+talentInfo+'</p><p>'+heroSkillsText(d.hero)+'</p>',false)
+        :expandBoxHTML("✦ Talentos",'<p>'+talentInfo+'</p>',false))+
       this.actionsHTML(d);
   },
   talentDescHTML:function(desc){
@@ -509,14 +511,105 @@ var CardDetail={
         '<span class="talent-desc-meta">'+def.cost+' fragmentos</span>'+action+'</div>'+
       '<p>'+this.talentDescHTML(def.desc)+'</p></section>';
   },
+
+  heroSkillFmt:function(param,value){
+    if(param.fmt==="pct")return fmt1(value).replace(",0","")+"%";
+    if(param.fmt==="sec")return fmt1(value).replace(",0","")+"s";
+    return fmt1(value).replace(",0","");
+  },
+  heroSkillsTabHTML:function(d){
+    var st=d.state, self=this;
+    var defs=heroSkillDefs(d.hero);
+    var invested=heroSkillsInvested(st.skills);
+    var total=heroSkillPoints(st.level);
+    var free=total-invested;
+    if(this.selectedHeroSkill<0||this.selectedHeroSkill>=defs.length)
+      this.selectedHeroSkill=0;
+    var skill=defs[this.selectedHeroSkill];
+    var unlocked=heroSkillUnlocked(skill,invested);
+    var params=skill.params.map(function(param){
+      var pts=heroSkillParamPoints(st.skills,skill.id,param.id);
+      var cur=heroSkillParamValue(param,pts);
+      var nxt=pts<param.max?heroSkillParamValue(param,pts+1):null;
+      var can=unlocked&&st.unlocked&&free>0&&pts<param.max&&!param.fixed;
+      var pips="";
+      if(!param.fixed){
+        pips='<span class="hero-skill-pips" aria-hidden="true">';
+        for(var i=0;i<param.max;i++)
+          pips+='<i class="'+(i<pts?"on":"")+'"></i>';
+        pips+='</span>';
+      }
+      return '<div class="hero-skill-param'+(pts>=param.max&&!param.fixed?" maxed":"")+'">'+
+        '<span class="hsp-icon">'+param.icon+'</span>'+
+        '<span class="hsp-body"><b>'+param.label+'</b>'+pips+'</span>'+
+        '<span class="hsp-values"><b>'+self.heroSkillFmt(param,cur)+'</b>'+
+          (nxt!==null?' <span class="hsp-next">→ '+self.heroSkillFmt(param,nxt)+'</span>':"")+
+          (param.fixed?"":'<small>'+pts+'/'+param.max+'</small>')+'</span>'+
+        (param.fixed?"":'<span class="hsp-btns">'+
+          '<button type="button" class="btn small green" data-hero-invest="'+
+            skill.id+':'+param.id+':1"'+(can?"":" disabled")+'>Atualizar</button>'+
+          '<button type="button" class="btn small" data-hero-invest="'+
+            skill.id+':'+param.id+':10"'+(can?"":" disabled")+'>+10</button></span>')+
+      '</div>';
+    }).join("");
+    var icons=defs.map(function(s,i){
+      var open=heroSkillUnlocked(s,invested);
+      var pts=s.params.reduce(function(a,param){
+        return a+heroSkillParamPoints(st.skills,s.id,param.id);
+      },0);
+      return '<button type="button" class="hero-skill-icon'+
+        (i===self.selectedHeroSkill?" on":"")+(open?"":" locked")+
+        '" data-hero-skill="'+i+'" aria-label="'+s.name+
+        (open?"":", bloqueada, requer "+s.unlockAt+" pontos investidos")+'">'+
+        '<span class="hsi-glyph">'+s.icon+'</span>'+
+        (open?"":'<span class="hsi-lock">🔒</span>')+
+        '<small>'+(s.secondWind?(open?"ativo":s.unlockAt+" pts"):
+          pts+" pts")+'</small></button>';
+    }).join("");
+    var req=!unlocked
+      ?'<p class="hero-skill-req">🔒 Requer <b>'+skill.unlockAt+
+        ' pontos</b> investidos no total (você tem '+invested+').</p>'
+      :skill.unlockAt
+        ?'<p class="hero-skill-req open">✓ Desbloqueada ('+skill.unlockAt+
+          ' pontos investidos).</p>':"";
+    var extra=skill.extra80
+      ?'<p class="hero-skill-extra'+(invested>=80?" on":"")+'">'+
+        (invested>=80?"✦ Efeito adicional ativo: ":"✦ Com 80 pontos investidos: ")+
+        skill.extra80+'</p>':"";
+    return '<div class="hero-skills-screen">'+
+      '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
+        '<h2>✦ Habilidades do herói</h2><p>'+d.name+' · Coleção Nv. '+
+        st.level+' · '+invested+'/'+total+' pontos investidos'+
+        (free>0?' · <b>'+free+' livres</b>':"")+'</p></div></div>'+
+      '<p class="path-note">Pontos vêm do nível de coleção: <b>10 no Nv. 1, +7 por nível</b> (até 108 no Nv. 15). '+
+        'A 3ª habilidade abre com <b>30</b> pontos investidos, a 4ª com <b>60</b> e o Segundo Vento com <b>80</b>. '+
+        'Investir e resetar é grátis fora de batalha.'+
+        (st.unlocked?"":" <b>Capture o herói para investir.</b>")+'</p>'+
+      '<section class="hero-skill-box'+(unlocked?"":" locked")+'">'+
+        '<div class="hero-skill-head"><span class="hero-skill-glyph">'+
+          skill.icon+'</span><div><h3>'+skill.name+'</h3>'+
+          '<small>'+(skill.activable?"Habilidade principal · botão do herói em batalha":
+            skill.secondWind?"Passiva especial":"Passiva / condicional")+
+          '</small></div></div>'+
+        '<p class="hero-skill-desc">'+this.talentDescHTML(skill.desc)+'</p>'+
+        req+extra+params+
+      '</section>'+
+      '<div class="hero-skill-icons" role="tablist">'+icons+'</div>'+
+      '<div class="hero-skill-actions">'+
+        '<button type="button" class="btn" id="heroSkillResetBtn"'+
+          (invested>0?"":" disabled")+'>'+
+          (this.resetArmed?"Confirmar reset de pontos?":"↺ Resetar pontos")+
+        '</button></div>'+
+    '</div>'+this.actionsHTML(d);
+  },
   talentsTabHTML:function(d){
     var st=d.state;
     var notice=META.talentNotice
       ?'<p class="path-note talent-notice">'+META.talentNotice.replace(/\uD83E\uDDE9\s?/g,"")+'</p>':"";
     if(!d.hasTalents){
       var who=this.kind==="hero"
-        ?"Heróis não têm árvore de talentos por enquanto: a força deles está na "+
-          "habilidade única, na raridade e nos equipamentos 🎒."
+        ?"As habilidades do herói ficam na aba Habilidades: 4 investíveis "+
+          "com pontos do nível de coleção + Segundo Vento."
         :"Nesta fase, só as cartas <b>lendárias</b> e alguns <b>épicos</b> têm talentos.";
       return '<div class="talent-screen talent-screen-empty">'+
         this.talentInfoHeadHTML(d)+
@@ -638,7 +731,7 @@ var CardDetail={
     var d=this.data();
     if(this.kind!=="hero"&&this.tab==="equip")this.tab="card";
     var body=this.tab==="attrs"?this.attrsTabHTML(d):
-             this.tab==="talents"?this.talentsTabHTML(d):
+             this.tab==="talents"?(this.kind==="hero"?this.heroSkillsTabHTML(d):this.talentsTabHTML(d)):
              this.tab==="equip"?this.equipmentTabHTML(d):
              this.tab==="info"?this.infoTabHTML(d):this.cardTabHTML(d);
     var el=$("cardDetailBody");
@@ -648,8 +741,12 @@ var CardDetail={
     $("cardDetailTabs").innerHTML=
       '<button class="detail-tab'+(this.tab==="card"?" on":"")+'" data-detail-tab="card">🎴<span>Carta</span></button>'+
       '<button class="detail-tab'+(this.tab==="attrs"?" on":"")+'" data-detail-tab="attrs">📊<span>Atributos</span></button>'+
-      '<button class="detail-tab detail-tab-talents'+(this.tab==="talents"?" on":"")+'" data-detail-tab="talents"><span>Talentos'+
-        (d.hasTalents?" "+talentUnlockedCount(d.state)+"/4":"")+'</span></button>'+
+      '<button class="detail-tab detail-tab-talents'+(this.tab==="talents"?" on":"")+'" data-detail-tab="talents">'+
+        (this.kind==="hero"
+          ?"<span>Habilidades "+heroSkillsInvested(d.state.skills)+"/"+
+            heroSkillPoints(d.state.level)+"</span>"
+          :"<span>Talentos"+(d.hasTalents?" "+talentUnlockedCount(d.state)+"/4":"")+"</span>")+
+        '</button>'+
       (this.kind==="hero"
         ?'<button class="detail-tab'+(this.tab==="equip"?" on":"")+'" data-detail-tab="equip">🎒<span>Equip.</span></button>':"")+
       '<button class="detail-tab'+(this.tab==="info"?" on":"")+'" data-detail-tab="info">ℹ️<span>Info</span></button>';
@@ -747,6 +844,32 @@ var CardDetail={
         unequipItem(d.hero.id,b.getAttribute("data-unequip"));
         renderMeta();self.render();SaveManager.persistLocal();
       });
+    });
+
+    $("cardDetailBody").querySelectorAll("[data-hero-skill]").forEach(function(b){
+      b.addEventListener("click",function(){
+        self.selectedHeroSkill=+b.getAttribute("data-hero-skill")||0;
+        self.resetArmed=false;
+        self.render();
+      });
+    });
+    $("cardDetailBody").querySelectorAll("[data-hero-invest]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var parts=b.getAttribute("data-hero-invest").split(":");
+        var res=investHeroSkill(d.hero,d.state,parts[0],parts[1],+parts[2]||1);
+        if(res.ok){
+          sfx("coin"); renderMeta(); SaveManager.persistLocal();
+        }else if(res.reason)toast("✦ "+res.reason);
+        self.render();
+      });
+    });
+    var heroResetBtn=$("heroSkillResetBtn");
+    if(heroResetBtn)heroResetBtn.addEventListener("click",function(){
+      if(!self.resetArmed){self.resetArmed=true;self.render();return;}
+      self.resetArmed=false;
+      var had=resetHeroSkills(d.state);
+      if(had>0)toast("↺ "+had+" pontos devolvidos");
+      renderMeta(); SaveManager.persistLocal(); self.render();
     });
     var unlockBtn=$("talentUnlockBtn");
     if(unlockBtn)unlockBtn.addEventListener("click",function(){

@@ -1364,3 +1364,68 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
   a árvore.
 - Versão 1.69 obrigatória, contentVersion 70, todos os `?v=70`
   (checklist da 1.64). Sem APK novo, nenhum SQL novo.
+
+## Zapdos — Cadeia de Cargas, Professor e Megawatt (1.70)
+
+- **Zapdos lendário refeito** (Arena 4, dano elétrico, alvo
+  **Primeiro**, nasce Nv. 7 e cópias como as outras lendárias):
+  **311 de dano** no Nv. 7, intervalo **0,6s**, **351 de dano por
+  carga**, máximo de cargas **1** na fusão 1 e recarga do herói
+  **4%**. Crescimento adaptado à economia lendária daqui:
+  **+32 de dano, +42 por carga e +0,5% de recarga por nível**
+  (Nv. 15: 567 de dano, 687 por carga, recarga 8%). Sem carga, o
+  DPS de alvo único fica abaixo do Moltres no mesmo nível
+  (Nv. 7: ~518 contra ~654; Nv. 15: ~945 contra ~1.019); a força
+  dele é a cadeia em vários alvos e o estado carregado.
+- **Cadeia de Cargas:** ataca o primeiro da fila e **4 alvos
+  adicionais** com **metade do dano** em cada um. Quando uma
+  unidade **funde ou sobe de nível de fusão numa casa ao redor**
+  (8 direções, inclusive diagonais — adaptação registrada), cada
+  Zapdos vizinho recebe **1 carga**, sem contar a unidade que
+  resultou/subiu naquela casa. Celebi subindo uma carta e peça
+  do Engenheiro subindo a fusão também contam; cópia do Mr.
+  Mime, troca do Abra, invocação e Sacrifício do Moltres não.
+  Máximo de cargas = nível de fusão (1 até 7 na coroa). Com
+  cargas **iguais à fusão**, fica **⚡ CARREGADO**: dano total
+  nos 4 adicionais e **+25% de dano**. Ao **perder 1 nível de
+  fusão**, perde **1 carga**. O dano por carga não usa o
+  multiplicador exponencial da fusão (para a coroa não
+  explodir); usa nível de mana, talentos/forma, suporte/time,
+  aura de chefe e redução de cópia. Contador **⚡ cargas/máximo**
+  e selo **⚡ CARREGADO** em campo, sem marca de talento.
+- **Talentos novos, fileiras já pagas preservadas** (mesma
+  fileira/lado do save):
+  - Esquerda: **Cadeia Elétrica** (dano nos adicionais +1,5% por
+    nível de fusão proporcional aos Zapdos ligados ao redor,
+    máximo contando 8 e teto de +60%), **Eletrólise** (fusão
+    perto: 50% de remover efeitos negativos de até 2 Zapdos),
+    **Alta Tensão** (cada Zapdos carregado +6% de dano de todos
+    os Zapdos, teto de +60%).
+  - Direita: **Professor** (surge ao lado do herói por 45s quando
+    um Zapdos funde e não há Professor ativo; não ocupa casa e
+    não ataca; +4% de dano de todos os Zapdos por carga, 0,5%
+    após 80 cargas, teto de +120%; recebe 1 carga quando um
+    Zapdos fica totalmente carregado, mesmo expirado a carga
+    fica bancada e volta quando ele ressurgir), **Sobrecarga**
+    (carga acima do limite vai com 100% de chance para um
+    Zapdos aleatório sem cargas; se todos tiverem carga, perde),
+    **Ataque do Raio** (10% de chance, uma vez por ataque e só
+    no alvo principal, de lançar raio de 200% do ataque).
+  - **15 Megawatt** (forma superior nos dois lados, sprite
+    próprio `145-megawatt` parado + ataque nas folhas
+    sheet-2/attack-2): Zapdos carregado em fusão 7 tem **35% de
+    chance** de carga extra ao ganhar carga acima do limite
+    (+20% de dano próprio enquanto carregado na coroa) e
+    carregados ganham **+4% de crítico** (teto geral de crítico
+    respeitado). Bônus de tabuleiro (Alta Tensão + Professor)
+    somam entre si, sem multiplicar, para não quebrar
+    chefes/PvP.
+- Bot usa Zapdos/cargas/Professor/talentos e invoca perto de
+  Zapdos; cooperativo sincroniza cargas/carregado/carga extra/
+  Professor (snapshot, espelho, resume e takeover); espelho
+  online do PvP mostra os mesmos estados. Info/Atributos/
+  Talentos, sinergias do deck e ajuda explicam em linguagem de
+  jogador. Save antigo não quebra: índice, arena e fileiras de
+  talento do Zapdos foram mantidos.
+- Versão 1.70 obrigatória, contentVersion 71, todos os `?v=71`
+  (checklist da 1.64). Sem APK novo, nenhum SQL novo.

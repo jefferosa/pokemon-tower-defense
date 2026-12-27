@@ -468,6 +468,17 @@ no do bot e no espelho online (projéteis em voo vão no snapshot). É só
 visual: nenhuma regra de batalha muda. Há teto de partículas por
 tabuleiro e a configuração de efeitos visuais reduz as partículas.
 
+## Correção de sprites (1.58)
+
+Auditoria dos 141 sprites chibi sobre fundo colorido: bolsões
+brancos de fundo que sobraram dentro do contorno foram removidos
+(Charmeleon, Charizard, Mew e Mega Charizard Y) e o Articuno foi
+refeito de frente, com os dois olhos visíveis, crista de três
+pontas e cauda longa fluida, sem mancha branca. Brancos legítimos
+(barrigas, asas, olhos, espécies brancas) foram preservados.
+Folhas `assets/sprites-chibi/sheet-0/1.webp` reempacotadas nas
+mesmas coordenadas do `CHIBI_MAP`; nenhuma regra muda.
+
 ## Visual de batalha (1.57)
 
 Correção da 1.56: as funções de fundo do tabuleiro

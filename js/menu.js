@@ -89,8 +89,9 @@ function renderInventory(){
   var coreCards={};
   SPECIES.forEach(function(sp,idx){
     if(speciesHasTalents(idx)){
-      coreCards[sp.type]=coreCards[sp.type]||[];
-      coreCards[sp.type].push(sp.names[0]);
+      var el=speciesCoreElement(idx);
+      coreCards[el]=coreCards[el]||[];
+      coreCards[el].push(sp.names[0]);
     }
   });
   var html='<h3 class="inventory-section">Recursos</h3><div class="inventory-grid">'+
@@ -172,8 +173,9 @@ function openCoreChoiceModal(){
   var coreCards={};
   SPECIES.forEach(function(sp,idx){
     if(speciesHasTalents(idx)){
-      coreCards[sp.type]=coreCards[sp.type]||[];
-      coreCards[sp.type].push(sp.names[0]);
+      var el=speciesCoreElement(idx);
+      coreCards[el]=coreCards[el]||[];
+      coreCards[el].push(sp.names[0]);
     }
   });
   $("coreChoiceBody").innerHTML=

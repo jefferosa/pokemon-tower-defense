@@ -125,11 +125,10 @@ var SPECIES = [
   {arena:8, type:"flying",   rarity:"epico", cat:"dano", target:"strong", dex:[142,142,142], names:["Aerodactyl","Aerodactyl Alfa","Aerodactyl Supremo"],dmg:285, rate:1.15, crit:0.1, bonusDmg:114, heroCd:5, ability:"Presas Antigas", desc:"Rajadas empurram o inimigo para trás. Empurrão tem retorno decrescente; chefes quase não recuam."},
   {arena:9, type:"water",    rarity:"epico", cat:"tanque", target:"group",  dex:[129,130,130], names:["Magikarp","Gyarados","Gyarados Alfa"], dmg:280, rate:0.95, crit:0.06, bonusDmg:112, heroCd:5,  ability:"Fúria do Lago",    desc:"Desacelera quem atinge. Controle tem retorno decrescente; chefes resistem ainda mais."},
   /* ===== LENDÁRIOS: raridade acima de épico, liberando aos poucos =====
-     A partir da Arena 2 já pode vir lendário: Articuno (2), Zapdos (4),
-     Moltres (6), Celebi (7), Mew (8), Mewtwo (9) e Charizard
-     Lendário (10, só fontes difíceis). Épicos: +1 por arena a partir
-     da 2 (Abra, Gastly, Scyther, Dratini, Lapras, Snorlax,
-     Aerodactyl, Magikarp). */
+     A partir da Arena 2 já pode vir lendário: Articuno (2),
+     Xerneas (3), Zapdos (4), Mr. Mime (5), Moltres (6), Celebi (7),
+     Mew (8), Mewtwo (9) e Charizard Lendário (10, só fontes
+     difíceis). Épicos liberam aos poucos a partir da Arena 2. */
   {arena:4, type:"electric", rarity:"lendario", cat:"dano", target:"first", zapdos:true, dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:311, rate:1/0.6, crit:0.06, bonusDmg:109, heroCd:4,  ability:"Cadeia de Cargas",desc:"Ataca o primeiro da fila e 4 alvos adicionais com metade do dano. Fusões e subidas de fusão em casas ao redor dão 1 carga a cada Zapdos vizinho; cada carga aumenta o ataque. Com cargas iguais ao nível de fusão, fica carregado: dano total nos alvos adicionais e +25% de dano."},
   {arena:6, type:"fire",     rarity:"lendario", cat:"dano", target:"first", fury:true, dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:304, rate:1.25, crit:0.05, bonusDmg:122, heroCd:5, ability:"Sacrifício Ígneo + Fúria Ígnea", desc:"Queima os inimigos ao longo do tempo e ataca o primeiro da fila, com +1 alvo adicional para cada outro Moltres ao lado. Não sobe de nível de mana na partida: em vez disso, os quatro cantos do tabuleiro ficam marcados para o Sacrifício Ígneo. Cercado pelos quatro lados, MUDA DE FORMA e entra em Fúria com +350% de dano, área e crítico para os vizinhos."},
   {arena:9,type:"psychic",  rarity:"lendario", cat:"dano", target:"first", alignment:true, monk:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:430, rate:1/0.7, crit:0.07, bonusDmg:150, heroCd:5.5,  ability:"Incremento de Mana + Harmonia", desc:"Lendário de dano que ataca o primeiro da fila a cada 0,7s. Linha horizontal de Mewtwo aumenta o dano de cada um em 200%; coluna vertical aumenta a velocidade de ataque em 100%. No cruzamento das duas linhas, o Mewtwo entra em Harmonia: recebe os dois bônus, +150% de dano adicional e ataques em área (25% nos vizinhos). Não tem nível de mana: tocar na foto dele ativa o Incremento de Mana, sem custo, aumentando o dano dos Mewtwo por 10s (recarga de 7s depois)."},
@@ -173,7 +172,17 @@ var SPECIES = [
    chibiKey:"81-engineer",
    dex:[81,82,462], names:["Magnemite","Magneton","Magnezone"],
    dmg:145, rate:1/0.56, crit:0.05, bonusDmg:44, heroCd:6.5, ability:"Vínculo Magnético",
-   desc:"Carta épica de dano elétrico: ataca o primeiro da fila a cada 0,56s (−0,02s por nível de coleção, até 0,40s). Em batalha evolui com a fusão: Magnemite (fusão 1–2), Magneton (3–5) e Magnezone (6–7), sempre de capacete de engenheiro. Magnemites em casas vizinhas (cima, baixo, esquerda ou direita) ficam vinculados: cada um vinculado a mais aumenta o dano de todos do vínculo em 8,5% (+0,5% por nível de coleção), com teto de conexões. Diagonal não vincula. É uma carta separada do Magnemite raro de suporte."}
+   desc:"Carta épica de dano elétrico: ataca o primeiro da fila a cada 0,56s (−0,02s por nível de coleção, até 0,40s). Em batalha evolui com a fusão: Magnemite (fusão 1–2), Magneton (3–5) e Magnezone (6–7), sempre de capacete de engenheiro. Magnemites em casas vizinhas (cima, baixo, esquerda ou direita) ficam vinculados: cada um vinculado a mais aumenta o dano de todos do vínculo em 8,5% (+0,5% por nível de coleção), com teto de conexões. Diagonal não vincula. É uma carta separada do Magnemite raro de suporte."},
+  /* Xerneas LENDÁRIO (índice 38): Invocador de suporte da Arena 3
+     (preenche a arena que faltava entre Articuno 2 e Zapdos 4).
+     Tipo Fada, mas talentos usam núcleo de Planta. Sem nível de
+     mana: tocar na foto ativa a Substituição. */
+  {arena:3, type:"fairy", rarity:"lendario", cat:"suporte", target:"first",
+   summoner:true, coreElement:"plant",
+   dex:[716,716,716], names:["Xerneas","Xerneas Alfa","Xerneas Supremo"],
+   dmg:89, rate:1/1.5, crit:0.05, bonusDmg:27, heroCd:5,
+   ability:"Invocação + Substituição",
+   desc:"Lendário de suporte da Arena 3: ataca o primeiro da fila a cada 1,5s, com dano baixo. Ao fazer uma fusão envolvendo o Xerneas (ele consumido ou surgindo como resultado), invoca uma unidade aleatória do deck em casa vazia aleatória, normalmente na fusão 1 e com pequena chance de classe maior. Não tem nível de mana: tocar na foto dele ativa a Substituição, que transforma a última unidade invocada por ele em outra aleatória do deck, na mesma classe de fusão."}
 ];
 /* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
    Exige o MESMO nível de fusão/forma ao redor da unidade. */
@@ -462,9 +471,47 @@ function zapdosText(){
     "A recarga do herói cai <b>4% (+0,5% por nível)</b>. "+
     "O contador <b>⚡ cargas/máximo</b> aparece na casa dele em campo.";
 }
+/* ===== XERNEAS LENDÁRIO (Invocador) =====
+   Escala ancorada no nível de coleção 7 (nasce nele): 89 de dano
+   (+22 por nível), ataque a cada 1,5s, Substituição com recarga
+   de 26s (−1s por nível, até 18s no Nv. 15) e recarga do herói
+   de 5% (+0,5% por nível). DPS de suporte lendário bem abaixo
+   das lendárias de dano — a força dele é invocar unidades. */
+function isSummonerSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].summoner);}
+function summonerSpeciesIdx(){
+  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].summoner)return i;
+  return -1;
+}
+function xerneasStats(level){
+  level=Math.max(1,Math.min(15,level||7));
+  var up=Math.max(0,level-7);
+  var dmg=89+22*up;
+  return {dmg:dmg,bonusDmg:27+7*up,interval:1.5,rate:1/1.5,
+    heroCd:5+0.5*up,substitutionCd:Math.max(18,26-up)};
+}
+function xerneasText(){
+  return "🦌 <b>Invocação + Substituição (só do Xerneas):</b> lendário de "+
+    "<b>suporte</b> da Arena 3, alvo <b>primeiro da fila</b>, ataque a cada "+
+    "<b>1,5s</b> com <b>89 de dano no Nv. 7 (+22 por nível)</b> — dano baixo, "+
+    "a força dele é invocar. <b>Invocação:</b> ao fazer <b>uma fusão envolvendo "+
+    "o Xerneas</b> — ele sendo <b>consumido</b> na fusão <b>ou surgindo como "+
+    "resultado</b> dela (uma vez por fusão, sem duplicar quando os dois "+
+    "acontecem) — ele <b>invoca uma unidade aleatória do seu deck</b> numa "+
+    "<b>casa vazia aleatória</b> do campo, normalmente na <b>fusão 1</b>, com "+
+    "<b>10% de chance de fusão 2</b> e <b>2% de fusão 3</b>. Se não houver casa "+
+    "vazia, nada é invocado. A Bênção do Celebi sobre o Xerneas também conta "+
+    "como fusão dele. <b>Substituição:</b> o Xerneas <b>não tem nível de mana</b>; "+
+    "<b>tocar na foto dele embaixo</b> transforma a <b>última unidade invocada "+
+    "por ele</b> em <b>outra aleatória do deck</b>, na <b>mesma classe de fusão</b> "+
+    "(recarga de <b>26s, −1s por nível de coleção</b>). Sem unidade invocada "+
+    "válida em campo, o toque avisa e a recarga não é consumida. A recarga do "+
+    "herói cai <b>5% (+0,5% por nível)</b> e os talentos dele usam "+
+    "<b>núcleo de Planta 🌿</b>.";
+}
 /* Dano/recarga exibidos e usados na batalha: Articuno tem escala
    própria; as outras cartas seguem dano base × nível de coleção. */
 function speciesCollectionDamage(idx,level){
+  if(isSummonerSpecies(idx))return xerneasStats(level).dmg;
   if(isMonkSpecies(idx))return mewtwoStats(level).dmg;
   if(isVampireSpecies(idx))return zubatStats(level).dmg;
   if(isEngineerSpecies(idx))return magnemiteStats(level).dmg;
@@ -475,6 +522,7 @@ function speciesCollectionDamage(idx,level){
   return SPECIES[idx].dmg*(typeof levelMul==="function"?levelMul(level):1);
 }
 function speciesCollectionBonusDamage(idx,level){
+  if(isSummonerSpecies(idx))return xerneasStats(level).bonusDmg;
   if(isMonkSpecies(idx))return mewtwoStats(level).bonusDmg;
   if(isVampireSpecies(idx))return zubatStats(level).bonusDmg;
   if(isEngineerSpecies(idx))return magnemiteStats(level).bonusDmg;
@@ -485,6 +533,7 @@ function speciesCollectionBonusDamage(idx,level){
   return (SPECIES[idx].bonusDmg||0)*(typeof levelMul==="function"?levelMul(level):1);
 }
 function speciesHeroCd(idx,level){
+  if(isSummonerSpecies(idx))return xerneasStats(level).heroCd;
   if(isMonkSpecies(idx))return mewtwoStats(level).heroCd;
   if(isVampireSpecies(idx))return zubatStats(level).heroCd;
   if(isEngineerSpecies(idx))return magnemiteStats(level).heroCd;
@@ -495,6 +544,7 @@ function speciesHeroCd(idx,level){
   return (SPECIES[idx]&&SPECIES[idx].heroCd)||0;
 }
 function speciesRate(idx,level){
+  if(isSummonerSpecies(idx))return xerneasStats(level).rate;
   if(isMonkSpecies(idx))return mewtwoStats(level).rate;
   if(isVampireSpecies(idx))return zubatStats(level).rate;
   if(isEngineerSpecies(idx))return magnemiteStats(level).rate;

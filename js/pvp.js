@@ -314,6 +314,8 @@ function BotSim(profile,seed,callbacks){
   this.zapdos=createZapdosState(profile.deck);
   this.zubat=createZubatState(profile.deck);
   this.mewtwo=createMewtwoState(profile.deck);
+  this.xerneas=createXerneasState(profile.deck);
+  this._xerneasInitialPending=true;
   this.heroFx=createHeroFx(this.hero.def,this.hero.level,
     profile.heroSkills||botHeroSkills(this.hero.def,this.hero.level));
   this.guardians=[]; /* guardiões aliados (cooperativo) */
@@ -334,6 +336,7 @@ BotSim.prototype.place=function(c,r,species,stage){
   initZapdosUnit(u);
   initZubatUnit(u,this.time||0,this.profile.levels[species]||1);
   initMewtwoUnit(u,botTalentBonuses(this.profile,species));
+  initXerneasUnit(u,botTalentBonuses(this.profile,summonerSpeciesIdx()));
   this.board[c+","+r]=u;
   return u;
   if(this.heroFx)heroFxOnSummonUnit(this.heroSide(),u);
@@ -544,18 +547,69 @@ BotSim.prototype.mewtwoSide=function(){
     },
     cellCenter:function(c,r){return cellCenterGeo(self.geo(),c,r);}};
 };
+BotSim.prototype.xerneasSide=function(){
+  var idx=summonerSpeciesIdx(), self=this;
+  if(!this.xerneas)this.xerneas=createXerneasState(this.profile.deck);
+  return {state:this.xerneas,board:this.board,
+    deck:this.profile.deck.slice(),
+    tb:idx>=0?botTalentBonuses(this.profile,idx):emptyTalentBonuses(),
+    tbFor:function(species){return botTalentBonuses(self.profile,species);},
+    levelOf:function(species){return self.profile.levels[species]||7;},
+    time:function(){return self.time;},
+    mode:self.coopUnified?"coop":"pvp",
+    placeUnit:function(c,r,species,stage){return self.place(c,r,species,stage);},
+    float:function(unit,txt,color){
+      if(!unit)return;
+      var ctr=cellCenterGeo(self.geo(),unit.c,unit.r);
+      if(self.coopUnified&&window.G)addFloat(ctr.x,ctr.y-58,txt,color||"#7ee787",15);
+      else self.fxFloats.push({x:ctr.x,y:ctr.y-58,text:txt,
+        color:color||"#7ee787",size:15,life:1});
+    },
+    burst:function(unit,color){
+      if(!unit)return;
+      var ctr=cellCenterGeo(self.geo(),unit.c,unit.r);
+      burstFx(self.fxParticles,ctr.x,ctr.y,"fairy",16,{speed:170});
+    },
+    sendCross:function(event){
+      if(!self.coopUnified&&self.cb&&self.cb.onXerneasEffect)
+        self.cb.onXerneasEffect(event);
+    },
+    damageFlames:function(count,dmg){
+      var owner=self.coopUnified?"partner":null;
+      var alive=self.enemies.filter(function(e){
+        return e&&!e.dead&&e.hp>0&&coopCanTarget(owner,e);})
+        .sort(function(a,b){return b.dist-a.dist;});
+      for(var i=0;i<count&&alive.length;i++)
+        self.damage(alive[i%alive.length],dmg,"fairy");
+    },
+    slowMonsters:function(dur){
+      var owner=self.coopUnified?"partner":null;
+      self.enemies.forEach(function(e){
+        if(e&&!e.dead&&e.hp>0&&coopCanTarget(owner,e))
+          applySlow(e,0.65,dur,self.time);
+      });
+    }};
+};
+BotSim.prototype.receiveXerneasEffect=function(event){
+  if(!this.xerneas)this.xerneas=createXerneasState(this.profile.deck);
+  return xerneasApplyRecipient(this.xerneasSide(),event);
+};
 BotSim.prototype.emptyCells=function(){
   var out=[];
   for(var c=0;c<COLS;c++)for(var r=0;r<ROWS;r++)
     if(!this.board[c+","+r])out.push([c,r]);
   return out;
 };
-BotSim.prototype.summonCost=function(){return Math.min(60,10+this.summons*4);};
+BotSim.prototype.baseSummonCost=function(){return Math.min(60,10+this.summons*4);};
+BotSim.prototype.summonCost=function(){
+  return xerneasSummonCost(this.baseSummonCost(),this.xerneas);
+};
 BotSim.prototype.unitDps=function(u){
   var sp=SPECIES[u.species];
   var lvl=u.mimeCopy?(u.mimeCopy.level||7):(this.profile.levels[u.species]||1);
   var card=u.mimeCopy?(u.mimeCopy.cardLevel||1):
-    ((isFurySpecies(u.species)||isMonkSpecies(u.species))?1:
+    ((isFurySpecies(u.species)||isMonkSpecies(u.species)||
+      isSummonerSpecies(u.species))?1:
       (this.cardLevels[u.species]||1));
   var tb=botTalentBonuses(this.profile,u.species);
   var disp=botSpeciesDisplay(this.profile,u.species);
@@ -610,7 +664,8 @@ BotSim.prototype.unitDps=function(u){
   }
   var emp=zubatEmpowerInfo(u,this.time);
   var monkMul=mewtwoDamageMul(this.mewtwo,u,this.time);
-  return {dmg:dmg*emp.dmgMul*monkMul,zapdos:zapdosInfo,rate:rate*emp.rateMul,
+  return {dmg:dmg*emp.dmgMul*monkMul*xerneasGiftMul(this.xerneas,this.time),
+    zapdos:zapdosInfo,rate:rate*emp.rateMul*xerneasRateMul(this.xerneas,this.time),
     zubatSplash:emp.splash,zubatEmpower:emp,
     type:disp.type,target:sp.target||"first",
     abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type),
@@ -620,12 +675,13 @@ BotSim.prototype.unitDps=function(u){
     fury:!!(bonus&&bonus.fury),superior:!!(bonus&&bonus.superior),
     extraTargets:bonus?bonus.extraTargets||0:0,
     furyCritChance:bonus?bonus.furyCritChance||0:0,
-    critChance:Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
+    critChance:Math.max(0,Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
+      xerneasCritBonus(this.xerneas,this.time)+
       heroTeam.crit+bubbleMul.crit+
       (bonus?bonus.furyCritChance||0:0)+
       (tb.mewtwoNirvana&&mewtwoIncrementActive(this.mewtwo,this.time)?0.05:0)+
-      (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0)),
-    bonusDmg:bonusDmg, heroBubble:bubbleMul.bubble,
+      (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0))),
+    bonusDmg:bonusDmg*xerneasGiftMul(this.xerneas,this.time), heroBubble:bubbleMul.bubble,
     critDmgMul:((tb.critDmgMul||2)+heroTeam.critDmg+bubbleMul.critDmg)*
       mimeCritDmgMul(this.board,botTalentBonuses(this.profile,harlequinSpeciesIdx()))*link.critDmgMul,
     engineerLink:link,
@@ -793,6 +849,17 @@ BotSim.prototype.think=function(){
      this.enemies.some(function(e){return !e.dead;})){
     if(activateMewtwoIncrement(this.mewtwoSide()).ok)return;
   }
+  /* Substituição do Xerneas do bot: só com alvo válido e
+     monstros em campo (ou tabuleiro cheio), sem desperdiçar a
+     recarga — mesmas regras do jogador. */
+  if(this.xerneas&&this.xerneas.inDeck&&
+     this.time>=(this.xerneas.cdUntil||0)){
+    var xStatus=xerneasSubstitutionStatus(this.xerneasSide());
+    var xAlive=this.enemies.some(function(e){return !e.dead&&e.hp>0;});
+    if(xStatus.target&&(xAlive||empties.length<=2)&&Math.random()<0.8){
+      if(xerneasUseSubstitution(this.xerneasSide()).ok)return;
+    }
+  }
   /* Sacrifício Ígneo do bot: usa quando tem Moltres nos cantos e
      a recarga está pronta (mesmas regras do jogador). */
   if(this.moltres&&this.moltres.inDeck&&
@@ -801,7 +868,7 @@ BotSim.prototype.think=function(){
     var botMoltresIdx=furySpeciesIdx();
     var botMoltresTb=botTalentBonuses(this.profile,botMoltresIdx);
     var sev=applyMoltresSacrifice(this.board,this.moltres,botMoltresTb,
-      this.time,this.summonCost());
+      this.time,this.baseSummonCost());
     if(sev.ok){
       this.gainMana(sev.mana);
       sev.corners.forEach(function(u){
@@ -899,6 +966,7 @@ BotSim.prototype.think=function(){
         if(this.engineer)engineerFusionPart(this.engineer,this.board,
           botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time,Math.random,
           {zapdos:this.zapdosContext()});
+        xerneasOnFusion(this.xerneasSide(),[botCelebi],bev.to,{bless:true});
         return;}
     }
   }
@@ -920,11 +988,13 @@ BotSim.prototype.think=function(){
           targetLevel:this.profile.levels[ct.species]||7,
           targetCardLevel:this.cardLevels[ct.species]||1,
           articunoTb:botTalentBonuses(this.profile,blizzardSpeciesIdx()),
-          mewtwoTb:botTalentBonuses(this.profile,monkSpeciesIdx())});
+          mewtwoTb:botTalentBonuses(this.profile,monkSpeciesIdx()),
+          xerneasTb:botTalentBonuses(this.profile,summonerSpeciesIdx())});
       if(cev){
         if(!this.mime)this.mime=createMimeState(this.profile.deck);
-        var cEv=gainMimeCard(this.mime,mimeTb,this.summonCost());
+        var cEv=gainMimeCard(this.mime,mimeTb,this.baseSummonCost());
         if(cEv.mana>0)this.gainMana(cEv.mana);
+        xerneasOnUnitAppeared(this.xerneasSide(),cev.unit,{force:true});
         if(mimeTb.mimeHammer){
           var selfHammer=this;
           applyMimeHammer(this.enemies,function(e,amt,type){
@@ -1008,6 +1078,8 @@ BotSim.prototype.think=function(){
       if(this.engineer)engineerFusionPart(this.engineer,this.board,
         botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time,Math.random,
         {zapdos:this.zapdosContext()});
+      xerneasOnFusion(this.xerneasSide(),[a,b],
+        this.board[b.c+","+b.r],{});
       return;
     }
   }
@@ -1015,6 +1087,7 @@ BotSim.prototype.think=function(){
   var locked=this.time<this.summonLockUntil;
   var upgradable=locked?[]:this.profile.deck.filter(function(idx){
     return !isFurySpecies(idx)&&!isMonkSpecies(idx)&&
+      !isSummonerSpecies(idx)&&
       this.cardLevels[idx]<BATTLE_CARD_MAX&&
       this.mana>=battleCardCost(this.cardLevels[idx])+cost;
   },this);
@@ -1031,6 +1104,7 @@ BotSim.prototype.think=function(){
      Harmonia), como um jogador faria. Outra carta não alinha. */
   if(!locked&&empties.length&&this.mana>=cost){
     this.mana-=cost; this.summons++;
+    xerneasConsumeSummonCost(this.xerneas);
     var species=pick(this.profile.deck);
     var bestCell=empties[0], bestScore=-1;
     var self2=this;
@@ -1076,7 +1150,8 @@ BotSim.prototype.think=function(){
       }
       if(score>bestScore){bestScore=score;bestCell=cell;}
     });
-    this.place(bestCell[0],bestCell[1],species,0);
+    var placedBotUnit=this.place(bestCell[0],bestCell[1],species,0);
+    xerneasOnUnitAppeared(this.xerneasSide(),placedBotUnit,{});
     if(this.heroFx){
       heroFxManaSpent(this.heroSide(),cost);
       heroFxOnSummon(this.heroSide(),cost);
@@ -1147,6 +1222,12 @@ BotSim.prototype.step=function(dt){
         var sctr=cellCenterGeo(this.geo(),su.c,su.r);
         markAttackAnim(su,sctr.x,sctr.y,sctr.x,sctr.y-60,"support",this.time);
       }
+    },this);
+  }
+  if(this._xerneasInitialPending){
+    this._xerneasInitialPending=false;
+    Object.keys(this.board).forEach(function(k){
+      xerneasOnUnitAppeared(this.xerneasSide(),this.board[k],{});
     },this);
   }
   this.thinkTimer-=dt;
@@ -1996,6 +2077,14 @@ var PVP={
         self.broadcastState();
       }
     });
+    ch.on("broadcast",{event:"xerneas"},function(msg){
+      var p=msg&&msg.payload; if(!p)return;
+      self.lastOppSeen=Date.now();
+      if(self.state==="playing"&&G&&!G.over){
+        receiveXerneasEffect(p);
+        self.broadcastState();
+      }
+    });
     ch.on("broadcast",{event:"defeat"},function(msg){
       if(self.state==="playing"||self.state==="countdown")
         self.finish(true,(msg&&msg.payload&&msg.payload.reason)||"opponent-hearts");
@@ -2150,6 +2239,11 @@ var PVP={
           receiveZubatEffect(event);
           self.updateOppPanel();
         },
+        onXerneasEffect:function(event){
+          if(self.state!=="playing"||!G||G.over)return;
+          receiveXerneasEffect(event);
+          self.updateOppPanel();
+        },
         onDefeat:function(){self.finish(true,"opponent-hearts");}
       });
       this.bot.arena=this.matchArena;
@@ -2261,6 +2355,22 @@ var PVP={
     }
     return false;
   },
+  sendXerneasEffect:function(event){
+    if(this.state!=="playing"||!G||G.over||!event)return false;
+    if(this.isBot&&this.bot){
+      this.bot.receiveXerneasEffect(event);
+      this.updateOppPanel();
+      return true;
+    }
+    if(this.matchChannel){
+      try{
+        this.matchChannel.send({type:"broadcast",event:"xerneas",
+          payload:event});
+        return true;
+      }catch(e){return false;}
+    }
+    return false;
+  },
   snapshotState:function(){
     if(!G)return {hearts:3,kills:0,damage:0,units:[],enemies:[],cardLevels:[]};
     var heroDisp=heroDisplay(G.hero.def);
@@ -2297,6 +2407,7 @@ var PVP={
           increment:mewtwoIncrementActive(G.mewtwo,G.time),
           zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
           zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
+          oracle:!!u.oracle,invoked:!!u.xerneasInvokedId,
           atkAgo:(u.atkAt!==undefined&&G.time-u.atkAt<FX_ATK_DUR)
             ?Math.round((G.time-u.atkAt)*100)/100:null,
           atkDx:u.atkDx||0,atkDy:u.atkDy||0,atkKind:u.atkKind||"shot",
@@ -2333,6 +2444,7 @@ var PVP={
       articuno:articunoSnapshot(G.articuno,G.time),
       zapdos:zapdosSnapshot(G.zapdos,G.time),
       mewtwo:mewtwoSnapshot(G.mewtwo,G.time),
+      xerneas:xerneasSnapshot(G.xerneas,G.time),
       heroFx:heroFxSnapshot(G.heroFx,G.time),
       moltres:G.moltres?{inDeck:G.moltres.inDeck,souls:G.moltres.souls||0,
         threshold:moltresSoulsThreshold(talentBonuses(furySpeciesIdx())),
@@ -2809,6 +2921,7 @@ var PVP={
             increment:mewtwoIncrementActive(bot.mewtwo,bot.time),
             zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
             zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
+            oracle:!!u.oracle,invoked:!!u.xerneasInvokedId,
             heroBubble:bot.time<(u.heroBubbleUntil||0)
               ?(u.heroBubbleKind||"charizard"):null,
             atk:attackAnimState(u,bot.time),
@@ -2821,6 +2934,7 @@ var PVP={
         articuno:articunoView(bot.articuno,bot.time),
         zapdos:zapdosView(bot.zapdos,bot.time),
         mewtwo:mewtwoView(bot.mewtwo,bot.time),
+        xerneas:xerneasView(bot.xerneas,bot.time),
         heroFx:heroFxView(bot.heroFx,bot.time,function(dist){
           return posAtGeo(OPP_GEO,dist);
         },OPP_GEO.heroX,OPP_GEO.heroY),
@@ -2896,6 +3010,7 @@ var PVP={
       u.zapdosCharges=raw.zapdosCharges||0;
       u.zapdosMaxCharges=raw.zapdosMaxCharges||fusionLevel(u.stage);
       u.zapdosCharged=!!raw.zapdosCharged;u.zapdosExtra=!!raw.zapdosExtra;
+      u.oracle=!!raw.oracle;u.invoked=!!raw.invoked;
       u.heroBubble=raw.heroBubble||null;
       u.formId=raw.formId||null;
       var ma=mf.unitAtk[u.c+","+u.r];
@@ -2909,6 +3024,7 @@ var PVP={
       articuno:articunoSnapshotView(st.articuno),
       zapdos:zapdosSnapshotView(st.zapdos),
       mewtwo:mewtwoSnapshotView(st.mewtwo),
+      xerneas:xerneasSnapshotView(st.xerneas),
       heroFx:heroFxSnapshotView(st.heroFx,function(dist){
         return posAtGeo(OPP_GEO,dist);
       },OPP_GEO.heroX,OPP_GEO.heroY),

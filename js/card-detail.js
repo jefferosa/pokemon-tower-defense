@@ -28,6 +28,7 @@ function speciesDisplayStats(idx,level){
   var z=isZapdosSpecies(idx)?zapdosStats(level):null;
   var zb=isVampireSpecies(idx)?zubatStats(level):null;
   var mw=isMonkSpecies(idx)?mewtwoStats(level):null;
+  var xn=isSummonerSpecies(idx)?xerneasStats(level):null;
   return {
     dmg: speciesCollectionDamage(idx,level)*tb.dmgMul,
     rate: speciesRate(idx,level)*tb.rateMul,
@@ -42,7 +43,8 @@ function speciesDisplayStats(idx,level){
     chargeDmg:z?z.chargeDmg*tb.dmgMul:null,
     maxCharges:z?z.maxCharges:null,
     biteInterval:zb?zb.biteInterval:null,
-    incrementPct:mw?mw.incrementPct:null
+    incrementPct:mw?mw.incrementPct:null,
+    substitutionCd:xn?xn.substitutionCd:null
   };
 }
 function heroDisplayStats(hero,level){
@@ -83,6 +85,17 @@ function abilityDetailText(idx){
       fmt1(mw.incrementPct*100)+"% de dano dos Mewtwo por 10s, "+
       "recarga de 7s depois. Recarga do herói −"+
       fmt1(mw.heroCd).replace(",0","")+"%."+
+      (form?" Forma ativa: "+form.name+" — "+form.desc:"");
+  }
+  if(isSummonerSpecies(idx)){
+    var xn=xerneasStats(META.cards[idx].level);
+    return "Primeiro da fila a cada 1,5s, dano baixo de suporte. "+
+      "Fusão envolvendo o Xerneas invoca unidade aleatória do deck "+
+      "em casa vazia (fusão 1, 10% fusão 2, 2% fusão 3). "+
+      "Substituição sem nível de mana: transforma a última unidade "+
+      "invocada por ele em outra aleatória do deck, mesma classe, "+
+      "recarga de "+xn.substitutionCd+"s. Recarga do herói −"+
+      fmt1(xn.heroCd).replace(",0","")+"%. Talentos usam núcleo de Planta."+
       (form?" Forma ativa: "+form.name+" — "+form.desc:"");
   }
   if(isZapdosSpecies(idx)){
@@ -302,6 +315,7 @@ var CardDetail={
     if(this.kind==="species"&&isHarlequinSpecies(this.idx))body+='<p>'+harlequinText()+'</p>';
     if(this.kind==="species"&&isEngineerSpecies(this.idx))body+='<p>'+engineerText()+'</p>';
     if(this.kind==="species"&&isZapdosSpecies(this.idx))body+='<p>'+zapdosText()+'</p>';
+    if(this.kind==="species"&&isSummonerSpecies(this.idx))body+='<p>'+xerneasText()+'</p>';
     return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
   },
   cardTabHTML:function(d){
@@ -334,6 +348,8 @@ var CardDetail={
           '<p>'+speciesObtainText(this.idx)+'</p>',false))+
       (d.next?(this.kind==="species"&&isZapdosSpecies(this.idx)
         ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +32 de dano</b>, <b>⚡ +42 de dano por carga</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
+        :this.kind==="species"&&isSummonerSpecies(this.idx)
+        ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +22 de dano</b>, <b>🦌 −1s de recarga da Substituição</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
         :this.kind==="species"&&isBlizzardSpecies(this.idx)
         ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +20% de dano</b>, <b>🐌 +0,5% de desaceleração</b>, <b>🧊 +3 de geladura</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
         :'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +12% de dano</b> permanente</p>')
@@ -386,6 +402,8 @@ var CardDetail={
         (isMonkSpecies(this.idx)?tile("✦","Aum. dano por interseção","150%","hot"):"")+
         (isMonkSpecies(this.idx)?tile("🔥","Dano de área","25%","hot"):"")+
         (isMonkSpecies(this.idx)?tile("🧘","Recarga do Incremento","7s · sem custo","hot"):"")+
+        (isSummonerSpecies(this.idx)?tile("🦌","Recarga da Substituição",d.stats.substitutionCd+"s"+(d.next&&d.next.substitutionCd<d.stats.substitutionCd?' <span class="stat-gain">−1s</span>':""),"hot"):"")+
+        (isSummonerSpecies(this.idx)?tile("🌿","Invocação ao fundir","1 unidade · casa vazia","hot"):"")+
         tile("💨","Ataques por segundo",fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate),"hot")+
         tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre","hot")+
         tile("💥","Crítico",fmt1((d.stats.critChance||0)*100).replace(",0","")+"%","hot")+
@@ -452,6 +470,9 @@ var CardDetail={
       (this.kind==="species"&&isZapdosSpecies(this.idx)
         ?expandBoxHTML("⚡ Cadeia de Cargas e Professor (Zapdos)",
           '<p>'+zapdosText()+'</p>',true):"")+
+      (this.kind==="species"&&isSummonerSpecies(this.idx)
+        ?expandBoxHTML("🦌 Invocação, Substituição e Oráculo (Xerneas)",
+          '<p>'+xerneasText()+'</p>',true):"")+
       (this.kind==="species"&&isVampireSpecies(this.idx)
         ?expandBoxHTML("🦇 Mordida Vampírica e Lorde (Zubat)",
           '<p>'+zubatText()+'</p>',true):"")+
@@ -477,7 +498,8 @@ var CardDetail={
           '<p>Na batalha, fusão normal é <b>só entre cartas iguais</b>: arraste uma carta para cima de <b>outra igual, com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até heptágono com heptágono) e solte — o resultado é uma <b>carta aleatória do seu deck</b> no nível de fusão seguinte, na casa do alvo. <b>Carta diferente ou nível diferente não funde.</b> <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, carta/forma diferente, heptágono (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana. Exceções só por habilidade própria de fusão ou reposicionamento, descritas na seção da carta que a tem.</p>'+
           '<p>A carta do deck sobe até o <b>nível 5 de mana na partida</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível), separado do nível de coleção e do nível de fusão da unidade.'+
           (isFurySpecies(this.idx)?' <b>Exceção: o Moltres não tem nível de mana</b> — ele usa o Sacrifício Ígneo, as almas e a Fúria.':"")+
-          (isMonkSpecies(this.idx)?' <b>Exceção: o Mewtwo não tem nível de mana</b> — tocar na foto dele ativa o Incremento de Mana.':"")+'</p>',false))+
+          (isMonkSpecies(this.idx)?' <b>Exceção: o Mewtwo não tem nível de mana</b> — tocar na foto dele ativa o Incremento de Mana.':"")+
+          (isSummonerSpecies(this.idx)?' <b>Exceção: o Xerneas não tem nível de mana</b> — tocar na foto dele ativa a Substituição.':"")+'</p>',false))+
       (this.kind==="hero"
         ?expandBoxHTML("✦ Habilidades do herói",'<p>'+talentInfo+'</p><p>'+heroSkillsText(d.hero)+'</p>',false)
         :expandBoxHTML("✦ Talentos",'<p>'+talentInfo+'</p>',false))+

@@ -188,7 +188,7 @@ function speciesUnlockedAtArena(arenaN){
    lendário: épicos liberando aos poucos (Abra 2, Gastly e
    Magnemite Engenheiro 3, Scyther 4, Dratini e Mime Jr. 5,
    Lapras 6, Snorlax 7, Aerodactyl 8, Magikarp 9) e lendários
-   liberando aos poucos (Articuno 2, Zapdos 4, Mr. Mime 5,
+   liberando aos poucos (Articuno 2, Xerneas 3, Zapdos 4, Mr. Mime 5,
    Moltres 6, Celebi 7, Mew 8, Mewtwo 9 e Charizard Lendário
    10 — este só em fontes difíceis, fora de sorteio comum). */
 function rarityUnlockCounts(arenaN){

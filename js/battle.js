@@ -46,8 +46,12 @@ function startBattle(phaseIdx,mode){
   G.zapdos=createZapdosState(META.deck);
   G.zubat=createZubatState(META.deck);
   G.mewtwo=createMewtwoState(META.deck);
+  G.xerneas=createXerneasState(META.deck);
   placeUnit(1,1,pick(META.deck),0);
   placeUnit(3,1,pick(META.deck),0);
+  Object.keys(G.board).forEach(function(k){
+    xerneasOnUnitAppeared(playerXerneasSide(),G.board[k],{});
+  });
   $("menuScreen").classList.add("hidden");
   $("battleScreen").classList.remove("hidden");
   $("resultOverlay").classList.remove("show");
@@ -79,6 +83,7 @@ function placeUnit(c,r,speciesIdx,stage){
   initZapdosUnit(u);
   initZubatUnit(u,G?G.time:0,META.cards[speciesIdx]?META.cards[speciesIdx].level:1);
   initMewtwoUnit(u,talentBonuses(speciesIdx));
+  initXerneasUnit(u,talentBonuses(summonerSpeciesIdx()));
   G.board[key(c,r)]=u;
   if(G.heroFx)heroFxOnSummonUnit(playerHeroSide(),u);
 }
@@ -87,7 +92,10 @@ function emptyCells(){
   for(var c=0;c<COLS;c++)for(var r=0;r<ROWS;r++)if(!G.board[key(c,r)])out.push([c,r]);
   return out;
 }
-function summonCost(){return Math.min(60, 10 + G.summons*4);}
+function baseSummonCost(){return Math.min(60, 10 + G.summons*4);}
+function summonCost(){
+  return xerneasSummonCost(baseSummonCost(),G?G.xerneas:null);
+}
 function summon(){
   if(!G||G.over)return;
   if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
@@ -101,8 +109,10 @@ function summon(){
   if(!empties.length){toast("Tabuleiro cheio! Funda cartas iguais.");return;}
   if(G.mana<cost){toast("🧪 Mana insuficiente");return;}
   G.mana-=cost; G.summons++;
+  xerneasConsumeSummonCost(G.xerneas);
   var cell=pick(empties), sp=pick(META.deck);
   placeUnit(cell[0],cell[1],sp,0);
+  xerneasOnUnitAppeared(playerXerneasSide(),G.board[key(cell[0],cell[1])],{});
   if(G.heroFx){
     heroFxManaSpent(playerHeroSide(),cost);
     heroFxOnSummon(playerHeroSide(),cost);
@@ -125,7 +135,8 @@ var BATTLE_CARD_MAX=5;
 function battleCardLevel(speciesIdx){
   /* Moltres não tem nível de mana: sempre 1, sem bônus, mesmo se um
      chefe/snapshot antigo tentar mexer no nível dele. */
-  if(isFurySpecies(speciesIdx)||isMonkSpecies(speciesIdx))return 1;
+  if(isFurySpecies(speciesIdx)||isMonkSpecies(speciesIdx)||
+     isSummonerSpecies(speciesIdx))return 1;
   return (G&&G.cardLevels[speciesIdx])||1;
 }
 function deckHeroCdMul(deck,levels){
@@ -139,16 +150,94 @@ function deckHeroCdMul(deck,levels){
 function battleCardCost(level){return [0,50,80,120,175][level]||0;}
 function battleCardDmgMul(level){return Math.pow(1.38,level-1);}
 function battleCardRateMul(level){return Math.pow(1.12,level-1);}
-/* Cartas sem nível de mana (Moltres hoje; futuras entram aqui):
+/* Cartas sem nível de mana (Moltres, Mewtwo e Xerneas):
    tocar na foto delas no dock ativa a habilidade, em vez de
    subir nível. Recarga/estado aparecem sobre a própria foto. */
 function hasNoManaLevel(idx){
-  return isFurySpecies(idx)||isMonkSpecies(idx);
+  return isFurySpecies(idx)||isMonkSpecies(idx)||isSummonerSpecies(idx);
 }
 function activateDockAbility(idx){
   if(isFurySpecies(idx))return useSacrifice();
   if(isMonkSpecies(idx))return useMewtwoIncrement();
+  if(isSummonerSpecies(idx))return useXerneasSubstitution();
   return false;
+}
+function xerneasDockStatus(){
+  var idx=summonerSpeciesIdx();
+  var cdTotal=idx>=0?xerneasStats(META.cards[idx].level).substitutionCd:26;
+  var cdLeft=G&&G.xerneas?Math.max(0,(G.xerneas.cdUntil||0)-G.time):0;
+  var target=null;
+  if(G&&G.xerneas&&cdLeft<=0)
+    target=xerneasSubstitutionTarget(playerXerneasSide());
+  return {cdLeft:cdLeft,cdTotal:cdTotal,buffLeft:0,
+    spirits:G&&G.xerneas?(G.xerneas.spirits||0):0,
+    uses:G&&G.xerneas?(G.xerneas.substitutionUses||0):0,
+    hasTarget:!!target,
+    ready:!!(G&&!G.over&&cdLeft<=0&&target)};
+}
+function playerXerneasSide(){
+  var idx=summonerSpeciesIdx();
+  if(!G.xerneas)G.xerneas=createXerneasState(META.deck);
+  return {state:G.xerneas,board:G.board,deck:META.deck.slice(),
+    tb:idx>=0?talentBonuses(idx):emptyTalentBonuses(),
+    tbFor:function(species){return talentBonuses(species);},
+    levelOf:function(species){
+      return META.cards[species]?META.cards[species].level:7;},
+    time:function(){return G.time;},
+    mode:G.mode,
+    placeUnit:function(c,r,species,stage){
+      placeUnit(c,r,species,stage);return G.board[key(c,r)];},
+    float:function(unit,txt,color){
+      if(!unit)return;
+      var ctr=cellCenter(unit.c,unit.r);
+      addFloat(ctr.x,ctr.y-58,txt,color||"#7ee787",15);},
+    burst:function(unit,color){
+      if(!unit)return;
+      var ctr=cellCenter(unit.c,unit.r);
+      burst(ctr.x,ctr.y,color||"#4cc96f",16);},
+    sendCross:function(event){
+      if(window.PVP&&PVP.sendXerneasEffect)PVP.sendXerneasEffect(event);},
+    damageFlames:function(count,dmg){
+      var alive=G.enemies.filter(function(e){
+        return e&&!e.dead&&e.hp>0&&
+          (G.mode!=="coop"||coopCanTarget("player",e));})
+        .sort(function(a,b){return b.dist-a.dist;});
+      for(var i=0;i<count&&alive.length;i++){
+        var e=alive[i%alive.length];
+        damageEnemy(e,dmg,"fairy",null);
+        addFloat(e.x,e.y-34,"🔥 Ira","#ffb84d",14);
+      }
+    },
+    slowMonsters:function(dur){
+      G.enemies.forEach(function(e){
+        if(e&&!e.dead&&e.hp>0&&
+           (G.mode!=="coop"||coopCanTarget("player",e)))
+          applySlow(e,0.65,dur,G.time);
+      });
+    }};
+}
+function useXerneasSubstitution(){
+  if(!G||G.over||G.paused||!G.xerneas||!G.xerneas.inDeck)return false;
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
+    var cdLeft=Math.max(0,(G.xerneas.cdUntil||0)-G.time);
+    if(cdLeft>0){
+      toast("🦌 Substituição em recarga: "+Math.ceil(cdLeft)+"s");
+      updateBattleCards();return false;
+    }
+    COOP.sendAction({kind:"substitution"});return true;
+  }
+  var ev=xerneasUseSubstitution(playerXerneasSide());
+  if(!ev.ok){
+    if(ev.reason==="cd")
+      toast("🦌 Substituição em recarga: "+Math.ceil(ev.cdLeft)+"s");
+    else
+      toast("🦌 Nenhuma unidade invocada pelo Xerneas em campo");
+    updateBattleCards();return false;
+  }
+  sfx("ability");updateHUD();updateBattleCards();
+  if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
+  return true;
 }
 function moltresDockStatus(){
   var idx=furySpeciesIdx(), tb=idx>=0?talentBonuses(idx):emptyTalentBonuses();
@@ -171,7 +260,8 @@ function buildBattleCards(){
     var noMana=hasNoManaLevel(idx);
     b.innerHTML='<span class="dm-level">'+(noMana?"":"L.1")+'</span>'+
       '<img src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt="">'+
-      (noMana?'<span class="dm-ability-seal" aria-hidden="true">🔥</span>'
+      (noMana?'<span class="dm-ability-seal" aria-hidden="true">'+
+        (isSummonerSpecies(idx)?"🦌":isMonkSpecies(idx)?"🧘":"🔥")+'</span>'
         :'<span class="dm-up" aria-hidden="true">⬆</span>')+
       '<span class="dm-cost">'+(noMana?"":"🧪 "+battleCardCost(1))+'</span>';
     b.addEventListener("click",function(){upgradeBattleCard(idx);});
@@ -194,7 +284,9 @@ function updateBattleCards(){
       /* Estado da habilidade sobre a foto, sem texto: só selo,
          varredura de recarga e brilho quando pronta. */
       var isMonk=isMonkSpecies(idx);
-      var st=isMonk?mewtwoDockStatus():moltresDockStatus();
+      var isSummoner=isSummonerSpecies(idx);
+      var st=isSummoner?xerneasDockStatus():
+        isMonk?mewtwoDockStatus():moltresDockStatus();
       b.querySelector(".dm-cost").textContent="";
       b.style.setProperty("--ability-cd",
         (st.cdTotal>0?Math.round(st.cdLeft/st.cdTotal*100):0)+"%");
@@ -204,11 +296,13 @@ function updateBattleCards(){
       var estado=st.buffLeft>0?"ativo por "+Math.ceil(st.buffLeft)+"s"
         :st.cdLeft>0?"em recarga por "+Math.ceil(st.cdLeft)+"s"
         :"pronta";
-      var abilityName=isMonk?"o Incremento de Mana":"o Sacrifício Ígneo";
+      var abilityName=isSummoner?"a Substituição":
+        isMonk?"o Incremento de Mana":"o Sacrifício Ígneo";
       b.setAttribute("aria-label",speciesDisplay(idx).name+
         " — toque na foto para ativar "+abilityName+" ("+estado+").");
       b.title=speciesDisplay(idx).name+" · "+
-        (isMonk?"Incremento de Mana":"Sacrifício Ígneo")+" ("+estado+")";
+        (isSummoner?"Substituição":isMonk?"Incremento de Mana":
+          "Sacrifício Ígneo")+" ("+estado+")";
       return;
     }
     b.querySelector(".dm-cost").textContent=maxed?"Nv. 5 MÁX":"🧪 "+cost;
@@ -1415,6 +1509,7 @@ function revertMimeCopy(u){
   u.iceSign=false;u.iceKing=false;
   u.lord=false;u.empoweredUntil=0;u.empowerKind=null;u.infectedUntil=0;
   u.powerOrbs=0;u.equilibriumSphereUntil=0;
+  u.oracle=undefined;
   u.pop=Math.max(u.pop||0,0.8);
   return true;
 }
@@ -1444,6 +1539,8 @@ function applyMimeCopy(board,fromKey,toKey,opts){
   src.lord=false;src.empoweredUntil=0;src.empowerKind=null;
   src.powerOrbs=undefined;src.equilibriumSphereUntil=undefined;
   initMewtwoUnit(src,opts.mewtwoTb||emptyTalentBonuses());
+  src.oracle=undefined;
+  initXerneasUnit(src,opts.xerneasTb||emptyTalentBonuses());
   return {unit:src,copiedSpecies:copiedSpecies,stage:src.stage,
     reduction:src.mimeCopy.reduction};
 }
@@ -1501,6 +1598,378 @@ function stepMimeState(state,board,enemies,time,tb){
     });
   });
   return out;
+}
+
+/* ===== XERNEAS: INVOCAÇÃO, SUBSTITUIÇÃO, ORÁCULO E ESPÍRITOS =====
+   Motor compartilhado do jogador, bot do PvP e parceiro do
+   cooperativo (adaptador "side", mesmo padrão do Mewtwo/Zubat):
+   - Invocação: UMA vez por fusão concluída envolvendo o Xerneas
+     (consumido na fusão OU surgindo como resultado; a Bênção do
+     Celebi sobre ele também conta). Invoca unidade aleatória do
+     deck em casa VAZIA aleatória: fusão 1 (10% fusão 2, 2% fusão
+     3; Invocação Aprimorada: fusão 2, 15% fusão 3, 3% fusão 4).
+     Invocação Múltipla com Oráculo consumido invoca 2. Sem casa
+     vazia, nada é invocado (o tabuleiro nunca lota por ele).
+   - Substituição: sem nível de mana; tocar na foto no dock
+     transforma a ÚLTIMA unidade invocada por ele em outra
+     aleatória do deck, mesma classe de fusão (Aprimorada: um
+     Xerneas aleatório da classe mais alta). Recarga 26s −1s por
+     nível; Múltipla permite 3 usos seguidos antes da recarga.
+     Sem alvo válido, a recarga NÃO é consumida.
+   - Oráculo: com talento da fileira 1, cada Xerneas que surge
+     tem 30% de virar Oráculo (sprite de chifres brilhando).
+   - Maldição/Bênção: ao surgir Xerneas, 20% (Oráculo: 100%) de
+     mexer no custo da próxima invocação paga — Bênção −30% a
+     sua; Maldição +20% a do oponente no PvP e −20% a sua em
+     campanha/cooperativo (não há oponente invocando). Pendências
+     acumulam com piso/teto e são consumidas só na invocação paga.
+   - Espíritos (máx. 40): Oráculo consumido em fusão rende
+     espíritos iguais à classe de fusão dele; Bênção sobre
+     Oráculo rende 1. Dádiva/Ira/União usam esse total.
+   side = {board, deck, tb, tbFor(idx), levelOf(idx), time(),
+     mode, placeUnit(c,r,species,stage), float(unit,text,color),
+     burst(unit,color), sendCross(event), damageFlames(n,dmg),
+     slowMonsters(dur), rng} */
+function createXerneasState(deck){
+  return {inDeck:(deck||[]).some(function(idx){return isSummonerSpecies(idx);}),
+    cdUntil:0,substitutionUses:0,spirits:0,nextCostMul:1,
+    giftUntil:0,giftPct:0,critBuffUntil:0,critDebuffUntil:0,
+    rateDebuffUntil:0,lastInvokedId:0,nextInvokedId:1,
+    invocations:0,substitutions:0,oracles:0};
+}
+function initXerneasUnit(u,tb,rng){
+  if(!u)return u;
+  rng=rng||Math.random;
+  if(isSummonerSpecies(u.species)&&u.oracle===undefined)
+    u.oracle=!!(tb&&tb.xerneasOracle&&rng()<0.30);
+  if(!isSummonerSpecies(u.species))u.oracle=false;
+  return u;
+}
+function xerneasGiftMul(state,time){
+  return state&&time<(state.giftUntil||0)?1+(state.giftPct||0):1;
+}
+function xerneasRateMul(state,time){
+  return state&&time<(state.rateDebuffUntil||0)?0.65:1;
+}
+function xerneasCritBonus(state,time){
+  var b=0;
+  if(state&&time<(state.critBuffUntil||0))b+=0.30;
+  if(state&&time<(state.critDebuffUntil||0))b-=0.15;
+  return b;
+}
+function xerneasSummonCost(base,state){
+  var mul=state?(state.nextCostMul||1):1;
+  return Math.max(1,Math.round(base*mul));
+}
+function xerneasConsumeSummonCost(state){
+  if(state)state.nextCostMul=1;
+}
+function xerneasEmptyCells(board){
+  var out=[];
+  for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++)
+    if(!board[key(c,r)])out.push({c:c,r:r});
+  return out;
+}
+function xerneasRollStage(tb,rng){
+  var roll=rng();
+  if(tb&&tb.xerneasImproved){
+    if(roll<0.03)return 3; /* fusão 4 */
+    if(roll<0.18)return 2; /* fusão 3 */
+    return 1;              /* fusão 2 */
+  }
+  if(roll<0.02)return 2;   /* fusão 3 */
+  if(roll<0.12)return 1;   /* fusão 2 */
+  return 0;                /* fusão 1 */
+}
+function xerneasTriggerGift(side){
+  var st=side.state,tb=side.tb;
+  if(!tb||!tb.xerneasGift||!(st.spirits>0))return false;
+  st.giftPct=0.02*Math.min(40,st.spirits);
+  st.giftUntil=side.time()+10+0.5*Math.min(40,st.spirits);
+  return true;
+}
+function xerneasTriggerWrathSlow(side){
+  var st=side.state,tb=side.tb;
+  if(!tb||!tb.xerneasWrath)return false;
+  var dur=5+0.3*Math.min(40,st.spirits||0);
+  if(side.mode==="pvp")side.sendCross({kind:"wrathSlow",dur:dur});
+  else if(side.slowMonsters)side.slowMonsters(dur);
+  return true;
+}
+function xerneasGainSpirits(side,amount){
+  var st=side.state,tb=side.tb;
+  if(!amount||amount<=0)return 0;
+  var before=st.spirits||0;
+  st.spirits=Math.min(40,before+amount);
+  var gained=st.spirits-before;
+  if(tb&&tb.xerneasUnion){
+    var trigger=st.spirits>=10?true:
+      Math.floor(st.spirits/2)>Math.floor(before/2);
+    if(trigger){
+      st.critBuffUntil=side.time()+8;
+      if(side.mode==="pvp")side.sendCross({kind:"unionCrit",dur:8});
+    }
+  }
+  return gained;
+}
+/* Surgimento de unidade: Maldição/Bênção ao surgir Xerneas e a
+   chance da Dádiva (10+ espíritos) ao surgir qualquer unidade.
+   Unidade invocada pelo próprio Xerneas não rola a Dádiva aqui
+   (ela já dispara pela invocação), para não duplicar. */
+function xerneasOnUnitAppeared(side,unit,opts){
+  opts=opts||{};
+  if(!side||!side.state||!unit)return null;
+  if(unit._xerneasAppeared&&!opts.force)return null;
+  unit._xerneasAppeared=true;
+  var st=side.state,tb=side.tb,rng=side.rng||Math.random;
+  var out={curse:false,blessing:false,gift:false,oracle:!!unit.oracle};
+  if(unit.oracle)st.oracles=(st.oracles||0)+1;
+  if(isSummonerSpecies(unit.species)&&tb&&(tb.xerneasCurse||tb.xerneasBlessing)){
+    var chance=unit.oracle?1:0.20;
+    if(tb.xerneasBlessing&&rng()<chance){
+      st.nextCostMul=Math.max(0.35,(st.nextCostMul||1)*0.70);
+      out.blessing=true;
+      side.float(unit,"🌿 Bênção: próxima invocação −30%","#7ee787");
+    }
+    if(tb.xerneasCurse&&rng()<chance){
+      out.curse=true;
+      if(side.mode==="pvp"){
+        side.sendCross({kind:"curse",mul:1.20});
+        side.float(unit,"🌑 Maldição: oponente +20%","#c084fc");
+      }else{
+        st.nextCostMul=Math.max(0.35,(st.nextCostMul||1)*0.80);
+        side.float(unit,"🌑 Espíritos: próxima invocação −20%","#c084fc");
+      }
+    }
+  }
+  if(!opts.fromInvocation&&tb&&tb.xerneasGift&&(st.spirits||0)>=10&&
+     rng()<0.20&&xerneasTriggerGift(side)){
+    out.gift=true;
+    side.float(unit,"✨ Dádiva Ancestral!","#ffe066");
+  }
+  return out;
+}
+function xerneasInvokeOne(side){
+  var st=side.state,tb=side.tb,rng=side.rng||Math.random;
+  var empties=xerneasEmptyCells(side.board);
+  if(!empties.length||!side.deck||!side.deck.length)return null;
+  var cell=empties[Math.floor(rng()*empties.length)];
+  var species=side.deck[Math.floor(rng()*side.deck.length)];
+  var stage=xerneasRollStage(tb,rng);
+  var unit=side.placeUnit(cell.c,cell.r,species,stage);
+  if(!unit)return null;
+  unit.xerneasInvokedId=st.nextInvokedId++;
+  st.lastInvokedId=unit.xerneasInvokedId;
+  st.invocations=(st.invocations||0)+1;
+  side.burst(unit,"#4cc96f");
+  side.float(unit,"🦌 Invocado!","#7ee787");
+  xerneasOnUnitAppeared(side,unit,{fromInvocation:true});
+  /* Dádiva/Ira disparam pela invocação (uma vez por unidade). */
+  if(xerneasTriggerGift(side))
+    side.float(unit,"✨ Dádiva +"+Math.round(st.giftPct*100)+"% dano","#ffe066");
+  if(tb&&tb.xerneasWrath){
+    var flames=stage+1;
+    var idx=summonerSpeciesIdx();
+    var dmg=xerneasStats(side.levelOf(idx)).dmg*0.6*
+      (1+0.01*Math.min(40,st.spirits||0));
+    if(side.mode==="pvp")side.sendCross({kind:"flames",count:flames,dmg:dmg});
+    else if(side.damageFlames)side.damageFlames(flames,dmg);
+    side.float(unit,"🔥 Ira Ancestral ×"+flames,"#ffb84d");
+  }
+  return unit;
+}
+/* Fusão concluída envolvendo o Xerneas. consumed = unidades
+   consumidas (antes de apagar), result = unidade resultante
+   (ou alvo da Bênção, com opts.bless=true). */
+function xerneasOnFusion(side,consumed,result,opts){
+  opts=opts||{};
+  if(!side||!side.state)return null;
+  var st=side.state,tb=side.tb;
+  consumed=consumed||[];
+  var involved=consumed.some(function(u){
+      return u&&isSummonerSpecies(u.species);})||
+    !!(result&&isSummonerSpecies(result.species));
+  if(!involved)return null;
+  var oracleConsumed=consumed.filter(function(u){
+    return u&&isSummonerSpecies(u.species)&&u.oracle;});
+  var spiritsGained=0;
+  if(opts.bless){
+    if(result&&isSummonerSpecies(result.species)&&result.oracle)
+      spiritsGained=xerneasGainSpirits(side,1);
+  }else if(oracleConsumed.length){
+    var amount=oracleConsumed.reduce(function(sum,u){
+      return sum+fusionLevel(u.stage);},0);
+    spiritsGained=xerneasGainSpirits(side,amount);
+    if(tb&&tb.xerneasWrath)xerneasTriggerWrathSlow(side);
+  }
+  if(spiritsGained>0&&result)
+    side.float(result,"✨ +"+spiritsGained+" espírito"+
+      (spiritsGained>1?"s":"")+" ("+st.spirits+"/40)","#a7f3d0");
+  if(result)xerneasOnUnitAppeared(side,result,{});
+  var count=(tb&&tb.xerneasMultiple&&oracleConsumed.length&&!opts.bless)?2:1;
+  var invoked=[];
+  for(var i=0;i<count;i++){
+    var unit=xerneasInvokeOne(side);
+    if(unit)invoked.push(unit);
+  }
+  if(!invoked.length&&result)
+    side.float(result,"🦌 Sem casa vazia para invocar","#ffd166");
+  return {invoked:invoked,spiritsGained:spiritsGained,
+    oracleConsumed:oracleConsumed.length};
+}
+function xerneasSubstitutionTarget(side){
+  var st=side.state,tb=side.tb,rng=side.rng||Math.random;
+  var units=Object.keys(side.board).map(function(k){return side.board[k];})
+    .filter(Boolean);
+  if(tb&&tb.xerneasImproved){
+    var xerneas=units.filter(function(u){return isSummonerSpecies(u.species);});
+    if(!xerneas.length)return null;
+    var maxStage=Math.max.apply(null,xerneas.map(function(u){return u.stage;}));
+    var top=xerneas.filter(function(u){return u.stage===maxStage;});
+    return top[Math.floor(rng()*top.length)];
+  }
+  if(!st.lastInvokedId)return null;
+  return units.filter(function(u){
+    return u.xerneasInvokedId===st.lastInvokedId;})[0]||null;
+}
+function xerneasSubstitutionStatus(side){
+  var st=side.state;
+  var cdLeft=Math.max(0,(st.cdUntil||0)-side.time());
+  if(cdLeft<=0&&st.substitutionUses>0&&
+     !(side.tb&&side.tb.xerneasMultiple&&st.substitutionUses<3))
+    st.substitutionUses=0;
+  return {ready:cdLeft<=0,cdLeft:cdLeft,
+    uses:st.substitutionUses||0,
+    target:cdLeft<=0?xerneasSubstitutionTarget(side):null};
+}
+function xerneasTransformUnit(side,unit){
+  var rng=side.rng||Math.random;
+  var choices=(side.deck||[]).filter(function(idx){
+    return idx!==unit.species;});
+  if(!choices.length)choices=(side.deck||[]).slice();
+  if(!choices.length)return null;
+  var species=choices[Math.floor(rng()*choices.length)];
+  var fromSpecies=unit.species;
+  unit.species=species;
+  delete unit.mimeCopy;
+  unit.oracle=undefined;
+  unit.iceSign=false;unit.iceKing=false;unit.frostStacks=0;
+  unit.zapdosCharges=0;unit.zapdosExtra=false;
+  unit.lord=false;unit.empoweredUntil=0;unit.empowerKind=null;
+  unit.infectedUntil=0;unit.powerOrbs=undefined;
+  unit.equilibriumSphereUntil=undefined;
+  unit.engineerShield=0;unit.engineerAreaUntil=0;unit.engineerRateUntil=0;
+  unit.heroBubbleUntil=0;unit.heroBubbleKind=null;
+  unit.cool=0;unit.pop=1;
+  var tbFor=side.tbFor||function(){return emptyTalentBonuses();};
+  if(isBlizzardSpecies(species))
+    initArticunoUnit(unit,tbFor(species),side.time());
+  initZapdosUnit(unit);
+  initZubatUnit(unit,side.time(),side.levelOf(species));
+  initMewtwoUnit(unit,tbFor(species));
+  initXerneasUnit(unit,side.tb,rng);
+  side.burst(unit,"#4cc96f");
+  side.float(unit,"🦌 Substituição!","#7ee787");
+  xerneasOnUnitAppeared(side,unit,{fromInvocation:true,force:true});
+  return {unit:unit,fromSpecies:fromSpecies,toSpecies:species};
+}
+function xerneasUseSubstitution(side){
+  var st=side.state,tb=side.tb;
+  var status=xerneasSubstitutionStatus(side);
+  if(!status.ready)return {ok:false,reason:"cd",cdLeft:status.cdLeft};
+  if(!status.target)return {ok:false,reason:"no-target"};
+  var result=xerneasTransformUnit(side,status.target);
+  if(!result)return {ok:false,reason:"no-target"};
+  st.substitutions=(st.substitutions||0)+1;
+  st.substitutionUses=(st.substitutionUses||0)+1;
+  var maxUses=(tb&&tb.xerneasMultiple)?3:1;
+  if(st.substitutionUses>=maxUses){
+    var idx=summonerSpeciesIdx();
+    st.cdUntil=side.time()+xerneasStats(side.levelOf(idx)).substitutionCd;
+    st.substitutionUses=0;
+  }
+  if(tb&&tb.xerneasWrath&&(st.spirits||0)>=10)
+    xerneasTriggerWrathSlow(side);
+  result.ok=true;
+  result.usesLeft=Math.max(0,maxUses-(st.substitutionUses||0));
+  result.cdLeft=Math.max(0,(st.cdUntil||0)-side.time());
+  return result;
+}
+/* Efeito cruzado recebido do oponente (PvP): valores sempre
+   validados/clampados, venham do bot ou do broadcast online. */
+function xerneasApplyRecipient(side,event){
+  if(!side||!side.state||!event)return null;
+  var st=side.state,time=side.time();
+  if(event.kind==="curse"){
+    var mul=Math.max(1,Math.min(1.5,+event.mul||1.2));
+    st.nextCostMul=Math.min(2.0,(st.nextCostMul||1)*mul);
+    return {kind:"curse",nextCostMul:st.nextCostMul};
+  }
+  if(event.kind==="wrathSlow"){
+    var dur=Math.max(0,Math.min(20,+event.dur||5));
+    st.rateDebuffUntil=Math.max(st.rateDebuffUntil||0,time+dur);
+    return {kind:"wrathSlow",dur:dur};
+  }
+  if(event.kind==="unionCrit"){
+    var cdur=Math.max(0,Math.min(12,+event.dur||8));
+    st.critDebuffUntil=Math.max(st.critDebuffUntil||0,time+cdur);
+    return {kind:"unionCrit",dur:cdur};
+  }
+  if(event.kind==="flames"){
+    var count=Math.max(0,Math.min(7,Math.floor(+event.count||0)));
+    var dmg=Math.max(0,Math.min(5000,+event.dmg||0));
+    if(count&&dmg&&side.damageFlames)side.damageFlames(count,dmg);
+    return {kind:"flames",count:count,dmg:dmg};
+  }
+  return null;
+}
+function xerneasSnapshot(state,time){
+  if(!state)return null;
+  return {inDeck:!!state.inDeck,
+    cdIn:Math.max(0,(state.cdUntil||0)-time),
+    uses:state.substitutionUses||0,
+    spirits:state.spirits||0,
+    nextCostMul:state.nextCostMul||1,
+    giftIn:Math.max(0,(state.giftUntil||0)-time),
+    giftPct:state.giftPct||0,
+    critBuffIn:Math.max(0,(state.critBuffUntil||0)-time),
+    critDebuffIn:Math.max(0,(state.critDebuffUntil||0)-time),
+    rateDebuffIn:Math.max(0,(state.rateDebuffUntil||0)-time),
+    lastInvokedId:state.lastInvokedId||0,
+    nextInvokedId:state.nextInvokedId||1};
+}
+function xerneasRestoreSnapshot(state,snap,time){
+  if(!state||!snap)return state;
+  state.inDeck=!!snap.inDeck;
+  state.cdUntil=time+Math.max(0,+snap.cdIn||0);
+  state.substitutionUses=Math.max(0,Math.min(3,+snap.uses||0));
+  state.spirits=Math.max(0,Math.min(40,+snap.spirits||0));
+  state.nextCostMul=Math.max(0.35,Math.min(2,+snap.nextCostMul||1));
+  state.giftUntil=time+Math.max(0,+snap.giftIn||0);
+  state.giftPct=Math.max(0,Math.min(0.8,+snap.giftPct||0));
+  state.critBuffUntil=time+Math.max(0,+snap.critBuffIn||0);
+  state.critDebuffUntil=time+Math.max(0,+snap.critDebuffIn||0);
+  state.rateDebuffUntil=time+Math.max(0,+snap.rateDebuffIn||0);
+  state.lastInvokedId=+snap.lastInvokedId||0;
+  state.nextInvokedId=Math.max(1,+snap.nextInvokedId||1);
+  return state;
+}
+function xerneasView(state,time){
+  if(!state)return null;
+  return {inDeck:!!state.inDeck,spirits:state.spirits||0,
+    gift:time<(state.giftUntil||0),
+    critBuff:time<(state.critBuffUntil||0),
+    critDebuff:time<(state.critDebuffUntil||0),
+    rateDebuff:time<(state.rateDebuffUntil||0),
+    nextCostMul:state.nextCostMul||1};
+}
+function xerneasSnapshotView(snap){
+  if(!snap)return null;
+  return {inDeck:!!snap.inDeck,spirits:snap.spirits||0,
+    gift:(snap.giftIn||0)>0,critBuff:(snap.critBuffIn||0)>0,
+    critDebuff:(snap.critDebuffIn||0)>0,
+    rateDebuff:(snap.rateDebuffIn||0)>0,
+    nextCostMul:snap.nextCostMul||1};
 }
 
 /* ===== ZAPDOS: CADEIA DE CARGAS E PROFESSOR =====
@@ -2326,6 +2795,19 @@ function playerZubatSide(){
       if(window.COOP)COOP.notifyLocalChange();
     }};
 }
+function receiveXerneasEffect(event){
+  if(!G||G.over||!event)return null;
+  if(!G.xerneas)G.xerneas=createXerneasState(META.deck);
+  var out=xerneasApplyRecipient(playerXerneasSide(),event);
+  if(out&&out.kind==="curse")
+    toast("🌑 Maldição dos Espíritos: próxima invocação +20%");
+  if(out&&out.kind==="wrathSlow")
+    toast("🔥 Ira Ancestral: suas unidades atacam mais devagar");
+  if(out&&out.kind==="unionCrit")
+    toast("🌿 União com a Natureza: seu crítico caiu");
+  updateHUD();updateBattleCards();
+  return out;
+}
 function receiveZubatEffect(event){
   if(!G||!event)return;
   if(event.kind==="creature"){
@@ -2416,9 +2898,11 @@ function unitStats(u){
     bonus:bonus, talentFx:tb,
     fusionLevel:fusionLevel(u.stage), evoStage:evoStageOf(u.stage),
     fusionMul:FUSION_ABILITY_MUL[u.stage],
-    dmg: finalDmg*emp.dmgMul*monkMul, zapdos:zapdosInfo,
+    dmg: finalDmg*emp.dmgMul*monkMul*
+      xerneasGiftMul(G?G.xerneas:null,G?G.time:0), zapdos:zapdosInfo,
     rate: speciesRate(u.species,collectionLevel)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
-      (bonus?bonus.rateMul:1)*engineerRateMul*bubbleMul.rateMul*emp.rateMul,
+      (bonus?bonus.rateMul:1)*engineerRateMul*bubbleMul.rateMul*emp.rateMul*
+      xerneasRateMul(G?G.xerneas:null,G?G.time:0),
     engineerLink:link, engineerArea:engineerArea,
     harmony:!!(bonus&&bonus.harmony),
     harmonySplash:monkSplash,
@@ -2427,12 +2911,14 @@ function unitStats(u){
     furyNeighbors:bonus?bonus.furyNeighbors||0:0,
     extraTargets:bonus?bonus.extraTargets||0:0,
     furyCritChance:bonus?bonus.furyCritChance||0:0,
-    critChance:Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
+    critChance:Math.max(0,Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
+      xerneasCritBonus(G?G.xerneas:null,G?G.time:0)+
       heroTeam.crit+bubbleMul.crit+
       (bonus?bonus.furyCritChance||0:0)+
       (tb.mewtwoNirvana&&mewtwoIncrementActive(G?G.mewtwo:null,G?G.time:0)?0.05:0)+
-      (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0)),
-    bonusDmg:finalBonusDmg,
+      (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0))),
+    bonusDmg:finalBonusDmg*
+      xerneasGiftMul(G?G.xerneas:null,G?G.time:0),
     heroBubble:bubbleMul.bubble,
     critDmgMul:((tb.critDmgMul||2)+heroTeam.critDmg+bubbleMul.critDmg)*
       mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul,
@@ -2885,7 +3371,7 @@ function useSacrifice(){
     COOP.sendAction({kind:"sacrifice"});return true;
   }
   var idx=furySpeciesIdx(), tb=talentBonuses(idx);
-  var ev=applyMoltresSacrifice(G.board,G.moltres,tb,G.time,summonCost());
+  var ev=applyMoltresSacrifice(G.board,G.moltres,tb,G.time,baseSummonCost());
   if(!ev.ok){
     if(ev.reason==="cooldown")
       toast("🔥 Sacrifício em recarga: "+Math.ceil(ev.cdLeft)+"s");

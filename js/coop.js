@@ -1519,6 +1519,8 @@ var COOP={
         initMewtwoUnit(nu,profile?botTalentBonuses(profile,u.species)
           :talentBonuses(u.species));
         nu.powerOrbs=u.powerOrbs||0;
+        nu.oracle=!!u.oracle;nu.xerneasInvokedId=u.invokedId||0;
+        nu._xerneasAppeared=true;
         board[nu.c+","+nu.r]=nu;
       });
       return board;
@@ -1560,6 +1562,11 @@ var COOP={
       (this.partner&&this.partner.deck)||[],G.time);
     sim.zapdos=restoreZapdosState(guest.zapdos,
       (this.partner&&this.partner.deck)||[],G.time);
+    if(!G.xerneas)G.xerneas=createXerneasState(META.deck);
+    xerneasRestoreSnapshot(G.xerneas,host.xerneas,G.time);
+    if(!sim.xerneas)sim.xerneas=createXerneasState(sim.profile.deck);
+    xerneasRestoreSnapshot(sim.xerneas,guest.xerneas,G.time);
+    sim._xerneasInitialPending=false;
     var fillGuardians=function(list){
       return (list||[]).map(function(g){
         return {until:G.time+(g.left||0),cool:0.2,swift:!!g.swift,
@@ -1645,6 +1652,8 @@ var COOP={
           nu.lord=!!u.lord;
           initMewtwoUnit(nu,botTalentBonuses(profile,u.species));
           nu.powerOrbs=u.powerOrbs||0;
+          nu.oracle=!!u.oracle;nu.xerneasInvokedId=u.invokedId||0;
+          nu._xerneasAppeared=true;
           sim.board[nu.c+","+nu.r]=nu;
         });
         sim.mana=(host.mana||0)+150;
@@ -1663,6 +1672,9 @@ var COOP={
         }
         sim.zapdos=restoreZapdosState(host.zapdos,profile.deck,G.time);
         sim.mewtwo=restoreMewtwoState(host.mewtwo,profile.deck,G.time);
+        if(!sim.xerneas)sim.xerneas=createXerneasState(profile.deck);
+        xerneasRestoreSnapshot(sim.xerneas,host.xerneas,G.time);
+        sim._xerneasInitialPending=false;
         sim.guardians=(host.guardians||[]).map(function(g){
           return {until:G.time+(g.left||0),cool:0.2,swift:!!g.swift,
             dmg:800,rate:g.swift?1.6:1.1,pop:0,seed:rand(0,6.28)};
@@ -1907,8 +1919,10 @@ var COOP={
       var empties=sim.emptyCells(), cost=sim.summonCost();
       if(empties.length&&sim.mana>=cost){
         sim.mana-=cost; sim.summons++;
+        xerneasConsumeSummonCost(sim.xerneas);
         var cell=pick(empties), sp=pick(deck);
-        sim.place(cell[0],cell[1],sp,0);
+        var placedPartnerUnit=sim.place(cell[0],cell[1],sp,0);
+        xerneasOnUnitAppeared(sim.xerneasSide(),placedPartnerUnit,{});
         if(sim.heroFx){
           heroFxManaSpent(sim.heroSide(),cost);
           heroFxOnSummon(sim.heroSide(),cost);
@@ -1921,7 +1935,8 @@ var COOP={
       }
     }else if(action.kind==="upgrade"){
       var idx=action.idx|0;
-      if(deck.indexOf(idx)>=0&&!isFurySpecies(idx)&&!isMonkSpecies(idx)){
+      if(deck.indexOf(idx)>=0&&!isFurySpecies(idx)&&!isMonkSpecies(idx)&&
+         !isSummonerSpecies(idx)){
         var level=sim.cardLevels[idx]||1;
         var upCost=battleCardCost(level);
         if(level<BATTLE_CARD_MAX&&sim.mana>=upCost){
@@ -1930,7 +1945,7 @@ var COOP={
         }
       }
     }else if(action.kind==="merge"||action.kind==="bless"||
-             action.kind==="swap"||action.kind==="copy"){
+             action.kind==="swap"){
       var fromC=action.fromC|0, fromR=2-(action.fromR|0);
       var toC=action.toC|0, toR=2-(action.toR|0);
       var from=sim.board[fromC+","+fromR], to=sim.board[toC+","+toR];
@@ -1961,6 +1976,8 @@ var COOP={
           if(sim.engineer)engineerFusionPart(sim.engineer,sim.board,
             botTalentBonuses(profile,engineerSpeciesIdx()),sim.time,Math.random,
             {zapdos:sim.zapdosContext()});
+          xerneasOnFusion(sim.xerneasSide(),[from,to],
+            sim.board[toC+","+toR],{});
           ok=true;
         }else if(action.kind==="bless"&&isBlessSpecies(from.species)){
           var signBless=isBlizzardSpecies(to.species)&&to.iceSign;
@@ -1984,6 +2001,7 @@ var COOP={
             if(sim.engineer)engineerFusionPart(sim.engineer,sim.board,
               botTalentBonuses(profile,engineerSpeciesIdx()),sim.time,Math.random,
               {zapdos:sim.zapdosContext()});
+            xerneasOnFusion(sim.xerneasSide(),[from],bev.to,{bless:true});
             ok=true;
           }
         }else if(action.kind==="swap"&&isSwapSpecies(from.species)&&
@@ -2016,11 +2034,13 @@ var COOP={
           targetLevel:(profile.levels&&profile.levels[cTo.species])||7,
           targetCardLevel:sim.cardLevels[cTo.species]||1,
           articunoTb:botTalentBonuses(profile,blizzardSpeciesIdx()),
-          mewtwoTb:botTalentBonuses(profile,monkSpeciesIdx())});
+          mewtwoTb:botTalentBonuses(profile,monkSpeciesIdx()),
+          xerneasTb:botTalentBonuses(profile,summonerSpeciesIdx())});
         if(cEv){
           if(!sim.mime)sim.mime=createMimeState(deck);
-          var cardEv2=gainMimeCard(sim.mime,cTb,sim.summonCost());
+          var cardEv2=gainMimeCard(sim.mime,cTb,sim.baseSummonCost());
           if(cardEv2.mana>0)sim.gainMana(cardEv2.mana);
+          xerneasOnUnitAppeared(sim.xerneasSide(),cEv.unit,{force:true});
           if(cTb.mimeHammer)applyMimeHammer(G.enemies,function(e,amt,type){
             damageEnemy(e,amt,type);},sim.time,Math.random,"partner");
           ok=true;
@@ -2031,7 +2051,7 @@ var COOP={
         var molIdx=furySpeciesIdx();
         var molTb=botTalentBonuses(profile,molIdx);
         var sev=applyMoltresSacrifice(sim.board,sim.moltres,molTb,
-          sim.time,sim.summonCost());
+          sim.time,sim.baseSummonCost());
         if(sev.ok){
           sim.gainMana(sev.mana);
           if(molTb.sacrificeCleanse)
@@ -2046,6 +2066,9 @@ var COOP={
       }
     }else if(action.kind==="increment"){
       ok=!!(sim.mewtwo&&activateMewtwoIncrement(sim.mewtwoSide()).ok);
+    }else if(action.kind==="substitution"){
+      ok=!!(sim.xerneas&&sim.xerneas.inDeck&&
+        xerneasUseSubstitution(sim.xerneasSide()).ok);
     }else if(action.kind==="hero"){
       ok=sim.useHeroAbility(true);
     }else if(action.kind==="lacaio"){
@@ -2096,6 +2119,8 @@ var COOP={
         equilibriumSphere:time<(u.equilibriumSphereUntil||0),
         zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
         zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
+        oracle:!!u.oracle,invoked:!!u.xerneasInvokedId,
+        invokedId:u.xerneasInvokedId||0,
         atkAgo:(u.atkAt!==undefined&&time-u.atkAt<FX_ATK_DUR)
           ?Math.round((time-u.atkAt)*100)/100:null,
         atkDx:u.atkDx||0,atkDy:u.atkDy||0,atkKind:u.atkKind||"shot",
@@ -2118,6 +2143,7 @@ var COOP={
     var articuno=isPartner?sim.articuno:G.articuno;
     var zapdos=isPartner?sim.zapdos:G.zapdos;
     var mewtwo=isPartner?sim.mewtwo:G.mewtwo;
+    var xerneas=isPartner?sim.xerneas:G.xerneas;
     var deck=isPartner?(this.partner.deck||[]):META.deck;
     var cardLevels=isPartner?sim.cardLevels:G.cardLevels;
     return {
@@ -2132,6 +2158,7 @@ var COOP={
       articuno:articunoSnapshot(articuno,time),
       zapdos:zapdosSnapshot(zapdos,time),
       mewtwo:mewtwoSnapshot(mewtwo,time),
+      xerneas:xerneasSnapshot(xerneas,time),
       heroFx:heroFxSnapshot(isPartner?sim.heroFx:G.heroFx,time),
       moltres:moltres?{inDeck:moltres.inDeck,souls:moltres.souls||0,
         threshold:moltresSoulsThreshold(isPartner
@@ -2261,6 +2288,8 @@ var COOP={
       nu.lord=!!u.lord;
       initMewtwoUnit(nu,talentBonuses(u.species));
       nu.powerOrbs=u.powerOrbs||0;
+      nu.oracle=!!u.oracle;nu.xerneasInvokedId=u.invokedId||0;
+      nu._xerneasAppeared=true;
       G.board[nu.c+","+nu.r]=nu;
     });
     if(G.selected&&!G.board[key(G.selected.c,G.selected.r)])
@@ -2290,6 +2319,8 @@ var COOP={
     }
     G.zapdos=restoreZapdosState(mine.zapdos,META.deck,G.time);
     G.mewtwo=restoreMewtwoState(mine.mewtwo,META.deck,G.time);
+    if(!G.xerneas)G.xerneas=createXerneasState(META.deck);
+    xerneasRestoreSnapshot(G.xerneas,mine.xerneas,G.time);
     if(mine.heroFx&&G.heroFx){
       G.heroFx.souls=mine.heroFx.souls||0;
       G.heroFx.barrel=mine.heroFx.barrel?{
@@ -2341,7 +2372,7 @@ var COOP={
       cardLevels:host.cardLevels||[],units:host.units||[],
       hero:host.hero||null,moltres:host.moltres||null,
       articuno:host.articuno||null,zapdos:host.zapdos||null,
-      mewtwo:host.mewtwo||null,
+      mewtwo:host.mewtwo||null,xerneas:host.xerneas||null,
       heroFx:host.heroFx||null,
       guardians:host.guardians||[]};
     this.oppDeckSig="";
@@ -2491,6 +2522,7 @@ var COOP={
             increment:mewtwoIncrementActive(sim.mewtwo,sim.time),
             zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
             zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
+            oracle:!!u.oracle,invoked:!!u.xerneasInvokedId,
             heroBubble:sim.time<(u.heroBubbleUntil||0)
               ?(u.heroBubbleKind||"charizard"):null,
             atk:attackAnimState(u,sim.time),
@@ -2505,6 +2537,7 @@ var COOP={
         articuno:articunoView(sim.articuno,sim.time),
         zapdos:zapdosView(sim.zapdos,sim.time),
         mewtwo:mewtwoView(sim.mewtwo,sim.time),
+        xerneas:xerneasView(sim.xerneas,sim.time),
         heroFx:heroFxView(sim.heroFx,sim.time,function(dist){
           return coopPosAt("partner",dist);
         },geo.heroX,geo.heroY),
@@ -2525,7 +2558,7 @@ var COOP={
         alignSize:u.alignSize||0,alignH:u.alignH||0,alignV:!!u.alignV,
         harmony:!!u.harmony,fury:!!u.fury,superior:!!u.superior,
         furyNeighbors:u.furyNeighbors||0,talentRows:u.talentRows,
-        blessFx:!!u.blessFx,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empowered:!!u.empowered,infected:!!u.infected,powerOrbs:u.powerOrbs||0,equilibriumSphere:!!u.equilibriumSphere,increment:!!(st.mewtwo&&st.mewtwo.buffIn>0),zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,heroBubble:u.heroBubble||null,
+        blessFx:!!u.blessFx,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empowered:!!u.empowered,infected:!!u.infected,powerOrbs:u.powerOrbs||0,equilibriumSphere:!!u.equilibriumSphere,increment:!!(st.mewtwo&&st.mewtwo.buffIn>0),zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,oracle:!!u.oracle,invoked:!!u.invoked,heroBubble:u.heroBubble||null,
         atk:u.atkAgo!=null?attackAnimState({atkAt:nowT-u.atkAgo,
           atkDx:u.atkDx||0,atkDy:-(u.atkDy||0),atkKind:u.atkKind},nowT):null,
         fallback:SPECIES[u.species]?TYPES[SPECIES[u.species].type].icon:"❓"};
@@ -2540,6 +2573,7 @@ var COOP={
       articuno:articunoSnapshotView(st.articuno),
       zapdos:zapdosSnapshotView(st.zapdos),
       mewtwo:mewtwoSnapshotView(st.mewtwo),
+      xerneas:xerneasSnapshotView(st.xerneas),
       heroFx:heroFxSnapshotView(st.heroFx,function(dist){
         return coopPosAt("partner",dist);
       },geo.heroX,geo.heroY),

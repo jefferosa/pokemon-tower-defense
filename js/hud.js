@@ -299,6 +299,8 @@ function mergeUnits(fromC,fromR,toC,toR){
   playerEngineerFusionPart();
   if(G.heroFx)heroFxOnFusion(playerHeroSide(),{c:toC,r:toR},
     G.board[key(toC,toR)],hadBubble);
+  xerneasOnFusion(playerXerneasSide(),[sel,clicked],
+    G.board[key(toC,toR)],{});
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
@@ -348,6 +350,7 @@ function blessMergeUnits(fromC,fromR,toC,toR){
   playerEngineerFusionPart();
   if(G.heroFx)heroFxOnFusion(playerHeroSide(),{c:toC,r:toR},ev.to,
     blessHadBubble);
+  xerneasOnFusion(playerXerneasSide(),[ev.from],ev.to,{bless:true});
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
@@ -397,14 +400,16 @@ function copyUnits(fromC,fromR,toC,toR){
     targetLevel:META.cards[target.species]?META.cards[target.species].level:7,
     targetCardLevel:battleCardLevel(target.species),
     articunoTb:talentBonuses(blizzardSpeciesIdx()),
-    mewtwoTb:talentBonuses(monkSpeciesIdx())});
+    mewtwoTb:talentBonuses(monkSpeciesIdx()),
+    xerneasTb:talentBonuses(summonerSpeciesIdx())});
   if(!ev)return false;
   if(!G.mime)G.mime=createMimeState(META.deck);
-  var cardEv=gainMimeCard(G.mime,tb,summonCost());
+  var cardEv=gainMimeCard(G.mime,tb,baseSummonCost());
   if(cardEv.mana>0)gainMana(cardEv.mana);
   var ctr=cellCenter(fromC,fromR);
   burst(ctr.x,ctr.y,"#f272b8",24);burst(ctr.x,ctr.y,"#9b7ede",16);
   addFloat(ctr.x,ctr.y-62,"🃏 Copiou! Cartas "+G.mime.cards,"#f9a8d4",16);
+  xerneasOnUnitAppeared(playerXerneasSide(),ev.unit,{force:true});
   if(tb.mimeHammer){
     var hammer=applyMimeHammer(G.enemies,function(e,amt,type){
       damageEnemy(e,amt,type);},G.time,Math.random,"player");

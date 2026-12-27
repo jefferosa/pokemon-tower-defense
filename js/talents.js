@@ -1,7 +1,8 @@
 /* Talentos em QUATRO FILEIRAS: 9/11/13 com escolha esquerda/direita
    e o nível 15 com UM talento só, no centro (como a referência).
-   Começo enxuto, como pedido: só os LENDÁRIOS (Articuno, Zapdos,
-   Moltres, Celebi, Mewtwo, Mew e o Charizard Lendário) e alguns ÉPICOS
+   Começo enxuto, como pedido: só os LENDÁRIOS (Articuno, Xerneas,
+   Zapdos, Moltres, Mr. Mime, Celebi, Mewtwo, Mew e o Charizard
+   Lendário) e alguns ÉPICOS
    (Gastly/Gengar, Dratini/Dragonite, Lapras,
    Snorlax e Aerodactyl) têm árvore. Todas as outras cartas e
    TODOS os heróis ficam sem talentos por enquanto.
@@ -65,7 +66,8 @@ function coresTotal(){
 }
 function speciesCoreElement(idx){
   var sp=SPECIES[idx];
-  return sp?sp.type:"normal";
+  /* Xerneas é Fada, mas os talentos dele usam núcleo de Planta. */
+  return sp?(sp.coreElement||sp.type):"normal";
 }
 function grantCore(el,qty){
   ensureCores();
@@ -78,7 +80,8 @@ function randomCoreElement(){
      jogador realmente gasta), para o prêmio nunca ser inútil. */
   var pool=[];
   SPECIES.forEach(function(sp,idx){
-    if(speciesHasTalents(idx)&&pool.indexOf(sp.type)<0)pool.push(sp.type);
+    var el=speciesCoreElement(idx);
+    if(speciesHasTalents(idx)&&pool.indexOf(el)<0)pool.push(el);
   });
   if(!pool.length)pool=CORE_ELEMENTS.slice();
   return pool[Math.floor(Math.random()*pool.length)];
@@ -515,6 +518,20 @@ FORM_PATHS.zubat=[
    desc:"A cada 20s, um Zubat aleatório em campo vira o Lorde (sprite próprio, com capa e coroa). Ao morder, o Lorde ergue uma Criatura grande na frente do primeiro monstro do adversário no PvP (monstros próximos andam 20% mais rápido) e perde o status de Lorde. Em campanha/cooperativo, a Criatura aparece no início do caminho e desacelera os monstros em 20%. +15% de dano.",
    fx:{dmgMul:1.15, mastery:true, zubatLord:true, aura:"#7c3aed"}}
 ];
+/* Xerneas: forma única do Nv. 15 = União com a Natureza (sprite
+   próprio de chifres luminosos com folhas/flores). */
+FORM_PATHS.xerneas=[
+  {id:"uniao", name:"Xerneas União com a Natureza", dex:716, chibiKey:"716-union",
+   types:["fairy","plant"], type:"fairy",
+   ability:"União com a Natureza", abilityKind:"fairy",
+   desc:"A cada 2 espíritos acumulados pelo Oráculo, o crítico das suas unidades aumenta em 30 pontos percentuais e o do oponente cai 15 pontos por 8s no PvP (em campanha/cooperativo vale o bônus do seu time). Com 10 ou mais espíritos, o efeito dispara sempre que um espírito é ganho. +12% de dano.",
+   fx:{dmgMul:1.12, mastery:true, xerneasUnion:true, aura:"#4cc96f"}},
+  {id:"uniao-direita", name:"Xerneas União com a Natureza", dex:716, chibiKey:"716-union",
+   types:["fairy","plant"], type:"fairy",
+   ability:"União com a Natureza", abilityKind:"fairy",
+   desc:"A cada 2 espíritos acumulados pelo Oráculo, o crítico das suas unidades aumenta em 30 pontos percentuais e o do oponente cai 15 pontos por 8s no PvP (em campanha/cooperativo vale o bônus do seu time). Com 10 ou mais espíritos, o efeito dispara sempre que um espírito é ganho. +12% de dano.",
+   fx:{dmgMul:1.12, mastery:true, xerneasUnion:true, aura:"#4cc96f"}}
+];
 /* ===== ÁRVORES NOVAS: 2 caminhos × 4 fileiras (Nv. 9/11/13/15) ===== */
 var TALENT_ROWS=[
   {row:1, reqLevel:9,  cost:2},
@@ -654,18 +671,27 @@ var TALENT_TREES={
      T("🧛","Sede Insaciável","Ao morder, um morcego infecta uma unidade do oponente com vampirismo por 6s: você rouba 30% da mana de cada monstro morto por ela. Ao expirar, 20% de chance de transmitir para outra unidade. Em campanha/cooperativo, infecta um aliado e copia essa mana para você.",{zubatThirst:true})],
     [T("☠️","Mordida Venenosa","O dano do Zubat vira veneno: os monstros mordidos por ele sofrem +35% de dano de veneno.",{zubatVenom:true}),
      T("🔗","Laço de Sangue","A armadura do monstro mordido cai 10%, e mais 10% por unidade empoderada em campo (máximo de −30%).",{zubatBloodBond:true})]
+  ]},
+  xerneas:{formKey:"xerneas",rows:[
+    [T("🦌","Invocação Múltipla","O Xerneas tem 30% de chance de surgir como Oráculo (chifres brilhando, sprite próprio). A fusão de um Oráculo invoca 2 unidades em vez de 1. A Substituição pode ser usada até 3 vezes seguidas sem recarga; depois da terceira, entra a recarga normal.",{xerneasOracle:true,xerneasMultiple:true}),
+     T("🔮","Invocação Aprimorada","O Xerneas tem 30% de chance de surgir como Oráculo (chifres brilhando, sprite próprio). A unidade invocada pela fusão dele já vem com classe de fusão maior que 1 (fusão 2, com chance de fusão 3 ou 4). A Substituição transforma um Xerneas aleatório da classe de fusão mais alta em outra unidade aleatória do deck, na mesma classe.",{xerneasOracle:true,xerneasImproved:true})],
+    [T("🌑","Maldição dos Espíritos","Ao surgir um Xerneas, 20% de chance de amaldiçoar o oponente no PvP: a próxima invocação paga dele custa +20% de mana (uma vez por surgimento; maldições pendentes acumulam até um teto). Se surgir um Oráculo, a chance é de 100%. Em campanha/cooperativo, os espíritos amaldiçoam o caminho e a sua próxima invocação paga custa −20%.",{xerneasCurse:true}),
+     T("🌿","Bênção dos Espíritos","Ao surgir um Xerneas, 20% de chance de abençoar o seu time: a sua próxima invocação paga custa −30% de mana (uma vez por surgimento; bênçãos pendentes acumulam até um piso). Se surgir um Oráculo, a chance é de 100%.",{xerneasBlessing:true})],
+    [T("✨","Dádiva Ancestral","O Oráculo acumula espíritos ao fundir (espíritos iguais à classe de fusão dele, máximo de 40). Ao invocar uma unidade pela fusão do Xerneas, todas as suas unidades ganham +2% de dano por espírito por 10s, e a duração aumenta 0,5s por espírito. Com 10 ou mais espíritos, há 20% de chance de a dádiva disparar também quando qualquer unidade surge no seu campo.",{xerneasGift:true}),
+     T("🔥","Ira Ancestral","O Oráculo acumula espíritos ao fundir (espíritos iguais à classe de fusão dele, máximo de 40). Ao invocar uma unidade pela fusão do Xerneas, chamas pequenas voam até os monstros do oponente no PvP (nos outros modos, até os monstros do caminho), em quantidade proporcional à classe da unidade invocada. Quando um Oráculo é consumido numa fusão, a velocidade de ataque das unidades do oponente cai 35% por 5s no PvP (nos outros modos, os monstros andam 35% mais devagar, com resistência de chefes), e a duração aumenta 0,3s por espírito. Com 10 ou mais espíritos, a ira também dispara ao usar a Substituição.",{xerneasWrath:true})]
   ]}
 };
 /* Qual árvore cada espécie usa (alinhado por índice com SPECIES,
-   38 cartas). null = SEM talentos nesta fase. */
+   39 cartas). null = SEM talentos nesta fase. */
 /* Índices de SPECIES: 7 Zubat, 9 Gastly, 10 Abra (SEM talentos), 11 Dratini, 24 Lapras,
    25 Snorlax, 26 Aerodactyl, 28 Zapdos, 29 Moltres, 30 Mewtwo,
    31 Mew, 32 Articuno, 33 Charizard Lendário, 34 Celebi,
-   35 Mime Jr. (SEM talentos), 36 Mr. Mime, 37 Magnemite Engenheiro. */
+   35 Mime Jr. (SEM talentos), 36 Mr. Mime, 37 Magnemite Engenheiro,
+   38 Xerneas. */
 var SPECIES_TALENT_KEY=[null,null,null,null,null,null,null,"zubat",null,
   "gengar",null,"dragonite",null,null,null,null,null,null,null,
   null,null,null,null,null,"lapras","snorlax","aerodactyl",null,
-  "zapdos","moltres","mewtwo","mew","articuno","charizardLegendary","celebi",null,"mrMime","magnemiteEngineer"];
+  "zapdos","moltres","mewtwo","mew","articuno","charizardLegendary","celebi",null,"mrMime","magnemiteEngineer","xerneas"];
 function talentTreeForSpecies(idx){
   var key=SPECIES_TALENT_KEY[idx];
   return (key&&TALENT_TREES[key])?TALENT_TREES[key]:null;
@@ -1002,7 +1028,10 @@ function emptyTalentBonuses(){
     zubatLord:false,
     mewtwoBlessing:false,mewtwoEquilibrium:false,
     mewtwoSerenity:false,mewtwoEnlightenment:false,
-    mewtwoRebirth:false,mewtwoNovice:false,mewtwoNirvana:false};
+    mewtwoRebirth:false,mewtwoNovice:false,mewtwoNirvana:false,
+    xerneasOracle:false,xerneasMultiple:false,xerneasImproved:false,
+    xerneasCurse:false,xerneasBlessing:false,xerneasGift:false,
+    xerneasWrath:false,xerneasUnion:false};
 }
 function applyTalentFx(b,fx){
   if(!fx)return b;

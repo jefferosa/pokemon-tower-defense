@@ -82,7 +82,7 @@ http://localhost:8000.
 - **Talentos: 2 caminhos × 4 fileiras 🧩:** nesta fase só têm árvore os
   **lendários** (Articuno, Zapdos, Moltres, Celebi, Mewtwo, Mew e o
   **Charizard Lendário**) e alguns **épicos** (Gastly/Gengar,
-  Abra/Alakazam, Dratini/Dragonite, Lapras, Snorlax e Aerodactyl).
+  Dratini/Dragonite, Lapras, Snorlax e Aerodactyl; Abra/Alakazam ficou sem talentos na 1.59).
   Todas as outras cartas e **todos os heróis** ficam sem talentos por
   enquanto, com aviso limpo no detalhe. Cada árvore tem caminho da
   esquerda e da direita, com **quatro fileiras**: fileira 1 libera no
@@ -185,7 +185,7 @@ http://localhost:8000.
   arrastar ela sobre outra carta **diferente** com o mesmo nível de
   fusão/forma (inclusive coroa) faz as duas **trocarem de lugar**
   (alvo roxo "SOLTE P/ TROCAR"), por **10 de mana** e **recarga de
-  8s**. Abra sobre Abra igual funde normalmente. O bot segue as
+  7s**, purificando a carta trocada; depois o Abra dorme 2,5s protegido, sem atacar/trocar/fundir. Abra sobre Abra igual funde normalmente. O bot segue as
   mesmas regras (só funde iguais com resultado aleatório do deck
   dele; funde o Celebi numa carta forte abaixo da coroa; só troca o
   Abra se melhorar a Sincronia dele; tabuleiro cheio sem par não
@@ -1105,3 +1105,27 @@ sem alerta preto. Avisos temporários são plaquinhas pequenas no
 topo, com largura e altura máximas fixas — nunca uma bolha escura
 sobre o tabuleiro; habilidade de chefe, espera e bloqueio de
 Invocar aparecem na faixa central, no selo do HUD e no botão.
+
+## Poses de ataque, símbolos de fusão e Abra suporte (1.59)
+
+- Cada um dos 141 sprites chibi ganhou uma **pose de ataque própria**
+  (folhas `assets/sprites-chibi/attack-0/1/2.webp`, mapa
+  `CHIBI_ATTACK_MAP`): parado continua imóvel na pose normal; ao
+  atacar alterna normal → ataque → normal no ritmo do golpe (giro/
+  squash mais leves), herói na habilidade, guardião no disparo e
+  monstros alternam as poses no passo. Sem pose de ataque pronta,
+  cai na pose única (fallback).
+- **Símbolos de fusão novos**, grandes atrás do personagem:
+  1 círculo, 2 folha, 3 triângulo, 4 losango, 5 escudo, 6 hexágono,
+  7 heptágono com coroa — contorno branco grosso e preenchimento na
+  **cor de cada Pokémon** (Celebi verde, Articuno azul claro,
+  Charizard laranja); raridade só no selo do nível e num fio externo
+  discreto.
+- **Abra/Kadabra/Alakazam rebalanceado** como suporte: alvo Primeiro,
+  dano base 113 (máx. ~302 no nível 15 de coleção), intervalo 0,58s,
+  recarga do herói 6%, troca com recarga de 7s que purifica a carta
+  trocada e faz o Abra dormir 2,5s protegido (sem atacar/trocar/
+  fundir). **Sem talentos** (save antigo com talento dele é ignorado
+  com segurança).
+- Aba **Atributos** em cartões azul/ciano com ícone, rótulo, valor e
+  ganho em amarelo, para cartas e heróis.

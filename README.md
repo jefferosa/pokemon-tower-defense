@@ -91,12 +91,16 @@ http://localhost:8000.
   liberar as quatro, sempre exigindo a fileira anterior. Em cada
   fileira liberada o jogador escolhe um lado e pode **alternar
   tocando direto no talento do outro lado**, sem confirmar e sem
-  textos de "alternar grátis" nos nós; as linhas acesas mostram o
-  lado ativo e só ele vale na batalha. Tocar num talento mostra a
-  **descrição no painel do topo**, requisito, custo e estado;
-  liberar uma fileira nova continua pelo botão (custa Fragmentos),
-  para não gastar sem querer. Nomes dos talentos em cor escura,
-  legíveis no painel claro. A **última fileira
+  textos de "alternar grátis" nos nós; a **linha verde-limão**
+  mostra o lado ativo e só ele vale na batalha. A tela é
+  **"Info / Talentos"**: descrição do talento selecionado no topo
+  (números em azul), setas ‹ › para navegar entre os talentos e
+  árvore compacta numa tela só, com ícones pequenos, nome embaixo
+  (branco com contorno) e o **nível só no marco do meio**
+  (9/11/13/15), sem texto embaixo do ícone e sem ícone de
+  quebra-cabeça (custo/saldo em "fragmentos" por extenso; a aba
+  Talentos também é só texto). Liberar uma fileira nova continua
+  pelo botão (custa fragmentos), para não gastar sem querer. A **última fileira
   muda a aparência** (imagem, nome, tipo, habilidade e aura) no
   detalhe, coleção, deck e batalha, conforme o lado ativo — ex.:
   Mewtwo Mega X/Y, Charizard Lendário Mega Charizard X/Gigantamax.
@@ -1331,4 +1335,32 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
   liga só os seus). Diagonal e isolado não ligam. Só visual,
   nenhuma regra mudou.
 - Versão 1.68 obrigatória, contentVersion 69, todos os `?v=69`
+  (checklist da 1.64). Sem APK novo, nenhum SQL novo.
+
+## Tela de Talentos refeita (1.69)
+
+- Aba Talentos no layout da referência do Jefferson: cabeçalho azul
+  **"Info / Talentos"** com a miniatura da carta, **caixa de
+  descrição do talento selecionado logo abaixo** (números em azul)
+  e **setas ‹ ›** para navegar entre os talentos sem alternar nem
+  gastar nada.
+- **Árvore compacta numa tela só, sem rolagem**: ícones pequenos dos
+  dois lados com o **nome embaixo** (branco com contorno escuro,
+  legível), linhas ligando ao eixo central, marcos nas formas
+  (triângulo 9, quadrado 11, hexágono 13, emblema 15) e **linha
+  verde-limão no lado escolhido** (horizontal e eixo entre fileiras
+  liberadas); lado não escolhido apagado, bloqueados em cinza com
+  cadeado. **Nível só no marco do meio** — sem "Nv." embaixo de
+  cada ícone — e **sem ícone de quebra-cabeça** na tela nem na aba
+  Talentos (custo/saldo como "fragmentos" por extenso).
+- Rodapé curto no espírito da referência ("Os Talentos estarão
+  disponíveis a partir do nível X", com custo e saldo) e botão de
+  reset compacto quando há fileira liberada.
+- Mecânica intacta: dois caminhos 9/11/13/15, liberar com
+  fragmentos pelo botão da descrição, alternar só clicando no outro
+  lado de fileira liberada, sem confirmação e sem textos de
+  alternar grátis; marca de talento fora de campo inalterada.
+  Descrições longas rolam só dentro da caixinha do topo, sem cortar
+  a árvore.
+- Versão 1.69 obrigatória, contentVersion 70, todos os `?v=70`
   (checklist da 1.64). Sem APK novo, nenhum SQL novo.

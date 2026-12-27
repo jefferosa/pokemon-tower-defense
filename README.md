@@ -52,7 +52,7 @@ http://localhost:8000.
 ## Interface e modos de jogo
 
 - **Tela cheia vertical, espaçosa e sem caixas empilhadas:** barra de
-  recursos (gemas, moedas e Fragmentos de Talento) no topo, perfil
+  recursos (gemas, moedas, núcleos e setinha verde de inventário) no topo, perfil
   discreto, Arena em destaque com respiro, herói visível em linha própria, acima do deck de
   5 cartas, botões grandes de modo e navegação inferior fixa (Baús,
   Cartas, Batalha, Heróis e Loja), tudo sobre fundo limpo com textura
@@ -71,7 +71,7 @@ http://localhost:8000.
   **Carta · Atributos · Talentos · Info**. A aba **Info** (sobre a
   unidade) mostra prévia no tabuleiro, como ataca, prioridade de alvo,
   habilidade completa (só as seções especiais da própria carta:
-  Sincronia só no Mewtwo, Fúria só no Moltres, Bênção só no Celebi,
+  Harmonia/Incremento só no Mewtwo, Fúria só no Moltres, Bênção só no Celebi,
   Teletransporte só no Abra), suporte e fusão. A **Coleção** tem
   deck no topo (5 cartas com nome/nível), abas de deck 1–5, filtros
   por categoria/lendários e grade rolando por dentro.
@@ -1606,3 +1606,108 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
 - Versão 1.74 obrigatória, contentVersion 75, todos os `?v=75`
   (checklist da 1.64). Sem APK novo, nenhum SQL novo, nenhuma
   regra/número/save alterado.
+
+
+## Zubat épico, núcleos de elemento, inventário, rebalanceamento e Mewtwo Monge (1.75)
+
+Atualização obrigatória (`contentVersion 76`). Sem APK novo e sem SQL
+novo: o progresso continua JSON na conta e o save antigo migra sozinho.
+
+### Zubat épico estilo Vampiro
+
+- Mesmo índice 7 do elenco (quem já tinha mantém carta, nível, cópias e
+  deck), agora **épico da Arena 4**, suporte, alvo Primeiro, com núcleo
+  **venenoso** nos talentos. Linha visual Zubat → Golbat → Crobat.
+- Atributos: dano 133 +20/nível, ataque a cada 1,4s, **mordida** a
+  cada 7,3s (−0,1s/nível, piso 5,9s), recarga do herói −6,5%
+  (+0,5%/nível) e **+2 de mana por mordida** (5% no print virou 2 na
+  nossa escala de mana).
+- Sem talento, a mordida é simples e útil: morde aliado da mesma classe
+  de fusão ou menor; o aliado mordido e o Zubat ficam **empoderados**
+  (+25% de dano por 10s) e gera 2 de mana.
+- Talentos 9/11/13 + 15 único: **Saturação Sanguínea** (15s, +15% de
+  dano por classe em monstros mordidos, pausa de 20s após 2 mordidas
+  caindo para 1s ao fundir), **Ira Sanguinária** (mordido perde 1
+  classe, Zubat +400% dano/velocidade e área no primeiro alvo, teto em
+  chefes), **Enxame Faminto** (revoada em todos, 1% da vida atual com
+  teto em chefes, drena mana), **Sede Insaciável** (infecção/roubo de
+  mana; campanha/coop copia mana do aliado), **Mordida Venenosa**
+  (+35% de dano de veneno), **Laço de Sangue** (−10% de armadura por
+  empoderado, teto −30%) e **Crobat Lorde** no 15 (sprite próprio
+  parado+ataque; a cada 20s um Zubat vira Lorde, ao morder ergue a
+  Criatura — acelera monstros do adversário no PvP, desacelera no
+  cooperativo — e perde o status).
+- Bot morde/empodera; cooperativo e espelho online sincronizam
+  mordida, empoderado, infecção, Lorde e Criatura.
+
+### Núcleos de elemento (fim dos fragmentos/quebra-cabeça)
+
+- A moeda 🧩 saiu da interface. Talentos custam **núcleos do elemento
+  da carta** (Zubat venenoso, Zapdos elétrico, Moltres fogo, Mewtwo
+  psíquico...), custos 2/3/5/8 por fileira; reset devolve núcleos do
+  mesmo elemento. Fileiras já pagas são preservadas.
+- Cada núcleo é uma **bola colorida com o símbolo do elemento**
+  (18 elementos), legível em tamanho pequeno, com nome e quantidade.
+- **Migração justa:** cada fragmento antigo vira **1 baú de escolha de
+  núcleo** (o jogador escolhe o elemento, em vez de receber aleatório);
+  save sem o campo ganha 3 baús. Nenhum talento liberado é perdido.
+- Prêmios que davam fragmentos agora dão **núcleo aleatório** (mostrando
+  qual caiu) ou **baú de escolha**: missões, Passe (Nv. 20/25/30),
+  subir de arena/prestígio, Trilha a cada 600 troféus, Carreira, baús
+  da loja, campanha (1ª vitória fase ≥3). Loja: núcleo aleatório por
+  💎50 e baú de escolha por 💎80.
+- **Setinha verde** ao lado dos recursos abre o inventário completo:
+  ouro, cristais, troféus, cartas/heróis, cópias de herói, os 18
+  núcleos com bola/nome/quantidade e cartas que usam, baús de escolha
+  guardados (botão para abrir e escolher o elemento) e equipamentos.
+
+### Rebalanceamento de dano por raridade
+
+Método: DPS de alvo único = dano de coleção × ataques/s, sem fusão,
+mana ou talentos, nos níveis 7/9/11/15. Escada obrigatória:
+lendária de dano > épica de dano > rara de dano > comum de dano;
+suporte/controle abaixo do dano da própria raridade.
+
+| Nível | Lendária dano (topo) | Épica dano | Rara dano | Comum dano |
+| --- | ---: | ---: | ---: | ---: |
+| 7 | 654 (Moltres) | 574 (Scyther) | 449 (Machop) | 426 |
+| 9 | 745 | 654 | 512 | 485 |
+| 11 | 836 | 734 | 575 | 545 |
+| 15 | 1.018 | 894 | 700 | 663 |
+
+Maiores cortes de dano base: Scyther 380→230, Gastly 430→300,
+Snorlax 620→470, Machop 390→275, Aerodactyl 390→285, Magikarp
+350→280, Lapras 330→278, Ponyta 255→217, Eevee 225→190, Tentacool
+200→186, Magnemite raro 190→181, Dratini 360→330, Mew 255→224
+(bônus contra chefe reduzidos proporcionalmente). Zubat novo fica em
+181 de DPS no Nv. 7 e 295 no Nv. 15 (suporte épico).
+
+### Mewtwo Monge (Harmonia + Incremento de Mana)
+
+- Lendário de dano, alvo Primeiro, ataque a cada **0,7s**. Escala
+  adaptada do print (626 +119) para não apagar o Moltres: dano **430
+  no Nv. 7** (+32/nível, 686 no Nv. 15), DPS ≈614/980 contra
+  ≈654/1.018 do Moltres; Zapdos sem carga ≈518/945.
+- **Alinhamento/Harmonia:** horizontal de 3+ Mewtwo = **+200% de
+  dano**; vertical de 3 = **+100% de velocidade**; interseção =
+  Harmonia com os dois bônus, **+150% de dano adicional** e **dano em
+  área de 25%** nos vizinhos do alvo.
+- **Incremento de Mana:** sem nível de mana; tocar na foto no dock
+  ativa sem custo: **+27,5% de dano dos Mewtwo por 10s** (+2,5%/nível
+  de coleção), **recarga de 7s** depois. Recarga do herói −5,5%
+  (+0,5%/nível).
+- Talentos (núcleo psíquico, fileiras pagas preservadas): **Bênção**
+  (Orbe do Poder +6% cada, transfere na fusão/absorção), **Equilíbrio**
+  (esfera a cada 12s; fundir/subir com esfera +9% para todos, após 60s
+  cai para 2%; esfera some em 10s; interseção absorve), **Serenidade**
+  (Incremento limpa sono/congelamento/atordoamento das interseções),
+  **Iluminação** (50% de subir a fusão de um Mewtwo ao ativar),
+  **Renascimento** (1ª fusão no Incremento transforma unidade aleatória
+  em Mewtwo, +10% dano), **Noviço** (1ª fusão invoca outro Mewtwo
+  fusão 1–3 e produz esfera, +10% dano) e **Nirvana** único no 15
+  (+5% crítico e área da Harmonia 25%→37,5% durante o Incremento,
+  forma/sprite próprio com aura dourada; quem tinha a forma antiga
+  mantém a fileira paga com os efeitos do Nirvana).
+- Bot usa alinhamento/Incremento/orbes; cooperativo sincroniza
+  Incremento/orbes/esfera; espelho online mostra orbes, esfera e
+  Incremento.

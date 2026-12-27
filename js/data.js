@@ -126,7 +126,7 @@ var SPECIES = [
      Lendário (10, só fontes difíceis). Épicos: +1 por arena a partir
      da 2 (Abra, Gastly, Scyther, Dratini, Lapras, Snorlax,
      Aerodactyl, Magikarp). */
-  {arena:4, type:"electric", rarity:"lendario", cat:"dano", target:"group",  dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:285, rate:1.15, crit:0.06, bonusDmg:114, heroCd:5,  ability:"Tempestade Lendária",desc:"O raio salta para alvos vizinhos."},
+  {arena:4, type:"electric", rarity:"lendario", cat:"dano", target:"first", zapdos:true, dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:311, rate:1/0.6, crit:0.06, bonusDmg:109, heroCd:4,  ability:"Cadeia de Cargas",desc:"Ataca o primeiro da fila e 4 alvos adicionais com metade do dano. Fusões e subidas de fusão em casas ao redor dão 1 carga a cada Zapdos vizinho; cada carga aumenta o ataque. Com cargas iguais ao nível de fusão, fica carregado: dano total nos alvos adicionais e +25% de dano."},
   {arena:6, type:"fire",     rarity:"lendario", cat:"dano", target:"first", fury:true, dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:304, rate:1.25, crit:0.05, bonusDmg:122, heroCd:5, ability:"Sacrifício Ígneo + Fúria Ígnea", desc:"Queima os inimigos ao longo do tempo e ataca o primeiro da fila, com +1 alvo adicional para cada outro Moltres ao lado. Não sobe de nível de mana na partida: em vez disso, os quatro cantos do tabuleiro ficam marcados para o Sacrifício Ígneo. Cercado pelos quatro lados, MUDA DE FORMA e entra em Fúria com +350% de dano, área e crítico para os vizinhos."},
   {arena:9,type:"psychic",  rarity:"lendario", cat:"dano", target:"boss", alignment:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:330, rate:1.05, crit:0.07, bonusDmg:132, heroCd:5,  ability:"Psíquico Supremo + Sincronia Mental", desc:"Pode atordoar e empurrar o inimigo para trás. Controle tem retorno decrescente; chefes resistem ainda mais. É a única carta com Sincronia Mental: Mewtwo alinhados na horizontal ganham dano, na vertical ganham velocidade e, no cruzamento das duas linhas, entram em Harmonia com ataque em área."},
   {arena:8,type:"fairy",    rarity:"lendario", cat:"suporte", support:[{kind:"dmg",value:0.10},{kind:"rate",value:0.05}], target:"near",   dex:[151,151,151], names:["Mew","Mew Alfa","Mew Supremo"],         dmg:255, rate:1.35, crit:0.06, bonusDmg:77, heroCd:7, ability:"Metronome",        desc:"Magia imprevisível: pode atordoar o alvo. Controle tem retorno decrescente; chefes resistem ainda mais."},
@@ -408,6 +408,52 @@ function articunoStats(level){
     frostDmg:Math.max(2,3*level-12),
     heroCd:0.5+0.5*level};
 }
+
+/* ===== CADEIA DE CARGAS (Zapdos lendário) =====
+   Escala própria ancorada no nível de coleção 7 (nasce nele):
+   311 de dano, intervalo de 0,6s, 351 de dano por carga e
+   recarga do herói de 4%. O crescimento por nível foi adaptado
+   à economia lendária daqui (+32 de dano, +42 por carga e
+   +0,5% de recarga) para o Zapdos sem carga não passar o
+   Moltres em DPS de alvo único nem no Nv. 15. O dano por carga
+   entra no ataque sem o multiplicador exponencial da fusão:
+   assim ele é enorme na fusão 1 e continua relevante, sem
+   explodir, na coroa — onde o prêmio principal é ficar
+   carregado (+25% e cadeia com dano total). */
+var ZAPDOS_CHAIN_TARGETS=4;
+var ZAPDOS_CHARGED_DMG_BONUS=0.25;
+var ZAPDOS_PROFESSOR_DURATION=45;
+var ZAPDOS_PROFESSOR_BONUS_CAP=1.20;
+var ZAPDOS_ALTA_TENSAO_CAP=0.60;
+var ZAPDOS_CADEIA_BONUS_CAP=0.60;
+var ZAPDOS_MEGAWATT_EXTRA_CHANCE=0.35;
+function isZapdosSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].zapdos);}
+function zapdosSpeciesIdx(){
+  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].zapdos)return i;
+  return -1;
+}
+function zapdosStats(level){
+  level=Math.max(1,Math.min(15,level||7));
+  var dmg=311+32*(level-7);
+  return {dmg:dmg,bonusDmg:dmg*0.35,interval:0.6,rate:1/0.6,
+    chargeDmg:351+42*(level-7),maxCharges:1,
+    heroCd:Math.max(0,4+0.5*(level-7))};
+}
+function zapdosText(){
+  return "⚡ <b>Cadeia de Cargas (só do Zapdos):</b> lendário de "+
+    "<b>dano</b> da Arena 4. No nível de coleção 7 tem <b>311 de dano</b> "+
+    "(+32 por nível), ataca o <b>primeiro da fila a cada 0,6s</b> e o raio "+
+    "acerta <b>4 alvos adicionais</b> com <b>metade do dano</b> em cada um. "+
+    "Quando uma unidade <b>funde ou sobe de nível de fusão numa casa ao redor</b> "+
+    "dele (inclusive nas diagonais), o Zapdos recebe <b>1 carga</b>; cada carga "+
+    "aumenta o ataque em <b>351 de dano por carga</b> no Nv. 7 (+42 por nível). "+
+    "O máximo é <b>1 carga na fusão 1</b> e sobe junto com a fusão, até <b>7 na coroa</b>. "+
+    "Se as cargas forem <b>iguais ao nível de fusão</b>, ele fica <b>⚡ CARREGADO</b>: "+
+    "os 4 alvos adicionais recebem <b>dano total</b> e o Zapdos ganha <b>+25% de dano</b>. "+
+    "Ao <b>perder 1 nível de fusão</b>, ele também perde <b>1 carga</b>. "+
+    "A recarga do herói cai <b>4% (+0,5% por nível)</b>. "+
+    "O contador <b>⚡ cargas/máximo</b> aparece na casa dele em campo.";
+}
 /* Dano/recarga exibidos e usados na batalha: Articuno tem escala
    própria; as outras cartas seguem dano base × nível de coleção. */
 function speciesCollectionDamage(idx,level){
@@ -415,6 +461,7 @@ function speciesCollectionDamage(idx,level){
   if(isMimicSpecies(idx))return mimeJrStats(level).dmg;
   if(isHarlequinSpecies(idx))return mrMimeStats(level).dmg;
   if(isBlizzardSpecies(idx))return articunoStats(level).dmg;
+  if(isZapdosSpecies(idx))return zapdosStats(level).dmg;
   return SPECIES[idx].dmg*(typeof levelMul==="function"?levelMul(level):1);
 }
 function speciesCollectionBonusDamage(idx,level){
@@ -422,6 +469,7 @@ function speciesCollectionBonusDamage(idx,level){
   if(isMimicSpecies(idx))return mimeJrStats(level).bonusDmg;
   if(isHarlequinSpecies(idx))return mrMimeStats(level).bonusDmg;
   if(isBlizzardSpecies(idx))return articunoStats(level).bonusDmg;
+  if(isZapdosSpecies(idx))return zapdosStats(level).bonusDmg;
   return (SPECIES[idx].bonusDmg||0)*(typeof levelMul==="function"?levelMul(level):1);
 }
 function speciesHeroCd(idx,level){
@@ -429,6 +477,7 @@ function speciesHeroCd(idx,level){
   if(isMimicSpecies(idx))return mimeJrStats(level).heroCd;
   if(isHarlequinSpecies(idx))return mrMimeStats(level).heroCd;
   if(isBlizzardSpecies(idx))return articunoStats(level).heroCd;
+  if(isZapdosSpecies(idx))return zapdosStats(level).heroCd;
   return (SPECIES[idx]&&SPECIES[idx].heroCd)||0;
 }
 function speciesRate(idx,level){
@@ -436,6 +485,7 @@ function speciesRate(idx,level){
   if(isMimicSpecies(idx))return mimeJrStats(level).rate;
   if(isHarlequinSpecies(idx))return mrMimeStats(level).rate;
   if(isBlizzardSpecies(idx))return articunoStats(level).rate;
+  if(isZapdosSpecies(idx))return zapdosStats(level).rate;
   return SPECIES[idx].rate;
 }
 function articunoText(){

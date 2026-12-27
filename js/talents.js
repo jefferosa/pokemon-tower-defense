@@ -313,18 +313,20 @@ FORM_PATHS.articuno=[
    fx:{dmgMul:1.15, abilityMul:1.15, articunoKing:true, aura:"#38bdf8"}}
 ];
 FORM_PATHS.zapdos=[
-  {id:"tempestade", name:"Zapdos Tempestade Viva", dex:145, types:["electric","flying"], type:"electric",
-   ability:"Tempestade Viva", abilityKind:"electric",
-   desc:"A tempestade em pessoa: o raio salta para mais alvos e pode paralisar o bando.",
-   specName:"Nuvem Carregada", specDesc:"Raio salta para +1 alvo e mantém 70% do dano (maestria).",
+  {id:"megawatt", name:"Zapdos Megawatt", dex:145, chibiKey:"145-megawatt",
+   types:["electric","flying"], type:"electric",
+   ability:"Megawatt", abilityKind:"electric",
+   desc:"Forma superior com bobinas de alta tensão: Zapdos carregado em fusão 7 tem 35% de chance de receber 1 carga extra ao ganhar carga acima do limite, aumentando o próprio dano em 20% enquanto estiver carregado na coroa. Zapdos carregados ganham +4% de chance de crítico. +15% de dano.",
+   specName:"Bobinas Megawatt", specDesc:"Carga extra na coroa carregada e +4% de crítico dos carregados.",
    specFx:{},
-   fx:{dmgMul:1.42, mastery:true, stunChance:0.16, aura:"#f5c518"}},
-  {id:"relampago", name:"Zapdos Relâmpago Supremo", dex:145, types:["electric","flying"], type:"electric",
-   ability:"Relâmpago Supremo", abilityKind:"electric",
-   desc:"Um raio só, dano absurdo: críticos devastadores no alvo mais forte.",
-   specName:"Penas Elétricas", specDesc:"+10% de crítico já na especialização.",
-   specFx:{critChance:0.10},
-   fx:{dmgMul:1.5, critChance:0.2, mastery:true, aura:"#b45309"}}
+   fx:{dmgMul:1.15, mastery:true, zapdosMegawatt:true, zapdosChargedCrit:0.04, aura:"#38bdf8"}},
+  {id:"megawatt-direita", name:"Zapdos Megawatt", dex:145, chibiKey:"145-megawatt",
+   types:["electric","flying"], type:"electric",
+   ability:"Megawatt", abilityKind:"electric",
+   desc:"Forma superior com bobinas de alta tensão: Zapdos carregado em fusão 7 tem 35% de chance de receber 1 carga extra ao ganhar carga acima do limite, aumentando o próprio dano em 20% enquanto estiver carregado na coroa. Zapdos carregados ganham +4% de chance de crítico. +15% de dano.",
+   specName:"Bobinas Megawatt", specDesc:"Carga extra na coroa carregada e +4% de crítico dos carregados.",
+   specFx:{},
+   fx:{dmgMul:1.15, mastery:true, zapdosMegawatt:true, zapdosChargedCrit:0.04, aura:"#38bdf8"}}
 ];
 FORM_PATHS.moltres=[
   {id:"chama", name:"Moltres Chama Eterna", dex:146, types:["fire","flying"], type:"fire",
@@ -479,12 +481,12 @@ var TALENT_TREES={
      T("🛡️","Escudo de Gelo","Fundir um Articuno com Sinal protege os monstros do caminho do oponente de 40% do dano por 5s no PvP, e eles recebem 15% menos dano de Fantasma. Em campanha/cooperativo, em vez disso os monstros do seu caminho têm a armadura reduzida em 40% por 5s (teto menor em chefes).",{articunoShieldFusion:true})]
   ]},
   zapdos:{formKey:"zapdos",rows:[
-    [T("⚡","Penas Carregadas","Habilidade 15% mais forte: o raio em cadeia bate mais.",{abilityMul:1.15}),
-     T("💨","Asas do Raio","+14% de velocidade de ataque.",{rateMul:1.14})],
-    [T("🌩️","Nuvem Viva","O raio salta para +1 alvo e mantém 70% do dano.",{mastery:true}),
-     T("🎯","Relâmpago Preciso","+14% de chance de crítico (dano dobrado).",{critChance:0.14})],
-    [T("⛈️","Tempestade Perfeita","+14% de dano e 10% de chance de paralisar o alvo.",{dmgMul:1.14,stunChance:0.10}),
-     T("🔋","Sobrecarga","+10% de velocidade, +10% de crítico e 8% de chance de roubar +1 de mana.",{rateMul:1.10,critChance:0.10,manaChance:0.08})]
+    [T("⛓️","Cadeia Elétrica","O dano nos alvos adicionais da cadeia aumenta em 1,5% por nível de fusão, proporcional ao número de Zapdos ligados ao redor dele (máximo contando 8 Zapdos; bônus máximo de +60% nos alvos adicionais).",{zapdosChain:true}),
+     T("🎓","Professor","Se não houver Professor em campo, ele surge ao lado do herói quando um Zapdos funde (não ocupa casa e não ataca) por 45s. Cada carga do Professor aumenta o dano de todos os Zapdos em 4% (após 80 cargas, cada uma vale 0,5%; bônus máximo de +120%). O Professor recebe 1 carga sempre que um Zapdos fica totalmente carregado. Ao expirar, as cargas dele persistem e voltam quando ele ressurgir.",{zapdosProfessor:true})],
+    [T("🧪","Eletrólise","Quando uma unidade funde ou sobe de fusão perto de um Zapdos, há 50% de chance de remover os efeitos negativos de até 2 Zapdos (sono e congelamento primeiro).",{zapdosElectrolysis:true}),
+     T("🔋","Sobrecarga","Cargas acima do limite têm 100% de chance de serem enviadas para um Zapdos aleatório que esteja sem cargas. Se todos já tiverem carga, a carga excedente se perde.",{zapdosOverload:true})],
+    [T("🌩️","Alta Tensão","Cada Zapdos carregado em campo aumenta o dano de todos os Zapdos em 6% (máximo de +60%).",{zapdosHighVoltage:true}),
+     T("⚡","Ataque do Raio","Os ataques do Zapdos têm 10% de chance de lançar um raio no alvo principal causando dano igual a 200% do ataque.",{zapdosLightningChance:0.10})]
   ]},
   moltres:{formKey:"moltres",rows:[
     [T("🔥","Cruz de Brasas","A Fúria Ígnea acende com 3 Moltres ao redor em vez de 4. Com 5 ou mais Moltres em campo, o Moltres em Fúria ataca 20% mais rápido. Almas proporcionais à fusão: fundir/sacrificar Moltres gera almas iguais ao nível de fusão consumido.",{furyNeed:3,furySpeedWithFive:0.20,soulsByFusion:true}),
@@ -814,7 +816,10 @@ function emptyTalentBonuses(){
     mimeTrap:false,mimeCopyLower:false,
     engineerPart:null,engineerShieldChance:0,engineerRicochetChance:0,
     engineerBossPartChance:0,engineerMaxAt:0,engineerPhalanx:false,
-    engineerFusionPart:false,engineerPartLevelChance:0};
+    engineerFusionPart:false,engineerPartLevelChance:0,
+    zapdosChain:false,zapdosProfessor:false,zapdosElectrolysis:false,
+    zapdosOverload:false,zapdosHighVoltage:false,
+    zapdosLightningChance:0,zapdosMegawatt:false,zapdosChargedCrit:0};
 }
 function applyTalentFx(b,fx){
   if(!fx)return b;
@@ -889,6 +894,14 @@ function applyTalentFx(b,fx){
   if(fx.engineerPhalanx)b.engineerPhalanx=true;
   if(fx.engineerFusionPart)b.engineerFusionPart=true;
   if(fx.engineerPartLevelChance)b.engineerPartLevelChance=Math.min(0.8,b.engineerPartLevelChance+fx.engineerPartLevelChance);
+  if(fx.zapdosChain)b.zapdosChain=true;
+  if(fx.zapdosProfessor)b.zapdosProfessor=true;
+  if(fx.zapdosElectrolysis)b.zapdosElectrolysis=true;
+  if(fx.zapdosOverload)b.zapdosOverload=true;
+  if(fx.zapdosHighVoltage)b.zapdosHighVoltage=true;
+  if(fx.zapdosLightningChance)b.zapdosLightningChance=Math.min(0.35,b.zapdosLightningChance+fx.zapdosLightningChance);
+  if(fx.zapdosMegawatt)b.zapdosMegawatt=true;
+  if(fx.zapdosChargedCrit)b.zapdosChargedCrit=Math.min(0.20,b.zapdosChargedCrit+fx.zapdosChargedCrit);
   return b;
 }
 function bonusesFromTalentState(state,idx){

@@ -23,6 +23,7 @@ function fmt1(n){return (Math.round(n*10)/10).toString().replace(".",",");}
 function speciesDisplayStats(idx,level){
   var sp=SPECIES[idx], tb=talentBonuses(idx);
   var a=isBlizzardSpecies(idx)?articunoStats(level):null;
+  var z=isZapdosSpecies(idx)?zapdosStats(level):null;
   return {
     dmg: speciesCollectionDamage(idx,level)*tb.dmgMul,
     rate: speciesRate(idx,level)*tb.rateMul,
@@ -33,7 +34,9 @@ function speciesDisplayStats(idx,level){
     heroCd: speciesHeroCd(idx,level),
     activation:a?a.activation:null,
     slowPct:a?a.slowPct:null,
-    frostDmg:a?a.frostDmg:null
+    frostDmg:a?a.frostDmg:null,
+    chargeDmg:z?z.chargeDmg*tb.dmgMul:null,
+    maxCharges:z?z.maxCharges:null
   };
 }
 function heroDisplayStats(hero,level){
@@ -64,6 +67,16 @@ function abilityDetailText(idx){
       "recarga do herói −"+fmt1(a.heroCd).replace(",0","")+"%. "+
       "Cada acúmulo adicional aumenta o dano de Congelamento em 100% e destrói a armadura; "+
       "a lentidão da nevasca acumula até 50% conforme a fusão, com resistência de chefes."+
+      (form?" Forma ativa: "+form.name+" — "+form.desc:"");
+  }
+  if(isZapdosSpecies(idx)){
+    var z=zapdosStats(META.cards[idx].level);
+    return "Primeiro da fila + 4 alvos adicionais com metade do dano; "+
+      "carregado (cargas iguais ao nível de fusão) acerta os adicionais "+
+      "com dano total e ganha +25% de dano. Dano por carga "+
+      fmt1(z.chargeDmg)+" · máximo de cargas 1 na fusão 1, subindo até 7 "+
+      "na coroa · intervalo 0,6s · recarga do herói −"+
+      fmt1(z.heroCd).replace(",0","")+"%."+
       (form?" Forma ativa: "+form.name+" — "+form.desc:"");
   }
   if(form)return form.desc+" (habilidade da forma "+form.name+")";
@@ -261,6 +274,7 @@ var CardDetail={
     if(this.kind==="species"&&isMimicSpecies(this.idx))body+='<p>'+mimicText()+'</p>';
     if(this.kind==="species"&&isHarlequinSpecies(this.idx))body+='<p>'+harlequinText()+'</p>';
     if(this.kind==="species"&&isEngineerSpecies(this.idx))body+='<p>'+engineerText()+'</p>';
+    if(this.kind==="species"&&isZapdosSpecies(this.idx))body+='<p>'+zapdosText()+'</p>';
     return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
   },
   cardTabHTML:function(d){
@@ -291,7 +305,9 @@ var CardDetail={
           '<p>'+heroObtainText(d.hero)+'</p>',false)
         :expandBoxHTML("🔒 Onde conseguir",
           '<p>'+speciesObtainText(this.idx)+'</p>',false))+
-      (d.next?(this.kind==="species"&&isBlizzardSpecies(this.idx)
+      (d.next?(this.kind==="species"&&isZapdosSpecies(this.idx)
+        ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +32 de dano</b>, <b>⚡ +42 de dano por carga</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
+        :this.kind==="species"&&isBlizzardSpecies(this.idx)
         ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +20% de dano</b>, <b>🐌 +0,5% de desaceleração</b>, <b>🧊 +3 de geladura</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
         :'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +12% de dano</b> permanente</p>')
              :'<p class="detail-up-note">⭐ Coleção no nível máximo</p>')+
@@ -346,6 +362,8 @@ var CardDetail={
         (isMimicSpecies(this.idx)?tile("🎭","Mímica","Funde com qualquer carta do mesmo nível (falha com Mr. Mime no deck)","hot"):"")+
         (isHarlequinSpecies(this.idx)?tile("🃏","Redução da cópia","−"+Math.round(mrMimeStats(st.level).copyReduction*100)+"% de dano da cópia · 3 cartas/período = +20% dano e +10% mana no próximo","hot"):"")+
         (isEngineerSpecies(this.idx)?tile("🧲","Vínculo","+"+fmt1(magnemiteStats(st.level).linkPct*100).replace(",0","")+"% de dano por Magnemite vinculado a mais (vizinhos em cruz)","hot"):"")+
+        (isZapdosSpecies(this.idx)?tile("⚡","Dano por carga",fmt1(d.stats.chargeDmg)+gain(d.stats.chargeDmg,d.next&&d.next.chargeDmg)+" por carga no ataque","hot"):"")+
+        (isZapdosSpecies(this.idx)?tile("🔋","Máximo de cargas","1 na fusão 1 · sobe com a fusão até 7 na coroa · carregado = cargas iguais à fusão","hot"):"")+
         tile("💨","Ataques por segundo",fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate),"hot")+
         tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre (qualquer distância)","hot")+
         tile("💥","Crítico",fmt1((d.stats.critChance||0)*100).replace(",0","")+"% (dano dobrado; Machamp 2,5×)","hot")+
@@ -415,6 +433,9 @@ var CardDetail={
       (this.kind==="species"&&isEngineerSpecies(this.idx)
         ?expandBoxHTML("🧲 Vínculo Magnético e peças (Magnemite)",
           '<p>'+engineerText()+'</p>',true):"")+
+      (this.kind==="species"&&isZapdosSpecies(this.idx)
+        ?expandBoxHTML("⚡ Cadeia de Cargas e Professor (Zapdos)",
+          '<p>'+zapdosText()+'</p>',true):"")+
       (this.kind==="species"&&isBlizzardSpecies(this.idx)
         ?expandBoxHTML("❄️ Tempestade de Neve, Sinal e Rei do Gelo (Articuno)",
           '<p>'+articunoText()+'</p>'+

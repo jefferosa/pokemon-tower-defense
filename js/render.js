@@ -338,6 +338,27 @@ function drawGuardiansOn(c,guardians,heroX,heroY,time){
     c.restore();
   });
 }
+/* Professor do Zapdos: aliado temporário ao lado do herói, sem
+   ocupar casa e sem atacar. Sprite pequeno do Zapdos com 🎓 e o
+   contador de cargas bancadas; some ao expirar (as cargas ficam
+   guardadas e voltam quando ele ressurgir). */
+function drawProfessorOn(c,zapdos,heroX,heroY,time){
+  if(!zapdos||!zapdos.professorActive)return;
+  var px=heroX+58, py=heroY-16;
+  c.save();
+  drawUnitPlatform(c,px,py+8,72,60,"heroi",0,time,
+    {noSeal:true,colorKey:"145-megawatt"});
+  drawPokemonOn(c,px,py,64,145,
+    {front:true,state:"idle",time:time,seed:7,fallback:"⚡",
+     chibiKey:"145-megawatt",rim:"rgba(56,189,248,.95)",
+     facing:-Math.PI/2,glow:"rgba(56,189,248,.85)"});
+  c.font="900 12px Nunito,sans-serif";c.textAlign="center";
+  c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
+  var txt="🎓 ⚡"+(zapdos.professorCharges||0);
+  c.strokeText(txt,px,py-38);c.fillStyle="#ffe94d";
+  c.fillText(txt,px,py-38);
+  c.restore();
+}
 function drawHeroOn(c,hero,time){
   if(!hero)return;
   drawUnitPlatform(c,hero.x,hero.y+2,112,100,"heroi",0,time,{noSeal:true,colorKey:String(hero.dex)});
@@ -482,6 +503,9 @@ function drawBoard(c,geo,view){
   /* Guardiões aliados ao lado do herói de cada lote. */
   drawGuardiansOn(c,view.guardians,geo.heroX,geo.heroY,time);
   if(geo.coop)drawGuardiansOn(c,view.partnerGuardians,
+    geo.partnerHeroX,geo.partnerHeroY,time);
+  drawProfessorOn(c,view.zapdos,geo.heroX,geo.heroY,time);
+  if(geo.coop)drawProfessorOn(c,view.partnerZapdos,
     geo.partnerHeroX,geo.partnerHeroY,time);
   /* Seleção (toque/clique): SEM faixa nem texto descritivo — só o
      destaque da casa, o círculo de curto alcance quando houver e
@@ -733,6 +757,33 @@ function drawBoard(c,geo,view){
         c.font="15px Nunito,sans-serif";c.textAlign="center";
         c.fillText(engBadges.join(""),ctr.x-geo.CW/2+20,ctr.y-geo.CH/2+20);
       }
+    }
+    if(u.species!==undefined&&isZapdosSpecies(u.species)){
+      /* Cargas do Zapdos: pílula discreta no topo da casa;
+         carregado ganha anel dourado/ciano e selo próprio. */
+      var zMax=u.zapdosMaxCharges||fusionLevel(u.stage);
+      var zCharges=u.zapdosCharges||0;
+      var zCharged=!!u.zapdosCharged||zCharges>=zMax;
+      c.save();
+      if(zCharged){
+        c.strokeStyle="rgba(250,204,21,"+(0.8+Math.sin(time*7)*0.2)+")";
+        c.lineWidth=4.5;
+        c.beginPath();c.ellipse(ctr.x,ctr.y-2,54,49,0,0,6.29);c.stroke();
+        c.strokeStyle="rgba(56,189,248,.9)";c.lineWidth=2.5;
+        c.beginPath();c.ellipse(ctr.x,ctr.y-2,59,54,0,0,6.29);c.stroke();
+      }
+      var zTxt=zCharged?("⚡ CARREGADO"+(u.zapdosExtra?" +":""))
+        :("⚡ "+zCharges+"/"+zMax);
+      c.font="900 11px Nunito,sans-serif";c.textAlign="center";
+      var zW=Math.max(52,c.measureText(zTxt).width+16);
+      var zX=ctr.x-zW/2, zY=ctr.y-geo.CH/2+3;
+      c.fillStyle=zCharged?"rgba(69,26,3,.88)":"rgba(30,41,59,.82)";
+      roundRectOn(c,zX,zY,zW,17,8);c.fill();
+      c.strokeStyle=zCharged?"rgba(250,204,21,.98)":"rgba(125,211,252,.9)";
+      c.lineWidth=1.6;roundRectOn(c,zX,zY,zW,17,8);c.stroke();
+      c.fillStyle=zCharged?"#ffe94d":"#e0f2fe";
+      c.fillText(zTxt,ctr.x,zY+12.5);
+      c.restore();
     }
     if(u.frozen||u.sleeping){
       /* Dormindo/congelado: não ataca (Abra após trocar idem). */
@@ -995,7 +1046,10 @@ function draw(){
       fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
       talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
       blessFx:(u.blessFxUntil||0)>G.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:G.time<(u.engineerAreaUntil||0),engineerRate:G.time<(u.engineerRateUntil||0),
-      iceSign:!!u.iceSign,iceKing:!!u.iceKing,atk:attackAnimState(u,G.time),
+      iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+      zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
+      zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
+      atk:attackAnimState(u,G.time),
       frozen:(u.frozenUntil||0)>G.time,sleeping:((u.sleepUntil||0)>G.time),swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
   });
@@ -1025,6 +1079,7 @@ function draw(){
         dex:ddisp.form?ddisp.dex:fusionDex(du2.species,du2.stage),
         aura:ddisp.form?ddisp.form.fx.aura:null,
         iceSign:!!du2.iceSign,iceKing:!!du2.iceKing,
+        zapdosCharges:du2.zapdosCharges||0,
         fallback:TYPES[ddisp.type].icon,
         hoverCell:hover?hover.cell:null,
         hoverKind:hover?hover.kind:null,hoverLabel:hover?hover.label:null};
@@ -1058,6 +1113,8 @@ function draw(){
       partnerGuardians:pv?pv.guardians:[],
       articuno:articunoView(G.articuno,G.time),
       partnerArticuno:pv?pv.articuno:null,
+      zapdos:zapdosView(G.zapdos,G.time),
+      partnerZapdos:pv?pv.zapdos:null,
       projectiles:G.projectiles.concat(pv?pv.projectiles:[]),
       particles:G.particles.concat(pv?pv.particles:[]),
       floats:G.floats,
@@ -1079,6 +1136,7 @@ function draw(){
       threshold:moltresIdx>=0?moltresSoulsThreshold(talentBonuses(moltresIdx)):20}:null,
     guardians:G.guardians||[],
     articuno:articunoView(G.articuno,G.time),
+    zapdos:zapdosView(G.zapdos,G.time),
     projectiles:G.projectiles,particles:G.particles,floats:G.floats,
     shake:G.shake,flash:G.flash,paused:G.paused,over:G.over
   });

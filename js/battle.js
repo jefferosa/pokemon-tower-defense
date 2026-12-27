@@ -25,6 +25,7 @@ function startBattle(phaseIdx,mode){
     articuno:null, /* Tempestade de Neve/Sinal/Rei do Gelo */
     mime:null, /* cartas de baralho/cópias/armadilhas do Mr. Mime */
     engineer:null, /* vínculo/peças do Magnemite Engenheiro */
+    zapdos:null, /* cargas/carregado/Professor do Zapdos */
     totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
     hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0,
       /* Herói não ataca constantemente: só a habilidade, com recarga.
@@ -37,6 +38,7 @@ function startBattle(phaseIdx,mode){
   G.articuno=createArticunoState(META.deck);
   G.mime=createMimeState(META.deck);
   G.engineer=createEngineerState(META.deck);
+  G.zapdos=createZapdosState(META.deck);
   placeUnit(1,1,pick(META.deck),0);
   placeUnit(3,1,pick(META.deck),0);
   $("menuScreen").classList.add("hidden");
@@ -67,6 +69,7 @@ function key(c,r){return c+","+r;}
 function placeUnit(c,r,speciesIdx,stage){
   var u={c:c,r:r,species:speciesIdx,stage:stage,cool:rand(0,.3),pop:1};
   initArticunoUnit(u,talentBonuses(speciesIdx),G?G.time:0);
+  initZapdosUnit(u);
   G.board[key(c,r)]=u;
 }
 function emptyCells(){
@@ -299,14 +302,16 @@ function spawnEnemy(spec){
   }
   if((e.kind==="boss"||e.kind==="miniboss")&&G.engineer&&e.side!=="partner"){
     var bossPart=engineerBossAppeared(G.engineer,G.board,
-      talentBonuses(engineerSpeciesIdx()),G.time);
+      talentBonuses(engineerSpeciesIdx()),G.time,Math.random,
+      {zapdos:playerZapdosContext()});
     if(bossPart){
       var bctr=cellCenter(bossPart.target.c,bossPart.target.r);
       addFloat(bctr.x,bctr.y-62,"🔩 Peça do chefe!","#ffe94d",15);
     }
     if(G.mode==="coop"&&window.COOP&&COOP.partnerSim&&COOP.partnerSim.engineer)
       engineerBossAppeared(COOP.partnerSim.engineer,COOP.partnerSim.board,
-        botTalentBonuses(COOP.partner,engineerSpeciesIdx()),G.time);
+        botTalentBonuses(COOP.partner,engineerSpeciesIdx()),G.time,Math.random,
+        {zapdos:COOP.partnerSim.zapdosContext?COOP.partnerSim.zapdosContext():null});
   }
   return e;
 }
@@ -592,6 +597,7 @@ function demoteRandomUnit(board,rng){
   if(!cands.length)return null;
   var u=cands[Math.floor((rng||Math.random)()*cands.length)];
   u.stage--; u.pop=Math.max(u.pop||0,0.8);
+  zapdosDemoteUnit(u); /* Zapdos reduzido perde 1 carga */
   return u;
 }
 
@@ -1251,35 +1257,39 @@ function launchEngineerPart(state,board,tb,time,rng,opts){
     target.stage++;target.pop=1;leveled=true;
   }
   if(state)state.partsLaunched=(state.partsLaunched||0)+1;
+  if(leveled&&opts.zapdos)
+    zapdosFusionEvent(board,opts.zapdos.state,opts.zapdos.tb,
+      {c:target.c,r:target.r},{excludeUnit:target,
+        involvedZapdos:false,time:opts.zapdos.time||time||0,rng:rng});
   var ev={target:target,affected:affected,kind:tb.engineerPart,
     shield:shield,leveled:leveled,ricochet:null};
   if(!opts.noRicochet&&tb.engineerRicochetChance&&units.length>1&&
      rng()<tb.engineerRicochetChance){
     ev.ricochet=launchEngineerPart(state,board,tb,time,rng,
-      {noRicochet:true,exclude:target});
+      {noRicochet:true,exclude:target,zapdos:opts.zapdos});
   }
   return ev;
 }
-function stepEngineerState(state,board,tb,time,rng){
+function stepEngineerState(state,board,tb,time,rng,opts){
   if(!state||!tb||!tb.engineerPart)return null;
   if(!engineerUnits(board).length){state.nextPartAt=null;return null;}
   if(state.nextPartAt===null||state.nextPartAt===undefined||
      time>=state.nextPartAt){
-    var ev=launchEngineerPart(state,board,tb,time,rng);
+    var ev=launchEngineerPart(state,board,tb,time,rng,opts||{});
     state.nextPartAt=time+30;
     return ev;
   }
   return null;
 }
-function engineerBossAppeared(state,board,tb,time,rng){
+function engineerBossAppeared(state,board,tb,time,rng,opts){
   rng=rng||Math.random;
   if(!tb||!tb.engineerBossPartChance)return null;
   if(rng()>=tb.engineerBossPartChance)return null;
-  return launchEngineerPart(state,board,tb,time,rng);
+  return launchEngineerPart(state,board,tb,time,rng,opts||{});
 }
-function engineerFusionPart(state,board,tb,time,rng){
+function engineerFusionPart(state,board,tb,time,rng,opts){
   if(!tb||!tb.engineerFusionPart)return null;
-  return launchEngineerPart(state,board,tb,time,rng);
+  return launchEngineerPart(state,board,tb,time,rng,opts||{});
 }
 function createMimeState(deck){
   return {inDeck:(deck||[]).some(function(idx){return isHarlequinSpecies(idx);}),
@@ -1313,6 +1323,7 @@ function revertMimeCopy(u){
   if(!u||!u.mimeCopy)return false;
   u.species=harlequinSpeciesIdx();
   delete u.mimeCopy;
+  u.zapdosCharges=0;u.zapdosExtra=false;
   u.iceSign=false;u.iceKing=false;
   u.pop=Math.max(u.pop||0,0.8);
   return true;
@@ -1338,6 +1349,7 @@ function applyMimeCopy(board,fromKey,toKey,opts){
   src.pop=1;
   if(isBlizzardSpecies(copiedSpecies))
     initArticunoUnit(src,opts.articunoTb||emptyTalentBonuses(),opts.time||0);
+  initZapdosUnit(src);
   return {unit:src,copiedSpecies:copiedSpecies,stage:src.stage,
     reduction:src.mimeCopy.reduction};
 }
@@ -1395,6 +1407,252 @@ function stepMimeState(state,board,enemies,time,tb){
     });
   });
   return out;
+}
+
+/* ===== ZAPDOS: CADEIA DE CARGAS E PROFESSOR =====
+   Motor compartilhado do jogador, bot e cooperativo.
+   - Ataque: primeiro da fila + 4 adicionais (metade do dano;
+     carregado = dano total nos adicionais e +25% no ataque).
+   - Carga: fusão/subida de fusão numa casa ao redor (8 direções,
+     inclusive diagonais) dá 1 carga a cada Zapdos vizinho, sem
+     contar a unidade que resultou/subiu naquela casa. Máximo =
+     nível de fusão (1 na fusão 1 até 7 na coroa); carregado é
+     cargas == nível de fusão. Reduzir a fusão perde 1 carga.
+   - Professor (talento): surge ao lado do herói por 45s quando
+     um Zapdos funde e não há Professor ativo; não ocupa casa e
+     não ataca. Recebe 1 carga quando um Zapdos fica carregado
+     (mesmo expirado, a carga fica bancada) e cada carga aumenta
+     o dano de todos os Zapdos (4%, 0,5% após 80, teto +120%).
+   - Tetos anti-quebra: Alta Tensão +60%, Cadeia Elétrica +60%
+     nos adicionais, Professor +120%; bônus de tabuleiro somam
+     (não multiplicam entre si). */
+function createZapdosState(deck){
+  return {inDeck:(deck||[]).some(function(idx){return isZapdosSpecies(idx);}),
+    professorCharges:0,professorUntil:0,professorSummoned:0,
+    chargesGained:0,overloads:0};
+}
+function initZapdosUnit(u){
+  if(!u)return u;
+  if(isZapdosSpecies(u.species)){
+    if(typeof u.zapdosCharges!=="number")u.zapdosCharges=0;
+    if(typeof u.zapdosExtra!=="boolean")u.zapdosExtra=false;
+  }else{
+    u.zapdosCharges=0;u.zapdosExtra=false;
+  }
+  return u;
+}
+function zapdosUnits(board){
+  return Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){return u&&isZapdosSpecies(u.species);});
+}
+function zapdosMaxCharges(u){return u?fusionLevel(u.stage):1;}
+function zapdosIsCharged(u){
+  return !!(u&&isZapdosSpecies(u.species)&&
+    (u.zapdosCharges||0)>=zapdosMaxCharges(u));
+}
+function zapdosProfessorActive(state,time){
+  return !!(state&&time<(state.professorUntil||0));
+}
+function zapdosProfessorBonus(state,time){
+  if(!zapdosProfessorActive(state,time))return 0;
+  var n=Math.max(0,state.professorCharges||0);
+  var bonus=n<=80?n*0.04:80*0.04+(n-80)*0.005;
+  return Math.min(ZAPDOS_PROFESSOR_BONUS_CAP,bonus);
+}
+function zapdosChainSize(board,u){
+  if(!u||!isZapdosSpecies(u.species))return 0;
+  var seen={},queue=[u],count=0;
+  seen[u.c+","+u.r]=true;
+  while(queue.length&&count<8){
+    var cur=queue.shift();count++;
+    for(var dc=-1;dc<=1;dc++)for(var dr=-1;dr<=1;dr++){
+      if(!dc&&!dr)continue;
+      var nk=(cur.c+dc)+","+(cur.r+dr), nb=(board||{})[nk];
+      if(nb&&!seen[nk]&&isZapdosSpecies(nb.species)){
+        seen[nk]=true;queue.push(nb);
+      }
+    }
+  }
+  return Math.min(8,count);
+}
+function zapdosAttackInfo(board,state,u,tb,time){
+  tb=tb||emptyTalentBonuses();
+  var charged=zapdosIsCharged(u);
+  var chargedCount=zapdosUnits(board).filter(zapdosIsCharged).length;
+  var altaBonus=tb.zapdosHighVoltage
+    ?Math.min(ZAPDOS_ALTA_TENSAO_CAP,chargedCount*0.06):0;
+  var professorBonus=tb.zapdosProfessor
+    ?zapdosProfessorBonus(state,time||0):0;
+  var chainSize=zapdosChainSize(board,u);
+  var chainBonus=tb.zapdosChain
+    ?Math.min(ZAPDOS_CADEIA_BONUS_CAP,
+      0.015*fusionLevel(u.stage)*chainSize):0;
+  var extra=!!(charged&&u.stage>=FUSION_MAX-1&&u.zapdosExtra);
+  return {charges:u.zapdosCharges||0,maxCharges:zapdosMaxCharges(u),
+    charged:charged,extra:extra,chargedCount:chargedCount,
+    altaBonus:altaBonus,professorBonus:professorBonus,
+    professorCharges:state?(state.professorCharges||0):0,
+    professorActive:zapdosProfessorActive(state,time||0),
+    boardMul:1+altaBonus+professorBonus,
+    chainSize:chainSize,chainBonus:chainBonus,
+    chainFactor:(charged?1:0.5)*(1+chainBonus),
+    chargedMul:(charged?1+ZAPDOS_CHARGED_DMG_BONUS:1)*(extra?1.20:1),
+    lightningChance:tb.zapdosLightningChance||0};
+}
+function zapdosBankProfessorCharge(state,tb){
+  if(!state||!tb||!tb.zapdosProfessor)return false;
+  state.professorCharges=(state.professorCharges||0)+1;
+  return true;
+}
+function zapdosGainCharge(board,state,u,tb,rng){
+  rng=rng||Math.random;tb=tb||emptyTalentBonuses();
+  var out={gained:false,extra:false,overloadedTo:null,lost:false,
+    becameCharged:false,professorCharge:false};
+  if(!u||!isZapdosSpecies(u.species))return out;
+  initZapdosUnit(u);
+  var wasCharged=zapdosIsCharged(u);
+  if((u.zapdosCharges||0)<zapdosMaxCharges(u)){
+    u.zapdosCharges++;
+    out.gained=true;
+    if(state)state.chargesGained=(state.chargesGained||0)+1;
+  }else if(tb.zapdosMegawatt&&u.stage>=FUSION_MAX-1&&wasCharged&&
+           !u.zapdosExtra&&rng()<ZAPDOS_MEGAWATT_EXTRA_CHANCE){
+    u.zapdosExtra=true;
+    out.gained=true;out.extra=true;
+    if(state)state.chargesGained=(state.chargesGained||0)+1;
+  }else if(tb.zapdosOverload){
+    var cands=zapdosUnits(board).filter(function(o){
+      return o!==u&&(o.zapdosCharges||0)===0;});
+    if(cands.length){
+      var target=cands[Math.floor(rng()*cands.length)];
+      var targetWas=zapdosIsCharged(target);
+      target.zapdosCharges=1;target.pop=Math.max(target.pop||0,0.9);
+      out.gained=true;out.overloadedTo=target;
+      if(state){
+        state.chargesGained=(state.chargesGained||0)+1;
+        state.overloads=(state.overloads||0)+1;
+      }
+      if(!targetWas&&zapdosIsCharged(target)){
+        out.becameCharged=true;
+        out.professorCharge=zapdosBankProfessorCharge(state,tb);
+      }
+    }else out.lost=true;
+  }else out.lost=true;
+  if(out.gained&&!out.overloadedTo){
+    u.pop=Math.max(u.pop||0,0.9);
+    if(!wasCharged&&zapdosIsCharged(u)){
+      out.becameCharged=true;
+      out.professorCharge=zapdosBankProfessorCharge(state,tb);
+    }
+  }
+  return out;
+}
+function zapdosFusionEvent(board,state,tb,cell,opts){
+  opts=opts||{};tb=tb||emptyTalentBonuses();
+  var rng=opts.rng||Math.random, time=opts.time||0;
+  var out={chargedUnits:[],gains:[],professorSummoned:false,
+    electrolysis:false,cleansed:[]};
+  if(!board||!cell)return out;
+  if(state&&tb.zapdosProfessor&&opts.involvedZapdos&&
+     !zapdosProfessorActive(state,time)){
+    state.professorUntil=time+ZAPDOS_PROFESSOR_DURATION;
+    state.professorSummoned=(state.professorSummoned||0)+1;
+    out.professorSummoned=true;
+  }
+  var adjacent=[];
+  Object.keys(board).forEach(function(k){
+    var u=board[k];
+    if(!u||u===opts.excludeUnit||!isZapdosSpecies(u.species))return;
+    if(Math.abs(u.c-cell.c)<=1&&Math.abs(u.r-cell.r)<=1)
+      adjacent.push(u);
+  });
+  adjacent.forEach(function(u){
+    var gain=zapdosGainCharge(board,state,u,tb,rng);
+    out.gains.push(gain);
+    if(gain.gained)out.chargedUnits.push(gain.overloadedTo||u);
+  });
+  if(tb.zapdosElectrolysis&&adjacent.length&&rng()<0.5){
+    out.electrolysis=true;
+    var cands=zapdosUnits(board).filter(function(u){
+      return (u.frozenUntil||0)>time||(u.sleepUntil||0)>time;})
+      .sort(function(a,b){
+        return Math.max(b.frozenUntil||0,b.sleepUntil||0)-
+          Math.max(a.frozenUntil||0,a.sleepUntil||0);});
+    cands.slice(0,2).forEach(function(u){
+      u.frozenUntil=0;u.sleepUntil=0;
+      u.pop=Math.max(u.pop||0,0.9);
+      out.cleansed.push(u);
+    });
+  }
+  return out;
+}
+function zapdosDemoteUnit(u){
+  if(!u||!isZapdosSpecies(u.species))return false;
+  initZapdosUnit(u);
+  u.zapdosCharges=Math.max(0,(u.zapdosCharges||0)-1);
+  if(u.stage<FUSION_MAX-1)u.zapdosExtra=false;
+  return true;
+}
+function stepZapdosState(state,time){
+  if(!state)return {professorExpired:false};
+  var active=zapdosProfessorActive(state,time);
+  var expired=!!state._professorWasActive&&!active;
+  state._professorWasActive=active;
+  return {professorExpired:expired,professorActive:active};
+}
+function zapdosView(state,time){
+  if(!state)return null;
+  return {inDeck:!!state.inDeck,
+    professorCharges:state.professorCharges||0,
+    professorActive:zapdosProfessorActive(state,time||0),
+    professorLeft:Math.max(0,(state.professorUntil||0)-(time||0)),
+    professorBonus:zapdosProfessorBonus(state,time||0)};
+}
+function zapdosSnapshot(state,time){return zapdosView(state,time);}
+function zapdosSnapshotView(snap){
+  if(!snap)return null;
+  return {inDeck:!!snap.inDeck,
+    professorCharges:snap.professorCharges||0,
+    professorActive:!!snap.professorActive,
+    professorLeft:snap.professorLeft||0,
+    professorBonus:snap.professorBonus||0};
+}
+function restoreZapdosState(snap,deck,time){
+  var state=createZapdosState(deck||[]);
+  if(snap){
+    state.inDeck=!!snap.inDeck;
+    state.professorCharges=snap.professorCharges||0;
+    state.professorUntil=(snap.professorActive&&snap.professorLeft>0)
+      ?(time||0)+snap.professorLeft:0;
+  }
+  return state;
+}
+function playerZapdosContext(){
+  if(!G)return null;
+  if(!G.zapdos)G.zapdos=createZapdosState(META.deck);
+  var idx=zapdosSpeciesIdx();
+  return {state:G.zapdos,tb:idx>=0?talentBonuses(idx):emptyTalentBonuses(),
+    time:G.time};
+}
+function notifyPlayerZapdosFusion(cell,excludeUnit,involvedZapdos){
+  var ctx=playerZapdosContext(); if(!ctx)return null;
+  var ev=zapdosFusionEvent(G.board,ctx.state,ctx.tb,cell,
+    {excludeUnit:excludeUnit||null,involvedZapdos:!!involvedZapdos,
+     time:G.time});
+  if(ev.professorSummoned)
+    addFloat(G.hero.x+42,G.hero.y-92,"🎓 Professor! ⚡"+
+      (ctx.state.professorCharges||0),"#ffe94d",16);
+  ev.chargedUnits.forEach(function(u){
+    var ctr=cellCenter(u.c,u.r);
+    burstFx(G.particles,ctr.x,ctr.y-10,"zapdos",8,{speed:170,size:5});
+    addFloat(ctr.x,ctr.y-66,zapdosIsCharged(u)?"⚡ CARREGADO!":
+      "⚡ "+(u.zapdosCharges||0)+"/"+zapdosMaxCharges(u),"#ffe94d",15);
+  });
+  ev.cleansed.forEach(function(u){
+    var ctr=cellCenter(u.c,u.r);
+    addFloat(ctr.x,ctr.y-86,"🧪 Eletrólise!","#7dd3fc",15);
+  });
+  return ev;
 }
 /* ===== BÊNÇÃO DO TEMPO (Celebi) — fusão especial =====
    Arrastar o Celebi para cima de outra carta aliada: ESSA carta
@@ -1475,15 +1733,36 @@ function unitStats(u){
   var engineerArea=(G&&G.time<(u.engineerAreaUntil||0))
     ?{radius:92,factor:0.40}:null;
   var engineerRateMul=(G&&G.time<(u.engineerRateUntil||0))?1.70:1;
+  var baseDmg=speciesCollectionDamage(u.species,collectionLevel)*
+      FUSION_DMG_MUL[u.stage]*
+      battleCardDmgMul(cardLevel)*tb.dmgMul*(sp.shortRange?1:FREE_RANGE_DMG_MUL)*
+      (bonus?bonus.dmgMul:1)*aura.unitDmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1)*link.dmgMul;
+  var zapdosInfo=null, finalDmg=baseDmg;
+  var finalBonusDmg=speciesCollectionBonusDamage(u.species,collectionLevel)*
+      FUSION_DMG_MUL[u.stage]*tb.dmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1);
+  if(isZapdosSpecies(u.species)){
+    initZapdosUnit(u);
+    zapdosInfo=zapdosAttackInfo(G?G.board:{},G?G.zapdos:null,u,tb,G?G.time:0);
+    /* Dano por carga NÃO usa o multiplicador exponencial da
+       fusão (senão a coroa explodiria); usa nível de mana,
+       talentos/forma, suporte/time, aura de chefe e redução
+       de cópia. Carregado/extra/Alta Tensão/Professor valem
+       para o ataque inteiro (base + cargas). */
+    var chargeDmg=zapdosStats(collectionLevel).chargeDmg*
+      battleCardDmgMul(cardLevel)*tb.dmgMul*
+      (bonus?bonus.dmgMul:1)*aura.unitDmgMul*
+      (u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1);
+    zapdosInfo.chargeDmg=chargeDmg;
+    finalDmg=(baseDmg+zapdosInfo.charges*chargeDmg)*
+      zapdosInfo.chargedMul*zapdosInfo.boardMul;
+    finalBonusDmg*=zapdosInfo.chargedMul*zapdosInfo.boardMul;
+  }
   return {
     type:disp.type, abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type), form:tb.form,
     bonus:bonus, talentFx:tb,
     fusionLevel:fusionLevel(u.stage), evoStage:evoStageOf(u.stage),
     fusionMul:FUSION_ABILITY_MUL[u.stage],
-    dmg: speciesCollectionDamage(u.species,collectionLevel)*
-      FUSION_DMG_MUL[u.stage]*
-      battleCardDmgMul(cardLevel)*tb.dmgMul*(sp.shortRange?1:FREE_RANGE_DMG_MUL)*
-      (bonus?bonus.dmgMul:1)*aura.unitDmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1)*link.dmgMul,
+    dmg: finalDmg, zapdos:zapdosInfo,
     rate: speciesRate(u.species,collectionLevel)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
       (bonus?bonus.rateMul:1)*engineerRateMul,
     engineerLink:link, engineerArea:engineerArea,
@@ -1495,9 +1774,9 @@ function unitStats(u){
     extraTargets:bonus?bonus.extraTargets||0:0,
     furyCritChance:bonus?bonus.furyCritChance||0:0,
     critChance:Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
-      (bonus?bonus.furyCritChance||0:0)),
-    bonusDmg:speciesCollectionBonusDamage(u.species,collectionLevel)*
-      FUSION_DMG_MUL[u.stage]*tb.dmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1),
+      (bonus?bonus.furyCritChance||0:0)+
+      (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0)),
+    bonusDmg:finalBonusDmg,
     critDmgMul:(tb.critDmgMul||2)*mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul,
     furySplash:bonus?bonus.furySplash:null,
     target: sp.target||"first",
@@ -1681,6 +1960,22 @@ function applyHit(e,proj){
   else if(ab==="ice"){
     applySlow(e,Math.max(0.28,0.45-fstage*0.025),1.8*fdur);
     if(Math.random()<(mastery?0.20:0.11*m)&&applyHardControl(e,0.8*fdur,G.time)>0)addFloat(e.x,e.y-e.size-16,"❄ Congelado!","#bdeaff",13);
+  }
+  else if(ab==="zapdos"){
+    /* Cadeia própria já resolvida nos 5 projéteis (primeiro +
+       4 adicionais): nada de cadeia elétrica genérica aqui.
+       Ataque do Raio: 10% uma vez por ataque, só no principal,
+       200% do ataque (sem crítico/dano bônus por cima). */
+    if(proj.zapdosLightning&&!e.dead){
+      var lightningDmg=(proj.zapdosAttackDmg||dmg)*2;
+      if(G.mode==="coop"&&G.coopModifier&&G.coopModifier.type===type)
+        lightningDmg*=1.2;
+      lightning(e.x,e.y-150,e.x,e.y);
+      burstFx(G.particles,e.x,e.y-8,"zapdos",12,{speed:230,size:6});
+      ringFx(G.particles,e.x,e.y,"zapdos",44);
+      addFloat(e.x,e.y-e.size-30,"⚡ ATAQUE DO RAIO!","#ffe94d",16);
+      damageEnemy(e,lightningDmg,type);
+    }
   }
   else if(ab==="electric"){
     var hit=[e], from=e, chains=1+evoStageOf(fstage)+(fstage>=6?1:0)+(mastery?1:0);
@@ -2149,9 +2444,11 @@ function update(dt){
       addFloat(rctr.x,rctr.y-62,"🎩 Voltou a Mr. Mime","#f9a8d4",15);
     });
   }
+  if(G.zapdos)stepZapdosState(G.zapdos,G.time);
   if(G.engineer){
     var partEv=stepEngineerState(G.engineer,G.board,
-      talentBonuses(engineerSpeciesIdx()),G.time);
+      talentBonuses(engineerSpeciesIdx()),G.time,Math.random,
+      {zapdos:playerZapdosContext()});
     if(partEv){
       var pctr=cellCenter(partEv.target.c,partEv.target.r);
       burst(pctr.x,pctr.y,"#f5c518",16);
@@ -2243,7 +2540,7 @@ function update(dt){
        quadro, era desperdício puro. */
     var targets=(u.cool<=0&&!(u.frozenUntil>G.time)&&!((u.sleepUntil||0)>G.time)&&G.enemies.length)
       ?pickTargets(G.enemies,st.target,ctr.x,ctr.y,st.shortRange,
-        1+(st.extraTargets||0),"player"):[];
+        st.zapdos?1+ZAPDOS_CHAIN_TARGETS:1+(st.extraTargets||0),"player"):[];
     if(targets.length){ /* Gengar: dormindo não ataca */
       u.cool=1/st.rate;
       var style=attackStyleFor(u.species,st.type,st.abilityKind);
@@ -2256,16 +2553,27 @@ function update(dt){
         burstFx(G.particles,ctr.x,ctr.y-8,"moltres",10,{rise:110,grav:-40,speed:120,size:6});
         ringFx(G.particles,ctr.x,ctr.y-8,"moltres",54);
       }
-      targets.forEach(function(target){
+      var zapdosLightning=!!(st.zapdos&&st.zapdos.lightningChance&&
+        Math.random()<st.zapdos.lightningChance);
+      targets.forEach(function(target,ti){
         var ang=Math.atan2((target.y-6)-(ctr.y-22),target.x-ctr.x);
         muzzleFx(G.particles,ctr.x+Math.cos(ang)*26,ctr.y-22+Math.sin(ang)*26,style,ang);
+        var zapFactor=st.zapdos?(ti===0?1:st.zapdos.chainFactor):1;
         G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
-          ability:st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,dmg:st.dmg,speed:620,species:u.species,
+          ability:st.zapdos?"zapdos":st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,
+          dmg:st.dmg*zapFactor,speed:620,species:u.species,
           style:style,ang:ang,seed:rand(0,6.28),
-          critChance:st.critChance||0,critDmgMul:st.critDmgMul||2,bonusDmg:st.bonusDmg||0,
-          harmony:st.harmony,harmonySplash:st.harmonySplash,
-          engineerSplash:st.engineerArea||null,
-          fury:st.fury,superior:st.superior,furySplash:st.furySplash});
+          /* applyHit soma tb.critChance de novo: no Zapdos o
+             projétil leva só o restante para o total bater. */
+          critChance:st.zapdos?Math.max(0,(st.critChance||0)-
+            ((st.talentFx&&st.talentFx.critChance)||0)):(st.critChance||0),
+          critDmgMul:st.critDmgMul||2,bonusDmg:(st.bonusDmg||0)*zapFactor,
+          zapdosChainIndex:st.zapdos?ti:-1,zapdosFactor:zapFactor,
+          zapdosLightning:!!(st.zapdos&&ti===0&&zapdosLightning),
+          zapdosAttackDmg:st.zapdos?st.dmg:0,
+          harmony:st.harmony,harmonySplash:ti===0?st.harmonySplash:null,
+          engineerSplash:ti===0?(st.engineerArea||null):null,
+          fury:st.fury,superior:st.superior,furySplash:ti===0?st.furySplash:null});
       });
     }
   });

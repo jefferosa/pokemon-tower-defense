@@ -309,6 +309,7 @@ function BotSim(profile,seed,callbacks){
   this.articuno=createArticunoState(profile.deck);
   this.mime=createMimeState(profile.deck);
   this.engineer=createEngineerState(profile.deck);
+  this.zapdos=createZapdosState(profile.deck);
   this.guardians=[]; /* guardiões aliados (cooperativo) */
   this.guardianMode="pvp"; /* coop troca para aliado */
   this.coopUnified=false; /* coop: lote de cima do mapa único */
@@ -324,6 +325,7 @@ function BotSim(profile,seed,callbacks){
 BotSim.prototype.place=function(c,r,species,stage){
   var u={c:c,r:r,species:species,stage:stage,cool:rand(0,0.3),pop:1};
   initArticunoUnit(u,botTalentBonuses(this.profile,species),this.time||0);
+  initZapdosUnit(u);
   this.board[c+","+r]=u;
 };
 BotSim.prototype.geo=function(){
@@ -335,6 +337,24 @@ BotSim.prototype.gainMana=function(amount){
     (this.mime&&this.time<(this.mime.bonusUntil||0)?1.10:1);
   this.mana+=actual;
   return actual;
+};
+BotSim.prototype.zapdosContext=function(){
+  if(!this.zapdos)this.zapdos=createZapdosState(this.profile.deck);
+  var idx=zapdosSpeciesIdx();
+  return {state:this.zapdos,
+    tb:idx>=0?botTalentBonuses(this.profile,idx):emptyTalentBonuses(),
+    time:this.time};
+};
+BotSim.prototype.notifyZapdosFusion=function(cell,excludeUnit,involvedZapdos){
+  var ctx=this.zapdosContext();
+  var ev=zapdosFusionEvent(this.board,ctx.state,ctx.tb,cell,
+    {excludeUnit:excludeUnit||null,involvedZapdos:!!involvedZapdos,
+     time:this.time});
+  ev.chargedUnits.forEach(function(u){
+    var ctr=cellCenterGeo(this.geo(),u.c,u.r);
+    burstFx(this.fxParticles,ctr.x,ctr.y-10,"zapdos",8,{speed:170,size:5});
+  },this);
+  return ev;
 };
 BotSim.prototype.articunoSide=function(sourceStage){
   var idx=blizzardSpeciesIdx(), self=this;
@@ -422,7 +442,20 @@ BotSim.prototype.unitDps=function(u){
     (sp.shortRange?1:FREE_RANGE_DMG_MUL)*(bonus?bonus.dmgMul:1)*aura.unitDmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1)*link.dmgMul;
   var rate=speciesRate(u.species,lvl)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(card)*tb.rateMul*(bonus?bonus.rateMul:1)*
     (this.time<(u.engineerRateUntil||0)?1.70:1);
-  return {dmg:dmg,rate:rate,type:disp.type,target:sp.target||"first",
+  var zapdosInfo=null;
+  var bonusDmg=speciesCollectionBonusDamage(u.species,lvl)*FUSION_DMG_MUL[u.stage]*tb.dmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1);
+  if(isZapdosSpecies(u.species)){
+    initZapdosUnit(u);
+    zapdosInfo=zapdosAttackInfo(this.board,this.zapdos,u,tb,this.time);
+    var chargeDmg=zapdosStats(lvl).chargeDmg*battleCardDmgMul(card)*tb.dmgMul*
+      (bonus?bonus.dmgMul:1)*aura.unitDmgMul*
+      (u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1);
+    zapdosInfo.chargeDmg=chargeDmg;
+    dmg=(dmg+zapdosInfo.charges*chargeDmg)*
+      zapdosInfo.chargedMul*zapdosInfo.boardMul;
+    bonusDmg*=zapdosInfo.chargedMul*zapdosInfo.boardMul;
+  }
+  return {dmg:dmg,zapdos:zapdosInfo,rate:rate,type:disp.type,target:sp.target||"first",
     abilityKind:tb.form?tb.form.abilityKind:(sp.abilityKind||sp.type),
     tb:tb,harmony:!!(bonus&&bonus.harmony),
     harmonySplash:bonus?bonus.harmonySplash:null,
@@ -430,8 +463,9 @@ BotSim.prototype.unitDps=function(u){
     extraTargets:bonus?bonus.extraTargets||0:0,
     furyCritChance:bonus?bonus.furyCritChance||0:0,
     critChance:Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
-      (bonus?bonus.furyCritChance||0:0)),
-    bonusDmg:speciesCollectionBonusDamage(u.species,lvl)*FUSION_DMG_MUL[u.stage]*tb.dmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1),
+      (bonus?bonus.furyCritChance||0:0)+
+      (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0)),
+    bonusDmg:bonusDmg,
     critDmgMul:(tb.critDmgMul||2)*mimeCritDmgMul(this.board,botTalentBonuses(this.profile,harlequinSpeciesIdx()))*link.critDmgMul,
     engineerLink:link,
     engineerArea:this.time<(u.engineerAreaUntil||0)?{radius:92,factor:0.40}:null,
@@ -446,7 +480,9 @@ BotSim.prototype.power=function(){
   var self=this,total=0;
   Object.keys(this.board).forEach(function(k){
     var s=self.unitDps(self.board[k]);
-    total+=s.dmg*s.rate*(1+(s.extraTargets||0)*0.7);
+    total+=s.dmg*s.rate*(s.zapdos
+      ?(1+ZAPDOS_CHAIN_TARGETS*s.zapdos.chainFactor*0.55)
+      :(1+(s.extraTargets||0)*0.7));
     if(isBlizzardSpecies(self.board[k].species))
       total+=articunoFrostDamage(self.profile.levels[self.board[k].species]||7,
         self.board[k].stage,self.cardLevels[self.board[k].species]||1,s.tb)/FROST_TICK*0.8;
@@ -497,7 +533,8 @@ BotSim.prototype.spawnBoss=function(n,seed){
   this.bossGate=true; this.bossResolved=false;
   this.lastAbsorption=absorption;
   if(this.engineer)engineerBossAppeared(this.engineer,this.board,
-    botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time);
+    botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time,Math.random,
+    {zapdos:this.zapdosContext()});
   return this.addEnemy(pvpBossSpec(n,seed,this.arena,this.timeline,absorption),0);
 };
 /* Pressão durante o chefe/espera NÃO é absorvida: fica segurada
@@ -713,8 +750,11 @@ BotSim.prototype.think=function(){
         if((botCelebi.mimeCopy||bt.mimeCopy)&&botTalentBonuses(this.profile,harlequinSpeciesIdx()).mimeTrap&&this.mime)
           addMimeTrap(this.mime,this.time,this.coopUnified?COOP_LEAK_DIST:pathLen);
         if(bev.articunoSign)this.triggerArticunoFusion(bev.toStage);
+        this.notifyZapdosFusion({c:bt.c,r:bt.r},bev.to,
+          isZapdosSpecies(bt.species));
         if(this.engineer)engineerFusionPart(this.engineer,this.board,
-          botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time);
+          botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time,Math.random,
+          {zapdos:this.zapdosContext()});
         return;}
     }
   }
@@ -811,8 +851,12 @@ BotSim.prototype.think=function(){
       this.place(b.c,b.r,newSpecies,pstage+1);
       this.gainMana(5+(botTalentBonuses(this.profile,newSpecies).mergeMana||0));
       if(signFusion)this.triggerArticunoFusion(pstage+1);
+      this.notifyZapdosFusion({c:b.c,r:b.r},this.board[b.c+","+b.r],
+        isZapdosSpecies(a.species)||isZapdosSpecies(b.species)||
+        isZapdosSpecies(newSpecies));
       if(this.engineer)engineerFusionPart(this.engineer,this.board,
-        botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time);
+        botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time,Math.random,
+        {zapdos:this.zapdosContext()});
       return;
     }
   }
@@ -856,6 +900,14 @@ BotSim.prototype.think=function(){
           var nb=self2.board[(cell[0]+dir[0])+","+(cell[1]+dir[1])];
           if(nb&&isEngineerSpecies(nb.species))score+=3;
         });
+      }
+      /* Zapdos: invocar perto de Zapdos alimenta cargas futuras
+         e a Cadeia Elétrica; outra carta perto dele também. */
+      for(var zdc=-1;zdc<=1;zdc++)for(var zdr=-1;zdr<=1;zdr++){
+        if(!zdc&&!zdr)continue;
+        var znb=self2.board[(cell[0]+zdc)+","+(cell[1]+zdr)];
+        if(znb&&isZapdosSpecies(znb.species))
+          score+=isZapdosSpecies(species)?3:1.2;
       }
       if(isFurySpecies(species)){
         var trial2=Object.assign({},self2.board);
@@ -932,8 +984,10 @@ BotSim.prototype.step=function(dt){
   if(this.articuno)stepArticunoSide(this.articunoSide(0),dt);
   if(this.mime)stepMimeState(this.mime,this.board,this.enemies,this.time,
     botTalentBonuses(this.profile,harlequinSpeciesIdx()));
+  if(this.zapdos)stepZapdosState(this.zapdos,this.time);
   if(this.engineer)stepEngineerState(this.engineer,this.board,
-    botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time);
+    botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time,Math.random,
+    {zapdos:this.zapdosContext()});
   var i,e;
   var stepAura=pvpBossAura(this.enemies,this.time);
   /* No mapa único quem move/vaza os monstros dos dois fluxos é o
@@ -997,7 +1051,8 @@ BotSim.prototype.step=function(dt){
   var attack=function(st,stage,species,x,y,unit){
     var type=st.type,tb=st.tb||{};
     var targets=pickTargets(self.enemies,st.target||"first",x||360,y||self.geo().BY+144,
-      st.shortRange||0,1+(st.extraTargets||0),self.coopUnified?"partner":null);
+      st.shortRange||0,st.zapdos?1+ZAPDOS_CHAIN_TARGETS:1+(st.extraTargets||0),
+      self.coopUnified?"partner":null);
     if(!targets.length)return false;
     /* Visual igual ao do jogador: gesto + projétil por tipo voando
        até o alvo. O dano do bot continua resolvido na simulação. */
@@ -1015,7 +1070,7 @@ BotSim.prototype.step=function(dt){
       spawnVisualProjectile(self.fxProjectiles,x,y-22,target.x,target.y-6,
         {type:type,ability:st.abilityKind||type,species:species,stage:stage,
          style:style,fury:st.fury,harmony:st.harmony});
-      if((st.abilityKind||type)==="electric"){
+      if(!st.zapdos&&(st.abilityKind||type)==="electric"){
         var chain=self.enemies.filter(function(en){
             return en!==target&&!en.dead&&coopCanTarget(self.coopUnified?"partner":null,en);
           })
@@ -1029,16 +1084,20 @@ BotSim.prototype.step=function(dt){
         });
       }
     });
-    var hitOne=function(target){
-    var dmg=st.dmg;
+    var zapdosLightning=!!(st.zapdos&&st.zapdos.lightningChance&&
+      Math.random()<st.zapdos.lightningChance);
+    var hitOne=function(target,ti){
+    var zapFactor=st.zapdos?(ti===0?1:st.zapdos.chainFactor):1;
+    var dmg=st.dmg*zapFactor;
     var killsBefore=self.kills;
     if((target.kind==="boss"||target.kind==="miniboss")&&st.bonusDmg)
-      dmg+=st.bonusDmg;
+      dmg+=st.bonusDmg*zapFactor;
     var critChance=Math.min(0.75,st.critChance||0);
     if(critChance&&Math.random()<critChance)dmg*=(st.critDmgMul||tb.critDmgMul||2);
     self.damage(target,dmg,type);
     /* Talentos/Harmonia do bot: área, empurrão, lentidão, atordoar e mana. */
-    var splashFx=tb.splash||null;
+    var splashFx=(st.zapdos&&ti>0)?null:(tb.splash||null);
+    if(!st.zapdos||ti===0)
     [st.harmonySplash,st.furySplash,st.engineerArea].forEach(function(extra){
       if(!extra)return;
       splashFx=splashFx
@@ -1094,6 +1153,16 @@ BotSim.prototype.step=function(dt){
         1.8*fdur,self.time);
       if(ab==="ice"&&Math.random()<0.11*(1+fstage*0.18))
         applyHardControl(target,0.8*fdur,self.time);
+    }else if(st.zapdos){
+      /* Cadeia própria nos 5 alvos; Ataque do Raio só no principal. */
+      if(ti===0&&zapdosLightning&&!target.dead){
+        fxPushParticle(self.fxParticles,{bolt:true,x1:target.x,
+          y1:target.y-150,x2:target.x,y2:target.y,life:.18,max:.18,
+          color:"#ffe94d",seed:rand(0,6.28)});
+        burstFx(self.fxParticles,target.x,target.y-8,"zapdos",12,
+          {speed:230,size:6});
+        self.damage(target,st.dmg*2,type);
+      }
     }else if(ab==="electric"){
       var others=self.enemies.filter(function(en){
           return en!==target&&!en.dead&&coopCanTarget(self.coopUnified?"partner":null,en);
@@ -1955,6 +2024,8 @@ var PVP={
           talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
           blessFx:(u.blessFxUntil||0)>G.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:G.time<(u.engineerAreaUntil||0),engineerRate:G.time<(u.engineerRateUntil||0),
           iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+          zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
+          zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
           atkAgo:(u.atkAt!==undefined&&G.time-u.atkAt<FX_ATK_DUR)
             ?Math.round((G.time-u.atkAt)*100)/100:null,
           atkDx:u.atkDx||0,atkDy:u.atkDy||0,atkKind:u.atkKind||"shot",
@@ -1987,6 +2058,7 @@ var PVP={
       }),
       cardLevels:META.deck.map(function(idx){return G.cardLevels[idx]||1;}),
       articuno:articunoSnapshot(G.articuno,G.time),
+      zapdos:zapdosSnapshot(G.zapdos,G.time),
       moltres:G.moltres?{inDeck:G.moltres.inDeck,souls:G.moltres.souls||0,
         threshold:moltresSoulsThreshold(talentBonuses(furySpeciesIdx())),
         cdIn:Math.max(0,(G.moltres.cdUntil||0)-G.time),
@@ -2455,6 +2527,8 @@ var PVP={
             talentRows:speciesHasTalents(u.species)?talentUnlockedCount({talents:botTalentStateFor(bot.profile,u.species)}):null,
             blessFx:(u.blessFxUntil||0)>bot.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:bot.time<(u.engineerAreaUntil||0),engineerRate:bot.time<(u.engineerRateUntil||0),
             iceSign:!!u.iceSign,iceKing:!!u.iceKing,
+            zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
+            zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
             atk:attackAnimState(u,bot.time),
             fallback:TYPES[SPECIES[u.species].type].icon};
         }),
@@ -2463,6 +2537,7 @@ var PVP={
           threshold:moltresSoulsThreshold(botTalentBonuses(bot.profile,furySpeciesIdx()))}:null,
         guardians:bot.guardians||[],
         articuno:articunoView(bot.articuno,bot.time),
+        zapdos:zapdosView(bot.zapdos,bot.time),
         hero:{x:OPP_GEO.heroX,y:OPP_GEO.heroY,
           dex:this.opponent.heroDex||bot.hero.def.dex,aura:null,
           atk:attackAnimState(bot.hero,bot.time),
@@ -2526,6 +2601,9 @@ var PVP={
       u.furyNeighbors=raw.furyNeighbors!=null?raw.furyNeighbors:(b.furyNeighbors||0);
       u.blessFx=!!raw.blessFx;u.mimeCopy=!!raw.mimeCopy;u.chibiKey=raw.chibiKey||null;u.engineerShield=raw.engineerShield||0;u.engineerArea=!!raw.engineerArea;u.engineerRate=!!raw.engineerRate;
       u.iceSign=!!raw.iceSign;u.iceKing=!!raw.iceKing;
+      u.zapdosCharges=raw.zapdosCharges||0;
+      u.zapdosMaxCharges=raw.zapdosMaxCharges||fusionLevel(u.stage);
+      u.zapdosCharged=!!raw.zapdosCharged;u.zapdosExtra=!!raw.zapdosExtra;
       u.formId=raw.formId||null;
       var ma=mf.unitAtk[u.c+","+u.r];
       u.atk=ma?attackAnimState({atkAt:ma.at,atkDx:ma.dx,atkDy:ma.dy,
@@ -2536,6 +2614,7 @@ var PVP={
       phase:phase,time:G?G.time:0,units:units,lines:bonuses2._lines,
       moltres:st.moltres||null,guardians:[],
       articuno:articunoSnapshotView(st.articuno),
+      zapdos:zapdosSnapshotView(st.zapdos),
       enemies:(st.enemies||[]).map(function(e){
         return {dex:e.dex,type:e.type,kind:e.kind,name:e.name,size:e.size,
           dist:(e.distFrac||0)*OPP_GEO.pathLen,hpFrac:e.hpFrac,

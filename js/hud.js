@@ -241,7 +241,8 @@ function cellAtPoint(x,y){
 function playerEngineerFusionPart(){
   if(!G.engineer)G.engineer=createEngineerState(META.deck);
   var ev=engineerFusionPart(G.engineer,G.board,
-    talentBonuses(engineerSpeciesIdx()),G.time);
+    talentBonuses(engineerSpeciesIdx()),G.time,Math.random,
+    {zapdos:playerZapdosContext()});
   if(ev){
     var ctr=cellCenter(ev.target.c,ev.target.r);
     burst(ctr.x,ctr.y,"#f5c518",16);
@@ -266,6 +267,8 @@ function mergeUnits(fromC,fromR,toC,toR){
     (isBlizzardSpecies(clicked.species)&&clicked.iceSign);
   var mimeTrapFusion=!!(sel.mimeCopy||clicked.mimeCopy)&&
     talentBonuses(harlequinSpeciesIdx()).mimeTrap;
+  var zapdosInvolved=isZapdosSpecies(sel.species)||
+    isZapdosSpecies(clicked.species)||isZapdosSpecies(newSpecies);
   if((isFurySpecies(sel.species)||isFurySpecies(clicked.species))&&G.moltres){
     var soulsGained=gainMoltresSouls(G.moltres,
       moltresMergeSouls(sel.stage,talentBonuses(furySpeciesIdx())));
@@ -288,6 +291,7 @@ function mergeUnits(fromC,fromR,toC,toR){
   gainMana(5+(talentBonuses(newSpecies).mergeMana||0));
   if(mimeTrapFusion&&G.mime)addMimeTrap(G.mime,G.time,G.mode==="coop"?COOP_LEAK_DIST:pathLen);
   if(articunoSignFusion)triggerPlayerArticunoFusion(newStage);
+  notifyPlayerZapdosFusion({c:toC,r:toR},G.board[key(toC,toR)],zapdosInvolved);
   playerEngineerFusionPart();
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
@@ -310,6 +314,7 @@ function blessMergeUnits(fromC,fromR,toC,toR){
     talentBonuses(harlequinSpeciesIdx()).mimeTrap;
   var articunoSignBless=!!(blessTarget&&isBlizzardSpecies(blessTarget.species)&&
     blessTarget.iceSign);
+  var blessZapdosInvolved=!!(blessTarget&&isZapdosSpecies(blessTarget.species));
   var ev=applyBlessMerge(G.board,key(fromC,fromR),key(toC,toR),
     talentBonuses(G.board[key(fromC,fromR)]?G.board[key(fromC,fromR)].species:-1),
     G.time);
@@ -327,6 +332,7 @@ function blessMergeUnits(fromC,fromR,toC,toR){
   gainMana(ev.mana);
   if(blessMimeTrap&&G.mime)addMimeTrap(G.mime,G.time,G.mode==="coop"?COOP_LEAK_DIST:pathLen);
   if(articunoSignBless)triggerPlayerArticunoFusion(ev.toStage);
+  notifyPlayerZapdosFusion({c:toC,r:toR},ev.to,blessZapdosInvolved);
   playerEngineerFusionPart();
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);

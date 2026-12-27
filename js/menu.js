@@ -94,6 +94,8 @@ function deckSynergyHints(deck){
     hints.push("🃏 Mr. Mime no deck: arraste ele p/ cima de outra unidade do mesmo nível p/ virar cópia dela e juntar cartas de baralho");
   if(deck.some(function(idx){return isEngineerSpecies(idx);}))
     hints.push("🧲 Magnemite épico no deck: Magnemites vizinhos em cruz ficam vinculados e cada um a mais aumenta o dano de todos do vínculo");
+  if(deck.some(function(idx){return isZapdosSpecies(idx);}))
+    hints.push("⚡ Zapdos no deck: funde/sobe cartas ao redor dele para ganhar cargas; carregado acerta 4 alvos adicionais com dano total e +25% de dano");
   if(deck.some(function(idx){return isSwapSpecies(idx);}))
     hints.push("🔮 Abra no deck: arraste ele p/ cima de outra carta da mesma forma de fusão p/ trocar de lugar (sem custo de mana, recarga 7s) e fechar a Sincronia do Mewtwo");
   if(!hints.length)
@@ -123,6 +125,7 @@ function deckSynergyHTML(deck){
     (deck.some(function(idx){return isMimicSpecies(idx);})?"<p>"+mimicText()+"</p>":"")+
     (deck.some(function(idx){return isHarlequinSpecies(idx);})?"<p>"+harlequinText()+"</p>":"")+
     (deck.some(function(idx){return isEngineerSpecies(idx);})?"<p>"+engineerText()+"</p>":"")+
+    (deck.some(function(idx){return isZapdosSpecies(idx);})?"<p>"+zapdosText()+"</p>":"")+
     "<p>✨ <b>Suporte</b> em campo buffa o time enquanto estiver no tabuleiro; "+
     "o buff cresce com o nível de fusão da unidade (até ×3,1 no nível 7, coroa).</p>"+
     "</div></details>";

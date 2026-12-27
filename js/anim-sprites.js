@@ -380,7 +380,7 @@ function chibiSheet(n,attack){
     s.waiters.forEach(function(e){e.state="error";e.at=s.at;});
     s.waiters=[];
   };
-  s.img.src="assets/sprites-chibi/"+(attack?"attack-":"sheet-")+n+".webp";
+  s.img.src="assets/sprites-chibi/"+(attack?"attack-":"sheet-")+n+".webp"+((typeof ASSET_V!=="undefined")?ASSET_V:"");
   return s;
 }
 function chibiEntry(dex,opts,attack){

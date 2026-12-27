@@ -35,7 +35,8 @@ function effectiveness(atk,def){
    recortada nas bordas do desenho (assets/moltres.png) e escala maior
    no tabuleiro — maior, voando e legível na casa, sem vazar. As formas
    de talento (mesmo dex) seguem distinguíveis pela aura/nome. */
-var ART_OVERRIDES={146:"assets/moltres.png"};
+var ASSET_V=(typeof window!=="undefined"&&window.GAME_CONTENT_VERSION)?("?v="+window.GAME_CONTENT_VERSION):"";
+var ART_OVERRIDES={146:"assets/moltres.png"+ASSET_V};
 var ART_SCALE={146:1.12};
 function imgSrc(dex,chibiKey){
   var src=ART_OVERRIDES[dex]||
@@ -138,7 +139,7 @@ function chibiDomSheet(n){
     });
   };
   s.img.onerror=function(){s.state="error";};
-  s.img.src="assets/sprites-chibi/sheet-"+n+".webp";
+  s.img.src="assets/sprites-chibi/sheet-"+n+".webp"+ASSET_V;
   return s;
 }
 function chibiDomProcess(img){

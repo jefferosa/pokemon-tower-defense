@@ -74,8 +74,9 @@
         var published = parseInt(info && info.contentVersion, 10);
         if (isNaN(published)) return;
         var known = knownVersion();
-        if (!known) { saveVersion(published); return; }
-        if (published > known) showUpdate(info);
+        var embedded = parseInt(window.GAME_CONTENT_VERSION, 10) || 0;
+        if (published > embedded || published > known) { showUpdate(info); return; }
+        saveVersion(published);
       })
       .catch(function () { /* sem rede: o jogo mostra o próprio aviso */ });
   }

@@ -18,6 +18,7 @@ js/
   arenas.js           Arenas/troféus do PvP e desbloqueio de cartas por arena
   menu.js             Abas, campanha, coleção/deck, heróis
   talents.js          Talentos: 2 caminhos × 4 fileiras (Nv. 9/11/13/15), só lendários + alguns épicos
+  hero-skills.js      Habilidades dos heróis: 4 investíveis + Segundo Vento, motor compartilhado jogador/bot/coop
   progression.js      Equipamentos, missões, Passe mensal, prêmios e modal de prêmio
   trophy-road.js      Trilha de Troféus subindo de baixo pra cima, marcos e baú lendário
   career.js           Missões de Carreira: capítulos de 10 missões em ordem
@@ -83,8 +84,9 @@ http://localhost:8000.
   **lendários** (Articuno, Zapdos, Moltres, Celebi, Mewtwo, Mew e o
   **Charizard Lendário**) e alguns **épicos** (Gastly/Gengar,
   Dratini/Dragonite, Lapras, Snorlax e Aerodactyl; Abra/Alakazam ficou sem talentos na 1.59).
-  Todas as outras cartas e **todos os heróis** ficam sem talentos por
-  enquanto, com aviso limpo no detalhe. Cada árvore tem caminho da
+  Todas as outras cartas ficam sem talentos por enquanto, com aviso
+  limpo no detalhe; **heróis** têm sistema próprio de habilidades
+  investíveis (ver 1.71). Cada árvore tem caminho da
   esquerda e da direita, com **quatro fileiras**: fileira 1 libera no
   **nível de coleção 9** (🧩 2), fileira 2 no **11** (🧩 3), fileira 3
   no **13** (🧩 5) e a última no **15** (🧩 8) — 18 Fragmentos para
@@ -1428,4 +1430,100 @@ Invocar aparecem na faixa central, no selo do HUD e no botão.
   jogador. Save antigo não quebra: índice, arena e fileiras de
   talento do Zapdos foram mantidos.
 - Versão 1.70 obrigatória, contentVersion 71, todos os `?v=71`
+  (checklist da 1.64). Sem APK novo, nenhum SQL novo.
+
+## Habilidades dos heróis — 4 investíveis + Segundo Vento (1.71)
+
+- **Molde novo para todos os heróis** (elenco/raridades/
+  equipamentos/save preservados; herói continua sem atacar
+  constantemente): cada herói tem **4 habilidades investíveis +
+  Segundo Vento**. A 1ª é a **principal** (botão circular em
+  batalha, com recarga); as outras são passivas/condicionais.
+  Desbloqueios por **pontos investidos no total**: 1ª/2ª abertas,
+  **3ª com 30, 4ª com 60, Segundo Vento e efeito adicional de
+  cada habilidade com 80**.
+- **Pontos de habilidade (a conta):** **10 ao obter o herói
+  (Nv. 1) + 7 por nível de coleção acima do 1** → Nv. 5 = 38,
+  Nv. 10 = 73, **Nv. 15 = 108**. O máximo investível de cada kit
+  passa disso (Pikachu 165, Venusaur/Blastoise 125,
+  Charizard/Gengar 130, Dragonite 115), então sempre há escolha
+  real e não dá para maxar tudo. Investir (botões **Atualizar** /
+  **+10** por parâmetro, com `x/máx`, valor atual → próximo e
+  descrição) e **resetar é grátis fora de batalha**, na aba
+  **Habilidades** do detalhe do herói (ícones das 5 habilidades
+  embaixo, requisito de desbloqueio e efeito adicional de 80
+  pontos descritos). Estado salvo em `META.heroes[id].skills`
+  (`{skillId:{paramId:pontos}}`), sanitizado na importação
+  (máximos, desbloqueios e orçamento do nível); **save antigo sem
+  o campo entra sem pontos investidos, com os do nível livres** —
+  nível/cópias/ouro intactos.
+- **Segundo Vento** (valores por raridade): comum restaura
+  **30%** da recarga com **15%** de chance; raro **40%/20%**;
+  épico/lendário **60%/25%**; intervalo mínimo de **20s** entre
+  ativações. Só com 80+ pontos investidos.
+- **Pikachu comum (Capitão):** principal coloca **barril elétrico**
+  no caminho (HP próprio escalando com o herói; bloqueia monstros,
+  **chefão destrói em ~3s e nunca fica travado**), buffa
+  dano/velocidade do time enquanto de pé e **explode em área** ao
+  cair/expirar. Passivas: dano/crítico do time (Âncora de Choque),
+  **Técnica Secreta** (a cada 250 de mana gasta — 180 com 80 pts —
+  próximo barril reforçado e explosão devolve mana/recarga) e
+  **Fúria do Capitão** (bônus do time quando mini-chefe/chefão
+  entra; +25 de mana ao derrubar chefe).
+- **Venusaur/Blastoise raros (Enganador, mana):** principal prende/
+  empurra todos os monstros e, por alguns segundos, **rouba parte
+  da mana recebida pelo outro jogador de todas as fontes no PvP**
+  (teto 30%; a vítima desvia e o montante volta ao atacante por
+  broadcast validado; contra bot aplica direto), **copia** parte
+  da mana do parceiro no cooperativo e da própria na campanha;
+  mana recebida aumenta durante o efeito (+25% com 80 pts).
+  **Frasco** a cada **300 de mana gasta** (escala adaptada da
+  economia daqui) ou quando um mini-chefe surge: dano em área,
+  poça que desacelera 5s, monstros atingidos concedem mais mana
+  ao morrer e mana gerada na hora. **Benefício Mútuo**: chance de
+  devolver parte (tudo, com 80 pts) da mana da invocação.
+  **Técnica Secreta**: bônus de dano do time + mana ao ativar.
+  Venusaur rouba mais e cura coração; Blastoise empurra mais e o
+  frasco bate/desacelera mais — nenhum domina o outro.
+- **Charizard/Gengar épicos (Sereia, bolha):** principal atinge
+  todos os monstros e dá **bolha** a unidades (proteção contra 1
+  efeito negativo, +dano, **passa a vizinhos na fusão**, gera mana
+  ao estourar; com 80 pts a bolha do Charizard explode e a do
+  Gengar assombra com lentidão). **Defesa Oculta** remove efeitos
+  negativos periodicamente (consumindo/dando bolha; com 80 pts,
+  +15% de mana por 10s ao limpar, no máximo a cada 40s).
+  **Surto**: velocidade na bolha + chance de surgir com bolha.
+  **Bênção**: crítico/dano crítico na bolha.
+- **Dragonite lendário (Necromante):** **arrastar unidade até o
+  retrato do herói transforma em lacaio** (1 a cada 5s; ataca ao
+  lado do herói, dano aumentado perto do Guardião, abate
+  instantâneo só em monstro pequeno). Principal cria o **Guardião
+  Espectral** no caminho por 25s seguindo o primeiro monstro, com
+  dano em área e chance de abate instantâneo **nunca em
+  mini-chefe/chefão**; no PvP **paralisa unidades inimigas**
+  (bolha protege) e aplica **Maldição da Fraqueza** (velocidade
+  inimiga menor; no coop, aliadas mais rápidas); na campanha/coop
+  **segura a onda** por 6s (pequenos param, mini-chefe anda a 35%,
+  chefão a 60% — ninguém trava). **Toque da Morte**: fusões geram
+  **Almas** que aumentam o dano do lacaio (e do Guardião com 80
+  pts). **Encantamento Necrótico**: fusão pode invocar espírito
+  que **reduz a fusão de unidade inimiga no PvP** e **aumenta
+  aliada no coop** (limites e recarga próprios).
+- **Motor compartilhado** (`js/hero-skills.js`) para jogador, bot
+  do PvP (alocação sensata de pontos conforme o nível; usa
+  barril/roubo/bolha/lacaio) e parceiro do cooperativo (bot
+  aliado ou humano via ações validadas, incluindo `lacaio`).
+  Cooperativo sincroniza bolhas/barril/frascos/Guardião/lacaio/
+  Almas no snapshot dos dois lados (convidado restaura a visão);
+  espelho online do PvP mostra os mesmos estados e a bolha nas
+  unidades. Efeitos cruzados do PvP vão por broadcast `heroFx`
+  com valores validados/clampados no recebimento; partida antiga
+  sem o campo/evento não quebra. Conta ADM de testes recebe
+  pontos investidos no Nv. 15 para testar os kits.
+- Balanceamento: principal nova bate menos que a antiga em todos
+  de uma vez (o resto do kit compensa); lendário forte sem apagar
+  lendárias de carta; comum útil desde o começo (barril + crítico
+  do time). Tetos anti-chefe em bloqueio, paralisia, onda segurada
+  e abate instantâneo.
+- Versão 1.71 obrigatória, contentVersion 72, todos os `?v=72`
   (checklist da 1.64). Sem APK novo, nenhum SQL novo.

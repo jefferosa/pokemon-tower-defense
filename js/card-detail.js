@@ -294,7 +294,7 @@ var CardDetail={
   attrsTabHTML:function(d){
     var st=d.state;
     var tile=function(icon,label,value,cls){
-      return '<div class="attr-tile '+(cls||"")+'"><span class="attr-label">'+icon+" "+label+'</span><b>'+value+'</b></div>';
+      return '<div class="attr-tile '+(cls||"")+'"><span class="attr-icon">'+icon+'</span><span class="attr-body"><span class="attr-label">'+label+':</span><b>'+value+'</b></span></div>';
     };
     var gain=function(cur,nxt){
       return nxt?' <span class="stat-gain">+'+fmt1(nxt-cur)+'</span>':"";
@@ -332,11 +332,13 @@ var CardDetail={
       '<div class="attr-grid">'+
         tile(TYPES[d.type].icon,"Tipo",typesLabel(d.types))+
         tile("🧩","Categoria",d.category)+
+        tile("🎯","Alvo",d.stats.targeting)+
         tile("⚔️","Dano",fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg),"hot")+
         tile("⏱️","Intervalo de ataque",fmt1(1/d.stats.rate)+"s","hot")+
+        (isSwapSpecies(this.idx)?tile("🔮","Recarga da troca",SWAP_COOLDOWN+"s · purifica e dorme 2,5s","hot"):"")+
+        (isFurySpecies(this.idx)?tile("🔥","Recarga do Sacrifício","15s","hot"):"")+
         tile("💨","Ataques por segundo",fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate),"hot")+
         tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre (qualquer distância)","hot")+
-        tile("🎯","Alvo / prioridade",d.stats.targeting,"wide")+
         tile("💥","Crítico",fmt1((d.stats.critChance||0)*100).replace(",0","")+"% (dano dobrado; Machamp 2,5×)","hot")+
         tile("👑","Dano bônus",fmt1(d.stats.bonusDmg||0)+gain(d.stats.bonusDmg,d.next&&d.next.bonusDmg)+" contra mini-chefe/chefão","hot")+
         tile("⭐","Recarga do herói","−"+fmt1(d.stats.heroCd||0).replace(",0","")+"%"+gain(d.stats.heroCd,d.next&&d.next.heroCd)+" (vale a maior do deck, não soma)","hot")+
@@ -348,7 +350,7 @@ var CardDetail={
         tile("📖","Efeito completo",d.abilityDesc+" "+d.abilityNumbers,"wide")+
         (d.support?tile("💚","Suporte ao time",d.support,"wide"):"")+
         tile("🧩","Talentos",talentTxt,"wide")+
-        tile("🎴","Na partida",(isFurySpecies(this.idx)?"Moltres NÃO tem nível de mana na partida: usa Sacrifício Ígneo nos cantos marcados, almas e Fúria. As outras cartas do deck sobem até o nível 5 pagando mana. ":"Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). ")+fusionText()+" Fundir só arrastando uma carta para cima de outra IGUAL (mesma carta e mesma forma): o resultado é uma carta aleatória do deck no nível seguinte. Clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (10 de mana, recarga 8s).":"")+(isBlessSpecies(this.idx)?" Esta carta sobe outra ao fundir: arraste o Celebi para cima de outra carta aliada e ela sobe +1 nível de fusão, com o Celebi consumido.":"")+(isBlizzardSpecies(this.idx)?" Com talento, o Articuno pode surgir com o Sinal de Gelo ❄️: fundir um Articuno com Sinal com outro Articuno igual dispara o efeito do caminho ativo; o Celebi sobre um Articuno com Sinal também dispara.":"")+"","wide")+
+        tile("🎴","Na partida",(isFurySpecies(this.idx)?"Moltres NÃO tem nível de mana na partida: usa Sacrifício Ígneo nos cantos marcados, almas e Fúria. As outras cartas do deck sobem até o nível 5 pagando mana. ":"Carta sobe até o nível 5 pagando mana (+38% de dano e +12% de velocidade por nível). ")+fusionText()+" Fundir só arrastando uma carta para cima de outra IGUAL (mesma carta e mesma forma): o resultado é uma carta aleatória do deck no nível seguinte. Clique/toque não funde e carta em campo não se move livremente."+(isSwapSpecies(this.idx)?" Esta carta troca de lugar: arraste para cima de outra diferente com a mesma forma (10 de mana, recarga 7s).":"")+(isBlessSpecies(this.idx)?" Esta carta sobe outra ao fundir: arraste o Celebi para cima de outra carta aliada e ela sobe +1 nível de fusão, com o Celebi consumido.":"")+(isBlizzardSpecies(this.idx)?" Com talento, o Articuno pode surgir com o Sinal de Gelo ❄️: fundir um Articuno com Sinal com outro Articuno igual dispara o efeito do caminho ativo; o Celebi sobre um Articuno com Sinal também dispara.":"")+"","wide")+
       '</div>'+
       this.actionsHTML(d);
   },
@@ -413,7 +415,7 @@ var CardDetail={
         :expandBoxHTML("🔀 Evolução / papel e fusão",
           '<p>'+d.evo+'</p>'+
           '<p>'+fusionText()+'</p>'+
-          '<p>Na batalha, fusão normal é <b>só entre cartas iguais</b>: arraste uma carta para cima de <b>outra igual, com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até estrela com estrela) e solte — o resultado é uma <b>carta aleatória do seu deck</b> no nível de fusão seguinte, na casa do alvo. <b>Carta diferente ou nível diferente não funde.</b> <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, carta/forma diferente, coroa (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana. Exceções só por habilidade própria de fusão ou reposicionamento, descritas na seção da carta que a tem.</p>'+
+          '<p>Na batalha, fusão normal é <b>só entre cartas iguais</b>: arraste uma carta para cima de <b>outra igual, com a mesma forma ao redor</b> (círculo com círculo, triângulo com triângulo, até heptágono com heptágono) e solte — o resultado é uma <b>carta aleatória do seu deck</b> no nível de fusão seguinte, na casa do alvo. <b>Carta diferente ou nível diferente não funde.</b> <b>Clique/toque não funde</b> e <b>carta em campo não se move livremente</b>: casa vazia, carta/forma diferente, heptágono (nível 7, máximo) ou soltar fora cancela e ela volta. Fundir devolve +5 de mana. Exceções só por habilidade própria de fusão ou reposicionamento, descritas na seção da carta que a tem.</p>'+
           '<p>A carta do deck sobe até o <b>nível 5 de mana na partida</b> pagando mana (50/80/120/175; +38% de dano e +12% de velocidade por nível), separado do nível de coleção e do nível de fusão da unidade.'+
           (isFurySpecies(this.idx)?' <b>Exceção: o Moltres não tem nível de mana</b> — ele usa o Sacrifício Ígneo, as almas e a Fúria.':"")+'</p>',false))+
       expandBoxHTML("🧩 Talentos",'<p>'+talentInfo+'</p>',false)+

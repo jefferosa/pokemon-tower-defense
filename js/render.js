@@ -256,37 +256,57 @@ function drawPokemonOn(c,x,y,w,dex,opts){
 }
 function drawPokemon(x,y,w,dex,opts){drawPokemonOn(ctx,x,y,w,dex,opts);}
 
-/* Moldura do nível de fusão ao redor da unidade: círculo (1) →
-   triângulo (2) → quadrado (3) → pentágono (4) → hexágono (5) →
-   estrela (6) → diamante com coroa dourada (7). O número do nível
-   vai num selo no canto inferior, legível no tamanho da casa. */
+/* Símbolo do nível de fusão ao redor da unidade, igual às
+   referências: círculo (1) → folha (2) → triângulo (3) →
+   losango (4) → escudo (5) → hexágono (6) → heptágono com
+   coroa (7), contorno branco grosso e legível no tamanho da
+   casa. O número do nível vai num selo no canto inferior. */
 function fusionFramePath(c,x,y,stage,rx,ry){
   var f=fusionShape(stage), i, a;
   c.beginPath();
   if(f.level===1){c.ellipse(x,y,rx,ry,0,0,6.29);return;}
-  if(f.crown){ /* diamante */
-    c.moveTo(x,y-ry);c.lineTo(x+rx,y);c.lineTo(x,y+ry);c.lineTo(x-rx,y);
+  if(f.leaf){ /* folha/gota: ponta no topo-direita, base redonda */
+    c.moveTo(x+rx*0.72,y-ry*0.92);
+    c.bezierCurveTo(x+rx*0.95,y-ry*0.10,x+rx*0.55,y+ry*0.95,x-rx*0.28,y+ry*0.92);
+    c.bezierCurveTo(x-rx*1.02,y+ry*0.88,x-rx*1.0,y-ry*0.55,x-rx*0.18,y-ry*0.88);
+    c.bezierCurveTo(x+rx*0.22,y-ry*1.02,x+rx*0.52,y-ry*1.0,x+rx*0.72,y-ry*0.92);
     c.closePath();return;
   }
-  if(f.level===3){ /* quadrado de topo reto, diferente do losango 7 */
-    var hw=rx*0.92, hh=ry*0.98;
-    c.moveTo(x-hw,y-hh);c.lineTo(x+hw,y-hh);
-    c.lineTo(x+hw,y+hh);c.lineTo(x-hw,y+hh);
+  if(f.level===3){ /* triângulo arredondado apontando para baixo */
+    var pts=[[x-rx*0.98,y-ry*0.78],[x+rx*0.98,y-ry*0.78],[x,y+ry*1.02]];
+    roundedPolyPath(c,pts,Math.min(rx,ry)*0.34);return;
+  }
+  if(f.diamond){
+    roundedPolyPath(c,[[x,y-ry*1.02],[x+rx,y],[x,y+ry*1.02],[x-rx,y]],
+      Math.min(rx,ry)*0.22);return;
+  }
+  if(f.shield){ /* escudo: topo reto, lados descendo para a ponta */
+    c.moveTo(x-rx*0.92,y-ry*0.86);
+    c.lineTo(x+rx*0.92,y-ry*0.86);
+    c.bezierCurveTo(x+rx*0.94,y-ry*0.05,x+rx*0.72,y+ry*0.62,x,y+ry*1.02);
+    c.bezierCurveTo(x-rx*0.72,y+ry*0.62,x-rx*0.94,y-ry*0.05,x-rx*0.92,y-ry*0.86);
     c.closePath();return;
   }
-  if(f.star){
-    for(i=0;i<10;i++){
-      a=-Math.PI/2+i*Math.PI/5;
-      var rr=i%2?0.62:1;
-      var px=x+Math.cos(a)*rx*rr, py=y+Math.sin(a)*ry*rr;
-      if(i===0)c.moveTo(px,py);else c.lineTo(px,py);
-    }
-    c.closePath();return;
-  }
+  /* hexágono (6) e heptágono (7): polígono arredondado, vértice
+     no topo, como nas referências. */
+  var pts2=[];
   for(i=0;i<f.sides;i++){
     a=-Math.PI/2+i*2*Math.PI/f.sides;
-    var qx=x+Math.cos(a)*rx, qy=y+Math.sin(a)*ry;
-    if(i===0)c.moveTo(qx,qy);else c.lineTo(qx,qy);
+    pts2.push([x+Math.cos(a)*rx,y+Math.sin(a)*ry]);
+  }
+  roundedPolyPath(c,pts2,Math.min(rx,ry)*0.20);
+}
+function roundedPolyPath(c,pts,r){
+  var n=pts.length,i;
+  for(i=0;i<n;i++){
+    var prev=pts[(i+n-1)%n], cur=pts[i], next=pts[(i+1)%n];
+    var v1=[cur[0]-prev[0],cur[1]-prev[1]], v2=[next[0]-cur[0],next[1]-cur[1]];
+    var l1=Math.hypot(v1[0],v1[1])||1, l2=Math.hypot(v2[0],v2[1])||1;
+    var rr=Math.min(r,l1/2,l2/2);
+    var p1=[cur[0]-v1[0]/l1*rr,cur[1]-v1[1]/l1*rr];
+    var p2=[cur[0]+v2[0]/l2*rr,cur[1]+v2[1]/l2*rr];
+    if(i===0)c.moveTo(p1[0],p1[1]);else c.lineTo(p1[0],p1[1]);
+    c.quadraticCurveTo(cur[0],cur[1],p2[0],p2[1]);
   }
   c.closePath();
 }
@@ -294,7 +314,7 @@ function drawGuardiansOn(c,guardians,heroX,heroY,time){
   (guardians||[]).forEach(function(g,gi){
     var gx=heroX-52-gi*26, gy=heroY-24;
     c.save();
-    drawUnitPlatform(c,gx,gy+6,80,68,"heroi",0,time,{noSeal:true});
+    drawUnitPlatform(c,gx,gy+6,80,68,"heroi",0,time,{noSeal:true,colorKey:"146-fury"});
     /* Guardião parado = imóvel; anima só no disparo (g.atk),
        com o sprite de Fúria do Moltres. */
     var gAtk=(typeof attackAnimState==="function")
@@ -320,7 +340,7 @@ function drawGuardiansOn(c,guardians,heroX,heroY,time){
 }
 function drawHeroOn(c,hero,time){
   if(!hero)return;
-  drawUnitPlatform(c,hero.x,hero.y+2,116,104,"heroi",0,time,{noSeal:true});
+  drawUnitPlatform(c,hero.x,hero.y+2,116,104,"heroi",0,time,{noSeal:true,colorKey:String(hero.dex)});
   if(hero.abilityReady){
     c.strokeStyle="rgba(255,201,60,"+(0.6+Math.sin(time*6)*0.35)+")";
     c.lineWidth=4;
@@ -506,10 +526,14 @@ function drawBoard(c,geo,view){
       });
       c.restore();
     }
-    /* placa geométrica do nível de fusão, cor da raridade */
+    /* símbolo do nível de fusão, cor do próprio Pokémon */
     drawUnitPlatform(c,ctr.x,ctr.y,geo.CW,geo.CH,
       (u.species!==undefined&&SPECIES[u.species])
-        ?SPECIES[u.species].rarity:"comum",u.stage,time);
+        ?SPECIES[u.species].rarity:"comum",u.stage,time,
+      {colorKey:(u.species!==undefined&&SPECIES[u.species]&&
+        SPECIES[u.species].masterOnly)?"6-legendary"
+        :(u.species!==undefined&&isFurySpecies(u.species)&&
+          furyAnim.amount>=0.5)?"146-fury":String(u.dex)});
     if(u.species!==undefined&&isFurySpecies(u.species)&&
        typeof chibiEntry==="function")
       chibiEntry(146,{chibiKey:"146-fury"}); /* pré-carrega a Fúria */
@@ -600,8 +624,8 @@ function drawBoard(c,geo,view){
       c.strokeText("⏰+1",ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
       c.fillStyle="#7bf0a8";c.fillText("⏰+1",ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
     }
-    if(u.frozen){
-      /* Gengar (chefe do PvP): dormindo, não ataca. */
+    if(u.frozen||u.sleeping){
+      /* Dormindo/congelado: não ataca (Abra após trocar idem). */
       c.font="19px Nunito,sans-serif";c.textAlign="center";
       c.fillText("💤",ctr.x,ctr.y-geo.CH/2+24);
     }
@@ -703,7 +727,8 @@ function drawBoard(c,geo,view){
     }
     drawUnitPlatform(c,du.x,du.y,110,100,
       (du.species!==undefined&&SPECIES[du.species])
-        ?SPECIES[du.species].rarity:"comum",du.stage,time);
+        ?SPECIES[du.species].rarity:"comum",du.stage,time,
+      {colorKey:du.chibiKey||String(du.dex)});
     drawPokemonOn(c,du.x,du.y-8,(du.aura?108:100)+du.stage*3.5,du.dex,
       {front:true,state:"idle",time:time,seed:5,fallback:du.fallback||"❓",
        chibiKey:du.chibiKey||null,
@@ -855,7 +880,7 @@ function draw(){
       talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
       blessFx:(u.blessFxUntil||0)>G.time,
       iceSign:!!u.iceSign,iceKing:!!u.iceKing,atk:attackAnimState(u,G.time),
-      frozen:(u.frozenUntil||0)>G.time,swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
+      frozen:(u.frozenUntil||0)>G.time,sleeping:((u.sleepUntil||0)>G.time),swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
   });
   var selectedInfo=null;

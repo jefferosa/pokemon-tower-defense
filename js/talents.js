@@ -1,7 +1,7 @@
 /* Talentos em DOIS CAMINHOS e QUATRO FILEIRAS.
    Começo enxuto, como pedido: só os LENDÁRIOS (Articuno, Zapdos,
    Moltres, Celebi, Mewtwo, Mew e o Charizard Lendário) e alguns ÉPICOS
-   (Gastly/Gengar, Abra/Alakazam, Dratini/Dragonite, Lapras,
+   (Gastly/Gengar, Dratini/Dragonite, Lapras,
    Snorlax e Aerodactyl) têm árvore. Todas as outras cartas e
    TODOS os heróis ficam sem talentos por enquanto.
    Fileiras: 1 no nível de coleção 9, 2 no 11, 3 no 13 e 4 no 15.
@@ -501,11 +501,11 @@ var TALENT_TREES={
 };
 /* Qual árvore cada espécie usa (alinhado por índice com SPECIES,
    35 cartas). null = SEM talentos nesta fase. */
-/* Índices de SPECIES: 9 Gastly, 10 Abra, 11 Dratini, 24 Lapras,
+/* Índices de SPECIES: 9 Gastly, 10 Abra (SEM talentos), 11 Dratini, 24 Lapras,
    25 Snorlax, 26 Aerodactyl, 28 Zapdos, 29 Moltres, 30 Mewtwo,
    31 Mew, 32 Articuno, 33 Charizard Lendário, 34 Celebi. */
 var SPECIES_TALENT_KEY=[null,null,null,null,null,null,null,null,null,
-  "gengar","alakazam","dragonite",null,null,null,null,null,null,null,
+  "gengar",null,"dragonite",null,null,null,null,null,null,null,
   null,null,null,null,null,"lapras","snorlax","aerodactyl",null,
   "zapdos","moltres","mewtwo","mew","articuno","charizardLegendary","celebi"];
 function talentTreeForSpecies(idx){

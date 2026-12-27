@@ -227,15 +227,25 @@ function animGifSilhouette(entry,idx,color){
   return cv;
 }
 
-/* Placa geométrica da casa ocupada: forma do nível de fusão
-   (círculo → triângulo → quadrado → pentágono → hexágono →
-   estrela → losango com coroa) preenchida e saturada atrás do
-   personagem, cor pela raridade, borda brilhante, espessura em
-  baixo e selo com o número do nível. Estática: parado imóvel.
+/* Símbolo da casa ocupada: forma do nível de fusão (círculo →
+   folha → triângulo → losango → escudo → hexágono → heptágono
+   com coroa) atrás do personagem, preenchido com a cor do
+   próprio Pokémon, contorno branco grosso, espessura embaixo e
+   selo com o número do nível. Estático: parado imóvel.
    cx,cy = centro da casa; cw,ch = tamanho da casa. */
 function drawUnitPlatform(c,cx,cy,cw,ch,rarity,stage,time,opts){
   opts=opts||{};
   var pal=rarityPlatform(rarity);
+  /* Cor do Pokémon manda no preenchimento; a raridade fica no
+     selo do nível e num fio externo discreto. */
+  var pokeColor=(opts.colorKey&&typeof chibiColorFor==="function")
+    ?chibiColorFor(opts.colorKey):null;
+  if(pokeColor&&typeof shadeColor==="function"){
+    pal={top:shadeColor(pokeColor,1.25),face:pokeColor,
+      edge:shadeColor(pokeColor,0.62),rim:pal.rim,
+      seal:pal.edge};
+  }else pal={top:pal.top,face:pal.face,edge:pal.edge,
+    rim:pal.rim,seal:pal.edge};
   var f=(typeof fusionShape==="function")?fusionShape(stage):{level:1};
   var px=cx, py=cy-ch*0.04;
   var ry=ch*0.44, rx=Math.min(cw*0.46,ry*1.13);
@@ -268,9 +278,13 @@ function drawUnitPlatform(c,cx,cy,cw,ch,rarity,stage,time,opts){
   c.globalAlpha=1;
   /* luz interna */
   path(0,0,4);c.fillStyle="rgba(255,255,255,.16)";c.fill();
-  /* borda brilhante: escura por fora, clara por dentro */
-  path(0,0,0);c.lineWidth=3.5;c.strokeStyle=pal.edge;c.stroke();
-  path(0,0,3);c.lineWidth=2.5;c.strokeStyle="rgba(255,255,255,.85)";c.stroke();
+  /* contorno branco grosso, como nas referências, com fio da
+     raridade por fora para ela continuar legível */
+  path(0,0,1);c.lineWidth=7;c.strokeStyle=pal.seal;c.globalAlpha=0.55;
+  c.stroke();c.globalAlpha=1;
+  path(0,0,0);c.lineWidth=5.5;c.strokeStyle="#ffffff";c.stroke();
+  path(0,0,4);c.lineWidth=2;c.strokeStyle=pal.edge;c.globalAlpha=0.65;
+  c.stroke();c.globalAlpha=1;
   if(!opts.noSeal){
     if(f.level>=7){
       c.font="18px Nunito,sans-serif";c.textAlign="center";
@@ -278,7 +292,7 @@ function drawUnitPlatform(c,cx,cy,cw,ch,rarity,stage,time,opts){
     }
     var bx=px+rx-9, by=py+ry-9;
     c.beginPath();c.arc(bx,by,11.5,0,6.29);
-    c.fillStyle=pal.edge;c.fill();
+    c.fillStyle=pal.seal;c.fill();
     c.lineWidth=2;c.strokeStyle="#fff";c.stroke();
     c.fillStyle="#fff";c.font="900 13px Nunito,sans-serif";
     c.textAlign="center";
@@ -319,7 +333,7 @@ function silhouetteFor(dex,dw,color){
    recortada uma vez para um canvas em cache. */
 /* CHIBI_MAP vive em js/utils.js (carrega antes de todos os
    renderizadores; o canvas e as telas leem o mesmo mapa). */
-var CHIBI_CACHE={}, CHIBI_SHEETS={};
+var CHIBI_CACHE={}, CHIBI_SHEETS={}, CHIBI_ATTACK_CACHE={}, CHIBI_ATTACK_SHEETS={};
 function chibiKeyFor(dex,opts){
   return (opts&&opts.chibiKey)||String(dex);
 }
@@ -331,15 +345,16 @@ function chibiCrop(e,sheetImg){
     0,0,m[3],m[4]);
   e.canvas=cv;e.w=m[3];e.h=m[4];e.state="ready";
 }
-function chibiSheet(n){
-  var s=CHIBI_SHEETS[n];
+function chibiSheet(n,attack){
+  var store=attack?CHIBI_ATTACK_SHEETS:CHIBI_SHEETS;
+  var s=store[n];
   if(s){
     if(s.state==="error"&&Date.now()-s.at>60000){
-      delete CHIBI_SHEETS[n];s=null;
+      delete store[n];s=null;
     }else return s;
   }
   s={state:"loading",img:new Image(),waiters:[],at:Date.now()};
-  CHIBI_SHEETS[n]=s;
+  store[n]=s;
   s.img.onload=function(){
     s.state="ready";
     s.waiters.forEach(function(e){chibiCrop(e,s.img);});
@@ -350,25 +365,27 @@ function chibiSheet(n){
     s.waiters.forEach(function(e){e.state="error";e.at=s.at;});
     s.waiters=[];
   };
-  s.img.src="assets/sprites-chibi/sheet-"+n+".webp";
+  s.img.src="assets/sprites-chibi/"+(attack?"attack-":"sheet-")+n+".webp";
   return s;
 }
-function chibiEntry(dex,opts){
+function chibiEntry(dex,opts,attack){
   if(typeof document==="undefined"||typeof Image==="undefined")
     return null;
   var key=chibiKeyFor(dex,opts);
-  var map=CHIBI_MAP[key];
+  var map=attack?(typeof CHIBI_ATTACK_MAP!=="undefined"
+    ?CHIBI_ATTACK_MAP[key]:null):CHIBI_MAP[key];
   if(!map)return null; /* sem chibi: fallback GIF/arte oficial */
-  var e=CHIBI_CACHE[key];
+  var cache=attack?CHIBI_ATTACK_CACHE:CHIBI_CACHE;
+  var e=cache[key];
   if(e){
     if(e.state==="error"&&Date.now()-e.at>60000){
-      delete CHIBI_CACHE[key];e=null;
+      delete cache[key];e=null;
     }else return e;
   }
   e={state:"loading",canvas:null,w:map[3],h:map[4],map:map,
      at:Date.now()};
-  CHIBI_CACHE[key]=e;
-  var sheet=chibiSheet(map[0]);
+  cache[key]=e;
+  var sheet=chibiSheet(map[0],attack);
   if(sheet.state==="ready")chibiCrop(e,sheet.img);
   else if(sheet.state==="error"){e.state="error";e.at=sheet.at;}
   else sheet.waiters.push(e);
@@ -405,6 +422,15 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
      tabuleiro é o sprite chibi imóvel — e nem dispara o
      download/decodificação do GIF. */
   var chibi=chibiEntry(dex,opts);
+  /* Pose de ataque: segunda sprite da espécie, alternando com a
+     normal no ritmo do golpe (e do passo, andando). Parado é só
+     a pose normal, imóvel. Sem pose de ataque pronta, fica a
+     normal com o giro leve — fallback sem quebrar. */
+  var attackPose=chibiEntry(dex,opts,true);
+  var inStrike=(opts.atk!=null&&opts.atk>=0.12&&opts.atk<=0.88)||
+    (opts.state==="walk"&&(((opts.phase||0)%1)+1)%1>=0.5);
+  if(inStrike&&attackPose&&attackPose.state==="ready"&&attackPose.canvas)
+    chibi=attackPose;
   var hasChibi=!!(chibi&&chibi.state==="ready"&&chibi.canvas);
   var wantAnim=opts.state==="walk"||opts.atk!=null||opts.dead!=null;
   var entry=(!hasChibi&&wantAnim&&typeof document!=="undefined")
@@ -487,7 +513,7 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
     if("filter" in c)c.filter="none";
     c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
     if(flash>0.03){
-      var cwhite=chibiSilhouette(ckey,chibi.canvas,"#ffffff");
+      var cwhite=chibiSilhouette(ckey+(chibi===attackPose?"-atk":""),chibi.canvas,"#ffffff");
       if(cwhite){
         c.globalAlpha*=Math.min(0.8,flash);
         c.drawImage(cwhite,-dw/2,-dh/2,dw,dh);

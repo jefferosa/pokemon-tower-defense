@@ -327,12 +327,13 @@ function swapUnits(fromC,fromR,toC,toR){
   delete G.board[key(fromC,fromR)];
   delete G.board[key(toC,toR)];
   sel.c=toC;sel.r=toR;sel.pop=0.7;sel.swapCdUntil=G.time+SWAP_COOLDOWN*(tb.swapCdMul||1);
-  target.c=fromC;target.r=fromR;target.pop=0.7;
+  sel.sleepUntil=G.time+SWAP_SLEEP; sel.frozenUntil=0;
+  target.c=fromC;target.r=fromR;target.pop=0.7;target.frozenUntil=0;
   G.board[key(toC,toR)]=sel;
   G.board[key(fromC,fromR)]=target;
   var a=cellCenter(fromC,fromR), b=cellCenter(toC,toR);
   burst(a.x,a.y,"#a78bfa",20);burst(b.x,b.y,"#a78bfa",20);
-  addFloat(b.x,b.y-62,"TROCOU! 🔮","#c4b5fd",19);
+  addFloat(b.x,b.y-62,"TROCOU! 🔮💤","#c4b5fd",19);
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();
   if(window.PVP)PVP.notifyLocalChange();
@@ -347,6 +348,8 @@ function dragHoverState(drag){
   var source=G.board[key(drag.fromC,drag.fromR)];
   var target=G.board[key(cell.c,cell.r)];
   if(!source||!target)return {cell:cell,kind:"invalid",label:"NÃO MOVE"};
+  if((source.sleepUntil||0)>G.time)return {cell:cell,kind:"invalid",label:"DORMINDO 💤"};
+  if((target.sleepUntil||0)>G.time)return {cell:cell,kind:"invalid",label:"DORMINDO 💤"};
   if(isBlessSpecies(source.species)){
     if(target.stage>=FUSION_MAX-1)
       return {cell:cell,kind:"invalid",label:"COROA · MÁX"};

@@ -673,7 +673,7 @@ BotSim.prototype.think=function(){
       delete this.board[sa.c+","+sa.r];
       delete this.board[sb.c+","+sb.r];
       var ac=sa.c, ar=sa.r;
-      sa.c=sb.c;sa.r=sb.r;sa.pop=0.7;sa.swapCdUntil=this.time+SWAP_COOLDOWN*(botSwapTb.swapCdMul||1);
+      sa.c=sb.c;sa.r=sb.r;sa.pop=0.7;sa.swapCdUntil=this.time+SWAP_COOLDOWN*(botSwapTb.swapCdMul||1);sa.sleepUntil=this.time+SWAP_SLEEP;sa.frozenUntil=0;sb.frozenUntil=0;
       sb.c=ac;sb.r=ar;sb.pop=0.7;
       this.board[sa.c+","+sa.r]=sa;
       this.board[sb.c+","+sb.r]=sb;
@@ -1073,7 +1073,7 @@ BotSim.prototype.step=function(dt){
     }
     if(u.cool<=0&&self.enemies.length){
       var ctr=cellCenterGeo(self.geo(),u.c,u.r);
-      if(!(u.frozenUntil>self.time)&&
+      if(!(u.frozenUntil>self.time)&&!((u.sleepUntil||0)>self.time)&&
          attack(st,u.stage,u.species,ctr.x,ctr.y,u))
         u.cool=1/st.rate;
     }

@@ -743,7 +743,7 @@ function applyArticunoRecipientEffect(ctx,event){
     });
   }else if(event.kind==="kingUnits"){
     var units=Object.keys(ctx.board||{}).map(function(k){return ctx.board[k];})
-      .filter(function(u){return !(u.frozenUntil>time);})
+      .filter(function(u){return !(u.frozenUntil>time)&&!((u.sleepUntil||0)>time);})
       .sort(function(a,b){return b.stage-a.stage;});
     var n=Math.max(1,Math.min(8,event.count||1));
     units.slice(0,n).forEach(function(u){
@@ -1948,7 +1948,7 @@ function update(dt){
     /* Mira só quando a unidade está pronta para atirar: escolher
        alvo (grupo maior é O(n²)) para unidade em recarga, todo
        quadro, era desperdício puro. */
-    var targets=(u.cool<=0&&!(u.frozenUntil>G.time)&&G.enemies.length)
+    var targets=(u.cool<=0&&!(u.frozenUntil>G.time)&&!((u.sleepUntil||0)>G.time)&&G.enemies.length)
       ?pickTargets(G.enemies,st.target,ctr.x,ctr.y,st.shortRange,
         1+(st.extraTargets||0),"player"):[];
     if(targets.length){ /* Gengar: dormindo não ataca */

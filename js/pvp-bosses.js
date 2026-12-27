@@ -238,7 +238,7 @@ function castPvpBossAbility(side,boss,def){
       text=def.icon+" Mewtwo drenou "+stolen+" da sua mana!";
     }
   }else if(def.id==="gengar"){
-    var awake=units.filter(function(u){return !(u.frozenUntil>side.time);});
+    var awake=units.filter(function(u){return !(u.frozenUntil>side.time)&&!((u.sleepUntil||0)>side.time);});
     var count=Math.min(strong?3:2,awake.length);
     for(var f=0;f<count;f++){
       var pickIdx=Math.floor(rng()*awake.length);

@@ -1933,8 +1933,8 @@ var COOP={
             delete sim.board[fromC+","+fromR];
             delete sim.board[toC+","+toR];
             from.c=toC; from.r=toR; from.pop=0.7;
-            from.swapCdUntil=sim.time+SWAP_COOLDOWN*(swapTb.swapCdMul||1);
-            to.c=fromC; to.r=fromR; to.pop=0.7;
+            from.swapCdUntil=sim.time+SWAP_COOLDOWN*(swapTb.swapCdMul||1);from.sleepUntil=sim.time+SWAP_SLEEP;from.frozenUntil=0;
+            to.c=fromC; to.r=fromR; to.pop=0.7; to.frozenUntil=0;
             sim.board[toC+","+toR]=from;
             sim.board[fromC+","+fromR]=to;
             ok=true;

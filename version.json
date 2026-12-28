@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Deck mais bonito: cards compactos, nome da carta em uma linha sem quebrar e forma como selo (ex.: Articuno + Rei do Gelo).",
-  "contentVersion": 84,
-  "contentVersionName": "1.83",
+  "changelog": "Xerneas refeito em chibi de verdade: cabeça enorme, chifres grandes e corpinho curto, bem visível na casa (base, Oráculo e União com a Natureza).",
+  "contentVersion": 85,
+  "contentVersionName": "1.84",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.83"
+  "version": "1.84"
 }

@@ -290,7 +290,7 @@ http://localhost:8000.
   central com os marcos 9/11/13/15 no meio, cadeado nos
   bloqueados, caminho ativo aceso em verde, formas finais (15)
   em destaque na última fileira e rodapé curto com a próxima
-  fileira/reset — regras, custos (🧩 2/3/5/8) e alternância
+  fileira/reset — regras, custos (🧩 2/3/5/8 na época; 5/10/18/30 desde a 1.82) e alternância
   grátis iguais.
   **Rebalanceamento 1.29:** dano/intervalo/crítico/dano bônus contra
   chefes/recarga do herói de todas as cartas na nova escala (comum
@@ -1656,8 +1656,9 @@ novo: o progresso continua JSON na conta e o save antigo migra sozinho.
 
 - A moeda 🧩 saiu da interface. Talentos custam **núcleos do elemento
   da carta** (Zubat venenoso, Zapdos elétrico, Moltres fogo, Mewtwo
-  psíquico...), custos 2/3/5/8 por fileira; reset devolve núcleos do
-  mesmo elemento. Fileiras já pagas são preservadas.
+  psíquico...), custos **5/10/18/30 por fileira** desde a 1.82 (antes 2/3/5/8);
+  reset devolve núcleos do mesmo elemento, só o que foi pago.
+  Fileiras já pagas são preservadas.
 - Cada núcleo é uma **bola colorida com o símbolo do elemento**
   (18 elementos), legível em tamanho pequeno, com nome e quantidade.
 - **Migração justa:** cada fragmento antigo vira **1 baú de escolha de
@@ -1761,7 +1762,7 @@ Sem APK novo e sem SQL novo: carta nova no **fim do elenco (índice
   tem **30%** de virar Oráculo (sprite próprio de chifres
   cristalinos brilhando, parado+ataque; forma do Nv. 15 tem
   prioridade visual, Oráculo aparece pelo selo/anel).
-- **Talentos 9/11/13 + 15 único** (núcleo de Planta, 2/3/5/8):
+- **Talentos 9/11/13 + 15 único** (núcleo de Planta, 5/10/18/30 desde a 1.82):
   **Invocação Múltipla** (30% Oráculo; fusão do Oráculo invoca 2;
   Substituição até 3 vezes seguidas sem recarga), **Invocação
   Aprimorada** (30% Oráculo; invocada já vem fusão 2, 15% fusão
@@ -1975,3 +1976,31 @@ Celebi (Bênção só no mesmo nível de fusão — ver seção de fusão).
   coroa; acima/abaixo recusa com aviso, sem consumir — motor
   compartilhado (`canBlessMerge`), bot e cooperativo inclusos;
   Info/ajuda/README atualizados.
+
+## Talentos mais caros em núcleos (1.82)
+
+Atualização obrigatória (`contentVersion 83`, todos os `?v=83`).
+Sem APK novo e sem SQL novo.
+
+- Pedido de 27/12/2026: "Aumentar quantidade necessária de
+  núcleos para liberar talento, está muito fácil liberar talento".
+- **Custos novos por fileira: 5/10/18/30** núcleos do elemento
+  (Nv. 9/11/13/15), total **63 por árvore** — antes 2/3/5/8 = 18
+  (3,5× mais). Conta de renda: Passe mensal completo rende
+  ~7 núcleos (2 aleatórios no Nv. 20 + 5 de escolha nos Nv. 25/30),
+  missão semanal do Cooperativo 1 aleatório/semana (~4/mês, elemento
+  sorteado entre os das cartas com talento), Carreira/Trilha/arena
+  são fontes ocasionais ou únicas, baús têm 3–20% de 1 núcleo e a
+  loja vende aleatório por 💎50 / escolha por 💎80. Focando num
+  elemento, a árvore inteira leva meses; a primeira fileira (5)
+  continua alcançável em poucas semanas.
+- **Fileiras já liberadas continuam liberadas**, sem cobrança
+  retroativa. O valor pago fica registrado em `state.talentPaid`
+  ao liberar; fileira liberada antes da 1.82 (sem registro) vale
+  o custo antigo (2/3/5/8). **Reset devolve exatamente o que foi
+  pago** — nem o custo novo (sem núcleo grátis), nem menos.
+  Conversão do formato antigo de talentos continua usando os
+  custos da época (2/3/5), para ninguém perder fileira na migração.
+- Tela de talentos, inventário (setinha verde), loja, ajuda e
+  este README mostram os custos novos; os números maiores (18/30)
+  cabem nas linhas de custo/rodapé/reset existentes.

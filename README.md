@@ -2511,3 +2511,36 @@ Correções, sem mudar regra de balanceamento:
 
 Atualização obrigatória 1.98, contentVersion 99, sem APK novo e
 sem SQL novo. FPS real só confirma no aparelho do Jefferson.
+
+## Nitidez de volta (1.99)
+
+Relato: "qualidade muito baixa, tudo desfocado" após a 1.98.
+Causas: a Automática já nascia no nível leve no celular (DPR 1),
+caía para DPR 0,8 sem suavização ao primeiro sinal de lag
+(quadro >19ms) e a recuperação exigia quadro <11ms — impossível
+numa tela de 60Hz (quadro mínimo ~16,7ms), então nunca voltava
+a ficar nítido.
+
+Reequilíbrio, sem mudar regra/gameplay e mantendo os ganhos que
+não borram (loop em tempo real sem câmera lenta, caches, HUD sem
+escrita repetida, teto de partículas, espelho PvP espaçado):
+
+- **Automática começa nítida** (nível 0) também no celular.
+- Teto de DPR: **2 no cheio, 1,5 no Leve, 1,15 no Mínima**
+  (antes 1,15/1/0,8), nunca abaixo de 1; suavização de imagem
+  sempre ligada (alta no cheio, média nos demais). Sprites
+  pré-escalados com folga 2x.
+- Adaptativa só cai se o FPS realmente sofrer: quadro médio
+  >26ms (≈ abaixo de ~38fps) desce um nível, >38ms pula ao
+  mínimo; recupera um nível após 3s de folga (<18,5ms).
+  Leve/Mínima manuais continuam como piso escolhido.
+- Partículas com teto 84/48/24 e escala de efeitos 1/0,6/0,35
+  (antes 84/32/18 e 1/0,4/0,2).
+- Medição (canvas CSS 390×700): pixels internos antes
+  ~273 mil (leve de nascença) e ~175 mil (mínimo); agora
+  ~1.092 mil no cheio, ~614 mil no leve e ~361 mil no mínimo —
+  custo de pintura proporcional aos pixels, compensado pela
+  adaptativa só descer com lag real e voltar a subir com folga.
+
+Atualização obrigatória 1.99, contentVersion 100, sem APK novo
+e sem SQL novo. Nitidez/FPS reais só confirmam no aparelho.

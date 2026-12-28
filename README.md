@@ -1881,3 +1881,30 @@ nível/cópias).
   escolha de núcleo**; espaço sem nenhuma carta útil vira ouro
   (Poké 500, Grande 1.000, Mestre 2.000, Lendário 3.000 por
   espaço; recompensa de carta sem pool vira 2.000 moedas).
+
+## Tela de talentos legível e alinhada (1.80)
+
+Atualização obrigatória (`contentVersion 81`, todos os `?v=81`).
+Sem APK novo e sem SQL novo; regras, custos e save intactos.
+
+- Print de 27/12/2026: o nome do talento disputava a mesma
+  linha com custo/selo e quebrava no meio da palavra
+  ("Objeti/vo do Palco"), os nomes sob os ícones tinham sombra
+  pesada em volta (borrão ilegível) e limite de 2 linhas com
+  "..." no Nv. 15, e o rodapé ficava cortado embaixo.
+- **Descrição**: nome sozinho na primeira linha (sem quebrar
+  palavra); custo em núcleos e selo Ativo/botão Liberar numa
+  segunda linha; descrição inteira, sem corte.
+- **Nomes dos nós**: texto escuro limpo sobre o painel claro,
+  sem sombra, sem limite de linhas e sem "...", centrados,
+  quebrando em duas linhas quando longos, com altura reservada
+  igual nas fileiras para nada pular ao trocar de talento.
+- **Árvore**: fileiras de altura natural (nunca espremidas),
+  eixo e linhas alinhados aos centros dos ícones/marcos
+  9/11/13, talento 15 único no centro com asinhas e nome
+  inteiro; setas anterior/próxima nas bordas, fora dos nomes.
+- **Rodapé sempre visível** (custo/saldo/reset): quem rola é o
+  miolo (descrição + árvore) dentro da tela de talentos.
+  Conferido por medição nas larguras 360/390/430px e na coluna
+  centralizada do PC (560px), com nomes longos de Mr. Mime,
+  Mewtwo, Xerneas e Zubat.

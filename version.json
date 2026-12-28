@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Cooperativo bem mais difícil, chefes com habilidades novas e Celebi só sobe carta do mesmo nível de fusão.",
-  "contentVersion": 82,
-  "contentVersionName": "1.81",
+  "changelog": "Talentos mais caros em núcleos: fileiras custam 5/10/18/30. Fileira já liberada continua liberada.",
+  "contentVersion": 83,
+  "contentVersionName": "1.82",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.81"
+  "version": "1.82"
 }

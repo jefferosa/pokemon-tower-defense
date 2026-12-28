@@ -1755,10 +1755,15 @@ Sem APK novo e sem SQL novo: carta nova no **fim do elenco (índice
   obrigatória**: fusão 1, com **10% de fusão 2** e **2% de fusão
   3**. Sem casa vazia, nada é invocado e o jogo avisa.
 - **Substituição:** sem nível de mana; **tocar na foto no dock**
-  transforma a **última unidade invocada por ele** em outra
-  aleatória do deck, na **mesma classe de fusão**. Sem alvo
-  válido em campo, avisa e a recarga **não** é consumida. A
-  unidade transformada continua sendo a última invocada.
+  transforma uma carta em outra aleatória do deck, na **mesma
+  classe de fusão**. **Sem** o talento Invocação Aprimorada, o
+  alvo é **qualquer carta aleatória do tabuleiro**. **Com** a
+  Aprimorada (texto do talento: "transforma um Xerneas
+  aleatório da classe de fusão mais alta"), o alvo é **somente
+  o próprio Xerneas** de verdade em campo, da maior classe —
+  nunca a unidade invocada por ele nem outra carta; sem
+  Xerneas em campo, não há alvo, avisa e a recarga **não** é
+  consumida.
 - **Oráculo:** com talento da fileira 1, cada Xerneas que surge
   tem **30%** de virar Oráculo (sprite próprio de chifres
   cristalinos brilhando, parado+ataque; forma do Nv. 15 tem
@@ -1767,8 +1772,8 @@ Sem APK novo e sem SQL novo: carta nova no **fim do elenco (índice
   **Invocação Múltipla** (30% Oráculo; fusão do Oráculo invoca 2;
   Substituição até 3 vezes seguidas sem recarga), **Invocação
   Aprimorada** (30% Oráculo; invocada já vem fusão 2, 15% fusão
-  3, 3% fusão 4; Substituição transforma Xerneas aleatório da
-  classe mais alta), **Maldição dos Espíritos** (ao surgir
+  3, 3% fusão 4; Substituição somente num Xerneas aleatório
+  da classe de fusão mais alta), **Maldição dos Espíritos** (ao surgir
   Xerneas 20%, Oráculo 100%: próxima invocação paga do oponente
   +20% no PvP; em campanha/cooperativo a sua custa −20%),
   **Bênção dos Espíritos** (idem: a sua próxima invocação paga
@@ -2128,3 +2133,24 @@ ESFERA/INCREMENTO (só ⚖️/🧘 na pílula de orbes). Avisos de
 chefe (CONGELADO, SELADO, METEORITO etc.), Sinal de Gelo,
 recarga da troca e contadores pequenos continuam. Vale
 jogador, bot, cooperativo e espelho online (mesmo render).
+
+## Substituição do Xerneas: talento restringe o alvo (1.90)
+
+Correção do Jefferson, lendo os talentos: sem o talento que
+restringe, a Substituição substitui qualquer carta aleatória
+do tabuleiro; com o talento **Invocação Aprimorada** (fileira
+1, lado direito — texto: "A Substituição transforma um Xerneas
+aleatório da classe de fusão mais alta em outra unidade
+aleatória do deck, na mesma classe"), ela deve substituir
+**somente o próprio Xerneas** — e estava substituindo outras
+cartas. Causa: `applyTalentFx` não ligava nenhuma chave
+`xerneas*` (faltavam na lista de efeitos booleanos), então
+nenhum talento do Xerneas valia em batalha. Corrigido isso, o
+caminho com Aprimorada mira exclusivamente um
+Xerneas de verdade em campo (cópia do Mr. Mime não conta),
+aleatório entre os da maior classe de fusão; sem Xerneas em
+campo, não há alvo, o toque avisa e a recarga não é consumida.
+Sem a Aprimorada, o alvo é qualquer carta aleatória do
+tabuleiro. Vale jogador, bot e cooperativo (mesmo motor
+`xerneasSubstitutionTarget`, talento vindo do perfil no
+bot/cooperativo).

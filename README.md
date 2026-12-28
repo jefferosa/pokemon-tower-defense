@@ -2004,3 +2004,16 @@ Sem APK novo e sem SQL novo.
 - Tela de talentos, inventário (setinha verde), loja, ajuda e
   este README mostram os custos novos; os números maiores (18/30)
   cabem nas linhas de custo/rodapé/reset existentes.
+
+## Exibição do deck compacta (1.83)
+
+- Cards do deck (hub, Coleção e modal de fase/PvP/Cooperativo)
+  proporcionais e compactos, sem esticar na vertical: sprite em
+  destaque, nome curto em uma linha sem quebrar no meio da palavra
+  e nível em uma linha; sem número de cópias, marca de talento
+  pequena no canto mantida.
+- Forma de talento vira selo pequeno embaixo do nome (ex.:
+  "Articuno" + "Rei do Gelo"; selo longo abreviado, ex.:
+  "Arlequim"). Nome completo continua no detalhe da carta.
+- No modal, herói + 5 cartas em 6 colunas iguais, sem apertar
+  nem cortar nome no celular nem no PC (coluna de 560px).

@@ -323,6 +323,26 @@ function levelRowHTML(level,copies,need){
     (level>=COLLECTION_MAX?"MÁX":formatNumber(copies)+"/"+formatNumber(need)+" cópias")+'</span></div>';
 }
 var collectionFilter="all"; /* filtro da grade: all|dano|suporte|controle|tanque|lendario */
+/* Ordenação permanente da coleção (pedido de Jefferson, 28/12/2026):
+   liberadas todas pra cima, agrupadas por raridade (comum, rara,
+   épica, lendária); bloqueadas no final, também agrupadas por
+   raridade na mesma ordem. Dentro do grupo: arena, depois índice
+   do elenco (ordem estável). Só exibição — save/decks intactos. */
+var RARITY_ORDER={comum:0,raro:1,epico:2,lendario:3};
+function rarityRank(r){return RARITY_ORDER[r]==null?99:RARITY_ORDER[r];}
+function sortedCollectionIdxs(){
+  return SPECIES.map(function(sp,idx){return idx;})
+    .filter(function(idx){return !SPECIES[idx].removed;})
+    .sort(function(a,b){
+      var ua=META.cards[a].unlocked?0:1, ub=META.cards[b].unlocked?0:1;
+      if(ua!==ub)return ua-ub;
+      var ra=rarityRank(SPECIES[a].rarity), rb=rarityRank(SPECIES[b].rarity);
+      if(ra!==rb)return ra-rb;
+      var aa=speciesArena(a), ab=speciesArena(b);
+      if(aa!==ab)return aa-ab;
+      return a-b;
+    });
+}
 function renderCollection(){
   var bar=$("deckBar");
   var slots="";
@@ -378,8 +398,8 @@ function renderCollection(){
     b.addEventListener("click",function(){CardDetail.openSpecies(+b.getAttribute("data-deck-open"));});
   });
   var grid=$("cardsGrid"); grid.innerHTML="";
-  SPECIES.forEach(function(sp,idx){
-    if(sp.removed)return;
+  sortedCollectionIdxs().forEach(function(idx){
+    var sp=SPECIES[idx];
     if(collectionFilter==="lendario"&&sp.rarity!=="lendario")return;
     if(collectionFilter!=="all"&&collectionFilter!=="lendario"&&sp.cat!==collectionFilter)return;
     var st=META.cards[idx], inDeck=META.deck.indexOf(idx)>=0, disp=speciesDisplay(idx);
@@ -451,7 +471,18 @@ function upgradeHero(heroId){
 /* ================= HERÓIS ================= */
 function renderHeroes(){
   var grid=$("heroesGrid"); grid.innerHTML="";
-  HEROES.forEach(function(h){
+  /* Mesma ordenação da coleção: liberados pra cima por raridade,
+     bloqueados no final por raridade; dentro do grupo, ordem do elenco. */
+  HEROES.map(function(h,i){return {h:h,i:i};})
+    .sort(function(a,b){
+      var ua=META.heroes[a.h.id].unlocked?0:1, ub=META.heroes[b.h.id].unlocked?0:1;
+      if(ua!==ub)return ua-ub;
+      var ra=rarityRank(a.h.rarity), rb=rarityRank(b.h.rarity);
+      if(ra!==rb)return ra-rb;
+      return a.i-b.i;
+    })
+    .forEach(function(entry){
+    var h=entry.h;
     var st=META.heroes[h.id], active=META.heroId===h.id, disp=heroDisplay(h);
     var need=heroCopiesToNext(st.level,h), cost=heroUpgradeCost(h,st.level);
     var canUp=st.unlocked&&st.level<COLLECTION_MAX&&st.copies>=need&&META.coins>=cost;

@@ -29,7 +29,7 @@ js/
   shop-chests.js      Baús e loja
   attack-fx.js        Visual dos ataques: gesto ao disparar, projéteis/impactos por tipo
   battle.js           Batalha: invocação, ondas, combate, habilidade
-  coop-enemies.js     Monstros/chefes dos andares do Cooperativo
+  coop-enemies.js     Monstros/chefes do Cooperativo + motor das 10 habilidades dos chefes
   pvp-bosses.js       Chefes do PvP: agenda de 1 min, absorção do campo, habilidades
   pvp.js              PvP ranqueado online (Realtime) + bot por arena + PvP amistoso entre amigos
   coop.js             Cooperativo em mapa único (lotes, ajuda mútua, 3 corações da dupla, mana dividida) + bot aliado
@@ -180,9 +180,11 @@ http://localhost:8000.
   não se move livremente**: casa vazia, carta/forma diferente, coroa
   (nível 7) ou soltar fora cancela e a unidade volta. Exceções só por
   habilidade: **Celebi** (lendário de suporte, Arena 7) tem a
-  **Bênção do Tempo** — arrastar o Celebi sobre qualquer outra carta
-  abaixo da coroa faz **ela subir +1 nível de fusão** (formas
-  diferentes valem) e **consome o Celebi** (alvo verde "+1 NÍVEL",
+  **Bênção do Tempo** — arrastar o Celebi sobre outra carta
+  **com exatamente o mesmo nível de fusão dele** (correção 1.81:
+  acima ou abaixo recusa sem consumir; vale jogador, bot e
+  cooperativo) faz **ela subir +1 nível de fusão** e **consome o
+  Celebi** (alvo verde "+1 NÍVEL",
   +5 de mana; Celebi sobre Celebi idem; outra carta sobre o Celebi
   segue a fusão normal; talentos dão chance de +2 níveis, mana extra
   e de não ser consumido; aura de +6% de dano do time enquanto em
@@ -193,7 +195,7 @@ http://localhost:8000.
   (alvo roxo "SOLTE P/ TROCAR"), **sem custo de mana** e com **recarga de
   7s**, purificando a carta trocada; depois o Abra dorme 2,5s protegido, sem atacar/trocar/fundir. Abra sobre Abra igual funde normalmente. O bot segue as
   mesmas regras (só funde iguais com resultado aleatório do deck
-  dele; funde o Celebi numa carta forte abaixo da coroa; só troca o
+  dele; funde o Celebi só numa carta do mesmo nível de fusão; só troca o
   Abra se melhorar a Sincronia dele; tabuleiro cheio sem par não
   trava — ele sobe cartas de mana e segue atacando) e o espelho do
   PvP recebe só o resultado. Missões de fusão contam fusões válidas,
@@ -422,6 +424,12 @@ http://localhost:8000.
   900 → 1.300 de ouro/onda e HP/onda 7% → 8,5%); poder
   recomendado das salas recalculado. Ajuda só no meio e
   controle fraco contra chefes continuam valendo.
+  **Bem mais difícil + chefes com habilidades (1.81):** ver seção
+  própria no fim — curva de HP mais inclinada, chefes com muito
+  mais HP e 10 habilidades (filhotes, petrificar, embaralhar,
+  meteorito, julgamento, lição, fios, golpe furtivo, selo e
+  divisão/baba), segunda habilidade nos andares altos, ouro e
+  poder recomendado recalculados.
   A batalha é **um só mapa vertical**: lote 5×3 do parceiro em
   cima, lote 5×3 do jogador embaixo e faixa do meio com o
   **🚪 portão**. Monstros do parceiro nascem em cima e **descem**;
@@ -1908,3 +1916,62 @@ Sem APK novo e sem SQL novo; regras, custos e save intactos.
   Conferido por medição nas larguras 360/390/430px e na coluna
   centralizada do PC (560px), com nomes longos de Mr. Mime,
   Mewtwo, Xerneas e Zubat.
+
+## Cooperativo bem mais difícil + chefes com habilidades (1.81)
+
+Atualização obrigatória (`contentVersion 82`, todos os `?v=82`).
+Sem APK novo e sem SQL novo; save intacto. Inclui a correção do
+Celebi (Bênção só no mesmo nível de fusão — ver seção de fusão).
+
+- Pedido de 27/12/2026: "Modo cooperativo está muito fácil,
+  chegando fácil no andar 6 para ganhar a carta lendária, os
+  chefes estão muito fracos", com imagens de chefes/habilidades
+  de referência adaptadas a Pokémon (sem texto de bastidor).
+- **Dificuldade**: curva de HP mais inclinada
+  (`coopHpMul`: `(1+0,34·(f−1))·1,055^(f−1)·hpMul`, hpMul
+  1,45→2,47), mais monstros por onda (+3 no Cap. 1 até +7,
+  teto 32), velocidade +7% a +19%, mais rápidos/tanques e
+  chefes com muito mais HP (mini-chefe 12× a onda ×1,35–1,75;
+  chefão 32× ×1,55–2,03; Domador/Rei Pudim +35% extra).
+  Andar 1 sobe só ~12% de HP geral (deck inicial + bot aliado
+  continua vencendo); Andar 6 fica ~1,4× o HP geral, mini-chefes
+  ~2× e chefão ~2,3×, além das habilidades — o baú lendário
+  vira conquista. Simulação com o código real na entrega.
+- **Ouro proporcional**: farm ×1,5 no Andar 1 até ×2,2 nos
+  capítulos altos (primeira conclusão continua o dobro);
+  Infinito 1.300 → 2.200 de ouro/onda.
+- **Poder recomendado honesto**: DPS por jogador
+  (`5200·hpMul·powerMul`; a fórmula antiga subestimava ~6×) e
+  nível de poder `4+0,35·andar` (teto 15), na sala e na
+  preparação, junto da lista de chefes com habilidade.
+- **10 habilidades** (`js/coop-enemies.js`, elenco de 13 chefes
+  fixos por andar como antes): 🐾 Domador invoca filhotes;
+  🗿 Górgona petrifica 2 (3 no chefão) por 3s; 🌀 Bedlam
+  embaralha o lote; ☄️ Feiticeiro marca + meteorito em 3,5s
+  (fundir/mover salva; matar o chefe cancela), se cura e
+  neutraliza efeitos do fluxo; ⚖️ Tribunal ignora
+  lentidão/atordoamento e reduz a fusão de metade do lote;
+  🎓 Grande Mestre marca por 6s (fundir a marcada evita; senão
+  força a fusão, ganha resistência −15% de dano recebido por
+  vez, se cura e chama monstros); 🧵 Marionetista desloca uma
+  casa e alterna drenando o nível de mana de todas as cartas;
+  🗡️ Assassino rápido golpeia fusão −1 (fusão 1 eliminada);
+  🔮 Sacerdote sela 1 por 8s (dano da selada cura o chefe) e
+  2 ao morrer; 🍮 Rei Pudim divide-se em dois ao morrer (de
+  novo, teto de 2 gerações) e baba deixa o ataque pela metade.
+  **Segunda habilidade combinada**: chefão do Andar 10+ e
+  mini-chefes do Andar 36+ (Infinito: chefão sempre, mini da
+  onda 50). Congelamento do Articuno adia a habilidade.
+- **Vale os dois lotes**: o chefe de cada fluxo ataca o lote
+  daquele fluxo (ajuda só no meio, regra atual); bot aliado
+  sofre igual (mesmo motor, adaptador por lado em `coop.js`);
+  online sincroniza marcas nas unidades (petrificado, selado,
+  baba, meteorito, lição, alvo) e ícone/habilidade do chefe
+  pelo snapshot; espelho mostra. Avisos são floats pequenos e
+  selos na unidade — sem bolha preta gigante. PvP mantém os
+  chefes atuais, sem reaproveitamento.
+- **Celebi (correção)**: Bênção do Tempo só em carta com
+  exatamente o mesmo nível de fusão do Celebi e abaixo da
+  coroa; acima/abaixo recusa com aviso, sem consumir — motor
+  compartilhado (`canBlessMerge`), bot e cooperativo inclusos;
+  Info/ajuda/README atualizados.

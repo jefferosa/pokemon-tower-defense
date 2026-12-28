@@ -426,7 +426,8 @@ http://localhost:8000.
   controle fraco contra chefes continuam valendo.
   **Bem mais difícil + chefes com habilidades (1.81):** ver seção
   própria no fim — curva de HP mais inclinada, chefes com muito
-  mais HP e 10 habilidades (filhotes, petrificar, embaralhar,
+  mais HP e 10 habilidades (filhotes, pedras de gelo que
+  congelam, embaralhar,
   meteorito, julgamento, lição, fios, golpe furtivo, selo e
   divisão/baba), segunda habilidade nos andares altos, ouro e
   poder recomendado recalculados.
@@ -1947,7 +1948,9 @@ Celebi (Bênção só no mesmo nível de fusão — ver seção de fusão).
   preparação, junto da lista de chefes com habilidade.
 - **10 habilidades** (`js/coop-enemies.js`, elenco de 13 chefes
   fixos por andar como antes): 🐾 Domador invoca filhotes;
-  🗿 Górgona petrifica 2 (3 no chefão) por 3s; 🌀 Bedlam
+  ❄️ Pedras de Gelo (Articuno/Lapras) congelam 2 por
+  conjuração — sem atacar nem fundir até o chefe cair ou
+  alcançar o portal, podendo congelar o lote inteiro; 🌀 Bedlam
   embaralha o lote; ☄️ Feiticeiro marca + meteorito em 3,5s
   (fundir/mover salva; matar o chefe cancela), se cura e
   neutraliza efeitos do fluxo; ⚖️ Tribunal ignora
@@ -1966,7 +1969,7 @@ Celebi (Bênção só no mesmo nível de fusão — ver seção de fusão).
 - **Vale os dois lotes**: o chefe de cada fluxo ataca o lote
   daquele fluxo (ajuda só no meio, regra atual); bot aliado
   sofre igual (mesmo motor, adaptador por lado em `coop.js`);
-  online sincroniza marcas nas unidades (petrificado, selado,
+  online sincroniza marcas nas unidades (congelado, selado,
   baba, meteorito, lição, alvo) e ícone/habilidade do chefe
   pelo snapshot; espelho mostra. Avisos são floats pequenos e
   selos na unidade — sem bolha preta gigante. PvP mantém os
@@ -2053,3 +2056,20 @@ Sem APK novo e sem SQL novo.
 - Vale para o bot do PvP e para o bot aliado do Cooperativo
   (que continua limitado pela média do deck do jogador + 2).
   Regras do jogador, PvP online e save intactos.
+
+## Pedras de Gelo do chefe Articuno (1.86)
+
+- A petrificação do chefe Articuno (e do Lapras Glacial, que
+  compartilhava a habilidade) virou **congelar**: a cada 10s o
+  chefe invoca **duas pedras de gelo** que congelam 2 cartas do
+  lote daquele fluxo, com bloco de gelo e selo ❄️ CONGELADO.
+- Carta congelada **não ataca e não pode fazer fusão** (nem ser
+  alvo de fusão, Bênção do Celebi, cópia do Mr. Mime ou troca do
+  Abra; Moltres congelado no canto não é sacrificado).
+- Fica congelada **até o chefe ser derrotado ou alcançar o
+  portal** — aí as pedras derretem e ela volta. Se o chefe
+  viver, cada conjuração congela mais 2: **pode congelar todas
+  as cartas do jogador**. Escudo do Engenheiro quebra uma pedra.
+- Vale os dois lotes do Cooperativo, o bot aliado sofre igual e
+  o online sincroniza as congeladas no snapshot (espelho mostra
+  o bloco de gelo). Sala do andar e ajuda atualizadas.

@@ -692,7 +692,8 @@ function mewtwoText(){
     "adicional</b> e <b>dano em área de 25%</b> nos vizinhos do alvo. "+
     "Sem nível de mana: toque na foto dele para ativar o <b>Incremento "+
     "de Mana</b> sem custo — <b>+27,5% de dano dos Mewtwo por 10s</b> "+
-    "(+2,5% por nível de coleção), recarga de <b>7s</b> depois do bônus.";
+    "(+2,5% por nível de coleção), recarga de <b>7s</b> depois do bônus."+
+    "Com o Incremento ativo ele assume a forma dourada de meditação; no cruzamento, a forma da Harmonia com a cruz de luz (se os dois coincidirem, vale a Harmonia e o anel dourado mostra o Incremento).";
 }
 /* ===== ZUBAT ÉPICO (Vampiro) =====
    Dano 133 +20/nível, ataque a cada 1,4s, mordida a cada

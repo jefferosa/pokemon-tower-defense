@@ -608,6 +608,21 @@ function xerneasChibiKey(u){
   if(u.chibiKey==="716-union")return null; /* União tem prioridade */
   return "716-oracle";
 }
+/* Sprites de estado do Mewtwo (2.02): Incremento ativo = forma
+   dourada de meditação (halo + orbes); interseção/Harmonia =
+   forma da cruz de luz rosa-violeta. Se os dois coincidirem,
+   vence a Harmonia e o Incremento continua sinalizado pelo
+   anel dourado. O estado vence temporariamente a forma de
+   talento (Nirvana/Mega Y), que volta ao expirar/sair da cruz.
+   Os campos increment/harmony já vêm em todas as visões:
+   jogador, bot, espelho online e parceiro do cooperativo. */
+function mewtwoStateChibiKey(u){
+  if(!u||u.species===undefined||typeof isMonkSpecies!=="function"||
+     !isMonkSpecies(u.species))return null;
+  if(u.harmony)return "150-harmony";
+  if(u.increment)return "150-increment";
+  return null;
+}
 function drawXerneasSpiritsOn(c,state,x,y){
   if(!state||!state.inDeck)return;
   var parts=[];
@@ -864,7 +879,7 @@ function drawBoard(c,geo,view){
         ?SPECIES[u.species].rarity:"comum",u.stage,time,
       {scale:(u.owner!=="partner"&&view.selected&&
           view.selected.c===u.c&&view.selected.r===u.r)?1.02:1,
-       colorKey:xerneasChibiKey(u)||zapdosChargedChibiKey(u)||
+       colorKey:mewtwoStateChibiKey(u)||xerneasChibiKey(u)||zapdosChargedChibiKey(u)||
         (u.chibiKey&&u.chibiKey!=="122"&&u.chibiKey!=="81"?u.chibiKey:
         (u.species!==undefined&&SPECIES[u.species]&&
         SPECIES[u.species].masterOnly)?"6-legendary"
@@ -891,7 +906,7 @@ function drawBoard(c,geo,view){
     drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-10-7*furyAnim.amount+uAnim.y,
       w*uAnim.scale,u.dex,
       {front:true,state:"idle",time:time,seed:u.c+u.r*2,
-       chibiKey:u.lord?"169-lord":xerneasChibiKey(u)||zapdosChargedChibiKey(u)||
+       chibiKey:u.lord?"169-lord":mewtwoStateChibiKey(u)||xerneasChibiKey(u)||zapdosChargedChibiKey(u)||
          (u.chibiKey&&u.chibiKey!=="122"?u.chibiKey:
          (u.species!==undefined&&SPECIES[u.species]&&
          SPECIES[u.species].masterOnly)?"6-legendary"
@@ -1195,8 +1210,9 @@ function drawBoard(c,geo,view){
       c.strokeText(furyTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
       c.fillStyle="#ffb03c";c.fillText(furyTxt,ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
     }
-    if(u.harmony){
-      /* Harmonia: anel duplo pulsante + selo próprio. */
+    if(u.harmony&&!mewtwoStateChibiKey(u)){
+      /* Harmonia sem sprite de estado: anel duplo pulsante.
+         Com a sprite da cruz (2.02) o anel é redundante. */
       c.save();
       c.strokeStyle="rgba(240,171,252,"+(0.75+Math.sin(time*7)*0.25)+")";
       c.lineWidth=4;
@@ -1214,7 +1230,10 @@ function drawBoard(c,geo,view){
     }
     if(u.powerOrbs>0||u.equilibriumSphere||u.increment){
       c.save();
-      if(u.increment&&isMonkSpecies(u.species)){
+      if(u.increment&&u.harmony&&isMonkSpecies(u.species)){
+        /* Os dois estados juntos: sprite da Harmonia + anel
+           dourado do Incremento. Só Incremento: a sprite
+           dourada já mostra, sem anel nem selo. */
         c.strokeStyle="rgba(246,201,69,"+(0.65+Math.sin(time*7)*0.3)+")";
         c.lineWidth=3.5;
         c.beginPath();c.ellipse(ctr.x,ctr.y-2,53,48,0,0,6.29);c.stroke();
@@ -1223,7 +1242,8 @@ function drawBoard(c,geo,view){
       var monkParts=[];
       if(u.powerOrbs>0)monkParts.push("🔮×"+u.powerOrbs);
       if(u.equilibriumSphere)monkParts.push("⚖️");
-      if(u.increment&&isMonkSpecies(u.species))monkParts.push("🧘");
+      if(!monkParts.length){c.restore();}
+      else{
       var monkTxt=monkParts.join(" · ");
       var monkW=c.measureText(monkTxt).width+18;
       c.fillStyle="rgba(59,7,100,.88)";
@@ -1233,6 +1253,7 @@ function drawBoard(c,geo,view){
       c.fillStyle="#fae8ff";
       c.fillText(monkTxt,ctr.x,ctr.y+geo.CH/2-10.5);
       c.restore();
+      }
     }
     /* Oráculo/invocado do Xerneas: sem texto nem selo (1.89) —
        o Oráculo tem sprite própria (716-oracle) e a carta
@@ -1257,10 +1278,10 @@ function drawBoard(c,geo,view){
     drawUnitPlatform(c,du.x,du.y,112,100,
       (du.species!==undefined&&SPECIES[du.species])
         ?SPECIES[du.species].rarity:"comum",du.stage,time,
-      {scale:1,colorKey:xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||String(du.dex)});
+      {scale:1,colorKey:mewtwoStateChibiKey(du)||xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||String(du.dex)});
     drawPokemonOn(c,du.x,du.y-8,(du.aura?92:84)+du.stage*2.5,du.dex,
       {front:true,state:"idle",time:time,seed:5,fallback:du.fallback||"❓",
-       chibiKey:xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||null,
+       chibiKey:mewtwoStateChibiKey(du)||xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||null,
        facing:-Math.PI/2});
     if(du.iceKing||du.iceSign){
       c.font="22px Nunito,sans-serif";c.textAlign="center";
@@ -1501,6 +1522,7 @@ function draw(){
         powerOrbs:du2.powerOrbs||0,
         equilibriumSphere:G.time<(du2.equilibriumSphereUntil||0),
         increment:mewtwoIncrementActive(G.mewtwo,G.time),
+        harmony:!!(bonuses[key(du2.c,du2.r)]||{}).harmony,
         zapdosCharges:du2.zapdosCharges||0,
         zapdosMaxCharges:fusionLevel(du2.stage),
         zapdosCharged:zapdosIsCharged(du2),

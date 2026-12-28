@@ -2028,3 +2028,28 @@ Sem APK novo e sem SQL novo.
 - Empacotadas nas mesmas células de `sheet-2.webp`/`attack-2.webp`
   (mapas `716`, `716-oracle`, `716-union` em `js/utils.js`), sem
   deslocar as demais sprites. Sem mudar regras, números ou save.
+
+## Bot mais inteligente/mais forte (1.85)
+
+- Deck do bot montado com sinergia: mínimo de lendárias/épicos
+  por arena (Arena 4–6: 2 lendárias; 7–9: 2; 10: 3) e pelo
+  menos duas cartas de dano, mantendo o suporte que buffa o deck.
+- Níveis coerentes com a arena (Arena 1 ~2, 5 ~7, 10 ~13,
+  talentos a partir da Arena 7), herói e equipamentos um pouco
+  melhores, segunda unidade inicial da Arena 3 (terceira na 8).
+- Decisão mais rápida e mais de uma ação por decisão nas arenas
+  altas (2 da Arena 4, 3 da 7) — a mana continua sendo o limite,
+  sem mana infinita nem dano trapaceado.
+- Fusão com chance alta e teto maior (4 na Arena 1, 5 nas 2–3,
+  6 nas 4–6, coroa da 7 em diante); antes do chefe do minuto ou
+  sob pressão, funde a maior fusão e sobe a carta que mais está
+  em campo em vez de uma sorteada.
+- Habilidades com timing: herói em multidão/chefe/perigo de
+  vazamento, Mewtwo só com campo cheio ou chefe, Sacrifício do
+  Moltres sem desperdiçar um canto só (e Moltres invocado
+  preferindo os cantos), Celebi/Mr. Mime/Xerneas sem hesitar nas
+  arenas altas, Abra trocando também por cruz do Moltres, vínculo
+  dos Magnemites e vizinhança do Zapdos.
+- Vale para o bot do PvP e para o bot aliado do Cooperativo
+  (que continua limitado pela média do deck do jogador + 2).
+  Regras do jogador, PvP online e save intactos.

@@ -690,6 +690,21 @@ canvas.addEventListener("pointercancel",function(ev){endBoardDrag(ev,true);});
 /* ================= LOOP E BOTÕES ================= */
 var lastTs=0, frameCount=0;
 var frameMsEma=16, qualityCheckAt=0;
+/* Decisão da qualidade adaptativa (testável): começa nítida e só
+   cai se o quadro médio realmente sofrer (>26ms ≈ abaixo de
+   ~38fps; >38ms pula ao mínimo). Recupera um nível após 3s de
+   folga (<18,5ms — antes exigia <11ms, impossível a 60Hz, então
+   nunca voltava a ficar nítido). Retorna [nível, folgaDesde]. */
+function qualityNextLevel(q,floor,ema,now,goodSince){
+  if(ema>38&&q<2)return [2,0];
+  if(ema>26&&q<2)return [q+1,0];
+  if(ema<18.5&&q>floor){
+    if(!goodSince)return [q,now];
+    if(now-goodSince>3000)return [q-1,0];
+    return [q,goodSince];
+  }
+  return [q,0];
+}
 var lastDrawAt=0,lastOppDrawAt=0,goodFramesSince=0;
 function loop(ts){
   requestAnimationFrame(loop);
@@ -705,25 +720,18 @@ function loop(ts){
      passos de até 1/30s e só então desenhado uma vez. */
   var elapsed=Math.max(0,Math.min(0.25,rawDt||0.016));
   lastTs=ts;
-  /* Qualidade adaptativa discreta: se o quadro médio passar de
-     ~24ms por um tempo, reduz partículas/DPR/efeitos um nível;
-     se sobrar folga (<13ms), volta a subir. Histerese de 2,5s
-     para não ficar oscilando. Efeitos reduzidos manuais já
-     aliviam por cima disso. */
+  /* Qualidade adaptativa: começa nítida; só alivia se o FPS
+     realmente sofrer e volta a subir com folga (qualityNextLevel).
+     Efeitos reduzidos manuais aliviam por cima disso. */
   if(rawDt>0&&rawDt<0.25){
     frameMsEma=frameMsEma*0.78+rawDt*1000*0.22;
     if(ts>qualityCheckAt&&typeof fxSetQualityLevel==="function"){
-      qualityCheckAt=ts+450;
+      qualityCheckAt=ts+500;
       var q=fxQualityLevel();
       var floor=(typeof FX_QUALITY_FLOOR!=="undefined")?FX_QUALITY_FLOOR:0;
-      if(frameMsEma>28&&q<2){fxSetQualityLevel(2);goodFramesSince=0;}
-      else if(frameMsEma>19&&q<2){fxSetQualityLevel(q+1);goodFramesSince=0;}
-      else if(frameMsEma<11&&q>floor){
-        if(!goodFramesSince)goodFramesSince=ts;
-        else if(ts-goodFramesSince>4000){
-          fxSetQualityLevel(q-1);goodFramesSince=0;
-        }
-      }else goodFramesSince=0;
+      var next=qualityNextLevel(q,floor,frameMsEma,ts,goodFramesSince);
+      if(next[0]!==q)fxSetQualityLevel(next[0]);
+      goodFramesSince=next[1];
     }
   }
   if(G.active&&!G.paused&&!G.over){

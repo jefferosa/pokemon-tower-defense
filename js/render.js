@@ -152,10 +152,11 @@ function fitCanvas(cnv,c,logicalH,bg){
   if(!rect.width||!rect.height)return null;
   var q=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
   var reduced=(typeof fxReduced==="function")&&fxReduced();
-  /* Teto de DPR: 1,5 no normal já é nítido no celular e corta
-     ~44% dos pixels vs 2; sofrendo, cai para 1,25 e 1. */
-  var dprCap=q>=2?0.8:(q===1||reduced)?1:1.15;
-  var dpr=Math.max(0.75,Math.min(dprCap,window.devicePixelRatio||1));
+  /* Teto de DPR por qualidade: 2 no cheio (nítido), 1,5 no leve
+     (ainda legível) e 1,15 no mínimo (último recurso, sem cair
+     abaixo de 1 — DPR 0,8 deixava tudo desfocado). */
+  var dprCap=q>=2?1.15:(q===1||reduced)?1.5:2;
+  var dpr=Math.max(1,Math.min(dprCap,window.devicePixelRatio||1));
   var bw=Math.max(1,Math.round(rect.width*dpr));
   var bh=Math.max(1,Math.round(rect.height*dpr));
   if(cnv.width!==bw)cnv.width=bw;
@@ -175,7 +176,9 @@ function fitCanvas(cnv,c,logicalH,bg){
   c.fillStyle=bg||"#8fce4e";
   c.fillRect(0,0,bw,bh);
   c.setTransform(scale,0,0,scale,view.offsetX,view.offsetY);
-  c.imageSmoothingEnabled=q<2;
+  c.imageSmoothingEnabled=true;
+  if("imageSmoothingQuality" in c)
+    c.imageSmoothingQuality=q===0?"high":"medium";
   return view;
 }
 
@@ -221,7 +224,7 @@ function spriteFor(dex,dw,filter){
   if(hit)return hit;
   var im=imgFor(dex);
   if(!im.complete||!im.naturalWidth)return null;
-  var scale=1.6; /* folga p/ DPR sem borrar */
+  var scale=2; /* folga p/ DPR 2 sem borrar */
   var cv=document.createElement("canvas");
   cv.width=Math.max(2,Math.round(bucket*scale));
   cv.height=Math.max(2,Math.round(bucket*scale*im.naturalHeight/im.naturalWidth));

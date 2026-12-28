@@ -11,20 +11,11 @@ var FX_MAX_VISUAL_PROJECTILES=24;
    conta — menos partículas, sem rastro/sombra, canvas em resolução
    menor. Volta sozinho quando folga. A configuração manual de
    efeitos reduzidos continua valendo por cima. */
+/* Automática começa NÍTIDA (nível 0) também no celular: antes o
+   aparelho já nascia no nível leve e a imagem ficava desfocada sem
+   necessidade. Só cai se o FPS realmente sofrer (loop em hud.js)
+   e volta a subir quando folgar. */
 var FX_QUALITY_FLOOR=0;
-try{
-  var coarse=typeof window!=="undefined"&&window.matchMedia&&
-    window.matchMedia("(pointer:coarse)").matches;
-  var small=typeof window!=="undefined"&&window.innerWidth&&
-    window.innerWidth<=820;
-  var weakCpu=typeof navigator!=="undefined"&&
-    navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4;
-  var weakMem=typeof navigator!=="undefined"&&
-    navigator.deviceMemory&&navigator.deviceMemory<=4;
-  var saveData=typeof navigator!=="undefined"&&navigator.connection&&
-    navigator.connection.saveData;
-  if(saveData||(coarse&&small)||weakCpu||weakMem)FX_QUALITY_FLOOR=1;
-}catch(e){}
 var FX_AUTO_FLOOR=FX_QUALITY_FLOOR;
 var FX_QUALITY_LEVEL=FX_QUALITY_FLOOR;
 function fxQualityLevel(){return FX_QUALITY_LEVEL;}
@@ -39,13 +30,13 @@ function fxReduced(){
 }
 function fxScale(){
   var base=fxReduced()?0.22:1;
-  return base*(FX_QUALITY_LEVEL===2?0.2:FX_QUALITY_LEVEL===1?0.4:1);
+  return base*(FX_QUALITY_LEVEL===2?0.35:FX_QUALITY_LEVEL===1?0.6:1);
 }
 function fxPushParticle(list,p){
   if(!list)return p;
   /* Teto atingido: descarta a partícula nova (splice no meio da
      lista a cada explosão era custo escondido). */
-  var cap=FX_QUALITY_LEVEL>=2?18:FX_QUALITY_LEVEL===1?32:FX_MAX_PARTICLES;
+  var cap=FX_QUALITY_LEVEL>=2?24:FX_QUALITY_LEVEL===1?48:FX_MAX_PARTICLES;
   if(list.length>=cap)return p;
   list.push(p);return p;
 }

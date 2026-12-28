@@ -2017,3 +2017,14 @@ Sem APK novo e sem SQL novo.
   "Arlequim"). Nome completo continua no detalhe da carta.
 - No modal, herói + 5 cartas em 6 colunas iguais, sem apertar
   nem cortar nome no celular nem no PC (coluna de 560px).
+
+## Xerneas chibi (1.84)
+
+- Sprites do Xerneas (base, Oráculo e forma União com a Natureza,
+  parado e ataque) refeitas no chibi dos outros Pokémon: cabeça
+  enorme vista de cima, chifres grandes e coloridos bem visíveis,
+  corpinho curto embaixo e contorno grosso — nada de cervo de
+  corpo inteiro pequeno na casa.
+- Empacotadas nas mesmas células de `sheet-2.webp`/`attack-2.webp`
+  (mapas `716`, `716-oracle`, `716-union` em `js/utils.js`), sem
+  deslocar as demais sprites. Sem mudar regras, números ou save.

@@ -4660,3 +4660,70 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .talent-screen .talent-node.v3 b{font-size:11.5px}
   .talent-footbar{min-height:34px;padding:5px 10px 6px}
 }
+
+/* ===== 1.83: exibição do deck compacta, nome sem quebrar =====
+   Print de 27/12/2026: cards do deck altos/esticados e nomes
+   quebrando no meio da palavra ("Articuno Rei do Gelo",
+   "Xernea s", "Dragonit...") na Coleção e no modal do
+   Cooperativo. Correção: nome curto em 1 linha (forma vira selo
+   pequeno embaixo: "Articuno" + "Rei do Gelo"), sprite em
+   destaque, card com altura natural e, no modal, herói + 5
+   cartas em 6 colunas iguais (sem apertar o herói). */
+.home-deck .deck-slot,.deck-bar .deck-slot,
+.phase-team .deck-slot,.phase-hero-slot{
+  position:relative;display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-start;gap:1px;
+  min-width:0;width:auto;height:auto;align-self:stretch;
+  padding:5px 2px 4px;border-radius:13px;overflow:hidden;
+}
+.home-deck .deck-slot img,.deck-bar .deck-slot img,
+.phase-team .deck-slot img,.phase-hero-slot img{
+  width:100%;height:46px;object-fit:contain;flex:0 0 auto;
+  background:transparent;border-radius:8px;padding:0;
+}
+.home-deck .deck-slot img{height:42px}
+.home-deck .deck-slot span,.deck-bar .deck-slot span,
+.phase-team .deck-slot span,.phase-hero-slot span{
+  display:block;max-width:100%;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:clip;
+  overflow-wrap:normal;word-break:normal;hyphens:none;
+}
+.deck-slot .slot-name,.phase-hero-slot .slot-name{
+  font-size:clamp(9px,2.9vw,11.5px);font-weight:900;line-height:1.15;
+  letter-spacing:-.2px;color:#fff;min-height:0;height:auto;
+  -webkit-line-clamp:none;
+}
+.deck-slot .slot-name-long,.phase-hero-slot .slot-name-long{
+  font-size:clamp(8px,2.45vw,10.5px);letter-spacing:-.4px;
+}
+.deck-slot .slot-form,.phase-hero-slot .slot-form{
+  font-size:8px;font-weight:900;line-height:1.15;min-height:10px;
+  letter-spacing:-.3px;color:#fde68a;
+}
+.phase-hero-slot .slot-hero-label{color:#ffd93c}
+.deck-slot .slot-level,.phase-hero-slot .slot-level{
+  font-size:10px;font-weight:1000;line-height:1.15;color:#ffd93c;
+}
+.deck-slot.empty{opacity:.55}
+/* Modal: herói + 5 cartas, 6 colunas iguais, sem o "+" apertando. */
+.phase-team{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:5px;align-items:stretch;
+}
+.phase-team .vs{display:none}
+.phase-deck-slots{display:contents}
+.phase-hero-slot{flex:none}
+@media (min-width:561px){
+  .home-deck .deck-slot img,.deck-bar .deck-slot img,
+  .phase-team .deck-slot img,.phase-hero-slot img{height:58px}
+  .deck-slot .slot-name,.phase-hero-slot .slot-name{font-size:12px}
+  .deck-slot .slot-name-long,.phase-hero-slot .slot-name-long{font-size:11px}
+  .deck-slot .slot-form,.phase-hero-slot .slot-form{font-size:9.5px}
+  .deck-slot .slot-level,.phase-hero-slot .slot-level{font-size:11px}
+}
+@media (max-height:600px){
+  .home-deck .deck-slot img,.deck-bar .deck-slot img,
+  .phase-team .deck-slot img,.phase-hero-slot img{height:34px}
+  .deck-slot .slot-name,.phase-hero-slot .slot-name{font-size:9px}
+  .deck-slot .slot-name-long,.phase-hero-slot .slot-name-long{font-size:8px}
+}

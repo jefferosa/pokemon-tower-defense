@@ -902,19 +902,21 @@ nenhuma regra de batalha muda.
   adquire-se por **sorte em baú** (chance pequena por carta, subindo
   com a arena e a qualidade do baú — pesos da Arena 10 por carta:
   Poké Baú 🔮 10%/👑 0,1%, Grande 🔮 24%/👑 0,4% + 1 épico
-  garantido, Mestre (💎 500) 🔮 35% + 2 épicos garantidos e
-  👑 5% por baú; na Arena 2
+  garantido, Mestre (💎 500) 🔮 35% + 1 épico garantido e
+  👑 30% por baú; na Arena 2
   valem 35% do peso épico e 20% do lendário, crescendo até 100% na
   Arena 10; Arena 1 zero) ou **comprando na loja por preço alto**
   (oferta direta rara de lendário liberado por **💎 600**). O
-  **Baú Lendário** da loja (**💎 1.000**, a partir da Arena 2, 8
-  cartas com 2 épicos garantidos) tem **25% de chance por baú** de
+  **Baú Lendário** da loja (**💎 1.000**, a partir da Arena 2, 4
+  cartas com 1 épico garantido) tem **50% de chance por baú** de
   trazer 1 lendário liberado na arena. Cópias por carta nos baús
   pagos são poucas (Poké comum ×20/rara ×8/épica ×2, Grande
-  ×30/×12/×3, Lendário ×40/×16/×4, Mestre ×50/×20/×5; lendária
-  sempre ×1), com no máximo 2 espaços da mesma carta por abertura. Charizard Lendário é o mais
+  ×30/×12/×3, Lendário ×10/×5/×2, Mestre ×12/×6/×2; lendária
+  sempre ×1), com no máximo 2 espaços da mesma carta por abertura.
+  Carta que já tem cópias para o Nv. 15 sai dos sorteios (1.79).
+  Charizard Lendário é o mais
   difícil nos baús da loja: só Arena 10+, como 5% dos acertos
-  do Baú Lendário da loja (1,25% por baú), oferta direta
+  do Baú Lendário da loja (2,5% por baú), oferta direta
   raríssima de **💎 1.500** ou **Passe nível 30** — nunca em
   baú comum, prêmio de arena ou PvP. **Exceção do
   Cooperativo (1.50):** o baú lendário do Andar 6 e múltiplos
@@ -1846,3 +1848,36 @@ Sem APK novo e sem SQL novo; regras, números e save intactos.
   argolas douradas), parado + ataque, empacotados nas mesmas
   células das folhas sem deslocar as demais. Fontes novas em
   `assets/sprites-chibi/mime-src/*-chibi-*.png`.
+
+## Baús: lendária mais provável, menos itens, sem cópia inútil (1.79)
+
+Atualização obrigatória (`contentVersion 80`, todos os `?v=80`).
+Sem APK novo e sem SQL novo; save intacto (só leitura de
+nível/cópias).
+
+- **Baú Lendário (💎 1.000): 50% de carta lendária por baú**
+  (era 25%). **Baú Mestre (💎 500): 30%** (era 5%), inclusive o
+  Baú Mestre de recompensa (passe/missão/carreira/coop). Preços
+  mantidos. Charizard Lendário continua só Arena 10+ no Baú
+  Lendário, como 5% dos acertos = **2,5% por baú**; se ele for a
+  única lendária ainda útil, o acerto é dele.
+- **Outros itens bem reduzidos** nesses dois baús: Lendário
+  8→4 cartas, 2→1 épico garantido, cópias comum ×40→×10,
+  rara ×16→×5, épica ×4→×2, herói 20%→8%, equipamento
+  85%→30%, núcleo 50%×2→20%×1. Mestre 10→5 cartas, 2→1 épico
+  garantido, cópias ×50/×20/×5→×12/×6/×2, herói 35%→12%,
+  equipamento 85%→35%, núcleo 35%×2→15%×1, moedas de bônus
+  5.000→1.500. Poké/Grande Baú mantidos (são os baús baratos).
+- **Carta maximizável sai do sorteio**: `copiesNeededToMax`
+  soma a tabela de cópias do nível atual até o 14 e desconta as
+  cópias guardadas (lendária bloqueada conta do Nv. 7: 36
+  cópias até o 15). Com cópias suficientes para o Nv. 15 — ou
+  já no 15 — a carta não entra em baús, loja (oferta nova nem
+  gera; oferta antiga é retirada sem cobrar), recompensas de
+  passe/trilha/carreira, cópias de PvP/coop nem baús lendários
+  de trilha/coop. A entrega também é limitada ao que falta.
+  Pool da raridade vazio desce um degrau (lendário→épico→raro→
+  comum); acerto lendário sem lendária útil vira **1 baú de
+  escolha de núcleo**; espaço sem nenhuma carta útil vira ouro
+  (Poké 500, Grande 1.000, Mestre 2.000, Lendário 3.000 por
+  espaço; recompensa de carta sem pool vira 2.000 moedas).

@@ -687,23 +687,38 @@ BotSim.prototype.summonCost=function(){
   return xerneasSummonCost(this.baseSummonCost(),this.xerneas);
 };
 
-BotSim.prototype.triggerDebuffFusion=function(involved,result){
+BotSim.prototype.triggerDebuffFusion=function(involved,result,involvedUnits){
   if(!result||result.mimeCopy)return;
   if(!this.debuff)this.debuff=createDebuffState(this.profile.deck);
   var kinds={};
-  (involved||[]).forEach(function(idx){
-    var k=SPECIES[idx]&&SPECIES[idx].debuffKind;
-    if(k==="shaman"||k==="witch")kinds[k]=true;
-  });
+  if(involvedUnits&&involvedUnits.length){
+    involvedUnits.forEach(function(u){
+      if(!u||u.mimeCopy)return;
+      var k=SPECIES[u.species]&&SPECIES[u.species].debuffKind;
+      if(k==="shaman"||k==="witch")kinds[k]=true;
+    });
+  }else{
+    (involved||[]).forEach(function(idx){
+      var k=SPECIES[idx]&&SPECIES[idx].debuffKind;
+      if(k==="shaman"||k==="witch")kinds[k]=true;
+    });
+  }
+  if(SPECIES[result.species].debuffKind)
+    kinds[SPECIES[result.species].debuffKind]=true;
   var self=this;
   Object.keys(kinds).forEach(function(kind){
     var tb=botTalentBonuses(self.profile,debuffSpeciesIdx(kind));
     if(self.coopUnified){
       if(kind==="shaman"){
-        self.enemies.forEach(function(e){
-          if(!e.dead&&coopCanTarget("partner",e))applyHardControl(e,1.5,self.time);
+        /* Cooperativo: Xatu do parceiro sobe carta aleatória
+           do jogador (o parceiro dele). */
+        if(tb.xatuCleanse)Object.keys(self.board).forEach(function(k){
+          var u=self.board[k];u.curseUntil=0;u.stunUntil=0;u.slimeUntil=0;u.iceFrozen=false;
         });
-        self.debuff.pending.push({at:self.time+5});
+        if(tb.xatuMana)self.gainMana(6);
+        if(typeof G!=="undefined"&&G&&G.board)
+          xatuPromoteBoard(G.board,tb,self.time,Math.random,
+            (typeof addFloat==="function"?addFloat:null),null);
       }else applyMismagiusCharm(self.board,tb,self.time,Math.random,null);
     }else if(typeof G!=="undefined"&&G&&G.board){
       if(kind==="shaman")applyXatuToBoard(G.board,tb,G.time,Math.random,addFloat);
@@ -713,9 +728,16 @@ BotSim.prototype.triggerDebuffFusion=function(involved,result){
 };
 BotSim.prototype.receiveDebuffEffect=function(event){
   if(!event)return;
-  var tb=Object.assign(emptyTalentBonuses(),event.tb||{});
-  if(event.kind==="xatu")applyXatuToBoard(this.board,tb,this.time,Math.random,null);
+  var tb=sanitizeDebuffTb(event);
+  if(event.kind==="xatu")applyXatuToBoard(this.board,tb,this.time,
+    Math.random,this.coopUnified?(typeof addFloat==="function"?addFloat:null):null,
+    this.coopUnified?function(c,r){
+      return cellCenterGeo(coopPartnerGeometry(),c,r);}:null);
   if(event.kind==="mismagius")applyMismagiusCurse(this.board,tb,this.time,Math.random,null);
+  if(event.kind==="aegislashRed"){
+    var factor=Math.max(0.5,Math.min(1,event.factor||1));
+    applyAegislashRedToBoard(this.board,tb,Math.random,null,null,factor);
+  }
 };
 BotSim.prototype.unitDps=function(u){
   var sp=SPECIES[u.species];
@@ -1289,7 +1311,7 @@ BotSim.prototype.think=function(){
         this.board[b.c+","+b.r],{});
       refOnFusion([a,b],this.board[b.c+","+b.r]);
       this.triggerDebuffFusion([a.species,b.species,newSpecies],
-        this.board[b.c+","+b.r]);
+        this.board[b.c+","+b.r],[a,b]);
       return;
     }
   }
@@ -1417,7 +1439,7 @@ BotSim.prototype.think=function(){
 };
 BotSim.prototype.damage=function(e,amount,atkType,opts){
   if(e.dead||e.hp<=0)return;
-  var dealt=amount*effectiveness(atkType,e.type)*
+  var dealt=amount*effectiveness(atkType,e.type)*aegislashEnemyFactor(e)*
     articunoDamageFactor(e,atkType,this.time,opts)*
     zubatEnemyDamageFactor(e,this.time)*(e.coopDmgTakenMul||1);
   this.totalDamage+=Math.min(e.hp,dealt);
@@ -1888,12 +1910,21 @@ BotSim.prototype.step=function(dt){
     return true;
   };
   if(!this.debuff)this.debuff=createDebuffState(this.profile.deck);
+  var selfDebuff=this;
   stepDebuffState(this.debuff,{board:this.board,enemies:this.enemies,time:this.time,
     tbFor:function(idx){return botTalentBonuses(this.profile,idx);}.bind(this),
     damage:function(e,amt,ty){this.damage(e,amt,ty);}.bind(this),
     gainMana:function(n){this.gainMana(n);}.bind(this),
-    float:function(x,y,t,c,sz){this.fxFloats.push({x:x,y:y,text:t,color:c,size:sz||14,life:1.1});}.bind(this),
-    ownerSide:this.coopUnified?"partner":null});
+    float:this.coopUnified&&typeof addFloat==="function"?addFloat
+      :function(x,y,t,c,sz){this.fxFloats.push({x:x,y:y,text:t,color:c,size:sz||14,life:1.1});}.bind(this),
+    ownerSide:this.coopUnified?"partner":null,
+    mode:this.coopUnified?"coop":"pvp",
+    centerFn:function(c,r){return cellCenterGeo(selfDebuff.geo(),c,r);},
+    onAegislashRed:function(ev){
+      if(typeof G!=="undefined"&&G&&G.board)
+        applyAegislashRedToBoard(G.board,sanitizeDebuffTb(ev),
+          Math.random,addFloat,null,ev.factor||1);
+    }});
   stepXatuPending(this.board,this.time,null);
   /* Herói do bot não ataca constantemente: só a habilidade. */
   Object.keys(this.board).forEach(function(k){
@@ -3476,6 +3507,9 @@ var PVP={
       u.phoenixEgg=!!raw.phoenixEgg;
       u.phoenixMega=raw.phoenixMega||null;
       u.phoenixParticles=raw.phoenixParticles||0;
+      u.debuffBlue=!!raw.debuffBlue;
+      u.debuffRedWeak=raw.debuffRedWeak||0;
+      u.debuffRedPct=raw.debuffRedPct||0;
       u.formId=raw.formId||null;
       var ma=mf.unitAtk[u.c+","+u.r];
       u.atk=ma?attackAnimState({atkAt:ma.at,atkDx:ma.dx,atkDy:ma.dy,

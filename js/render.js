@@ -939,10 +939,10 @@ function drawBoard(c,geo,view){
       c.strokeText("⏰+1",ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
       c.fillStyle="#7bf0a8";c.fillText("⏰+1",ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
     }
-    if(u.debuffCurse||u.debuffCharm||u.debuffStun){
+    if(u.debuffCurse||u.debuffCharm||u.debuffStun||u.debuffBlue||u.debuffRedWeak){
       c.save();c.font="17px Nunito,sans-serif";c.textAlign="center";
-      var dIcon=u.debuffStun?"💫":u.debuffCurse?"🔮":"✨";
-      c.strokeStyle=u.debuffCurse?"rgba(168,85,247,.9)":u.debuffStun?"rgba(94,234,212,.9)":"rgba(240,171,252,.9)";
+      var dIcon=u.debuffStun?"💫":u.debuffCurse?"🔮":u.debuffRedWeak?"🗡️":u.debuffBlue?"🔵":"✨";
+      c.strokeStyle=u.debuffCurse?"rgba(168,85,247,.9)":u.debuffStun?"rgba(94,234,212,.9)":u.debuffRedWeak?"rgba(244,63,94,.95)":u.debuffBlue?"rgba(56,189,248,.95)":"rgba(240,171,252,.9)";
       c.lineWidth=3.5;c.beginPath();c.ellipse(ctr.x,ctr.y-2,54,49,0,0,6.29);c.stroke();
       c.fillText(dIcon,ctr.x-geo.CW/2+16,ctr.y-geo.CH/2+20);
       c.restore();

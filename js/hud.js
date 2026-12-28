@@ -337,7 +337,7 @@ function mergeUnits(fromC,fromR,toC,toR){
     G.board[key(toC,toR)],{});
   refOnFusion([sel,clicked],G.board[key(toC,toR)]);
   triggerDebuffFusionPlayer([sel.species,clicked.species,newSpecies],
-    G.board[key(toC,toR)]);
+    G.board[key(toC,toR)],[sel,clicked]);
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();

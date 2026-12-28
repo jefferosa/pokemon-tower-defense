@@ -538,9 +538,9 @@ FORM_PATHS.xerneas=[
    fx:{dmgMul:1.12, mastery:true, xerneasUnion:true, aura:"#4cc96f"}}
 ];
 /* Debuffs: formas únicas do Nv. 15. */
-FORM_PATHS.xatu=[{id:"xama-supremo",name:"Xatu Xamã Supremo",dex:178,chibiKey:"178-supreme",types:["psychic","flying"],type:"psychic",ability:"Ritual Supremo",abilityKind:"psychic",desc:"O ritual atinge também as cartas vizinhas do alvo e a redução de fusão é garantida. +12% de dano.",fx:{dmgMul:1.12,mastery:true,xatuSupreme:true,aura:"#14b8a6"}}];
+FORM_PATHS.xatu=[{id:"xama-supremo",name:"Xatu Xamã Supremo",dex:178,chibiKey:"178-supreme",types:["psychic","flying"],type:"psychic",ability:"Ritual Supremo",abilityKind:"psychic",desc:"PvP: o ritual atinge também as cartas vizinhas do alvo. Campanha/cooperativo: sobe também uma carta vizinha da promovida (sem vizinha elegível, a promovida sobe mais um nível). +12% de dano.",fx:{dmgMul:1.12,mastery:true,xatuSupreme:true,aura:"#14b8a6"}}];
 FORM_PATHS.mismagius=[{id:"bruxa-suprema",name:"Mismagius Bruxa Suprema",dex:429,chibiKey:"429",types:["ghost"],type:"ghost",ability:"Maldição Suprema",abilityKind:"ghost",desc:"Amaldiçoa e encanta ao mesmo tempo em qualquer modo, com efeitos mais fortes. +12% de dano.",fx:{dmgMul:1.12,mastery:true,mismagiusSupreme:true,aura:"#a855f7"}}];
-FORM_PATHS.aegislash=[{id:"espadas-supremas",name:"Aegislash Espadas Supremas",dex:681,chibiKey:"681-blade",types:["steel","ghost"],type:"steel",ability:"Duas Espadas",abilityKind:"steel",desc:"Escudo azul e espada vermelha ativos ao mesmo tempo. +12% de dano.",fx:{dmgMul:1.12,mastery:true,aegislashSupreme:true,aura:"#f59e0b"}}];
+FORM_PATHS.aegislash=[{id:"espadas-supremas",name:"Aegislash Espadas Supremas",dex:681,chibiKey:"681-blade",types:["steel","ghost"],type:"steel",ability:"Duas Espadas",abilityKind:"steel",desc:"Escudo azul e espada vermelha jogados ao mesmo tempo a cada período (no cooperativo, as duas dão o buff azul). +12% de dano.",fx:{dmgMul:1.12,mastery:true,aegislashSupreme:true,aura:"#f59e0b"}}];
 FORM_PATHS.spiritomb=[{id:"hex-supremo",name:"Spiritomb Hex Supremo",dex:442,chibiKey:"442",types:["ghost","dark"],type:"ghost",ability:"Hex Supremo",abilityKind:"ghost",desc:"O Hex alcança também as diagonais e a chance de abate aumenta. +12% de dano.",fx:{dmgMul:1.12,mastery:true,spiritombSupreme:true,aura:"#22c55e"}}];
 FORM_PATHS.froslass=[{id:"nevasca-suprema",name:"Froslass Nevasca Suprema",dex:478,chibiKey:"478",types:["ice","ghost"],type:"ice",ability:"Nevasca Suprema",abilityKind:"ice",desc:"Nevasca mais frequente, mais forte e com chance de congelar. +12% de dano.",fx:{dmgMul:1.12,mastery:true,froslassSupreme:true,aura:"#7dd3fc"}}];
 FORM_PATHS.ariados=[{id:"teia-suprema",name:"Ariados Teia Suprema",dex:168,chibiKey:"168",types:["bug","poison"],type:"bug",ability:"Teia Suprema",abilityKind:"bug",desc:"Teias extras, mais lentidão e mais dano recebido; monstros presos também são envenenados. +12% de dano.",fx:{dmgMul:1.12,mastery:true,ariadosSupreme:true,aura:"#a855f7"}}];
@@ -713,12 +713,12 @@ var TALENT_TREES={
      T("👥","Gêmeo das Sombras","Quando um chefe surge, cada um dos até 6 Giratina de maior classe cria uma Sombra no caminho que copia o ataque do original por 15s, com 20% do dano. Em mini-chefe, 15% de chance por Giratina de maior classe.",{giratinaTwin:true})]
   ]},
   xatu:{formKey:"xatu",rows:[
-    [T("⏳","Ritual Apressado","A redução de fusão acontece bem mais cedo após o atordoamento.",{xatuFast:true}),
-     T("💫","Transe Profundo","O atordoamento do ritual dura o dobro.",{xatuLongStun:true})],
-    [T("📉","Queda Dupla","35% de chance de reduzir 2 níveis de fusão em vez de 1.",{xatuDoubleDemote:true}),
+    [T("⏳","Ritual Apressado","PvP: a redução de fusão acontece bem mais cedo. Campanha/cooperativo: a carta promovida ganha +25% de velocidade de ataque por 8s.",{xatuFast:true}),
+     T("💫","Transe Profundo","PvP: o atordoamento dura o dobro. Campanha/cooperativo: a carta promovida ganha +25% de dano por 8s.",{xatuLongStun:true})],
+    [T("📉","Queda Dupla","35% de chance de o ritual valer 2 níveis de fusão em vez de 1 (reduz no PvP, sobe na campanha/cooperativo).",{xatuDoubleDemote:true}),
      T("🧪","Roubo de Mana","O ritual rouba mana do oponente no PvP e gera mana nos outros modos.",{xatuMana:true})],
-    [T("🌀","Ritual em Área","O ritual também atordoa as cartas vizinhas do alvo por menos tempo.",{xatuArea:true}),
-     T("🛡️","Totem Protetor","Fundir o Xatu limpa efeitos negativos das suas cartas.",{xatuCleanse:true})]
+    [T("🌀","Ritual em Área","PvP: também atordoa as vizinhas do alvo. Campanha/cooperativo: também sobe uma vizinha da carta promovida.",{xatuArea:true}),
+     T("🛡️","Totem Protetor","Fundir o Xatu limpa efeitos negativos temporários das suas cartas (não remove a espada vermelha, que só sai fundindo).",{xatuCleanse:true})]
   ]},
   mismagius:{formKey:"mismagius",rows:[
     [T("🌑","Maldição Longa","A maldição dura mais tempo e enfraquece ainda mais.",{mismagiusLongCurse:true}),
@@ -729,12 +729,12 @@ var TALENT_TREES={
      T("💜","Bênção da Bruxa","O aliado encantado também ganha chance de crítico.",{mismagiusCharmCrit:true})]
   ]},
   aegislash:{formKey:"aegislash",rows:[
-    [T("🔵","Escudo Azul","O bônus de dano aos vizinhos na forma Escudo fica mais forte.",{aegislashBlueStrong:true}),
-     T("🔴","Espada Vermelha","A marca da forma Espada faz o alvo receber ainda mais dano.",{aegislashRedStrong:true})],
-    [T("🔄","Troca Rápida","Alterna de forma bem mais rápido.",{aegislashFastStance:true}),
-     T("⚖️","Equilíbrio","A forma inativa continua valendo com metade da força.",{aegislashBalance:true})],
-    [T("🛡️","Muralha Viva","Vizinhos na forma Escudo também ganham velocidade de ataque.",{aegislashBlueRate:true}),
-     T("🗡️","Marca Profunda","A marca vermelha acumula até 3 vezes no mesmo alvo.",{aegislashRedStacks:true})]
+    [T("🔵","Escudo Azul","O buff azul numa carta aleatória do seu campo fica mais forte (vale também para a vermelha no cooperativo).",{aegislashBlueStrong:true}),
+     T("🔴","Espada Vermelha","O enfraquecimento vermelho fica mais forte (PvP/campanha; no cooperativo a vermelha dá o buff azul).",{aegislashRedStrong:true})],
+    [T("🔄","Troca Rápida","Alterna de forma e joga as espadas bem mais rápido (a cada 4s).",{aegislashFastStance:true}),
+     T("⚖️","Equilíbrio","A espada da forma inativa também é jogada, com metade da força.",{aegislashBalance:true})],
+    [T("🛡️","Muralha Viva","A carta com o buff azul também ganha velocidade de ataque.",{aegislashBlueRate:true}),
+     T("🗡️","Marca Profunda","O enfraquecimento vermelho acumula até 3 vezes no mesmo alvo (fundir continua removendo tudo).",{aegislashRedStacks:true})]
   ]},
   spiritomb:{formKey:"spiritomb",rows:[
     [T("👁️","Hex Certeiro","A chance de abate instantâneo dos vizinhos aumenta.",{spiritombHexChance:true}),

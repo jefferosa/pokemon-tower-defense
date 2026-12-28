@@ -2590,3 +2590,31 @@ Reforço:
 
 Atualização obrigatória 2.00, contentVersion 101, sem APK novo
 e sem SQL novo. Força real só confirma no aparelho.
+
+## Recorte do Mewtwo corrigido (2.01)
+
+Relato com print do detalhe da carta: "Mewtwo está com uma
+parte que não foi cortada" — um pedaço branco sem recortar
+atrás do corpo/cauda, à esquerda da sprite parada.
+
+Causa: na folha `assets/sprites-chibi/sheet-1.webp`, a região
+cercada pelo contorno da cauda e da cabeça do Mewtwo parado
+(dex 150) tinha ficado opaca branca em vez de transparente.
+Removida só essa região (983 px, caixa relativa x 35–84,
+y 75–148 no recorte 256×226), preservando o chibi e o
+contorno grosso; a folha foi reencodada em WebP qualidade 92
+(799.810 → 941.300 bytes) para não degradar as demais
+sprites na recompressão.
+
+Conferência visual sobre fundo laranja e escuro: Mewtwo
+parado sem o resto branco; pose de ataque
+(`attack-1.webp`) já estava transparente na mesma região;
+formas Nirvana e Mega Mewtwo Y sem o defeito (o branco do
+Nirvana é o halo intencional). Auditoria das vizinhas da
+mesma fileira da folha (147, 148, 149, 151, 169, 172, 220) e
+da folha inteira sobre fundo laranja: nenhum outro resto
+branco de recorte — os brancos restantes são corpo/barriga
+intencionais das sprites. Sem mudar regras.
+
+Atualização obrigatória 2.01, contentVersion 102, sem APK novo
+e sem SQL novo. Recorte no aparelho só confirma após publicar.

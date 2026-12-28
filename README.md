@@ -2618,3 +2618,41 @@ intencionais das sprites. Sem mudar regras.
 
 Atualização obrigatória 2.01, contentVersion 102, sem APK novo
 e sem SQL novo. Recorte no aparelho só confirma após publicar.
+
+
+## Sprites de estado do Mewtwo (2.02)
+
+Pedido: "Ele tbm deve ter duas outras sprites, uma pra quando
+ativa o incremento de mana e outra pra quando fica na
+interceção".
+
+Duas sprites chibi novas (parado + pose de ataque própria),
+geradas a partir da sprite atual e conferidas sobre fundo
+laranja e escuro, sem resto de recorte, nas células livres da
+fileira 1 das folhas `sheet-3.webp`/`attack-3.webp`
+(chaves `150-increment` e `150-harmony`):
+
+- **Incremento ativo**: forma dourada de meditação — palmas
+  juntas, halo circular dourado atrás da cabeça, orbes
+  dourados e olhos violeta-dourados; ataque com palma
+  empurrando orbe dourado-violeta. Volta à sprite normal ao
+  expirar os 10s.
+- **Interseção/Harmonia**: braços abertos em equilíbrio com
+  cruz de luz rosa-violeta (feixe vertical + horizontal) atrás
+  do corpo e olhos rosa; ataque com as duas mãos disparando a
+  cruz de energia. Volta ao normal ao sair do cruzamento ou
+  fundir.
+- **Prioridade**: se os dois estados coincidirem, vence a
+  sprite da Harmonia e o Incremento continua sinalizado pelo
+  anel dourado pulsante. O estado vence temporariamente a
+  forma de talento (Nirvana/Mega Mewtwo Y), que volta ao
+  expirar/sair da cruz. Sem texto sobre a carta; o selo 🧘 e
+  os anéis redundantes saíram (o anel dourado só fica no caso
+  combinado).
+- Vale jogador, bot, espelho online e parceiro do cooperativo:
+  os campos `increment`/`harmony` já viajavam em todas as
+  visões/snapshots, então a sincronia visual acompanha sem SQL
+  novo. Unidade arrastada também mostra o estado.
+
+Atualização obrigatória 2.02, contentVersion 103, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.

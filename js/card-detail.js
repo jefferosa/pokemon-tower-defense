@@ -552,8 +552,11 @@ var CardDetail={
          status.state==="switchable"?"Toque para ativar":
          "🔒 "+status.reason)+'</span>';
     return '<section class="talent-desc-box" aria-live="polite">'+
-      '<div class="talent-desc-head"><b>'+def.name+'</b>'+
-        '<span class="talent-desc-meta">'+coreIconHTML(def.element,"core-sm")+' '+def.cost+' '+coreName(def.element)+' · você tem '+coreCount(def.element)+'</span>'+action+'</div>'+
+      '<div class="talent-desc-head"><b>'+def.name+'</b></div>'+
+      '<div class="talent-desc-sub"><span class="talent-desc-meta">'+
+        coreIconHTML(def.element,"core-sm")+' '+def.cost+' '+
+        coreName(def.element)+' · você tem '+coreCount(def.element)+
+        '</span>'+action+'</div>'+
       '<p>'+this.talentDescHTML(def.desc)+'</p></section>';
   },
 

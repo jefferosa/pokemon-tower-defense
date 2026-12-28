@@ -230,11 +230,11 @@ http://localhost:8000.
   Eevee +7% de dano de todos, Mew +10% dano e +5% velocidade de todos,
   Zubat gera +1 de mana a cada 5s. O buff cresce com o nível de fusão (até ×3,1 no nível 7). **Sincronia Mental (alinhamento de UMA lendária):** só o **Mewtwo**
   ganha bônus por alinhar — nenhuma outra carta ganha nada em linha.
-  Mewtwo consecutivos na **horizontal** ganham **+35% de dano** (3),
-  **+55%** (4) ou **+85%** (5); **coluna vertical** de 3 ganha
-  **+35% de velocidade de ataque**. O Mewtwo no **cruzamento** entra
-  em **✦ Harmonia**: recebe os dois bônus, **+50% de dano adicional**
-  e ataques **em área** (raio 96, vizinhos com 55% do dano), com anel
+  Mewtwo consecutivos na **horizontal** ganham **+200% de dano**;
+  **coluna vertical** de 3 ganha **+100% de velocidade de ataque**.
+  O Mewtwo no **cruzamento** entra em **✦ Harmonia**: recebe os
+  dois bônus, **+150% de dano adicional** e ataques **em área**
+  (raio 96, vizinhos com 25% do dano), com anel
   e selo próprios; linhas horizontal (rosa) e vertical (violeta) são
   desenhadas no tabuleiro e no espelho. Talentos do Mewtwo ampliam os
   bônus. Vale em PvP, bot, campanha e cooperativo; o bot só busca
@@ -2544,3 +2544,49 @@ escrita repetida, teto de partículas, espelho PvP espaçado):
 
 Atualização obrigatória 1.99, contentVersion 100, sem APK novo
 e sem SQL novo. Nitidez/FPS reais só confirmam no aparelho.
+
+## Mewtwo e Giratina fortalecidos (2.00)
+
+Relato: "Tanto o Mewtwo quanto o Giratina estão muito fracos",
+com prints de atributos das referências (Monge: dano 626,
+intervalo 0,7s, horizontal +200%, vertical +100%, interseção
++150%, área 25%, Incremento 27,5%, duração 10s, recarga 7s;
+Caçadora: dano 1138+342, intervalo 0,45s, bônus por classe
+3,5%, 20 classes +60%, 35 classes +100%, ricochetes 4).
+
+Diagnóstico (nível de coleção 7, fusão 1, alvo único, sem
+talentos/formação): os bônus de formação do Mewtwo e os de
+classe do Giratina **já valiam** nos números das referências
+(jogador, bot e parceiro pelo mesmo motor); o problema era o
+dano base ancorado abaixo da escala — Mewtwo 430 (DPS ≈ 614,
+abaixo do Moltres ≈ 654 e perto das épicas Gengar ≈ 542 /
+Dragonite ≈ 539) e Giratina 170 (DPS ≈ 391 com total 1,
+abaixo das épicas), com projéteis seguintes a 20% e
+ricochete a 40%.
+
+Reforço:
+
+- **Mewtwo:** dano 430+32/nível → **626+47/nível** (Nv. 15:
+  686 → 1.002); DPS solo Nv. 7 ≈ 614 → **≈ 894**, Nv. 15
+  ≈ 980 → **≈ 1.431**. Dano bônus 150+11 → 219+16. Formação
+  inalterada (+200%/+100%/+150%/área 25%, Incremento 27,5%
+  +2,5%/nível por 10s, recarga 7s, herói 5,5% +0,5%/nível):
+  horizontal ≈ 2.683 DPS, vertical ≈ 1.789, Harmonia
+  (cruzamento) ≈ 8.057 + área — exige 5 Mewtwo em cruz.
+- **Giratina:** dano 170+18/nível → **340+36/nível** (Nv. 15:
+  314 → 628); DPS solo Nv. 7 (total 1) ≈ 391 → **≈ 782**,
+  Nv. 15 ≈ 722 → **≈ 1.444**. Dano bônus 60+6 → 119+13.
+  Projéteis seguintes 20% → **50%**, ricochete 40% → **60%**
+  (até 4 inimigos), nos três lados (jogador, bot, parceiro e
+  Sombras). Bônus por total inalterado: +3,5%/ponto, total 20
+  +60%, total 35 forma Origem +100%.
+- Comparação Nv. 7 solo: Mewtwo ≈ 894 e Giratina ≈ 782 DPS
+  ficam acima de Moltres (≈ 654), Zapdos sem carga (≈ 518,
+  sem contar cadeia/cargas) e Charizard Lendário (500, sem
+  cone/queimadura) e bem acima das épicas de dano (≈ 470–542)
+  — escada lendária > épica mantida, com os dois no topo do
+  dano de alvo único, como as referências. Com formação/total
+  altos eles disparam, que é a identidade das duas cartas.
+
+Atualização obrigatória 2.00, contentVersion 101, sem APK novo
+e sem SQL novo. Força real só confirma no aparelho.

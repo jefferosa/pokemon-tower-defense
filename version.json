@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "6 cartas novas de debuff (Xatu, Mismagius, Aegislash, Spiritomb, Froslass e Ariados), todas as cartas com habilidade própria no molde de referência, Giratina, Charizard Fênix, Mew Arlequim e otimizações de desempenho.",
-  "contentVersion": 94,
-  "contentVersionName": "1.93",
+  "changelog": "Xatu sobe carta aleatória na campanha e do parceiro no cooperativo; espada azul buffa carta aleatória própria, vermelha enfraquece até fundir no PvP e vira buff azul no cooperativo.",
+  "contentVersion": 95,
+  "contentVersionName": "1.94",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.93"
+  "version": "1.94"
 }

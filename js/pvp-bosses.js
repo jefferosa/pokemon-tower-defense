@@ -25,35 +25,35 @@ var PVP_BOSS_FIRST_AT_S=60;   /* o primeiro chega com 1:00 de partida */
 
 var PVP_BOSSES=[
   {id:"mrmime", name:"Mr. Mime", dex:122, type:"fairy", icon:"🎭",
-   ability:"Pantomima", short:"Embaralha cartas", cooldown:12, firstDelay:6,
-   desc:"A cada 12s, embaralha as posições dos seus Pokémon no tabuleiro."},
+   ability:"Pantomima", short:"Embaralha cartas", cooldown:10, firstDelay:3,
+   desc:"A cada 10s, embaralha as posições dos seus Pokémon no tabuleiro."},
   {id:"mewtwo", name:"Mewtwo", dex:150, type:"psychic", icon:"🧠",
-   ability:"Dreno Psíquico", short:"Baixa nível", cooldown:15, firstDelay:7,
-   desc:"A cada 15s, abaixa 1 nível de mana (1 a 5) da sua carta mais alta na partida — não mexe no nível de fusão das unidades em campo. Se todas estiverem no L.1, rouba 10 de mana."},
+   ability:"Dreno Psíquico", short:"Baixa nível", cooldown:12, firstDelay:3.5,
+   desc:"A cada 12s, abaixa 1 nível de mana (1 a 5) da sua carta mais alta na partida — não mexe no nível de fusão das unidades em campo. Se todas estiverem no L.1, rouba 25 de mana."},
   {id:"gengar", name:"Gengar", dex:94, type:"ghost", icon:"💤",
-   ability:"Pesadelo", short:"Congela Pokémon", cooldown:14, firstDelay:6,
-   desc:"A cada 14s, faz 2 dos seus Pokémon dormirem por 3s (não atacam)."},
+   ability:"Pesadelo", short:"Dorme Pokémon", cooldown:11, firstDelay:3,
+   desc:"A cada 11s, faz 3 dos seus Pokémon dormirem por 3,5s (não atacam)."},
   {id:"alakazam", name:"Alakazam", dex:65, type:"psychic", icon:"🚫",
-   ability:"Barreira Psíquica", short:"Bloqueia invocar", cooldown:16, firstDelay:7,
-   desc:"A cada 16s, bloqueia Invocar e subir cartas por 6s."},
+   ability:"Barreira Psíquica", short:"Bloqueia invocar", cooldown:13, firstDelay:3.5,
+   desc:"A cada 13s, bloqueia Invocar e subir cartas por 7s."},
   {id:"electrode", name:"Electrode", dex:101, type:"electric", icon:"🔋",
-   ability:"Curto-Circuito", short:"Rouba mana", cooldown:10, firstDelay:5,
-   desc:"A cada 10s, rouba 12 da sua mana."},
+   ability:"Curto-Circuito", short:"Rouba mana", cooldown:8, firstDelay:2.5,
+   desc:"A cada 8s, rouba 25 da sua mana."},
   {id:"chansey", name:"Chansey", dex:113, type:"normal", icon:"💗",
-   ability:"Cura em Massa", short:"Cura monstros", cooldown:8, firstDelay:6,
-   desc:"A cada 8s, cura a si mesma em 2,5% da vida máxima (não há outros monstros em campo durante o chefe)."},
+   ability:"Cura em Massa", short:"Cura a si mesma", cooldown:7, firstDelay:3,
+   desc:"A cada 7s, cura a si mesma em 4% da vida máxima (não há outros monstros em campo durante o chefe)."},
   {id:"kangaskhan", name:"Kangaskhan", dex:115, type:"normal", icon:"🦘",
-   ability:"Filhotes", short:"Absorve filhotes", cooldown:12, firstDelay:6,
-   desc:"A cada 12s, absorve 3 Cubone filhotes e ganha HP (nenhum monstro além do chefe fica em campo)."},
+   ability:"Filhotes", short:"Absorve filhotes", cooldown:10, firstDelay:3,
+   desc:"A cada 10s, absorve 4 Cubone filhotes e ganha HP (nenhum monstro além do chefe fica em campo)."},
   {id:"snorlax", name:"Snorlax", dex:143, type:"normal", icon:"😴",
    ability:"Ronco Sísmico", short:"Silencia suporte", aura:"silence",
    desc:"Enquanto estiver vivo, silencia seu suporte e a Harmonia do Mewtwo."},
   {id:"muk", name:"Muk", dex:89, type:"poison", icon:"☠️",
-   ability:"Névoa Tóxica", short:"−25% de dano", aura:"weaken",
-   desc:"Enquanto estiver vivo, seus Pokémon causam 25% menos dano."},
+   ability:"Névoa Tóxica", short:"−35% de dano", aura:"weaken",
+   desc:"Enquanto estiver vivo, seus Pokémon causam 35% menos dano."},
   {id:"arcanine", name:"Arcanine", dex:59, type:"fire", icon:"💨",
    ability:"Fúria Veloz", short:"Monstros rápidos", aura:"haste",
-   desc:"Enquanto estiver vivo, ele mesmo anda 15% mais rápido (não há outros monstros em campo durante o chefe)."}
+   desc:"Enquanto estiver vivo, ele mesmo anda 30% mais rápido (não há outros monstros em campo durante o chefe)."}
 ];
 function pvpBossById(id){
   for(var i=0;i<PVP_BOSSES.length;i++)if(PVP_BOSSES[i].id===id)return PVP_BOSSES[i];
@@ -159,8 +159,8 @@ function pvpBossAura(enemies,time){
     if(!def||!def.aura)return;
     aura.active.push(def);
     if(def.aura==="silence")aura.silenced=true;
-    else if(def.aura==="weaken")aura.unitDmgMul*=0.75;
-    else if(def.aura==="haste"){aura.enemySpeedMul*=1.35;aura.bossSpeedMul*=1.15;}
+    else if(def.aura==="weaken")aura.unitDmgMul*=0.65;
+    else if(def.aura==="haste"){aura.enemySpeedMul*=1.35;aura.bossSpeedMul*=1.30;}
   });
   return aura;
 }
@@ -211,7 +211,7 @@ function castPvpBossAbility(side,boss,def){
     }
     var newBoard={};
     units.forEach(function(u,idx){
-      u.c=cells[idx][0];u.r=cells[idx][1];u.pop=Math.max(u.pop||0,0.8);
+      u.c=cells[idx][0];u.r=cells[idx][1];u.pop=Math.max(u.pop||0,0.8);u.bossHitUntil=side.time+1.2;u.bossHitIcon=def.icon;
       newBoard[u.c+","+u.r]=u;
     });
     /* O adaptador troca a referência do tabuleiro do lado. */
@@ -229,17 +229,18 @@ function castPvpBossAbility(side,boss,def){
     });
     if(best!==null){
       side.cardLevels[best]=bestLevel-1;
+      units.forEach(function(u){if(u.species===best){u.bossHitUntil=side.time+1.2;u.bossHitIcon=def.icon;u.pop=Math.max(u.pop||0,0.8);}});
       if(side.onCardLevelsChanged)side.onCardLevelsChanged();
       text=def.icon+" Mewtwo baixou o nível de mana de "+SPECIES[best].names[0]+
         " para o L."+(bestLevel-1)+"!";
     }else{
-      var stolen=Math.min(10,Math.floor(side.getMana()));
+      var stolen=Math.min(25,Math.floor(side.getMana()));
       side.setMana(side.getMana()-stolen);
       text=def.icon+" Mewtwo drenou "+stolen+" da sua mana!";
     }
   }else if(def.id==="gengar"){
     var awake=units.filter(function(u){return !(u.frozenUntil>side.time)&&!((u.sleepUntil||0)>side.time);});
-    var count=Math.min(strong?3:2,awake.length);
+    var count=Math.min(strong?4:3,awake.length);
     var slept=0, shielded=0;
     for(var f=0;f<count;f++){
       var pickIdx=Math.floor(rng()*awake.length);
@@ -247,7 +248,7 @@ function castPvpBossAbility(side,boss,def){
       if(typeof consumeEngineerShield==="function"&&consumeEngineerShield(victim)){
         shielded++;continue;
       }
-      victim.frozenUntil=side.time+(strong?3.5:3);
+      victim.frozenUntil=side.time+(strong?4:3.5); victim.bossHitUntil=side.time+1.2; victim.bossHitIcon=def.icon;
       victim.pop=Math.max(victim.pop||0,0.7);
       slept++;
     }
@@ -255,23 +256,23 @@ function castPvpBossAbility(side,boss,def){
     text=def.icon+" Gengar fez "+slept+" Pokémon seu"+(slept!==1?"s":"")+" dormir!"+
       (shielded?" 🛡️ "+shielded+" escudo bloqueou.":"");
   }else if(def.id==="alakazam"){
-    side.setSummonLockUntil(side.time+(strong?7:6));
+    side.setSummonLockUntil(side.time+(strong?8:7));
     text=def.icon+" Alakazam bloqueou Invocar/subir cartas por "+
-      (strong?7:6)+"s!";
+      (strong?8:7)+"s!";
   }else if(def.id==="electrode"){
-    var amount=Math.min(strong?16:12,Math.floor(side.getMana()));
+    var amount=Math.min(strong?35:25,Math.floor(side.getMana()));
     side.setMana(side.getMana()-amount);
     text=def.icon+" Electrode roubou "+amount+" da sua mana!";
   }else if(def.id==="chansey"){
     /* Só o chefe fica em campo: a cura vai para ela mesma. */
     if(boss.hp>=boss.maxHp)return;
-    var heal=boss.maxHp*(strong?0.035:0.025);
+    var heal=boss.maxHp*(strong?0.055:0.04);
     boss.hp=Math.min(boss.maxHp,boss.hp+heal);
     text=def.icon+" Chansey se curou em "+Math.round(heal)+" de HP!";
   }else if(def.id==="kangaskhan"){
     /* Nenhum monstro além do chefe: os filhotes são absorvidos na
        hora e viram HP, como na chegada do chefe. */
-    var qty=strong?4:3;
+    var qty=strong?5:4;
     /* Mesmo valor por monstro da absorção do nascimento, sobre o
        HP base idêntico dos dois lados. */
     var gain=qty*(boss.baseHp||0)*PVP_BOSS_ABSORB_PER_MONSTER;
@@ -281,5 +282,6 @@ function castPvpBossAbility(side,boss,def){
     text=def.icon+" Kangaskhan absorveu "+qty+" Cubone: +"+
       Math.round(gain)+" HP!";
   }
-  if(text&&side.onEvent)side.onEvent(text,boss);
+  if(text){boss.abilityFlashUntil=side.time+1.4;boss.abilityCastCount=(boss.abilityCastCount||0)+1;
+    if(side.onEvent)side.onEvent(text,boss);}
 }

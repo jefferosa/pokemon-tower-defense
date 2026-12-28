@@ -980,6 +980,13 @@ function drawBoard(c,geo,view){
       c.fillText("🫧",ctr.x+geo.CW/2-18,ctr.y-geo.CH/2+22);
       c.restore();
     }
+    if(u.bossHit){
+      c.save();c.font="22px Nunito,sans-serif";c.textAlign="center";
+      c.beginPath();c.arc(ctr.x+geo.CW/2-20,ctr.y-geo.CH/2+22,17,0,6.29);
+      c.fillStyle="rgba(190,18,60,.88)";c.fill();
+      c.strokeStyle="#fda4af";c.lineWidth=2.5;c.stroke();
+      c.fillText(u.bossHit,ctr.x+geo.CW/2-20,ctr.y-geo.CH/2+30);c.restore();
+    }
     if((u.frozen||u.sleeping)&&!u.iceFrozen){
       /* Dormindo/congelado: não ataca (Abra após trocar idem). */
       c.font="19px Nunito,sans-serif";c.textAlign="center";
@@ -1263,6 +1270,21 @@ function drawBoard(c,geo,view){
         c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
         c.strokeText(hpTxt,hpX,barY+17);c.fillStyle="#fff";c.fillText(hpTxt,hpX,barY+17);
       }
+      if(e.bossId&&e.abilityShort){
+        var flash=(e.abilityFlashUntil||0)>time;
+        var abTxt=e.abilityIcon+" "+e.abilityShort+
+          (typeof e.nextAbilityAt==="number"
+            ?" · "+Math.max(0,Math.ceil(e.nextAbilityAt-time))+"s":" · ativa");
+        c.font="900 15px Nunito,sans-serif";c.textAlign="center";
+        var abHalf=Math.min(340,c.measureText(abTxt).width/2);
+        var abX=Math.max(abHalf+10,Math.min(710-abHalf,pos.x));
+        var abY=Math.max(24,Math.min(geo.H-14,barY+36));
+        c.fillStyle=flash?"rgba(190,18,60,.92)":"rgba(30,10,50,.78)";
+        roundRectOn(c,abX-abHalf-8,abY-17,(abHalf+8)*2,23,11);c.fill();
+        c.strokeStyle=flash?"#fda4af":"rgba(253,164,175,.8)";c.lineWidth=1.8;
+        roundRectOn(c,abX-abHalf-8,abY-17,(abHalf+8)*2,23,11);c.stroke();
+        c.fillStyle="#fff";c.fillText(abTxt,abX,abY);c.textAlign="left";
+      }
     }else{
       var bw2=e.size*1.8, barY2=Math.max(12,pos.y-e.size-24);
       c.fillStyle="rgba(0,0,0,.45)";roundRectOn(c,pos.x-bw2/2,barY2,bw2,8,4);c.fill();
@@ -1342,6 +1364,7 @@ function draw(){
       heroBubble:G.time<(u.heroBubbleUntil||0)?(u.heroBubbleKind||"charizard"):null,
       frozen:(u.frozenUntil||0)>G.time,sleeping:((u.sleepUntil||0)>G.time),
       iceFrozen:!!u.iceFrozen,
+      bossHit:(u.bossHitUntil||0)>G.time?(u.bossHitIcon||"👑"):null,
       cursed:(u.cursedUntil||0)>G.time,slime:(u.slimeUntil||0)>G.time,
       meteorMark:(u.meteorMarkUntil||0)>G.time,
       fusionMark:(u.fusionMarkUntil||0)>G.time,

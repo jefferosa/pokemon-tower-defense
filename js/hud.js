@@ -39,7 +39,9 @@ function bossCountdownInfo(){
         /* A faixa central já mostra espera/chefe em campo; aqui fica
            um selo só, com a habilidade do chefe vivo. */
         mini:"",
-        boss:activeDef?(activeDef.icon+" "+activeDef.short):"",
+        boss:activeDef?(activeDef.icon+" "+activeDef.name+": "+activeDef.short+
+          (typeof active.nextAbilityAt==="number"
+            ?" · "+Math.max(0,Math.ceil(active.nextAbilityAt-G.time))+"s":" · ativa")):"",
         miniImminent:false,
         bossImminent:!!activeDef
       };

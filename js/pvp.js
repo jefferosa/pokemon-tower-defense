@@ -815,7 +815,11 @@ BotSim.prototype.bossSide=function(){
     setSummonLockUntil:function(t){self.summonLockUntil=t;},
     setBoard:function(b){self.board=b;},
     spawnMinion:function(spec,dist){self.addEnemy(spec,dist);},
-    onEvent:function(){/* efeito aparece no espelho do tabuleiro */},
+    onEvent:function(text,boss){
+      self.fxFloats=self.fxFloats||[];
+      self.fxFloats.push({x:boss.x||360,y:Math.max(60,(boss.y||200)-70),
+        text:text,color:"#fda4af",size:17,life:1.4});
+    },
     onCardLevelsChanged:function(){}
   };
 };
@@ -2695,7 +2699,7 @@ var PVP={
           .replace(/Chansey se curou em (\d+) de HP!/, "💗 +$1 HP")
           .replace(/Kangaskhan absorveu (\d+) Cubone: \+(\d+) HP!/, "🌀 +$2 HP");
         addFloat(Math.max(120,Math.min(600,boss.x||360)),
-          Math.max(90,(boss.y||BY+120)-70),short,"#fda4af",15);
+          Math.max(90,(boss.y||BY+120)-70),short,"#fda4af",19);
         updateHUD();
         PVP.notifyLocalChange();
       }
@@ -3016,6 +3020,7 @@ var PVP={
             aura:disp.form?disp.form.fx.aura:null,
             formId:disp.form?disp.form.id:null,
             frozen:(u.frozenUntil||0)>bot.time,
+            bossHit:(u.bossHitUntil||0)>bot.time?(u.bossHitIcon||"👑"):null,
             buffed:!!b.buffed,isSupport:!!b.isSupport,alignSize:b.alignSize||0,
             alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
             fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
@@ -3190,7 +3195,11 @@ var PVP={
     if(!friendly&&window.Account&&Account.syncPublicStats)
       Account.syncPublicStats();
     var arenaN=arenaPowerLevel(arenaBefore.n);
-    var coins=friendly?0:(won?700+arenaN*250:250+arenaN*50);
+    /* 1.88 (Jefferson): PvP NÃO dá carta/cópia — cartas vêm de
+       missões, baús, carreira e recompensas de troféus (Trilha/
+       subir de arena). Vitória/derrota pagam só troféus + ouro
+       (ouro um pouco maior para compensar a saída das cópias). */
+    var coins=friendly?0:(won?900+arenaN*300:300+arenaN*75);
     /* Vitória comum não farma gema/núcleo: prêmio grande é
        SUBIR de arena (uma vez por arena), missões e passe. */
     var gems=0;
@@ -3207,19 +3216,6 @@ var PVP={
       }
       if(won){trackMission("battleWon",1);trackMission("pvpWon",1);}
       addPassXp(won?20:8);
-    }
-    var copiesTxt="";
-    if(won&&!friendly){
-      var rarity=rollRarity({lendarioW:0,epicoW:0.14,raroW:0.36}); /* lendário só por baú/loja */
-      var pool=poolForRarity(rarity);
-      if(pool.length){
-        var rewards=[];
-        var qty=rarity==="epico"?3:rarity==="raro"?12:30;
-        grantCard(pick(pool),qty,rewards);
-        copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+formatNumber(rewards[0].qty)+
-          (rarity==="lendario"?" 👑 LENDÁRIO!":"")+
-          (rewards[0].isNew?(rewards[0].rarity==="lendario"?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
-      }
     }
     var reasonTxt={
       "hearts":"Seus 3 corações acabaram.",
@@ -3304,8 +3300,7 @@ var PVP={
     $("resultRewards").innerHTML=friendly
       ?"🤝 Amistosa: <b>sem recompensa</b> — só pela diversão!"
       :"Recompensas: <b>🪙 +"+formatNumber(coins)+"</b>"+
-        (gems?" · <b>💎 +"+gems+"</b>":"")+
-        copiesTxt;
+        (gems?" · <b>💎 +"+gems+"</b>":"");
     $("nextBtn").style.display="none";
     $("retryBtn").textContent=friendly&&this.rematchFriend
       ?"🔁 Revanche amistosa":"⚔️ Jogar PvP de novo";

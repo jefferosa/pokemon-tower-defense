@@ -291,7 +291,7 @@ var PhaseModal={
     }else if(pvp){
       var arena=currentArena(), next=nextArena(), pvpSt=pvpState();
       title="🏆 PvP Ranqueado";
-      desc="Vença para ganhar troféus e subir de arena.";
+      desc="Vença para ganhar troféus, ouro e subir de arena. Cartas vêm de missões, baús, carreira e recompensas de troféus.";
       bossImg=imgSrc(6); bossAlt="Charizard, símbolo do PvP ranqueado";
       chips=["⚔️ Arena "+arena.n+" · "+arena.icon+" "+arena.name,
         "🏆 "+formatNumber(pvpTrophies())+" troféus"+

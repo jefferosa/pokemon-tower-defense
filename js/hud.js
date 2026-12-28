@@ -363,6 +363,7 @@ function swapUnits(fromC,fromR,toC,toR){
       toC:toC,toR:toR});
   var sel=G.board[key(fromC,fromR)], target=G.board[key(toC,toR)];
   if(!sel||!target||sel===target)return false;
+  if(sel.iceFrozen||target.iceFrozen)return false;
   if(!isSwapSpecies(sel.species)||target.species===sel.species)return false;
   if(target.stage!==sel.stage)return false;
   var tb=talentBonuses(sel.species);
@@ -441,6 +442,9 @@ function transformLacaioUnit(fromC,fromR){
 function dragHoverState(drag){
   if(!drag||!drag.active)return null;
   /* Dragonite: arrastar unidade até o retrato do herói vira lacaio. */
+  var dragSource=G.board[key(drag.fromC,drag.fromR)];
+  if(dragSource&&dragSource.iceFrozen)
+    return {cell:null,kind:"invalid",label:"CONGELADO ❄️"};
   if(G.heroFx&&G.heroFx.heroId==="dragonite"&&
      Math.hypot(drag.x-G.hero.x,drag.y-G.hero.y)<76){
     if(G.time<G.heroFx.lacaioNext)
@@ -471,6 +475,8 @@ function dragHoverState(drag){
     if(best){cell={c:best.c,r:best.r};target=best;}
   }
   if(!source||!target)return {cell:cell,kind:"invalid",label:"NÃO MOVE"};
+  if(source.iceFrozen||target.iceFrozen)
+    return {cell:cell,kind:"invalid",label:"CONGELADO ❄️"};
   if((source.sleepUntil||0)>G.time)return {cell:cell,kind:"invalid",label:"DORMINDO 💤"};
   if((target.sleepUntil||0)>G.time)return {cell:cell,kind:"invalid",label:"DORMINDO 💤"};
   if(isBlessSpecies(source.species)){

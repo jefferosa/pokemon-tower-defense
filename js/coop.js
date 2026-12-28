@@ -1540,7 +1540,7 @@ var COOP={
           heroBubbleUntil:u.heroBubble?G.time+2:0,
         heroBubbleKind:u.heroBubble||null,
         frozenUntil:u.frozen?G.time+1:0,
-        petrifiedUntil:u.petrified?G.time+1:0,
+        iceFrozen:!!(u.iceFrozen||u.petrified),
         cursedUntil:u.cursed?G.time+2:0,
         slimeUntil:u.slime?G.time+2:0,
           swapCdUntil:G.time+(u.swapCdIn||0)};
@@ -1679,7 +1679,7 @@ var COOP={
             equilibriumSphereUntil:u.equilibriumSphere?G.time+5:0,
             blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,
             frozenUntil:u.frozen?G.time+1:0,
-            petrifiedUntil:u.petrified?G.time+1:0,
+            iceFrozen:!!(u.iceFrozen||u.petrified),
             cursedUntil:u.cursed?G.time+2:0,
             slimeUntil:u.slime?G.time+2:0,
             swapCdUntil:G.time+(u.swapCdIn||0)};
@@ -1826,7 +1826,10 @@ var COOP={
     addFloat(360,COOP_MID_Y-58,"🤝 +✨"+amount+" do parceiro","#7bf0a8",14);
     updateHUD();
   },
-  onLocalLeak:function(){
+  onLocalLeak:function(e){
+    /* Chefe alcançou o portal: as pedras de gelo dele derretem. */
+    if(e&&e.coopAbilityIds&&typeof coopReleaseIceFrozen==="function")
+      coopReleaseIceFrozen(this.coopBossSide(e.side||"player"),e);
     this.syncSharedHearts();
     this.broadcastState();
     this.updatePanel();
@@ -2094,6 +2097,7 @@ var COOP={
             ok=true;
           }
         }else if(action.kind==="swap"&&isSwapSpecies(from.species)&&
+                 !from.iceFrozen&&!to.iceFrozen&&
                  to.species!==from.species&&to.stage===from.stage){
           var swapTb=botTalentBonuses(profile,from.species);
           var swapCost=Math.round(SWAP_MANA_COST*(swapTb.swapCostMul||1));
@@ -2216,7 +2220,7 @@ var COOP={
         heroBubble:time<(u.heroBubbleUntil||0)
           ?(u.heroBubbleKind||"charizard"):null,
         frozen:(u.frozenUntil||0)>time,
-        petrified:(u.petrifiedUntil||0)>time,
+        iceFrozen:!!u.iceFrozen,
         cursed:(u.cursedUntil||0)>time,
         slime:(u.slimeUntil||0)>time,
         meteorMark:(u.meteorMarkUntil||0)>time,
@@ -2375,7 +2379,7 @@ var COOP={
         pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empoweredUntil:u.empowered?G.time+5:0,empowerKind:u.empowered?"base":null,infectedUntil:u.infected?G.time+5:0,powerOrbs:u.powerOrbs||0,equilibriumSphereUntil:u.equilibriumSphere?G.time+5:0,
         blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,
         frozenUntil:u.frozen?G.time+1:0,
-        petrifiedUntil:u.petrified?G.time+1:0,
+        iceFrozen:!!(u.iceFrozen||u.petrified),
         cursedUntil:u.cursed?G.time+1:0,
         slimeUntil:u.slime?G.time+1:0,
         meteorMarkUntil:u.meteorMark?G.time+1:0,
@@ -2611,7 +2615,7 @@ var COOP={
             aura:disp.form?disp.form.fx.aura:null,
             formId:disp.form?disp.form.id:null,
             frozen:(u.frozenUntil||0)>sim.time,
-            petrified:(u.petrifiedUntil||0)>sim.time,
+            iceFrozen:!!u.iceFrozen,
             cursed:(u.cursedUntil||0)>sim.time,
             slime:(u.slimeUntil||0)>sim.time,
             meteorMark:(u.meteorMarkUntil||0)>sim.time,
@@ -2665,7 +2669,7 @@ var COOP={
       return {owner:"partner",c:u.c,r:2-u.r,species:u.species,
         stage:u.stage,pop:u.pop||0,dex:u.dex,aura:u.aura||null,
         formId:u.formId||null,frozen:!!u.frozen,
-        petrified:!!u.petrified,cursed:!!u.cursed,slime:!!u.slime,
+        iceFrozen:!!(u.iceFrozen||u.petrified),cursed:!!u.cursed,slime:!!u.slime,
         meteorMark:!!u.meteorMark,fusionMark:!!u.fusionMark,
         assassinMark:!!u.assassinMark,
         buffed:!!u.buffed,isSupport:!!u.isSupport,

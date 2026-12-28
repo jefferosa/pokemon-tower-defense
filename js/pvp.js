@@ -981,10 +981,11 @@ BotSim.prototype.think=function(){
     var baseScore=alignScore(this.board), bestSwap=null, bestGain=0;
     var selfSwap=this;
     units.filter(function(u){
-      return isSwapSpecies(u.species)&&selfSwap.time>=(u.swapCdUntil||0);
+      return isSwapSpecies(u.species)&&!u.iceFrozen&&
+        selfSwap.time>=(u.swapCdUntil||0);
     }).forEach(function(a){
       units.forEach(function(b){
-        if(b===a||b.species===a.species||b.stage!==a.stage)return;
+        if(b===a||b.iceFrozen||b.species===a.species||b.stage!==a.stage)return;
         var trial=Object.assign({},selfSwap.board);
         trial[a.c+","+a.r]=Object.assign({},b,{c:a.c,r:a.r});
         trial[b.c+","+b.r]=Object.assign({},a,{c:b.c,r:b.r});
@@ -1590,7 +1591,7 @@ BotSim.prototype.step=function(dt){
   Object.keys(this.board).forEach(function(k){
     var u=self.board[k], st=self.unitDps(u);
     u.cool-=dt;
-    if(st.fury&&st.tb&&st.tb.moltresPulse&&self.time>=(u.pulseAt||0)){
+    if(st.fury&&st.tb&&st.tb.moltresPulse&&!u.iceFrozen&&self.time>=(u.pulseAt||0)){
       u.pulseAt=self.time+4;
       var pctr=cellCenterGeo(self.geo(),u.c,u.r);
       ringFx(self.fxParticles,pctr.x,pctr.y-8,"moltres",150);
@@ -1609,7 +1610,7 @@ BotSim.prototype.step=function(dt){
     }
     if(u.cool<=0&&self.enemies.length){
       var ctr=cellCenterGeo(self.geo(),u.c,u.r);
-      if(!(u.frozenUntil>self.time)&&!((u.sleepUntil||0)>self.time)&&
+      if(!u.iceFrozen&&!(u.frozenUntil>self.time)&&!((u.sleepUntil||0)>self.time)&&
          attack(st,u.stage,u.species,ctr.x,ctr.y,u))
         u.cool=1/st.rate;
     }

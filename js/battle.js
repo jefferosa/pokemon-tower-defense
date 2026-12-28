@@ -634,7 +634,7 @@ function moltresCornerUnits(board){
   var out=[];
   MOLTRES_CORNERS.forEach(function(cell){
     var u=board&&board[key(cell[0],cell[1])];
-    if(u&&isFurySpecies(u.species))out.push(u);
+    if(u&&isFurySpecies(u.species)&&!u.iceFrozen)out.push(u);
   });
   return out;
 }
@@ -1524,6 +1524,7 @@ function revertMimeCopy(u){
 }
 function canMimeCopy(src,tgt,tb){
   if(!src||!tgt||src===tgt||src.mimeCopy)return false;
+  if(src.iceFrozen||tgt.iceFrozen)return false;
   if(!isHarlequinSpecies(src.species))return false;
   /* Outro Mr. Mime não é alvo de cópia: dois Mr. Mime do mesmo
      nível fundem normalmente (fusão normal), no jogador, no bot
@@ -2247,6 +2248,7 @@ function canBlessMerge(board,fromKey,toKey){
      abaixo recusa sem consumir. Vale jogador, bot e coop
      (motor compartilhado). */
   return !!(src&&tgt&&src!==tgt&&isBlessSpecies(src.species)&&
+    !src.iceFrozen&&!tgt.iceFrozen&&
     src.stage===tgt.stage&&tgt.stage<FUSION_MAX-1);
 }
 function applyBlessMerge(board,fromKey,toKey,tb,time,rng){
@@ -3695,7 +3697,7 @@ function update(dt){
     if(u.pop>0)u.pop=Math.max(0,u.pop-dt*3);
     /* Forma final Chama Eterna: pulso de fogo periódico em área
        ao redor do Moltres em Fúria, reduzindo a defesa. */
-    if(st.fury&&st.talentFx&&st.talentFx.moltresPulse&&
+    if(st.fury&&st.talentFx&&st.talentFx.moltresPulse&&!u.iceFrozen&&
        G.time>=(u.pulseAt||0)){
       u.pulseAt=G.time+4;
       ringFx(G.particles,ctr.x,ctr.y-8,"moltres",150);
@@ -3715,7 +3717,7 @@ function update(dt){
     /* Mira só quando a unidade está pronta para atirar: escolher
        alvo (grupo maior é O(n²)) para unidade em recarga, todo
        quadro, era desperdício puro. */
-    var targets=(u.cool<=0&&!(u.frozenUntil>G.time)&&!((u.sleepUntil||0)>G.time)&&G.enemies.length)
+    var targets=(u.cool<=0&&!u.iceFrozen&&!(u.frozenUntil>G.time)&&!((u.sleepUntil||0)>G.time)&&G.enemies.length)
       ?pickTargets(G.enemies,st.target,ctr.x,ctr.y,st.shortRange,
         st.zapdos?1+ZAPDOS_CHAIN_TARGETS:1+(st.extraTargets||0),"player"):[];
     if(targets.length){ /* Gengar: dormindo não ataca */

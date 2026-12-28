@@ -334,6 +334,8 @@ function mrMimeStats(level){
 }
 function canMimicMerge(a,b,deck){
   if(!a||!b||a===b||a.stage!==b.stage||a.stage>=FUSION_MAX-1)return false;
+  /* Congelada nas pedras de gelo do chefe: não funde (1.86). */
+  if(a.iceFrozen||b.iceFrozen)return false;
   if(a.species===b.species)return true;
   if(!isMimicSpecies(a.species)&&!isMimicSpecies(b.species))return false;
   /* Com Mr. Mime no deck, a Mímica sempre falha. */

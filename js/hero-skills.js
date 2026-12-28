@@ -588,7 +588,7 @@ function heroFxOnFusion(side,cell,resultUnit,hadBubble){
 }
 function heroFxTransformLacaio(side,unit){
   var fx=side.fx;
-  if(!fx||fx.heroId!=="dragonite"||!unit)return false;
+  if(!fx||fx.heroId!=="dragonite"||!unit||unit.iceFrozen)return false;
   if(side.time()<fx.lacaioNext)return false;
   fx.lacaio={species:unit.species,stage:unit.stage,cool:0.2,pop:1};
   fx.lacaioNext=side.time()+5;

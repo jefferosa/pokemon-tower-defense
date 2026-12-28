@@ -980,21 +980,32 @@ function drawBoard(c,geo,view){
       c.fillText("🫧",ctr.x+geo.CW/2-18,ctr.y-geo.CH/2+22);
       c.restore();
     }
-    if(u.frozen||u.sleeping){
+    if((u.frozen||u.sleeping)&&!u.iceFrozen){
       /* Dormindo/congelado: não ataca (Abra após trocar idem). */
       c.font="19px Nunito,sans-serif";c.textAlign="center";
       c.fillText("💤",ctr.x,ctr.y-geo.CH/2+24);
     }
-    /* Marcas dos chefes do Cooperativo (1.81): petrificado, selo
-       amaldiçoado, baba, meteorito, lição e golpe furtivo. */
-    if(u.petrified||u.cursed||u.slime||u.meteorMark||u.fusionMark||
+    /* Marcas dos chefes do Cooperativo: congelado nas pedras de
+       gelo (1.86), selo amaldiçoado, baba, meteorito, lição e
+       golpe furtivo. */
+    if(u.iceFrozen||u.cursed||u.slime||u.meteorMark||u.fusionMark||
        u.assassinMark){
       c.save();
-      if(u.petrified){
-        c.fillStyle="rgba(100,116,139,.45)";
+      if(u.iceFrozen){
+        /* Bloco de gelo translúcido com cristais sobre a carta. */
+        c.fillStyle="rgba(125,211,252,.38)";
         c.beginPath();c.ellipse(ctr.x,ctr.y-4,52,48,0,0,6.29);c.fill();
-        c.strokeStyle="rgba(203,213,225,.95)";c.lineWidth=4;
+        c.strokeStyle="rgba(186,230,253,.98)";c.lineWidth=4;
         c.beginPath();c.ellipse(ctr.x,ctr.y-4,52,48,0,0,6.29);c.stroke();
+        c.fillStyle="rgba(224,242,254,.95)";
+        [[-34,18],[-14,-34],[16,-38],[36,10],[0,30]].forEach(function(pt){
+          var px=ctr.x+pt[0],py=ctr.y+pt[1];
+          c.beginPath();
+          c.moveTo(px,py-13);c.lineTo(px+7,py+6);c.lineTo(px-7,py+6);
+          c.closePath();c.fill();
+        });
+        c.font="18px Nunito,sans-serif";c.textAlign="center";
+        c.fillText("🧊",ctr.x+geo.CW/2-16,ctr.y+geo.CH/2-12);
       }
       if(u.slime){
         c.fillStyle="rgba(249,168,212,.30)";
@@ -1006,12 +1017,12 @@ function drawBoard(c,geo,view){
         u.fusionMark?"🎓 FUNDA ESTA!":
         u.cursed?"🔮 SELADO":
         u.assassinMark?"🗡️ ALVO":
-        u.petrified?"🗿 PETRIFICADO":"🍮 BABA";
+        u.iceFrozen?"❄️ CONGELADO":"🍮 BABA";
       var markColor=u.meteorMark?"rgba(124,45,18,.92)":
         u.fusionMark?"rgba(76,29,149,.92)":
         u.cursed?"rgba(59,7,100,.92)":
         u.assassinMark?"rgba(127,29,29,.92)":
-        u.petrified?"rgba(51,65,85,.92)":"rgba(131,24,67,.92)";
+        u.iceFrozen?"rgba(8,47,73,.94)":"rgba(131,24,67,.92)";
       c.font="900 12px Nunito,sans-serif";c.textAlign="center";
       var markW=c.measureText(markTxt).width+18;
       c.fillStyle=markColor;
@@ -1330,7 +1341,7 @@ function draw(){
       atk:attackAnimState(u,G.time),
       heroBubble:G.time<(u.heroBubbleUntil||0)?(u.heroBubbleKind||"charizard"):null,
       frozen:(u.frozenUntil||0)>G.time,sleeping:((u.sleepUntil||0)>G.time),
-      petrified:(u.petrifiedUntil||0)>G.time,
+      iceFrozen:!!u.iceFrozen,
       cursed:(u.cursedUntil||0)>G.time,slime:(u.slimeUntil||0)>G.time,
       meteorMark:(u.meteorMarkUntil||0)>G.time,
       fusionMark:(u.fusionMarkUntil||0)>G.time,

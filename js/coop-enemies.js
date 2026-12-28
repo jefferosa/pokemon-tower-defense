@@ -22,9 +22,9 @@ var COOP_BOSS_ABILITIES={
   domador:{icon:"🐾",ability:"Domador de Feras",short:"Invoca filhotes",
     cooldown:9,firstDelay:4,
     desc:"HP enorme e, a cada 9s, invoca 3 filhotes selvagens junto dele."},
-  gorgona:{icon:"🗿",ability:"Olhar Petrificante",short:"Petrifica 2",
-    cooldown:12,firstDelay:5,
-    desc:"A cada 12s, petrifica 2 Pokémon aleatórios por 3s (não atacam)."},
+  gelo:{icon:"❄️",ability:"Pedras de Gelo",short:"Congela 2",
+    cooldown:10,firstDelay:5,
+    desc:"A cada 10s, invoca duas pedras de gelo que congelam 2 Pokémon: não atacam nem fundem até o chefe ser derrotado ou alcançar o portal. Se ele viver, pode congelar o lote inteiro."},
   bedlam:{icon:"🌀",ability:"Vendaval Caótico",short:"Embaralha o lote",
     cooldown:14,firstDelay:6,
     desc:"A cada 14s, embaralha as posições dos Pokémon do lote."},
@@ -50,7 +50,7 @@ var COOP_BOSS_ABILITIES={
     cooldown:10,firstDelay:5,
     desc:"HP imenso. Ao morrer, divide-se em dois pudins menores (e de novo, com teto). A cada 10s, solta baba em 3 Pokémon: velocidade de ataque pela metade por 6s."}
 };
-var COOP_ABILITY_ORDER=["domador","gorgona","bedlam","feiticeiro",
+var COOP_ABILITY_ORDER=["domador","gelo","bedlam","feiticeiro",
   "tribunal","grandemestre","marionetista","assassino","sacerdote",
   "pudim"];
 
@@ -61,11 +61,11 @@ var COOP_BOSSES=[
   {name:"Onix Gigante",dex:95,type:"rock",ability:"domador"},
   {name:"Gengar Sombrio",dex:94,type:"ghost",ability:"sacerdote"},
   {name:"Charizard Selvagem",dex:6,type:"fire",ability:"feiticeiro"},
-  {name:"Lapras Glacial",dex:131,type:"ice",ability:"gorgona"},
+  {name:"Lapras Glacial",dex:131,type:"ice",ability:"gelo"},
   {name:"Snorlax Faminto",dex:143,type:"normal",ability:"pudim"},
   {name:"Muk Tóxico",dex:89,type:"poison",ability:"pudim"},
   {name:"Zapdos",dex:145,type:"electric",ability:"tribunal"},
-  {name:"Articuno",dex:144,type:"ice",ability:"gorgona"},
+  {name:"Articuno",dex:144,type:"ice",ability:"gelo"},
   {name:"Dragonite Feroz",dex:149,type:"dragon",ability:"grandemestre"},
   {name:"Mewtwo",dex:150,type:"psychic",ability:"marionetista"}
 ];
@@ -211,7 +211,7 @@ function coopBossResolvePending(side,boss,time,rng){
       return;
     }
     var partner=coopBoardUnits(board).filter(function(o){
-      return o!==u&&o.stage===u.stage&&u.stage<6;
+      return o!==u&&o.stage===u.stage&&u.stage<6&&!o.iceFrozen;
     })[0];
     if(partner){
       var c=u.c,r=u.r,stage=u.stage;
@@ -233,7 +233,7 @@ function coopBossResolvePending(side,boss,time,rng){
 
 function coopCurseUnits(side,boss,count,time,rng){
   var units=coopBoardUnits(side.getBoard()).filter(function(u){
-    return !(u.cursedUntil>time);
+    return !(u.cursedUntil>time)&&!u.iceFrozen;
   });
   coopShuffle(units,rng);
   var done=0;
@@ -249,6 +249,39 @@ function coopCurseUnits(side,boss,count,time,rng){
   return done;
 }
 
+/* Congelamento das Pedras de Gelo (1.86): a carta fica presa no
+   gelo (não ataca, não funde) até o chefe que a congelou ser
+   derrotado ou alcançar o portal. Enquanto ele viver, cada
+   conjuração congela mais 2 — pode congelar o lote inteiro. */
+function coopIceFrozen(u){return !!(u&&u.iceFrozen);}
+function coopReleaseIceFrozen(side,boss,quiet){
+  if(!side||!boss)return 0;
+  var done=0;
+  coopBoardUnits(side.getBoard()).forEach(function(u){
+    if(u.iceFrozen&&u.iceFrozenBoss===boss){
+      u.iceFrozen=false;u.iceFrozenBoss=null;
+      u.pop=Math.max(u.pop||0,0.8);
+      if(!quiet)coopUnitFloat(side,u,"❄️ Descongelou!","#bae6fd");
+      done++;
+    }
+  });
+  return done;
+}
+/* Rede de segurança: chefe morto ou fora de campo (vazou pelo
+   portal) libera as congeladas dele na hora. */
+function coopSweepIceFrozen(side,enemies){
+  coopBoardUnits(side.getBoard()).forEach(function(u){
+    if(!u.iceFrozen)return;
+    var boss=u.iceFrozenBoss;
+    if(!boss||boss.dead||boss.hp<=0||
+       (enemies&&enemies.indexOf(boss)<0)){
+      u.iceFrozen=false;u.iceFrozenBoss=null;
+      u.pop=Math.max(u.pop||0,0.8);
+      coopUnitFloat(side,u,"❄️ Descongelou!","#bae6fd");
+    }
+  });
+}
+
 function coopCastBossAbility(side,boss,id,time,rng){
   var def=COOP_BOSS_ABILITIES[id];
   var strong=boss.kind==="boss";
@@ -259,32 +292,41 @@ function coopCastBossAbility(side,boss,id,time,rng){
     var n=coopSpawnMinions(side,boss,strong?4:3,0.016,1.45);
     if(n)coopBossFloat(side,boss,def.icon+" "+boss.name+
       " invocou filhotes!","#ffb03c");
-  }else if(id==="gorgona"){
-    var awake=units.filter(function(u){
-      return !(u.petrifiedUntil>time)&&!(u.frozenUntil>time)&&
-        !((u.sleepUntil||0)>time);
-    });
+  }else if(id==="gelo"){
+    /* Duas pedras de gelo: congelam 2 cartas ainda livres. Ficam
+       congeladas até este chefe morrer ou alcançar o portal —
+       se ele viver, as próximas conjurações congelam o resto. */
+    var awake=units.filter(function(u){return !u.iceFrozen;});
     coopShuffle(awake,rng);
-    var count=Math.min(strong?3:2,awake.length),done=0,shielded=0;
+    var count=Math.min(2,awake.length),done=0,shielded=0;
     for(var i=0;i<count;i++){
       var victim=awake[i];
       if(typeof consumeEngineerShield==="function"&&
-         consumeEngineerShield(victim)){shielded++;continue;}
-      victim.petrifiedUntil=time+(strong?3.5:3);
-      victim.frozenUntil=Math.max(victim.frozenUntil||0,
-        victim.petrifiedUntil);
+         consumeEngineerShield(victim)){
+        shielded++;
+        coopUnitFloat(side,victim,"🛡️ Escudo quebrou o gelo!","#bdeaff");
+        continue;
+      }
+      victim.iceFrozen=true;
+      victim.iceFrozenBoss=boss;
       victim.pop=Math.max(victim.pop||0,0.7);
-      coopUnitFloat(side,victim,"🗿 Petrificado!","#cbd5e1");
+      var vpos=side.unitPos(victim);
+      side.burst(vpos.x,vpos.y,"#7dd3fc",20);
+      coopUnitFloat(side,victim,"🧊 Congelado!","#bae6fd");
       done++;
     }
     if(done||shielded)coopBossFloat(side,boss,def.icon+" "+
-      boss.name+" petrificou "+done+" Pokémon!","#cbd5e1");
+      boss.name+" invocou pedras de gelo: "+done+
+      " congelado(s) até ele cair ou passar!","#bae6fd");
   }else if(id==="bedlam"){
-    if(units.length<2)return;
-    var cells=units.map(function(u){return [u.c,u.r];});
+    var movable=units.filter(function(u){return !u.iceFrozen;});
+    if(movable.length<2)return;
+    var cells=movable.map(function(u){return [u.c,u.r];});
     coopShuffle(cells,rng);
     var newBoard={};
-    units.forEach(function(u,idx){
+    units.filter(function(u){return u.iceFrozen;}).forEach(function(u){
+      newBoard[u.c+","+u.r]=u;});
+    movable.forEach(function(u,idx){
       u.c=cells[idx][0];u.r=cells[idx][1];
       u.pop=Math.max(u.pop||0,0.8);
       newBoard[u.c+","+u.r]=u;
@@ -296,7 +338,9 @@ function coopCastBossAbility(side,boss,id,time,rng){
   }else if(id==="feiticeiro"){
     var phase=boss.coopCastCount%3;
     if(phase===1&&units.length&&!boss.coopPending){
-      var target=units[Math.floor(rng()*units.length)];
+      var meteorCands=units.filter(function(u){return !u.iceFrozen;});
+      if(!meteorCands.length)return;
+      var target=meteorCands[Math.floor(rng()*meteorCands.length)];
       target.meteorMarkUntil=time+3.5;
       boss.coopPending={type:"meteor",unit:target,at:time+3.5,
         c:target.c,r:target.r,stage:target.stage};
@@ -322,7 +366,7 @@ function coopCastBossAbility(side,boss,id,time,rng){
         " neutralizou os efeitos! ("+cleaned+")","#c9b8ff");
     }
   }else if(id==="tribunal"){
-    var cands=units.filter(function(u){return u.stage>0;});
+    var cands=units.filter(function(u){return u.stage>0&&!u.iceFrozen;});
     if(!cands.length)return;
     coopShuffle(cands,rng);
     var take=Math.max(1,Math.ceil(units.length/2));
@@ -336,8 +380,9 @@ function coopCastBossAbility(side,boss,id,time,rng){
     if(demoted)coopBossFloat(side,boss,def.icon+" Julgamento: "+
       demoted+" Pokémon com fusão −1!","#fda4af");
   }else if(id==="grandemestre"){
-    if(!units.length||boss.coopPending)return;
-    var marked=units[Math.floor(rng()*units.length)];
+    var lessonCands=units.filter(function(u){return !u.iceFrozen;});
+    if(!lessonCands.length||boss.coopPending)return;
+    var marked=lessonCands[Math.floor(rng()*lessonCands.length)];
     marked.fusionMarkUntil=time+6;
     boss.coopPending={type:"lesson",unit:marked,at:time+6,
       c:marked.c,r:marked.r,stage:marked.stage};
@@ -359,7 +404,7 @@ function coopCastBossAbility(side,boss,id,time,rng){
                 :" puxou os fios (cartas já no L.1)!"),"#f9a8d4");
     }else{
       var moved=0;
-      coopShuffle(units.slice(),rng).forEach(function(u){
+      coopShuffle(units.filter(function(u){return !u.iceFrozen;}),rng).forEach(function(u){
         var b=side.getBoard();
         if(b[u.c+","+u.r]!==u)return;
         var dirs=coopShuffle([[1,0],[-1,0],[0,1],[0,-1]],rng);
@@ -380,8 +425,9 @@ function coopCastBossAbility(side,boss,id,time,rng){
         " deslocou "+moved+" Pokémon!","#f9a8d4");
     }
   }else if(id==="assassino"){
-    if(!units.length)return;
-    var prey=units[Math.floor(rng()*units.length)];
+    var preyCands=units.filter(function(u){return !u.iceFrozen;});
+    if(!preyCands.length)return;
+    var prey=preyCands[Math.floor(rng()*preyCands.length)];
     prey.assassinMarkUntil=time+1.2;
     if(prey.stage>0){
       coopDemoteUnit(prey);
@@ -394,7 +440,7 @@ function coopCastBossAbility(side,boss,id,time,rng){
   }else if(id==="sacerdote"){
     coopCurseUnits(side,boss,1,time,rng);
   }else if(id==="pudim"){
-    var slimed=coopShuffle(units.slice(),rng).slice(0,strong?4:3);
+    var slimed=coopShuffle(units.filter(function(u){return !u.iceFrozen;}),rng).slice(0,strong?4:3);
     slimed.forEach(function(u){
       u.slimeUntil=time+6;
       coopUnitFloat(side,u,"🍮 Baba! Ataque lento","#fbcfe8");
@@ -410,6 +456,7 @@ function coopCastBossAbility(side,boss,id,time,rng){
 function applyCoopBossAbilities(side,enemies,time,rng){
   if(!side||!enemies)return;
   rng=rng||Math.random;
+  coopSweepIceFrozen(side,enemies);
   enemies.slice().forEach(function(boss){
     if(boss.dead||boss.hp<=0||!boss.coopAbilityIds||
        boss.side!==side.name)return;
@@ -441,6 +488,8 @@ function coopBossOnDeath(side,boss,time,rng){
   if(!boss||!boss.coopAbilityIds||boss.coopDeathDone)return;
   boss.coopDeathDone=true;
   rng=rng||Math.random;
+  /* Chefe derrotado: as pedras de gelo dele derretem. */
+  coopReleaseIceFrozen(side,boss);
   if(boss.coopAbilityIds.indexOf("sacerdote")>=0)
     coopCurseUnits(side,boss,2,time,rng);
   if(boss.coopAbilityIds.indexOf("pudim")>=0&&

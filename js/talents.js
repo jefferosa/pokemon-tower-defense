@@ -445,20 +445,6 @@ FORM_PATHS.moltres=[
    fx:{dmgMul:1.22, critChance:0.12, mastery:true, aura:"#e0563c",
        guardianDemote:true,guardianPower:1.5,guardianSwift:true}}
 ];
-FORM_PATHS.mew=[
-  {id:"metronome", name:"Mew Metronome Supremo", dex:151, types:["psychic","fairy"], type:"fairy",
-   ability:"Metronome Supremo", abilityKind:"fairy",
-   desc:"Magia imprevisível no limite: encanta, atordoa e apaga o bando em área.",
-   specName:"Encanto Supremo", specDesc:"Chance de atordoar bem maior (maestria).",
-   specFx:{},
-   fx:{dmgMul:1.42, mastery:true, splash:{radius:100,factor:0.5}, stunChance:0.16, aura:"#f4b8d9"}},
-  {id:"guardiao", name:"Mew Guardião Ancestral", dex:151, types:["psychic","fairy"], type:"psychic",
-   ability:"Guardião Ancestral", abilityKind:"psychic",
-   desc:"O ancestral de todos os Pokémon protege o time: confunde, empurra e o suporte ao time continua valendo.",
-   specName:"Memória Ancestral", specDesc:"+12% de velocidade de ataque já na especialização.",
-   specFx:{rateMul:1.12},
-   fx:{dmgMul:1.32, rateMul:1.12, mastery:true, push:30, aura:"#c2669c"}}
-];
 
 FORM_PATHS.celebi=[
   {id:"guardiao", name:"Celebi Guardião da Floresta", dex:251, types:["plant","psychic"], type:"plant",
@@ -481,23 +467,39 @@ FORM_PATHS.dragoniteCard=[
    desc:"Guardião dos céus: rajadas que empurram a horda para trás e desaceleram quem tenta passar.",
    fx:{dmgMul:1.3, rateMul:1.15, mastery:true, push:34, slowOnHit:{factor:0.65,dur:1.6}, aura:"#7dd3fc"}}
 ];
-/* Charizard Lendário: esquerda Mega X (Fogo/Dragão), direita
-   Gigantamax — duas das muitas formas dele, uma por caminho. */
-FORM_PATHS.charizardLegendary=[FORM_PATHS.charizard[0],FORM_PATHS.charizard[2]];
+/* Charizard Lendário Fênix: Mega Y/Mega X são a fileira 9;
+   o Nv. 15 é um talento só, Charizard Fênix Supremo. Quem tinha
+   o lado direito antigo (Gigantamax) cai nesta forma única, sem
+   cobrança nova e sem perder fileira liberada. */
+FORM_PATHS.charizardLegendary=[
+  {id:"fenix-supremo", name:"Charizard Fênix Supremo", dex:6,
+   chibiKey:"6-phoenix", types:["fire","flying"], type:"fire",
+   ability:"Lança-chamas da Fênix", abilityKind:"fire",
+   desc:"A Fênix suprema: cone de fogo maior, queimadura suprema, Partículas de Chama com teto maior e Ovos que geram mais partículas ao fundir. +12% de dano.",
+   specName:"Renascimento Supremo", specDesc:"Cone, queimadura e partículas fortalecidos.",
+   specFx:{},
+   fx:{dmgMul:1.12, mastery:true, phoenixSupreme:true, aura:"#ff7b3c"}}
+];
+/* Giratina: forma única do Nv. 15 = Parasita Noturno. Em batalha,
+   forma Origem e Crepúsculo têm prioridade visual sobre ela. */
+FORM_PATHS.giratina=[
+  {id:"parasita-noturno", name:"Giratina Parasita Noturno", dex:487,
+   chibiKey:"487-shadow", types:["ghost","dragon"], type:"ghost",
+   ability:"Parasita Noturno", abilityKind:"giratina",
+   desc:"Todos os Giratina ganham +5 pontos percentuais de chance de crítico contra chefes e mini-chefes, sem condição. +12% de dano.",
+   specName:"Parasita Noturno", specDesc:"+5% de crítico dos Giratina contra chefes e mini-chefes.",
+   specFx:{},
+   fx:{dmgMul:1.12, mastery:true, giratinaParasite:true, aura:"#7c3aed"}}
+];
 
 
-/* Mr. Mime: forma superior Copiar e Colar nos dois caminhos. */
-FORM_PATHS.mrMime=[
-  {id:"palco", name:"Mr. Mime Arlequim do Palco", dex:122, chibiKey:"122-form",
-   types:["psychic","fairy"], type:"psychic",
-   ability:"Copiar e Colar", abilityKind:"psychic",
-   desc:"Forma superior: pode copiar unidade do mesmo nível de fusão ou de nível inferior, assumindo o nível da copiada. +12% de dano.",
-   fx:{dmgMul:1.12, mastery:true, mimeCopyLower:true, aura:"#f272b8"}},
-  {id:"transmorfo", name:"Mr. Mime Transmorfo Supremo", dex:122, chibiKey:"122-form",
-   types:["psychic","fairy"], type:"fairy",
-   ability:"Copiar e Colar", abilityKind:"fairy",
-   desc:"Forma superior: pode copiar unidade do mesmo nível de fusão ou de nível inferior, assumindo o nível da copiada. +12% de velocidade de ataque.",
-   fx:{rateMul:1.12, mastery:true, mimeCopyLower:true, aura:"#9b7ede"}}
+/* Mew Arlequim: forma única do Nv. 15. */
+FORM_PATHS.mewHarlequin=[
+  {id:"arlequim-supremo", name:"Mew Arlequim Supremo", dex:151,
+   chibiKey:"151-transform", types:["psychic","fairy"], type:"psychic",
+   ability:"Transformar Supremo", abilityKind:"psychic",
+   desc:"Forma superior: pode usar Transformar em unidade do mesmo nível de fusão ou de nível inferior, assumindo o nível da copiada. +12% de dano.",
+   fx:{dmgMul:1.12, mastery:true, mimeCopyLower:true, aura:"#c084fc"}}
 ];
 
 /* Magnemite Engenheiro: forma superior Magnezone (Progresso). */
@@ -535,6 +537,14 @@ FORM_PATHS.xerneas=[
    desc:"A cada 2 espíritos acumulados pelo Oráculo, o crítico das suas unidades aumenta em 30 pontos percentuais e o do oponente cai 15 pontos por 8s no PvP (em campanha/cooperativo vale o bônus do seu time). Com 10 ou mais espíritos, o efeito dispara sempre que um espírito é ganho. +12% de dano.",
    fx:{dmgMul:1.12, mastery:true, xerneasUnion:true, aura:"#4cc96f"}}
 ];
+/* Debuffs: formas únicas do Nv. 15. */
+FORM_PATHS.xatu=[{id:"xama-supremo",name:"Xatu Xamã Supremo",dex:178,chibiKey:"178-supreme",types:["psychic","flying"],type:"psychic",ability:"Ritual Supremo",abilityKind:"psychic",desc:"O ritual atinge também as cartas vizinhas do alvo e a redução de fusão é garantida. +12% de dano.",fx:{dmgMul:1.12,mastery:true,xatuSupreme:true,aura:"#14b8a6"}}];
+FORM_PATHS.mismagius=[{id:"bruxa-suprema",name:"Mismagius Bruxa Suprema",dex:429,chibiKey:"429",types:["ghost"],type:"ghost",ability:"Maldição Suprema",abilityKind:"ghost",desc:"Amaldiçoa e encanta ao mesmo tempo em qualquer modo, com efeitos mais fortes. +12% de dano.",fx:{dmgMul:1.12,mastery:true,mismagiusSupreme:true,aura:"#a855f7"}}];
+FORM_PATHS.aegislash=[{id:"espadas-supremas",name:"Aegislash Espadas Supremas",dex:681,chibiKey:"681-blade",types:["steel","ghost"],type:"steel",ability:"Duas Espadas",abilityKind:"steel",desc:"Escudo azul e espada vermelha ativos ao mesmo tempo. +12% de dano.",fx:{dmgMul:1.12,mastery:true,aegislashSupreme:true,aura:"#f59e0b"}}];
+FORM_PATHS.spiritomb=[{id:"hex-supremo",name:"Spiritomb Hex Supremo",dex:442,chibiKey:"442",types:["ghost","dark"],type:"ghost",ability:"Hex Supremo",abilityKind:"ghost",desc:"O Hex alcança também as diagonais e a chance de abate aumenta. +12% de dano.",fx:{dmgMul:1.12,mastery:true,spiritombSupreme:true,aura:"#22c55e"}}];
+FORM_PATHS.froslass=[{id:"nevasca-suprema",name:"Froslass Nevasca Suprema",dex:478,chibiKey:"478",types:["ice","ghost"],type:"ice",ability:"Nevasca Suprema",abilityKind:"ice",desc:"Nevasca mais frequente, mais forte e com chance de congelar. +12% de dano.",fx:{dmgMul:1.12,mastery:true,froslassSupreme:true,aura:"#7dd3fc"}}];
+FORM_PATHS.ariados=[{id:"teia-suprema",name:"Ariados Teia Suprema",dex:168,chibiKey:"168",types:["bug","poison"],type:"bug",ability:"Teia Suprema",abilityKind:"bug",desc:"Teias extras, mais lentidão e mais dano recebido; monstros presos também são envenenados. +12% de dano.",fx:{dmgMul:1.12,mastery:true,ariadosSupreme:true,aura:"#a855f7"}}];
+
 /* ===== ÁRVORES NOVAS: 2 caminhos × 4 fileiras (Nv. 9/11/13/15) ===== */
 /* Custos (1.82): 5/10/18/30 núcleos do elemento por fileira
    (total 63 por árvore; antes 2/3/5/8 = 18). Calibrado pela renda:
@@ -583,7 +593,7 @@ var TALENT_TREES={
      T("✨","Campo de Confusão","Ataques explodem: vizinhos recebem 42% do dano e 6% de chance de atordoar.",{splash:{radius:88,factor:0.42},stunChance:0.06})]
   ]},
   dragonite:{formKey:"dragoniteCard",rows:[
-    [T("🐉","Escamas Antigas","+12% de dano.",{dmgMul:1.12}),
+    [T("🐉","Escamas Antigas","+12% de dano e furacão mais forte.",{dmgMul:1.12,refHurricane:true}),
      T("💨","Asas do Vendaval","+12% de velocidade e cada acerto empurra o alvo um pouco para trás.",{rateMul:1.12,push:12})],
     [T("🔥","Fúria Crescente","+12% de crítico e habilidade 10% mais forte.",{critChance:0.12,abilityMul:1.10}),
      T("🌀","Corrente de Ar","Cada acerto empurra o alvo para trás e desacelera 25% por 1,2s.",{push:24,slowOnHit:{factor:0.75,dur:1.2}})],
@@ -592,7 +602,7 @@ var TALENT_TREES={
   ]},
   lapras:{formKey:"lapras",rows:[
     [T("🧊","Gelo Profundo","Habilidade 15% mais forte e cada acerto desacelera 35% por 1,6s.",{abilityMul:1.15,slowOnHit:{factor:0.65,dur:1.6}}),
-     T("🎵","Canção Serena","+10% de velocidade e 6% de chance de atordoar o alvo.",{rateMul:1.10,stunChance:0.06})],
+     T("🎵","Canção Serena","+10% de velocidade, canto da banshee mais frequente e 6% de chance de atordoar.",{rateMul:1.10,stunChance:0.06,refBanshee:true})],
     [T("❄️","Congelamento Maior","Chance de congelar sobe para 25%.",{mastery:true}),
      T("💧","Maré Protetora","Cada acerto empurra o alvo para trás e desacelera 30% por 1,4s.",{push:22,slowOnHit:{factor:0.70,dur:1.4}})],
     [T("🌊","Onda Glacial","Ataques explodem em área de gelo: vizinhos recebem 45% do dano. +8% de dano.",{splash:{radius:92,factor:0.45},dmgMul:1.08}),
@@ -600,7 +610,7 @@ var TALENT_TREES={
   ]},
   snorlax:{formKey:"snorlax",rows:[
     [T("🛡️","Corpo Pesado","+15% de dano.",{dmgMul:1.15}),
-     T("💤","Sono Restaurador","+10% de velocidade e fundir esta carta devolve +3 de mana extra.",{rateMul:1.10,mergeMana:3})],
+     T("💤","Sono Restaurador","+10% de velocidade, dorme menos nas classes pares e fundir devolve +3 de mana.",{rateMul:1.10,mergeMana:3,refGargoyle:true})],
     [T("💥","Impacto Sísmico","Ataques abalam a área: vizinhos do alvo recebem 45% do dano.",{splash:{radius:88,factor:0.45}}),
      T("🥊","Punho Sonolento","+15% de chance de crítico (dano dobrado).",{critChance:0.15})],
     [T("🌋","Terremoto Vivo","Tremor supremo em área maior (80% nos vizinhos). +12% de dano.",{mastery:true,dmgMul:1.12,splash:{radius:100,factor:0.50}}),
@@ -609,7 +619,7 @@ var TALENT_TREES={
   aerodactyl:{formKey:"aerodactyl",rows:[
     [T("🪨","Presas de Pedra","+12% de dano.",{dmgMul:1.12}),
      T("🕊️","Voo Rasante","+14% de velocidade de ataque.",{rateMul:1.14})],
-    [T("🦖","Instinto Predador","+14% de chance de crítico (dano dobrado).",{critChance:0.14}),
+    [T("🦖","Instinto Predador","+14% de crítico e execução mais forte contra pouca vida.",{critChance:0.14,refExecutioner:true}),
      T("🌪️","Rajada Ancestral","Cada acerto empurra o alvo para trás. +6% de velocidade.",{push:26,rateMul:1.06})],
     [T("☄️","Mergulho Pré-histórico","Rajadas supremas empurram muito mais longe e explodem em área. +10% de dano.",{mastery:true,dmgMul:1.10,splash:{radius:80,factor:0.40}}),
      T("👁️","Olhos do Caçador","+10% de velocidade e +10% de crítico.",{rateMul:1.10,critChance:0.10})]
@@ -646,14 +656,6 @@ var TALENT_TREES={
     [T("♻️","Renascimento","Durante cada Incremento de Mana, a primeira fusão de um Mewtwo transforma uma unidade aleatória que não é Mewtwo em Mewtwo, na mesma classe de fusão. O Mewtwo ganha um bônus adicional de 10% de dano.",{mewtwoRebirth:true,dmgMul:1.10}),
      T("🌱","Noviço","Durante cada Incremento de Mana, a primeira fusão de um Mewtwo invoca outro Mewtwo para o campo, com classe de fusão entre 1 e 3, e produz uma esfera do equilíbrio extra. O Mewtwo ganha um bônus adicional de 10% de dano.",{mewtwoNovice:true,dmgMul:1.10})]
   ]},
-  mew:{formKey:"mew",rows:[
-    [T("✨","Encanto Ancestral","Suporte ao time 25% mais forte e habilidade 10% mais forte.",{supportMul:1.25,abilityMul:1.10}),
-     T("🧚","Dança Mística","+12% de velocidade de ataque.",{rateMul:1.12})],
-    [T("🌈","Metronome Aprimorado","Chance de encantar/atordoar bem maior.",{mastery:true,stunChance:0.08}),
-     T("💚","Aura Guardiã","Suporte ao time 40% mais forte.",{supportMul:1.40})],
-    [T("🌌","Magia Primordial","Ataques explodem em magia: vizinhos recebem 50% do dano. +12% de dano.",{splash:{radius:96,factor:0.50},dmgMul:1.12}),
-     T("🛡️","Memória Protetora","Suporte 30% mais forte, +8% de velocidade e empurrão ao acertar.",{supportMul:1.30,rateMul:1.08,push:24})]
-  ]},
   celebi:{formKey:"celebi",rows:[
     [T("⏰","Bênção Profunda","12% de chance de a fusão do Celebi subir o aliado em +2 níveis de fusão de uma vez (sem passar da coroa).",{blessDoubleChance:0.12}),
      T("🌿","Aura da Floresta","Suporte ao time 30% mais forte e +6% de dano.",{supportMul:1.30,dmgMul:1.06})],
@@ -663,20 +665,20 @@ var TALENT_TREES={
      T("✨","Tempo Generoso","+10% de chance de não ser consumido ao fundir e suporte ao time 25% mais forte.",{blessSurviveChance:0.10,supportMul:1.25})]
   ]},
   charizardLegendary:{formKey:"charizardLegendary",rows:[
-    [T("🔥","Chama do Campeão","+12% de dano e habilidade 12% mais forte.",{dmgMul:1.12,abilityMul:1.12}),
-     T("🪽","Asas de Fogo","+14% de velocidade de ataque.",{rateMul:1.14})],
-    [T("🌋","Coração Vulcânico","Queimadura suprema: +60% de dano e dura +1s.",{mastery:true}),
-     T("🐉","Garra Draconiana","+15% de chance de crítico (dano dobrado).",{critChance:0.15})],
-    [T("☀️","Sol Interior","Ataques incendeiam a área: vizinhos recebem 50% do dano. +12% de dano.",{splash:{radius:96,factor:0.50},dmgMul:1.12}),
-     T("💥","Fúria Lendária","+18% de dano e +10% de chance de crítico.",{dmgMul:1.18,critChance:0.10})]
+    [T("☀️","Marca de Fogo — Mega Charizard Y","Vira Mega Charizard Y permanente: o sol fortalece o cone de fogo (área maior e vizinhos recebem mais dano), a queimadura fica mais forte e fundir Ovos gera o dobro de Partículas de Chama.",{phoenixMegaY:true,abilityMul:1.12}),
+     T("🌑","Mega Charizard X","Vira Mega Charizard X permanente, de chamas azuis: +12% de chance de crítico e cada acerto quebra a armadura do alvo, que passa a receber mais dano (acumula até 5 vezes).",{phoenixMegaX:true,critChance:0.12})],
+    [T("🌋","Cinzas Vivas","Queimadura suprema: +60% de dano e dura +1s. Fundir Ovos gera +2 Partículas de Chama.",{mastery:true,phoenixAshes:true}),
+     T("🔥","Fúria Ígnea","Cada Partícula de Chama vale mais dano, o teto das partículas sobe e os bônus de 10/25/40 partículas chegam mais cedo.",{phoenixFury:true})],
+    [T("☀️","Sol da Fênix","Cone de fogo ainda maior, vizinhos recebem mais dano e o bônus de velocidade das partículas fica mais forte. +12% de dano.",{phoenixSun:true,dmgMul:1.12}),
+     T("🥚","Renascimento Ígneo","Fundir Ovos gera +4 Partículas de Chama e devolve +5 de mana extra. Subir o nível de mana também gera partículas pelos Ovos invocados.",{phoenixRebirth:true})]
   ]},
-  mrMime:{formKey:"mrMime",rows:[
-    [T("🃏","Objetivo do Palco","O objetivo de cartas fica mais fácil: bastam 2 cartas de baralho no período para o bônus de +20% de dano e +10% de ganho de mana no período seguinte.",{mimeCardGoal:2}),
-     T("🎩","Truques do Transmorfo","A cópia volta a ser Mr. Mime após 20s. Ao juntar 5 cartas de baralho, elas viram mana igual a 100% do custo atual de Invocar.",{mimeCopyReturn:20,mimeCardsToMana:5})],
-    [T("🎭","Arte da Imitação","Se houver 0 ou mais de 3 unidades enfraquecidas (cópias) em campo, todas as suas unidades ganham +25% de dano crítico.",{mimeCritArt:true}),
-     T("✨","Apresentação Magistral","40% de chance de ganhar 1 carta de baralho extra sempre que receber uma carta.",{mimeExtraCardChance:0.40})],
-    [T("🔨","Pancada do Bobo","Ao copiar, um martelo cai num monstro aleatório: 10% da vida atual dele em área (teto menor contra mini-chefe/chefão).",{mimeHammer:true}),
-     T("🎁","Brinquedo Surpresa","Quando uma unidade enfraquecida (cópia) é fundida, surge uma armadilha no caminho por 15s: monstro que passar recebe −15% de armadura e fica silenciado por 2s, uma vez por monstro.",{mimeTrap:true})]
+  mewHarlequin:{formKey:"mewHarlequin",rows:[
+    [T("🃏","Palco Psíquico","O objetivo de cartas fica mais fácil: bastam 2 cartas de baralho no período para o bônus de +20% de dano e +10% de ganho de mana no período seguinte.",{mimeCardGoal:2}),
+     T("🎩","Transformar Fugaz","A cópia volta a ser Mew após 20s. Ao juntar 5 cartas de baralho, elas viram mana igual a 100% do custo atual de Invocar.",{mimeCopyReturn:20,mimeCardsToMana:5})],
+    [T("🎭","Arte do Transformar","Se houver 0 ou mais de 3 unidades enfraquecidas (cópias) em campo, todas as suas unidades ganham +25% de dano crítico.",{mimeCritArt:true}),
+     T("✨","Apresentação do Arlequim","40% de chance de ganhar 1 carta de baralho extra sempre que receber uma carta.",{mimeExtraCardChance:0.40})],
+    [T("🔨","Martelo Psíquico","Ao usar Transformar, um martelo cai num monstro aleatório: 10% da vida atual dele em área (teto menor contra mini-chefe/chefão).",{mimeHammer:true}),
+     T("🎁","Armadilha do Arlequim","Quando uma unidade enfraquecida (cópia) é fundida, surge uma armadilha no caminho por 15s: monstro que passar recebe −15% de armadura e fica silenciado por 2s, uma vez por monstro.",{mimeTrap:true})]
   ]},
   magnemiteEngineer:{formKey:"magnemiteEngineer",rows:[
     [T("🔥","Rajada Incendiária","Ao surgir e a cada 30s, lança uma peça: um Magnemite aleatório e os Magnemites vizinhos ganham ataque em área (vizinhos do alvo recebem 40% do dano) por 10s.",{engineerPart:"area"}),
@@ -701,19 +703,75 @@ var TALENT_TREES={
      T("🌿","Bênção dos Espíritos","Ao surgir um Xerneas, 20% de chance de abençoar o seu time: a sua próxima invocação paga custa −30% de mana (uma vez por surgimento; bênçãos pendentes acumulam até um piso). Se surgir um Oráculo, a chance é de 100%.",{xerneasBlessing:true})],
     [T("✨","Dádiva Ancestral","O Oráculo acumula espíritos ao fundir (espíritos iguais à classe de fusão dele, máximo de 40). Ao invocar uma unidade pela fusão do Xerneas, todas as suas unidades ganham +2% de dano por espírito por 10s, e a duração aumenta 0,5s por espírito. Com 10 ou mais espíritos, há 20% de chance de a dádiva disparar também quando qualquer unidade surge no seu campo.",{xerneasGift:true}),
      T("🔥","Ira Ancestral","O Oráculo acumula espíritos ao fundir (espíritos iguais à classe de fusão dele, máximo de 40). Ao invocar uma unidade pela fusão do Xerneas, chamas pequenas voam até os monstros do oponente no PvP (nos outros modos, até os monstros do caminho), em quantidade proporcional à classe da unidade invocada. Quando um Oráculo é consumido numa fusão, a velocidade de ataque das unidades do oponente cai 35% por 5s no PvP (nos outros modos, os monstros andam 35% mais devagar, com resistência de chefes), e a duração aumenta 0,3s por espírito. Com 10 ou mais espíritos, a ira também dispara ao usar a Substituição.",{xerneasWrath:true})]
+  ]},
+  giratina:{formKey:"giratina",rows:[
+    [T("👻","Absorção do Mal","Quando um chefe ou mini-chefe morre, um Giratina aleatório de menor classe fica marcado. Fundir ou absorver um Giratina marcado distribui 5 marcas entre os Giratina de maior classe. Cada marca dá +6,5% de dano; depois de 60 marcas, cada marca adicional dá +2%.",{giratinaAbsorption:true}),
+     T("🌆","Caçada ao Crepúsculo","Sem o bônus da forma Origem. Com 6 Giratina em campo, os 6 de maior classe viram Giratina do Crepúsculo, com +30% de velocidade de ataque. A cada 10s, todos os Giratina normais perdem uma classe de fusão e marcam os do Crepúsculo. Cada marca dá +4% de dano; depois de 60 marcas, cada marca adicional dá +1%.",{giratinaTwilight:true})],
+    [T("🌑","Manto das Sombras","40% de chance de limpar cada efeito negativo ao recebê-lo: congelamento, sono, Pedras de Gelo, baba, selo e marcas de chefes.",{giratinaShadowMantle:true}),
+     T("🩸","Pacto Obscuro","Uma vez por onda — no PvP, uma vez por chefe do minuto — destruir um chefe reduz uma classe de fusão da sua unidade não-Giratina de maior classe e a próxima distribuição de marcas é triplicada.",{giratinaPact:true})],
+    [T("🗡️","Ataque Furtivo","7% de chance por classe de fusão de disparar um ataque extra com +200% de dano ao primeiro alvo. O projétil furtivo também ricocheteia.",{giratinaStealth:true}),
+     T("👥","Gêmeo das Sombras","Quando um chefe surge, cada um dos até 6 Giratina de maior classe cria uma Sombra no caminho que copia o ataque do original por 15s, com 20% do dano. Em mini-chefe, 15% de chance por Giratina de maior classe.",{giratinaTwin:true})]
+  ]},
+  xatu:{formKey:"xatu",rows:[
+    [T("⏳","Ritual Apressado","A redução de fusão acontece bem mais cedo após o atordoamento.",{xatuFast:true}),
+     T("💫","Transe Profundo","O atordoamento do ritual dura o dobro.",{xatuLongStun:true})],
+    [T("📉","Queda Dupla","35% de chance de reduzir 2 níveis de fusão em vez de 1.",{xatuDoubleDemote:true}),
+     T("🧪","Roubo de Mana","O ritual rouba mana do oponente no PvP e gera mana nos outros modos.",{xatuMana:true})],
+    [T("🌀","Ritual em Área","O ritual também atordoa as cartas vizinhas do alvo por menos tempo.",{xatuArea:true}),
+     T("🛡️","Totem Protetor","Fundir o Xatu limpa efeitos negativos das suas cartas.",{xatuCleanse:true})]
+  ]},
+  mismagius:{formKey:"mismagius",rows:[
+    [T("🌑","Maldição Longa","A maldição dura mais tempo e enfraquece ainda mais.",{mismagiusLongCurse:true}),
+     T("✨","Encanto Forte","O encanto dá mais dano e velocidade ao aliado.",{mismagiusStrongCharm:true})],
+    [T("👻","Maldição Contagiosa","A maldição também atinge uma carta vizinha do alvo por menos tempo.",{mismagiusSpread:true}),
+     T("🧪","Encanto Generoso","Encantar gera mana extra.",{mismagiusCharmMana:true})],
+    [T("🔮","Chapéu Amaldiçoado","Cartas amaldiçoadas também atacam mais devagar.",{mismagiusSlowCurse:true}),
+     T("💜","Bênção da Bruxa","O aliado encantado também ganha chance de crítico.",{mismagiusCharmCrit:true})]
+  ]},
+  aegislash:{formKey:"aegislash",rows:[
+    [T("🔵","Escudo Azul","O bônus de dano aos vizinhos na forma Escudo fica mais forte.",{aegislashBlueStrong:true}),
+     T("🔴","Espada Vermelha","A marca da forma Espada faz o alvo receber ainda mais dano.",{aegislashRedStrong:true})],
+    [T("🔄","Troca Rápida","Alterna de forma bem mais rápido.",{aegislashFastStance:true}),
+     T("⚖️","Equilíbrio","A forma inativa continua valendo com metade da força.",{aegislashBalance:true})],
+    [T("🛡️","Muralha Viva","Vizinhos na forma Escudo também ganham velocidade de ataque.",{aegislashBlueRate:true}),
+     T("🗡️","Marca Profunda","A marca vermelha acumula até 3 vezes no mesmo alvo.",{aegislashRedStacks:true})]
+  ]},
+  spiritomb:{formKey:"spiritomb",rows:[
+    [T("👁️","Hex Certeiro","A chance de abate instantâneo dos vizinhos aumenta.",{spiritombHexChance:true}),
+     T("👑","Hex de Chefes","Contra mini-chefes e chefes, o Hex causa mais dano percentual.",{spiritombBossHex:true})],
+    [T("🪨","Pedra Angular","Vizinhos também ganham chance de crítico.",{spiritombCrit:true}),
+     T("🌑","Almas Presas","Abates pelo Hex geram mana extra.",{spiritombMana:true})],
+    [T("🌀","Hex em Área","O abate instantâneo também fere os monstros ao redor do alvo.",{spiritombSplash:true}),
+     T("💚","Orbes Verdes","Os orbes desaceleram monstros atingidos pelos vizinhos.",{spiritombSlow:true})]
+  ]},
+  froslass:{formKey:"froslass",rows:[
+    [T("🌨️","Nevasca Frequente","A nevasca acontece mais vezes.",{froslassFast:true}),
+     T("🧊","Frio Cortante","A nevasca desacelera ainda mais.",{froslassStrongSlow:true})],
+    [T("❄️","Granizo","A nevasca também causa dano a todos os monstros.",{froslassDamage:true}),
+     T("💎","Cristais de Gelo","A nevasca tem chance de congelar monstros comuns.",{froslassFreeze:true})],
+    [T("👻","Véu Gelado","Monstros desacelerados pela nevasca recebem mais dano.",{froslassVuln:true}),
+     T("✨","Aurora Boreal","Aliados ganham velocidade enquanto a nevasca dura.",{froslassAllyRate:true})]
+  ]},
+  ariados:{formKey:"ariados",rows:[
+    [T("🕸️","Teia Extra","Joga uma teia a mais de cada vez.",{ariadosExtraWeb:true}),
+     T("🧵","Teia Grossa","A lentidão das teias fica mais forte.",{ariadosStrongSlow:true})],
+    [T("☠️","Teia Venenosa","Monstros presos na teia são envenenados.",{ariadosPoison:true}),
+     T("🎯","Armadilha Precisa","Monstros na teia recebem ainda mais dano.",{ariadosVuln:true})],
+    [T("🕷️","Caçador Paciente","Teias duram mais tempo no caminho.",{ariadosLongWeb:true}),
+     T("💥","Teia Explosiva","Ao prender um monstro, a teia fere os vizinhos dele.",{ariadosSplash:true})]
   ]}
 };
 /* Qual árvore cada espécie usa (alinhado por índice com SPECIES,
    39 cartas). null = SEM talentos nesta fase. */
 /* Índices de SPECIES: 7 Zubat, 9 Gastly, 10 Abra (SEM talentos), 11 Dratini, 24 Lapras,
    25 Snorlax, 26 Aerodactyl, 28 Zapdos, 29 Moltres, 30 Mewtwo,
-   31 Mew, 32 Articuno, 33 Charizard Lendário, 34 Celebi,
-   35 Mime Jr. (SEM talentos), 36 Mr. Mime, 37 Magnemite Engenheiro,
-   38 Xerneas. */
+   31 removido/migração, 32 Articuno, 33 Charizard Lendário, 34 Celebi,
+   35 Mime Jr. (SEM talentos), 36 Mew Arlequim, 37 Magnemite Engenheiro,
+   38 Xerneas, 39 Giratina. */
 var SPECIES_TALENT_KEY=[null,null,null,null,null,null,null,"zubat",null,
   "gengar",null,"dragonite",null,null,null,null,null,null,null,
   null,null,null,null,null,"lapras","snorlax","aerodactyl",null,
-  "zapdos","moltres","mewtwo","mew","articuno","charizardLegendary","celebi",null,"mrMime","magnemiteEngineer","xerneas"];
+  "zapdos","moltres","mewtwo",null,"articuno","charizardLegendary","celebi",null,"mewHarlequin","magnemiteEngineer","xerneas","giratina","xatu","mismagius","aegislash","spiritomb","froslass","ariados"];
 function talentTreeForSpecies(idx){
   var key=SPECIES_TALENT_KEY[idx];
   return (key&&TALENT_TREES[key])?TALENT_TREES[key]:null;
@@ -957,12 +1015,36 @@ function deckFormLabel(label){
   if(label.length>13)label=label.split(" ")[0];
   return label;
 }
+
+/* Mega Charizard Y/X da fileira 9: aparece na coleção, deck,
+   detalhe e batalha enquanto a forma final do Nv. 15 não existe.
+   Com a Fênix Supremo liberada, ela tem prioridade fora da
+   batalha; em batalha o Ovo tem prioridade sobre as duas. */
+function phoenixMegaDisplay(state,idx){
+  if(typeof isPhoenixSpecies!=="function"||!isPhoenixSpecies(idx))return null;
+  var side=talentActiveSide(state,1);
+  if(side!=="left"&&side!=="right")return null;
+  if(side==="left")return {name:"Mega Charizard Y",shortName:"Charizard",
+    formLabel:"Mega Y",dex:10035,chibiKey:"10035",type:"fire",
+    types:["fire","flying"],ability:"Marca de Fogo — Mega Charizard Y",
+    abilityDesc:"Mega Charizard Y permanente: cone de fogo maior, queimadura mais forte e fundir Ovos gera o dobro de Partículas de Chama.",
+    form:{id:"mega-y",name:"Mega Charizard Y",dex:10035,chibiKey:"10035",
+      fx:{aura:"#f59e0b"}}};
+  return {name:"Mega Charizard X",shortName:"Charizard",
+    formLabel:"Mega X",dex:10034,chibiKey:"10034",type:"fire",
+    types:["fire","dragon"],ability:"Mega Charizard X",
+    abilityDesc:"Mega Charizard X permanente, de chamas azuis: +12% de crítico e cada acerto quebra a armadura do alvo.",
+    form:{id:"mega-x",name:"Mega Charizard X",dex:10034,chibiKey:"10034",
+      fx:{aura:"#2563eb"}}};
+}
 function speciesDisplay(idx){
   var sp=SPECIES[idx], st=META.cards[idx], form=speciesForm(idx);
   if(form){var dn=deckShortName(form.name,sp.names[0]);
     return {name:form.name,shortName:dn.short,formLabel:deckFormLabel(dn.label),
     dex:form.dex,type:form.type,types:form.types,
     ability:form.ability,abilityDesc:form.desc,form:form,chibiKey:form.chibiKey||String(form.dex)};}
+  var mega=phoenixMegaDisplay(st,idx);
+  if(mega)return mega;
   var dex=sp.dex[st&&st.unlocked?(st.level>=7?2:st.level>=4?1:0):0];
   return {name:sp.names[0],shortName:sp.names[0],formLabel:"",dex:dex,
     type:sp.type,types:[sp.type],ability:sp.ability,
@@ -1077,7 +1159,13 @@ function emptyTalentBonuses(){
     mewtwoRebirth:false,mewtwoNovice:false,mewtwoNirvana:false,
     xerneasOracle:false,xerneasMultiple:false,xerneasImproved:false,
     xerneasCurse:false,xerneasBlessing:false,xerneasGift:false,
-    xerneasWrath:false,xerneasUnion:false};
+    xerneasWrath:false,xerneasUnion:false,
+    giratinaAbsorption:false,giratinaTwilight:false,
+    giratinaShadowMantle:false,giratinaPact:false,
+    giratinaStealth:false,giratinaTwin:false,giratinaParasite:false,
+    phoenixMegaY:false,phoenixMegaX:false,phoenixAshes:false,
+    phoenixFury:false,phoenixSun:false,phoenixRebirth:false,
+    phoenixSupreme:false,xatuFast:false,xatuLongStun:false,xatuDoubleDemote:false,xatuMana:false,xatuArea:false,xatuCleanse:false,xatuSupreme:false,mismagiusLongCurse:false,mismagiusStrongCharm:false,mismagiusSpread:false,mismagiusCharmMana:false,mismagiusSlowCurse:false,mismagiusCharmCrit:false,mismagiusSupreme:false,aegislashBlueStrong:false,aegislashRedStrong:false,aegislashFastStance:false,aegislashBalance:false,aegislashBlueRate:false,aegislashRedStacks:false,aegislashSupreme:false,spiritombHexChance:false,spiritombBossHex:false,spiritombCrit:false,spiritombMana:false,spiritombSplash:false,spiritombSlow:false,spiritombSupreme:false,froslassFast:false,froslassStrongSlow:false,froslassDamage:false,froslassFreeze:false,froslassVuln:false,froslassAllyRate:false,froslassSupreme:false,ariadosExtraWeb:false,ariadosStrongSlow:false,ariadosPoison:false,ariadosVuln:false,ariadosLongWeb:false,ariadosSplash:false,ariadosSupreme:false,refCrystalRamp:false,refHurricane:false,refBanshee:false,refGargoyle:false,refExecutioner:false};
 }
 function applyTalentFx(b,fx){
   if(!fx)return b;
@@ -1167,7 +1255,11 @@ function applyTalentFx(b,fx){
    "mewtwoNirvana",
    "xerneasOracle","xerneasMultiple","xerneasImproved",
    "xerneasCurse","xerneasBlessing","xerneasGift",
-   "xerneasWrath","xerneasUnion"].forEach(function(k){
+   "xerneasWrath","xerneasUnion",
+   "giratinaAbsorption","giratinaTwilight","giratinaShadowMantle",
+   "giratinaPact","giratinaStealth","giratinaTwin","giratinaParasite",
+   "phoenixMegaY","phoenixMegaX","phoenixAshes","phoenixFury",
+   "phoenixSun","phoenixRebirth","phoenixSupreme","xatuFast","xatuLongStun","xatuDoubleDemote","xatuMana","xatuArea","xatuCleanse","xatuSupreme","mismagiusLongCurse","mismagiusStrongCharm","mismagiusSpread","mismagiusCharmMana","mismagiusSlowCurse","mismagiusCharmCrit","mismagiusSupreme","aegislashBlueStrong","aegislashRedStrong","aegislashFastStance","aegislashBalance","aegislashBlueRate","aegislashRedStacks","aegislashSupreme","spiritombHexChance","spiritombBossHex","spiritombCrit","spiritombMana","spiritombSplash","spiritombSlow","spiritombSupreme","froslassFast","froslassStrongSlow","froslassDamage","froslassFreeze","froslassVuln","froslassAllyRate","froslassSupreme","ariadosExtraWeb","ariadosStrongSlow","ariadosPoison","ariadosVuln","ariadosLongWeb","ariadosSplash","ariadosSupreme","refCrystalRamp","refHurricane","refBanshee","refGargoyle","refExecutioner"].forEach(function(k){
     if(fx[k])b[k]=true;
   });
   return b;
@@ -1186,8 +1278,13 @@ function bonusesFromTalentState(state,idx){
   b.hasSpec=b.rows>0;
   return b;
 }
+var TALENT_BONUS_CACHE={};
 function talentBonuses(idx){
-  return bonusesFromTalentState(META.cards[idx],idx);
+  var card=META.cards[idx];
+  var sig=idx+"|"+JSON.stringify(card&&card.talents||{});
+  if(TALENT_BONUS_CACHE[sig])return TALENT_BONUS_CACHE[sig];
+  if(Object.keys(TALENT_BONUS_CACHE).length>300)TALENT_BONUS_CACHE={};
+  return TALENT_BONUS_CACHE[sig]=bonusesFromTalentState(card,idx);
 }
 function heroTalentBonuses(heroId){
   var b=emptyTalentBonuses();
@@ -1200,13 +1297,19 @@ function botTalentStateFor(profile,idx){
   return (profile&&profile.talents&&profile.talents[idx])||{};
 }
 function botTalentBonuses(profile,idx){
-  return bonusesFromTalentState({talents:botTalentStateFor(profile,idx)},idx);
+  var st=botTalentStateFor(profile,idx);
+  var sig="bot|"+idx+"|"+JSON.stringify(st||{});
+  if(TALENT_BONUS_CACHE[sig])return TALENT_BONUS_CACHE[sig];
+  if(Object.keys(TALENT_BONUS_CACHE).length>300)TALENT_BONUS_CACHE={};
+  return TALENT_BONUS_CACHE[sig]=bonusesFromTalentState({talents:st},idx);
 }
 function botSpeciesDisplay(profile,idx){
   var sp=SPECIES[idx];
   var form=activeFormForSpecies({talents:botTalentStateFor(profile,idx)},idx);
   if(form)return {name:form.name,dex:form.dex,type:form.type,types:form.types,
     ability:form.ability,abilityDesc:form.desc,form:form,chibiKey:form.chibiKey||String(form.dex)};
+  var mega=phoenixMegaDisplay({talents:botTalentStateFor(profile,idx)},idx);
+  if(mega)return mega;
   return {name:sp.names[0],dex:sp.dex[0],type:sp.type,types:[sp.type],
     ability:sp.ability,abilityDesc:sp.desc,form:null,
     chibiKey:sp.chibiKey||String(sp.dex[0])};

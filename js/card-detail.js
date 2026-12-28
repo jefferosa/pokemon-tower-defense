@@ -110,6 +110,13 @@ function abilityDetailText(idx){
       fmt1(z.heroCd).replace(",0","")+"%."+
       (form?" Forma ativa: "+form.name+" — "+form.desc:"");
   }
+  if(isGiratinaSpecies(idx))return giratinaText()+
+    (form?" Forma ativa: "+form.name+" — "+form.desc:"");
+  if(isPhoenixSpecies(idx))return phoenixText()+
+    (form?" Forma ativa: "+form.name+" — "+form.desc:"");
+  if(isHarlequinSpecies(idx))return harlequinText()+
+    (form?" Forma ativa: "+form.name+" — "+form.desc:"");
+  if(isMimicSpecies(idx))return mimicText();
   if(form)return form.desc+" (habilidade da forma "+form.name+")";
   var m=st.abilityMul, base=st.dmg;
   switch(sp.type){
@@ -318,6 +325,8 @@ var CardDetail={
     if(this.kind==="species"&&isEngineerSpecies(this.idx))body+='<p>'+engineerText()+'</p>';
     if(this.kind==="species"&&isZapdosSpecies(this.idx))body+='<p>'+zapdosText()+'</p>';
     if(this.kind==="species"&&isSummonerSpecies(this.idx))body+='<p>'+xerneasText()+'</p>';
+    if(this.kind==="species"&&isGiratinaSpecies(this.idx))body+='<p>'+giratinaText()+'</p>';
+    if(this.kind==="species"&&isPhoenixSpecies(this.idx))body+='<p>'+phoenixText()+'</p>';
     return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
   },
   cardTabHTML:function(d){
@@ -352,6 +361,10 @@ var CardDetail={
         ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +32 de dano</b>, <b>⚡ +42 de dano por carga</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
         :this.kind==="species"&&isSummonerSpecies(this.idx)
         ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +22 de dano</b>, <b>🦌 −1s de recarga da Substituição</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
+        :this.kind==="species"&&isGiratinaSpecies(this.idx)
+        ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +18 de dano</b>, <b>👑 +6 de bônus</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
+        :this.kind==="species"&&isPhoenixSpecies(this.idx)
+        ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +45 de dano</b>, <b>👑 +16 de bônus</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
         :this.kind==="species"&&isBlizzardSpecies(this.idx)
         ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +20% de dano</b>, <b>🐌 +0,5% de desaceleração</b>, <b>🧊 +3 de geladura</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
         :'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +12% de dano</b> permanente</p>')
@@ -392,6 +405,10 @@ var CardDetail={
         (isSwapSpecies(this.idx)?tile("🔮","Recarga da troca",SWAP_COOLDOWN+"s · 0 de mana","hot"):"")+
         (isFurySpecies(this.idx)?tile("🔥","Recarga do Sacrifício","15s","hot"):"")+
         (isHarlequinSpecies(this.idx)?tile("🃏","Redução da cópia","−"+Math.round(mrMimeStats(st.level).copyReduction*100)+"% de dano","hot"):"")+
+        (isGiratinaSpecies(this.idx)?tile("👻","Projéteis","1 a 4 pela fusão · ricochete 4× a 40%","hot"):"")+
+        (isGiratinaSpecies(this.idx)?tile("🌌","Total de classes","20: +60% · 35: Origem +100% extra","hot"):"")+
+        (isPhoenixSpecies(this.idx)?tile("🔥","Cone de fogo","Vizinhos 55% · queimadura contínua","hot"):"")+
+        (isPhoenixSpecies(this.idx)?tile("🥚","Ovo e partículas","Fusão gera Ovo · Mana Power-up: 2 Ovos","hot"):"")+
         (isEngineerSpecies(this.idx)?tile("🧲","Vínculo","+"+fmt1(magnemiteStats(st.level).linkPct*100).replace(",0","")+"% de dano por vínculo","hot"):"")+
         (isZapdosSpecies(this.idx)?tile("⚡","Dano por carga",fmt1(d.stats.chargeDmg)+gain(d.stats.chargeDmg,d.next&&d.next.chargeDmg),"hot"):"")+
         (isZapdosSpecies(this.idx)?tile("🔋","Máximo de cargas","1 a 7 (pela fusão)","hot"):"")+
@@ -464,7 +481,7 @@ var CardDetail={
         ?expandBoxHTML("🎭 Mímica (fusão do Mime Jr.)",
           '<p>'+mimicText()+'</p>',true):"")+
       (this.kind==="species"&&isHarlequinSpecies(this.idx)
-        ?expandBoxHTML("🃏 Cópia do Palco e cartas de baralho (Mr. Mime)",
+        ?expandBoxHTML("🃏 Transformar e cartas de baralho (Mew)",
           '<p>'+harlequinText()+'</p>',true):"")+
       (this.kind==="species"&&isEngineerSpecies(this.idx)
         ?expandBoxHTML("🧲 Vínculo Magnético e peças (Magnemite)",
@@ -475,6 +492,12 @@ var CardDetail={
       (this.kind==="species"&&isSummonerSpecies(this.idx)
         ?expandBoxHTML("🦌 Invocação, Substituição e Oráculo (Xerneas)",
           '<p>'+xerneasText()+'</p>',true):"")+
+      (this.kind==="species"&&isGiratinaSpecies(this.idx)
+        ?expandBoxHTML("👻 Projéteis, marcas e forma Origem (Giratina)",
+          '<p>'+giratinaText()+'</p>',true):"")+
+      (this.kind==="species"&&isPhoenixSpecies(this.idx)
+        ?expandBoxHTML("🔥 Cone, Ovo e Partículas de Chama (Charizard)",
+          '<p>'+phoenixText()+'</p>',true):"")+
       (this.kind==="species"&&isVampireSpecies(this.idx)
         ?expandBoxHTML("🦇 Mordida Vampírica e Lorde (Zubat)",
           '<p>'+zubatText()+'</p>',true):"")+

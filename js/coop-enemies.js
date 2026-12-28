@@ -150,7 +150,14 @@ function coopDemoteUnit(u){
 function coopDestroyUnit(side,u,text,color){
   var board=side.getBoard();
   if(board[u.c+","+u.r]!==u)return false;
+  var eggStage=(typeof isRealPhoenixUnit==="function"&&
+    isRealPhoenixUnit(u)&&!u.phoenixEgg)?u.stage:null;
   delete board[u.c+","+u.r];
+  if(eggStage!==null&&side.placeUnit){
+    var egg=side.placeUnit(u.c,u.r,phoenixSpeciesIdx(),eggStage);
+    if(egg)egg.phoenixEgg=true;
+    else if(board[u.c+","+u.r])board[u.c+","+u.r].phoenixEgg=true;
+  }
   var pos=side.unitPos(u);
   side.burst(pos.x,pos.y,color||"#ff5d73",22);
   if(text)side.float(pos.x,pos.y-62,text,color||"#fda4af",16);
@@ -215,10 +222,20 @@ function coopBossResolvePending(side,boss,time,rng){
     })[0];
     if(partner){
       var c=u.c,r=u.r,stage=u.stage;
+      var pc=partner.c,pr=partner.r;
+      var plan=(typeof phoenixFusionPlan==="function")
+        ?phoenixFusionPlan([u,partner]):null;
       delete board[u.c+","+u.r];
       delete board[partner.c+","+partner.r];
-      var species=side.deck[Math.floor(rng()*side.deck.length)];
-      side.placeUnit(c,r,species,stage+1);
+      var species=plan&&plan.forceSpecies!==null?plan.forceSpecies:
+        side.deck[Math.floor(rng()*side.deck.length)];
+      var result=side.placeUnit(c,r,species,stage+1)||board[c+","+r];
+      if(side.onForcedFusion)side.onForcedFusion([u,partner],result,plan,pc,pr);
+      else if(plan&&plan.eggStage!==null&&side.placeUnit){
+        var egg2=side.placeUnit(pc,pr,phoenixSpeciesIdx(),plan.eggStage);
+        if(egg2)egg2.phoenixEgg=true;
+        else if(board[pc+","+pr])board[pc+","+pr].phoenixEgg=true;
+      }
       var pos2=side.unitPos({c:c,r:r});
       side.burst(pos2.x,pos2.y,"#c9b8ff",26);
       side.float(pos2.x,pos2.y-62,"🎓 Fusão forçada!","#c9b8ff",16);

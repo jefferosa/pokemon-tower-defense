@@ -45,13 +45,49 @@ function importSave(code){
     /* Lendária já adquirida nunca fica abaixo do Nv. 7 (cópias e
        talentos preservados); bloqueada continua Nv. 1 até obter. */
     if(c.unlocked&&isLegendaryCard(idx))lvl=Math.max(lvl,LEGENDARY_START_LEVEL);
-    var conv=convertTalents(c.talents,talentDefsFor(sp,idx),lvl,idx,c.talentPaid);
+    var conv=convertTalents(c.talents,
+      idx===31?talentDefsFor(SPECIES[36],36):talentDefsFor(sp,idx),
+      lvl,idx===31?36:idx,c.talentPaid);
     META.coreChoiceChests+=conv.refund;
     if(conv.refund>0)talentRefundTotal+=conv.refund;
     /* talentPaid: quanto foi pago por fileira (reset devolve só
        isso; fileira antiga sem registro vale o custo antigo). */
     return {unlocked:!!c.unlocked,level:lvl,copies:Math.max(0,c.copies|0),talents:conv.talents,talentPaid:conv.paid};
   });
+  /* Migração Mew antigo (31, removido) + Mr. Mime (36) -> Mew
+     Arlequim (36): maior nível, cópias somadas até o teto do
+     máximo (excedente vira baú de escolha de núcleo, 1 por cópia),
+     talentos por fileira sem cobrar de novo (lado do índice 36
+     tem prioridade; pagamento duplicado da mesma fileira volta
+     como baús de escolha). Índice 31 fica vazio/bloqueado. */
+  (function migrateMewHarlequin(){
+    var oldMew=META.cards[31], mew=META.cards[36];
+    if(!oldMew||!mew)return;
+    var hadOld=!!(oldMew.unlocked||oldMew.copies>0||
+      Object.keys(oldMew.talents||{}).length);
+    if(hadOld){
+      mew.unlocked=!!(mew.unlocked||oldMew.unlocked||oldMew.copies>0);
+      mew.level=Math.max(mew.unlocked?LEGENDARY_START_LEVEL:1,
+        mew.unlocked?mew.level:1,oldMew.unlocked?oldMew.level:1);
+      var totalCopies=(mew.copies||0)+(oldMew.copies||0);
+      var need=0;
+      for(var lv=mew.level;lv<COLLECTION_MAX;lv++)
+        need+=CARD_COPIES_TO_NEXT.lendario[lv]||0;
+      mew.copies=Math.min(totalCopies,need);
+      if(totalCopies>need)META.coreChoiceChests+=totalCopies-need;
+      mew.talents=mew.talents||{};mew.talentPaid=mew.talentPaid||{};
+      for(var row=1;row<=4;row++){
+        var sideNew=mew.talents[row],sideOld=(oldMew.talents||{})[row];
+        if(!sideNew&&sideOld)mew.talents[row]=row===4?"center":sideOld;
+        if(row===4&&mew.talents[row])mew.talents[row]="center";
+        var paidNew=mew.talentPaid[row]||0;
+        var paidOld=(oldMew.talentPaid||{})[row]||0;
+        if(paidNew&&paidOld)META.coreChoiceChests+=Math.min(paidNew,paidOld);
+        if(paidNew||paidOld)mew.talentPaid[row]=Math.max(paidNew,paidOld);
+      }
+    }
+    META.cards[31]={unlocked:false,level:1,copies:0,talents:{},talentPaid:{}};
+  })();
   HEROES.forEach(function(h){
     var s=state.heroes&&state.heroes[h.id];
     if(s){
@@ -73,20 +109,36 @@ function importSave(code){
      vira o Deck 1 e os demais começam como cópia dele, prontos para
      editar na Coleção sem travar a batalha. */
   var sanitizeDeck=function(list){
-    var seen={},out=[];
+    var seen={},out=[],migrationDup=false;
     (Array.isArray(list)?list:[]).forEach(function(idx){
       if(typeof idx!=="number")return;
       idx=idx|0;
-      if(idx>=0&&idx<SPECIES.length&&META.cards[idx].unlocked&&!seen[idx]&&out.length<5){
+      if(idx===31)idx=36; /* Mew antigo -> Mew Arlequim */
+      if(idx>=0&&idx<SPECIES.length&&!SPECIES[idx].removed&&
+         META.cards[idx].unlocked&&out.length<5){
+        if(seen[idx]){migrationDup=true;return;}
         seen[idx]=true;out.push(idx);
       }
     });
+    if(migrationDup&&out.length<5){
+      /* Os dois estavam no deck: a vaga do segundo é preenchida
+         pela carta desbloqueada de maior nível fora do deck. */
+      var cand=SPECIES.map(function(sp,idx){return idx;})
+        .filter(function(idx){
+          return !SPECIES[idx].removed&&META.cards[idx].unlocked&&!seen[idx];
+        }).sort(function(a,b){
+          return (META.cards[b].level-META.cards[a].level)||a-b;
+        });
+      while(out.length<5&&cand.length){
+        var fill=cand.shift();seen[fill]=true;out.push(fill);
+      }
+    }
     return out;
   };
   var legacyDeck=sanitizeDeck(state.deck);
   if(legacyDeck.length<5){
     SPECIES.forEach(function(sp,idx){
-      if(legacyDeck.length<5&&META.cards[idx].unlocked&&legacyDeck.indexOf(idx)<0)legacyDeck.push(idx);
+      if(legacyDeck.length<5&&!sp.removed&&META.cards[idx].unlocked&&legacyDeck.indexOf(idx)<0)legacyDeck.push(idx);
     });
   }
   if(Array.isArray(state.decks)&&state.decks.length){

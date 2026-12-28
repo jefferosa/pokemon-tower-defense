@@ -263,7 +263,9 @@ function mergeUnits(fromC,fromR,toC,toR){
   /* Fusão normal entre cartas iguais; Mime Jr. funde com qualquer
      carta do mesmo nível (falha com Mr. Mime no deck). */
   if(!canMimicMerge(sel,clicked,META.deck))return false;
-  var newSpecies=pick(META.deck);
+  var phoenixPlan=phoenixFusionPlan([sel,clicked]);
+  var newSpecies=phoenixPlan.forceSpecies!==null
+    ?phoenixPlan.forceSpecies:pick(META.deck);
   var newStage=sel.stage+1;
   var articunoSignFusion=(isBlizzardSpecies(sel.species)&&sel.iceSign)||
     (isBlizzardSpecies(clicked.species)&&clicked.iceSign);
@@ -285,6 +287,35 @@ function mergeUnits(fromC,fromR,toC,toR){
   delete G.board[key(sel.c,sel.r)];
   delete G.board[key(clicked.c,clicked.r)];
   placeUnit(toC,toR,newSpecies,newStage);
+  if(!G.giratina)G.giratina=createGiratinaState(META.deck);
+  if(!G.phoenix)G.phoenix=createPhoenixState(META.deck);
+  var gMerge=giratinaOnFusion(G.giratina,G.board,
+    talentBonuses(giratinaSpeciesIdx()),[sel,clicked],
+    G.board[key(toC,toR)]);
+  if(gMerge.amount){
+    var gmctr=cellCenter(toC,toR);
+    addFloat(gmctr.x,gmctr.y-88,"👻 +"+gMerge.amount+" marcas","#d8b4fe",15);
+  }
+  var pMerge=phoenixOnFusion(G.phoenix,
+    talentBonuses(phoenixSpeciesIdx()),[sel,clicked],
+    G.board[key(toC,toR)],phoenixPlan);
+  if(pMerge.particles){
+    var pmctr=cellCenter(toC,toR);
+    addFloat(pmctr.x,pmctr.y-88,"🔥 +"+pMerge.particles+
+      " partículas ("+G.phoenix.particles+")","#ffb03c",15);
+  }
+  if(pMerge.mana)gainMana(pMerge.mana);
+  if(phoenixPlan.eggStage!==null){
+    var egg=phoenixPlaceEgg(G.board,G.phoenix,fromC,fromR,
+      phoenixPlan.eggStage,function(c,r,species,stage){
+        placeUnit(c,r,species,stage);return G.board[key(c,r)];
+      });
+    if(egg){
+      var ectr=cellCenter(fromC,fromR);
+      burst(ectr.x,ectr.y,"#ffb03c",18);
+      addFloat(ectr.x,ectr.y-58,"🥚 Ovo!","#ffd93c",15);
+    }
+  }
   if(G.mewtwo)mewtwoOnFusion(playerMewtwoSide(),[sel,clicked],
     G.board[key(toC,toR)]);
   var ctr=cellCenter(toC,toR);
@@ -304,6 +335,9 @@ function mergeUnits(fromC,fromR,toC,toR){
     G.board[key(toC,toR)],hadBubble);
   xerneasOnFusion(playerXerneasSide(),[sel,clicked],
     G.board[key(toC,toR)],{});
+  refOnFusion([sel,clicked],G.board[key(toC,toR)]);
+  triggerDebuffFusionPlayer([sel.species,clicked.species,newSpecies],
+    G.board[key(toC,toR)]);
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
@@ -331,6 +365,13 @@ function blessMergeUnits(fromC,fromR,toC,toR){
     talentBonuses(G.board[key(fromC,fromR)]?G.board[key(fromC,fromR)].species:-1),
     G.time);
   if(!ev)return false;
+  if(!G.giratina)G.giratina=createGiratinaState(META.deck);
+  var gBless=giratinaOnBless(G.giratina,G.board,
+    talentBonuses(giratinaSpeciesIdx()),ev.to);
+  if(gBless.amount){
+    var gbctr=cellCenter(toC,toR);
+    addFloat(gbctr.x,gbctr.y-88,"👻 +"+gBless.amount+" marcas","#d8b4fe",15);
+  }
   if(G.mewtwo){
     mewtwoOnStageUp(playerMewtwoSide(),ev.to);
     if(!ev.survived&&isMonkSpecies(ev.from.species))
@@ -430,11 +471,20 @@ function transformLacaioUnit(fromC,fromR){
     return COOP.sendAction({kind:"lacaio",fromC:fromC,fromR:fromR});
   var unit=G.board[key(fromC,fromR)];
   if(!unit||!G.heroFx)return false;
+  var lacaioEggStage=isRealPhoenixUnit(unit)&&!unit.phoenixEgg
+    ?unit.stage:null;
   if(!heroFxTransformLacaio(playerHeroSide(),unit)){
     addFloat(G.hero.x,G.hero.y-96,"🐉 Lacaio em recarga!","#fda4af",15);
     return false;
   }
   delete G.board[key(fromC,fromR)];
+  if(lacaioEggStage!==null){
+    if(!G.phoenix)G.phoenix=createPhoenixState(META.deck);
+    phoenixPlaceEgg(G.board,G.phoenix,fromC,fromR,lacaioEggStage,
+      function(c,r,species,stage){
+        placeUnit(c,r,species,stage);return G.board[key(c,r)];
+      });
+  }
   G.selected=null;
   burst(G.hero.x-58,G.hero.y,"#c9b8ff",20);
   sfx("merge");updateHUD();
@@ -497,13 +547,11 @@ function dragHoverState(drag){
        nível), como qualquer carta — antes esta ramificação
        interceptava o alvo igual e a fusão nunca acontecia. */
     if(canMimeCopy(source,target,talentBonuses(source.species)))
-      return {cell:cell,kind:"copy",label:"SOLTE P/ COPIAR 🃏"};
+      return {cell:cell,kind:"copy",label:"SOLTE P/ TRANSFORMAR 🃏"};
     return {cell:cell,kind:"invalid",label:"SÓ MESMO NÍVEL"};
   }
   if(target.species!==source.species&&
      (isMimicSpecies(source.species)||isMimicSpecies(target.species))){
-    if(META.deck.some(function(idx){return isHarlequinSpecies(idx);}))
-      return {cell:cell,kind:"invalid",label:"MÍMICA FALHA"};
     if(target.stage!==source.stage)
       return {cell:cell,kind:"invalid",label:"FORMAS DIFERENTES"};
     if(source.stage>=FUSION_MAX-1)
@@ -603,8 +651,8 @@ function endBoardDrag(ev,cancelled){
         hover.label==="SÓ MESMA CARTA"?"Só funde com a mesma carta!":
         hover.label==="FORMAS DIFERENTES"?"Mesma carta, mesma forma!":
         hover.label==="COROA · MÁX"?"Coroa é o nível 7, o máximo — não sobe mais!":
-        hover.label==="MÍMICA FALHA"?"A Mímica falha com Mr. Mime no deck!":
-        hover.label==="SÓ MESMO NÍVEL"?"Mr. Mime copia só unidade do mesmo nível!":
+        hover.label==="MÍMICA FALHA"?"A Mímica precisa do mesmo nível!":
+        hover.label==="SÓ MESMO NÍVEL"?"Mew usa Transformar só em unidade do mesmo nível!":
         hover.label==="CELEBI: SÓ MESMO NÍVEL"?"⏰ Celebi só sobe carta do mesmo nível de fusão dele!":
         hover.label.indexOf("RECARGA")===0?"Teletransporte em recarga!":
         hover.label.indexOf("SEM MANA")===0?"Faltam "+SWAP_MANA_COST+" de mana p/ trocar!":

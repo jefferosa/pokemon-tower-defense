@@ -28,6 +28,8 @@ function startBattle(phaseIdx,mode){
     zapdos:null, /* cargas/carregado/Professor do Zapdos */
     zubat:null, /* mordida/empoderado/Lorde do Zubat épico */
     mewtwo:null, /* Incremento/Orbes/Equilíbrio do Mewtwo */
+    giratina:null, /* total/marcas/Sombras do Giratina */
+    phoenix:null, /* Ovos/Partículas do Charizard Fênix */
     totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
     hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0,
       /* Herói não ataca constantemente: só a habilidade, com recarga.
@@ -47,6 +49,9 @@ function startBattle(phaseIdx,mode){
   G.zubat=createZubatState(META.deck);
   G.mewtwo=createMewtwoState(META.deck);
   G.xerneas=createXerneasState(META.deck);
+  G.giratina=createGiratinaState(META.deck);
+  G.phoenix=createPhoenixState(META.deck);
+  G.debuff=createDebuffState(META.deck);
   placeUnit(1,1,pick(META.deck),0);
   placeUnit(3,1,pick(META.deck),0);
   Object.keys(G.board).forEach(function(k){
@@ -84,6 +89,7 @@ function placeUnit(c,r,speciesIdx,stage){
   initZubatUnit(u,G?G.time:0,META.cards[speciesIdx]?META.cards[speciesIdx].level:1);
   initMewtwoUnit(u,talentBonuses(speciesIdx));
   initXerneasUnit(u,talentBonuses(summonerSpeciesIdx()));
+  initGiratinaUnit(u);initPhoenixUnit(u);
   G.board[key(c,r)]=u;
   if(G.heroFx)heroFxOnSummonUnit(playerHeroSide(),u);
 }
@@ -333,6 +339,18 @@ function upgradeBattleCard(idx){
   G.mana-=cost;
   if(G.heroFx)heroFxManaSpent(playerHeroSide(),cost);
   G.cardLevels[idx]=level+1;
+  if(isPhoenixSpecies(idx)){
+    if(!G.phoenix)G.phoenix=createPhoenixState(META.deck);
+    var eggEv=phoenixOnManaUpgrade(G.phoenix,G.board,
+      talentBonuses(idx),function(c,r,species,stage){
+        placeUnit(c,r,species,stage);return G.board[key(c,r)];
+      });
+    eggEv.eggs.forEach(function(egg){
+      var ectr=cellCenter(egg.c,egg.r);
+      burst(ectr.x,ectr.y,"#ffb03c",16);
+      addFloat(ectr.x,ectr.y-58,"🥚 Ovo!","#ffd93c",15);
+    });
+  }
   var b=$("battleCard-"+idx);
   if(b){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");}
   Object.keys(G.board).forEach(function(k){
@@ -439,6 +457,34 @@ function spawnEnemy(spec){
       engineerBossAppeared(COOP.partnerSim.engineer,COOP.partnerSim.board,
         botTalentBonuses(COOP.partner,engineerSpeciesIdx()),G.time,Math.random,
         {zapdos:COOP.partnerSim.zapdosContext?COOP.partnerSim.zapdosContext():null});
+  }
+  if(e.kind==="boss"||e.kind==="miniboss"){
+    if(e.side==="partner"&&G.mode==="coop"&&window.COOP&&COOP.partnerSim){
+      var psim=COOP.partnerSim;
+      if(!psim.giratina)psim.giratina=createGiratinaState(psim.profile.deck);
+      giratinaOnBossSpawn(psim.giratina,psim.board,
+        botTalentBonuses(psim.profile,giratinaSpeciesIdx()),G.time,e,{
+          statsFor:function(u){return psim.unitDps(u);},
+          shadowPos:function(u,boss,index){
+            var pos=coopPosAt("partner",Math.max(0,boss.dist-90-index*28));
+            return {x:pos.x,y:pos.y};
+          }});
+    }else if(e.side!=="partner"){
+      if(!G.giratina)G.giratina=createGiratinaState(META.deck);
+      var shadows=giratinaOnBossSpawn(G.giratina,G.board,
+        talentBonuses(giratinaSpeciesIdx()),G.time,e,{
+          statsFor:function(u){return unitStats(u);},
+          shadowPos:function(u,boss,index){
+            var pos=G.mode==="coop"
+              ?coopPosAt("player",Math.max(0,boss.dist-90-index*28))
+              :posAt(Math.max(0,boss.dist-90-index*28));
+            return {x:pos.x,y:pos.y};
+          }});
+      shadows.forEach(function(sh){
+        burst(sh.x,sh.y,"#a855f7",14);
+        addFloat(sh.x,sh.y-54,"👥 Sombra!","#d8b4fe",14);
+      });
+    }
   }
   return e;
 }
@@ -1521,6 +1567,7 @@ function revertMimeCopy(u){
   u.lord=false;u.empoweredUntil=0;u.empowerKind=null;u.infectedUntil=0;
   u.powerOrbs=0;u.equilibriumSphereUntil=0;
   u.oracle=undefined;
+  clearGiratinaPhoenixUnit(u);
   u.pop=Math.max(u.pop||0,0.8);
   return true;
 }
@@ -1557,6 +1604,9 @@ function applyMimeCopy(board,fromKey,toKey,opts){
   initMewtwoUnit(src,opts.mewtwoTb||emptyTalentBonuses());
   src.oracle=undefined;
   initXerneasUnit(src,opts.xerneasTb||emptyTalentBonuses());
+  clearGiratinaPhoenixUnit(src);
+  initGiratinaUnit(src);initPhoenixUnit(src);
+  if(isPhoenixSpecies(copiedSpecies)&&tgt.phoenixEgg)src.phoenixEgg=true;
   return {unit:src,copiedSpecies:copiedSpecies,stage:src.stage,
     reduction:src.mimeCopy.reduction};
 }
@@ -1893,6 +1943,7 @@ function xerneasTransformUnit(side,unit){
   unit.equilibriumSphereUntil=undefined;
   unit.engineerShield=0;unit.engineerAreaUntil=0;unit.engineerRateUntil=0;
   unit.heroBubbleUntil=0;unit.heroBubbleKind=null;
+  clearGiratinaPhoenixUnit(unit);
   unit.cool=0;unit.pop=1;
   var tbFor=side.tbFor||function(){return emptyTalentBonuses();};
   if(isBlizzardSpecies(species))
@@ -1901,6 +1952,7 @@ function xerneasTransformUnit(side,unit){
   initZubatUnit(unit,side.time(),side.levelOf(species));
   initMewtwoUnit(unit,tbFor(species));
   initXerneasUnit(unit,side.tb,rng);
+  initGiratinaUnit(unit);initPhoenixUnit(unit);
   side.burst(unit,"#4cc96f");
   side.float(unit,"🦌 Substituição!","#7ee787");
   xerneasOnUnitAppeared(side,unit,{fromInvocation:true,force:true});
@@ -2280,6 +2332,461 @@ function notifyPlayerZapdosFusion(cell,excludeUnit,involvedZapdos){
   });
   return ev;
 }
+/* ===== GIRATINA LENDÁRIO + CHARIZARD FÊNIX =====
+   Motores compartilhados do jogador, bot do PvP e parceiro do
+   cooperativo. Regras de cópia: cópia do Mr. Mime ataca como a
+   espécie copiada com dano reduzido, mas NÃO conta para total de
+   classes/marcas/Crepúsculo/Sombras do Giratina e NÃO gera Ovo
+   nem Partículas do Charizard. */
+function createGiratinaState(deck){
+  var idx=giratinaSpeciesIdx();
+  return {inDeck:idx>=0&&(deck||[]).indexOf(idx)>=0,shadows:[],
+    nextTwilightAt:null,twilightActive:false,pactWaveKey:null,
+    pactPendingMul:1,marksDistributed:0,shadowsCreated:0};
+}
+function createPhoenixState(deck){
+  var idx=phoenixSpeciesIdx();
+  return {inDeck:idx>=0&&(deck||[]).indexOf(idx)>=0,particles:0,
+    eggsCreated:0,eggFusions:0};
+}
+function initGiratinaUnit(u){
+  if(!u)return u;
+  if(isGiratinaSpecies(u.species)){
+    if(u.giratinaMarks===undefined)u.giratinaMarks=0;
+    if(u.giratinaMarked===undefined)u.giratinaMarked=false;
+  }else{
+    u.giratinaMarks=0;u.giratinaMarked=false;
+    u.giratinaOrigin=false;u.giratinaTwilight=false;
+  }
+  return u;
+}
+function initPhoenixUnit(u){
+  if(!u)return u;
+  if(!isPhoenixSpecies(u.species))u.phoenixEgg=false;
+  else if(u.phoenixEgg===undefined)u.phoenixEgg=false;
+  return u;
+}
+function clearGiratinaPhoenixUnit(u){
+  if(!u)return u;
+  u.giratinaMarks=0;u.giratinaMarked=false;
+  u.giratinaOrigin=false;u.giratinaTwilight=false;
+  u.giratinaNegSig=null;u.phoenixEgg=false;
+  return u;
+}
+function isRealGiratinaUnit(u){
+  return !!(u&&isGiratinaSpecies(u.species)&&!u.mimeCopy);
+}
+function isRealPhoenixUnit(u){
+  return !!(u&&isPhoenixSpecies(u.species)&&!u.mimeCopy);
+}
+function giratinaUnits(board,realOnly){
+  return Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){
+      return realOnly?isRealGiratinaUnit(u):
+        !!(u&&isGiratinaSpecies(u.species));
+    });
+}
+function phoenixUnits(board,realOnly){
+  return Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){
+      return realOnly?isRealPhoenixUnit(u):
+        !!(u&&isPhoenixSpecies(u.species));
+    });
+}
+function giratinaTotal(board){
+  return giratinaUnits(board,true).reduce(function(sum,u){
+    return sum+fusionLevel(u.stage);
+  },0);
+}
+function giratinaTopUnits(board,count){
+  return giratinaUnits(board,true).slice().sort(function(a,b){
+    return b.stage-a.stage||a.r-b.r||a.c-b.c;
+  }).slice(0,count||6);
+}
+function giratinaInfo(board,tb){
+  tb=tb||emptyTalentBonuses();
+  var total=giratinaTotal(board);
+  var twilight=!!tb.giratinaTwilight;
+  return {total:total,twilightTalent:twilight,
+    bonus20:total>=20,origin:total>=35&&!twilight,
+    dmgMul:1+0.035*total+(total>=20?0.60:0)+
+      (total>=35&&!twilight?1.00:0)};
+}
+function giratinaMarkBonus(u,tb){
+  if(!u||!isRealGiratinaUnit(u))return 0;
+  var marks=Math.max(0,u.giratinaMarks||0);
+  if(!marks)return 0;
+  if(tb&&tb.giratinaTwilight)
+    return Math.min(marks,60)*0.04+Math.max(0,marks-60)*0.01;
+  if(tb&&tb.giratinaAbsorption)
+    return Math.min(marks,60)*0.065+Math.max(0,marks-60)*0.02;
+  return 0;
+}
+function giratinaDamageMul(board,u,tb){
+  if(!u||!isGiratinaSpecies(u.species))return 1;
+  return giratinaInfo(board,tb).dmgMul*(1+giratinaMarkBonus(u,tb));
+}
+function giratinaRateMul(board,u,tb){
+  if(!u||!isRealGiratinaUnit(u)||!tb||!tb.giratinaTwilight)return 1;
+  return u.giratinaTwilight?1.30:1;
+}
+function giratinaProjectileFactors(stage){
+  var counts=[1,2,2,3,3,4,4];
+  var n=counts[Math.max(0,Math.min(6,stage||0))];
+  var out=[1];
+  for(var i=1;i<n;i++)out.push(0.20);
+  return out;
+}
+function giratinaDistributeMarks(state,board,tb,amount,targets){
+  amount=Math.max(0,Math.floor(amount||0));
+  if(!amount)return {amount:0,targets:[]};
+  if(state&&(state.pactPendingMul||1)>1){
+    amount*=state.pactPendingMul;
+    state.pactPendingMul=1;
+  }
+  var pool=(targets&&targets.length)?targets.slice():
+    giratinaTopUnits(board,6);
+  pool=pool.filter(isRealGiratinaUnit);
+  if(!pool.length)return {amount:0,targets:[]};
+  /* Maior classe primeiro; rodízio entre os de maior classe. */
+  var maxStage=Math.max.apply(null,pool.map(function(u){return u.stage;}));
+  if(!targets)pool=pool.filter(function(u){return u.stage===maxStage;});
+  pool.sort(function(a,b){return b.stage-a.stage||a.r-b.r||a.c-b.c;});
+  for(var i=0;i<amount;i++){
+    var u=pool[i%pool.length];
+    initGiratinaUnit(u);
+    u.giratinaMarks=(u.giratinaMarks||0)+1;
+    u.pop=Math.max(u.pop||0,0.85);
+  }
+  if(state)state.marksDistributed=(state.marksDistributed||0)+amount;
+  return {amount:amount,targets:pool};
+}
+function giratinaOnFusion(state,board,tb,consumed,result){
+  consumed=consumed||[];
+  var marked=consumed.some(function(u){
+    return isRealGiratinaUnit(u)&&u.giratinaMarked;
+  });
+  var existing=consumed.reduce(function(sum,u){
+    return sum+(isRealGiratinaUnit(u)?(u.giratinaMarks||0):0);
+  },0);
+  if(result&&isRealGiratinaUnit(result)&&existing){
+    initGiratinaUnit(result);
+    result.giratinaMarks=(result.giratinaMarks||0)+existing;
+  }
+  consumed.forEach(function(u){
+    if(u){u.giratinaMarked=false;u.giratinaMarks=0;}
+  });
+  if(marked&&tb&&tb.giratinaAbsorption)
+    return giratinaDistributeMarks(state,board,tb,5);
+  return {amount:0,targets:[]};
+}
+function giratinaOnBless(state,board,tb,target){
+  if(!target||!isRealGiratinaUnit(target)||!target.giratinaMarked)
+    return {amount:0,targets:[]};
+  target.giratinaMarked=false;
+  if(tb&&tb.giratinaAbsorption)
+    return giratinaDistributeMarks(state,board,tb,5);
+  return {amount:0,targets:[]};
+}
+function giratinaOnEnemyDeath(state,board,tb,enemy,waveKey,rng){
+  rng=rng||Math.random;
+  var out={marked:null,pact:null};
+  if(!enemy||(enemy.kind!=="boss"&&enemy.kind!=="miniboss"))return out;
+  if(tb&&tb.giratinaAbsorption){
+    var units=giratinaUnits(board,true).filter(function(u){
+      return !u.giratinaMarked;
+    });
+    if(units.length){
+      var minStage=Math.min.apply(null,units.map(function(u){return u.stage;}));
+      var pool=units.filter(function(u){return u.stage===minStage;});
+      var marked=pool[Math.floor(rng()*pool.length)];
+      marked.giratinaMarked=true;
+      marked.pop=Math.max(marked.pop||0,0.95);
+      out.marked=marked;
+    }
+  }
+  if(enemy.kind==="boss"&&tb&&tb.giratinaPact&&state&&
+     state.pactWaveKey!==waveKey){
+    state.pactWaveKey=waveKey;
+    var cands=Object.keys(board||{}).map(function(k){return board[k];})
+      .filter(function(u){
+        return u&&!isGiratinaSpecies(u.species)&&!u.mimeCopy&&u.stage>0;
+      }).sort(function(a,b){return b.stage-a.stage||a.r-b.r||a.c-b.c;});
+    var victim=cands[0]||null;
+    if(victim){
+      victim.stage--;
+      victim.pop=Math.max(victim.pop||0,0.9);
+      if(typeof zapdosDemoteUnit==="function")zapdosDemoteUnit(victim);
+      state.pactPendingMul=3;
+      out.pact={unit:victim,multiplier:3};
+    }
+  }
+  return out;
+}
+function giratinaNegativeSignature(u,time){
+  if(!u)return "";
+  var parts=[];
+  var timed=["frozenUntil","sleepUntil","slimeUntil","cursedUntil",
+    "meteorMarkUntil","fusionMarkUntil","assassinMarkUntil",
+    "bossHitUntil"];
+  timed.forEach(function(k){
+    if((u[k]||0)>time)parts.push(k+":"+Math.ceil(u[k]));
+  });
+  if(u.iceFrozen)parts.push("iceFrozen");
+  return parts.join("|");
+}
+function giratinaClearNegative(u){
+  if(!u)return;
+  u.frozenUntil=0;u.sleepUntil=0;u.slimeUntil=0;
+  u.cursedUntil=0;u.curseBoss=null;
+  u.meteorMarkUntil=0;u.fusionMarkUntil=0;
+  u.assassinMarkUntil=0;u.bossHitUntil=0;u.bossHitIcon=null;
+  u.iceFrozen=false;u.iceFrozenBoss=null;
+}
+function giratinaCleanseStep(state,board,tb,time,rng){
+  rng=rng||Math.random;
+  var cleansed=[];
+  if(!tb||!tb.giratinaShadowMantle)return cleansed;
+  giratinaUnits(board,true).forEach(function(u){
+    var sig=giratinaNegativeSignature(u,time);
+    if(!sig){u.giratinaNegSig=null;return;}
+    if(u.giratinaNegSig===sig)return;
+    u.giratinaNegSig=sig;
+    if(rng()<0.40){
+      giratinaClearNegative(u);
+      u.giratinaNegSig=null;
+      u.pop=Math.max(u.pop||0,0.9);
+      cleansed.push(u);
+    }
+  });
+  return cleansed;
+}
+function giratinaRefreshForms(state,board,tb,time){
+  var info=giratinaInfo(board,tb);
+  var top=(tb&&tb.giratinaTwilight)?giratinaTopUnits(board,6):[];
+  var activeTwilight=!!(tb&&tb.giratinaTwilight&&
+    giratinaUnits(board,true).length>=6);
+  giratinaUnits(board,false).forEach(function(u){
+    u.giratinaOrigin=!!(isRealGiratinaUnit(u)&&info.origin);
+    u.giratinaTwilight=!!(activeTwilight&&top.indexOf(u)>=0);
+  });
+  if(state){
+    if(activeTwilight&&!state.twilightActive)
+      state.nextTwilightAt=(time||0)+10;
+    if(!activeTwilight)state.nextTwilightAt=null;
+    state.twilightActive=activeTwilight;
+  }
+  return {info:info,twilight:activeTwilight,top:top};
+}
+function giratinaStep(state,board,tb,time,rng){
+  rng=rng||Math.random;
+  var out={drained:0,removed:[],marks:0,cleansed:[]};
+  var refreshed=giratinaRefreshForms(state,board,tb,time);
+  out.cleansed=giratinaCleanseStep(state,board,tb,time,rng);
+  if(state)state.shadows=(state.shadows||[]).filter(function(sh){
+    return time<sh.until;
+  });
+  if(!state||!tb||!tb.giratinaTwilight||!refreshed.twilight)
+    return out;
+  if(state.nextTwilightAt===null||state.nextTwilightAt===undefined)
+    state.nextTwilightAt=time+10;
+  if(time<state.nextTwilightAt)return out;
+  state.nextTwilightAt=time+10;
+  var normals=giratinaUnits(board,true).filter(function(u){
+    return !u.giratinaTwilight;
+  });
+  normals.forEach(function(u){
+    out.drained++;
+    if(u.stage>0){
+      u.stage--;u.pop=Math.max(u.pop||0,0.85);
+      if(typeof zapdosDemoteUnit==="function")zapdosDemoteUnit(u);
+    }else{
+      delete board[key(u.c,u.r)];
+      out.removed.push(u);
+    }
+  });
+  if(out.drained){
+    var dist=giratinaDistributeMarks(state,board,tb,out.drained,
+      refreshed.top.filter(function(u){
+        return board[key(u.c,u.r)]===u;
+      }));
+    out.marks=dist.amount;
+  }
+  giratinaRefreshForms(state,board,tb,time);
+  return out;
+}
+function giratinaOnBossSpawn(state,board,tb,time,enemy,opts){
+  opts=opts||{};
+  var rng=opts.rng||Math.random;
+  var created=[];
+  if(!state||!tb||!tb.giratinaTwin||!enemy||
+     (enemy.kind!=="boss"&&enemy.kind!=="miniboss"))return created;
+  var top=giratinaTopUnits(board,6);
+  top.forEach(function(u,index){
+    if(enemy.kind==="miniboss"&&rng()>=0.15)return;
+    var stats=opts.statsFor?opts.statsFor(u):{};
+    var pos=opts.shadowPos?opts.shadowPos(u,enemy,index):
+      {x:enemy.x||360,y:enemy.y||200};
+    var shadow={x:pos.x,y:pos.y,stage:u.stage,species:u.species,
+      until:time+15,cool:0.25+index*0.08,pop:1,
+      dmg:(stats.dmg||0)*0.20,bonusDmg:(stats.bonusDmg||0)*0.20,
+      critChance:stats.critChance||0,critDmgMul:stats.critDmgMul||2,
+      rate:stats.rate||(1/0.45),sourceC:u.c,sourceR:u.r};
+    state.shadows=state.shadows||[];
+    state.shadows.push(shadow);
+    created.push(shadow);
+  });
+  state.shadowsCreated=(state.shadowsCreated||0)+created.length;
+  return created;
+}
+function giratinaSnapshot(state,time){
+  if(!state)return null;
+  return {inDeck:!!state.inDeck,
+    shadows:(state.shadows||[]).filter(function(sh){
+      return time<sh.until;
+    }).map(function(sh){
+      return {x:Math.round(sh.x),y:Math.round(sh.y),stage:sh.stage,
+        left:Math.max(0,sh.until-time),pop:sh.pop||0};
+    })};
+}
+function giratinaSnapshotView(snap){
+  return snap||null;
+}
+function phoenixInfo(board,tb,state){
+  tb=tb||emptyTalentBonuses();
+  var particles=state?Math.max(0,state.particles||0):0;
+  var per=tb.phoenixFury?0.015:0.01;
+  if(tb.phoenixSupreme)per+=0.0025;
+  var cap=0.60+(tb.phoenixFury?0.20:0)+(tb.phoenixSupreme?0.20:0);
+  var burnAt=tb.phoenixFury?7:10;
+  var rateAt=tb.phoenixFury?18:25;
+  var coneAt=tb.phoenixFury?30:40;
+  var coneRadius=105+(tb.phoenixMegaY?30:0)+(tb.phoenixSun?25:0)+
+    (tb.phoenixSupreme?15:0)+(particles>=coneAt?20:0);
+  var coneFactor=0.55+(tb.phoenixMegaY?0.20:0)+
+    (tb.phoenixSun?0.10:0)+(tb.phoenixSupreme?0.05:0)+
+    (particles>=coneAt?0.10:0);
+  return {particles:particles,
+    dmgMul:1+Math.min(cap,particles*per),
+    rateMul:(tb.phoenixMegaY?1.10:1)*
+      (particles>=rateAt?(tb.phoenixSun?1.25:1.15):1),
+    critBonus:(tb.phoenixMegaX?0:0)+
+      (particles>=coneAt?0.05:0),
+    burnMul:(tb.phoenixMegaY?1.35:1)*(tb.phoenixAshes?1.60:1)*
+      (tb.phoenixSupreme?1.25:1)*(particles>=burnAt?1.50:1),
+    cone:{radius:coneRadius,factor:Math.min(0.95,coneFactor)},
+    armorBreak:!!tb.phoenixMegaX};
+}
+function phoenixGainParticles(state,tb,amount){
+  if(!state||!(amount>0))return 0;
+  var before=state.particles||0;
+  state.particles=Math.min(99,before+Math.floor(amount));
+  return state.particles-before;
+}
+function phoenixEggFusionParticles(tb,stage){
+  tb=tb||emptyTalentBonuses();
+  var amount=4+(stage||0);
+  if(tb.phoenixMegaY)amount*=2;
+  if(tb.phoenixAshes)amount+=2;
+  if(tb.phoenixRebirth)amount+=4;
+  if(tb.phoenixSupreme)amount+=2;
+  return amount;
+}
+function phoenixFusionPlan(consumed,deckPick){
+  consumed=consumed||[];
+  var realEggs=consumed.filter(function(u){
+    return isRealPhoenixUnit(u)&&u.phoenixEgg;
+  });
+  var realCharizards=consumed.filter(function(u){
+    return isRealPhoenixUnit(u)&&!u.phoenixEgg;
+  });
+  if(realEggs.length>=2){
+    return {forceSpecies:phoenixSpeciesIdx(),eggStage:null,
+      eggFusion:true,particlesStage:realEggs[0].stage};
+  }
+  return {forceSpecies:null,
+    eggStage:realCharizards.length?realCharizards[0].stage:null,
+    eggFusion:false,particlesStage:null};
+}
+function phoenixOnFusion(state,tb,consumed,result,plan){
+  var out={particles:0,mana:0};
+  if(plan&&plan.eggFusion){
+    out.particles=phoenixGainParticles(state,tb,
+      phoenixEggFusionParticles(tb,plan.particlesStage));
+    if(state)state.eggFusions=(state.eggFusions||0)+1;
+    if(tb&&tb.phoenixRebirth)out.mana=5;
+  }
+  return out;
+}
+function phoenixPlaceEgg(board,state,c,r,stage,placeFn){
+  if(!board||board[key(c,r)])return null;
+  var egg;
+  if(placeFn)egg=placeFn(c,r,phoenixSpeciesIdx(),stage);
+  else{
+    egg={c:c,r:r,species:phoenixSpeciesIdx(),stage:stage,cool:0.3,pop:1};
+    board[key(c,r)]=egg;
+  }
+  if(!egg)egg=board[key(c,r)];
+  if(egg){
+    egg.phoenixEgg=true;egg.pop=1;
+    initGiratinaUnit(egg);initPhoenixUnit(egg);egg.phoenixEgg=true;
+    if(state)state.eggsCreated=(state.eggsCreated||0)+1;
+  }
+  return egg;
+}
+function phoenixOnManaUpgrade(state,board,tb,placeFn,rng){
+  rng=rng||Math.random;
+  var empties=[];
+  for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++)
+    if(!board[key(c,r)])empties.push([c,r]);
+  var eggs=[];
+  while(eggs.length<2&&empties.length){
+    var i=Math.floor(rng()*empties.length);
+    var cell=empties.splice(i,1)[0];
+    var egg=phoenixPlaceEgg(board,state,cell[0],cell[1],0,placeFn);
+    if(egg)eggs.push(egg);
+  }
+  var particles=0;
+  if(eggs.length&&tb&&tb.phoenixRebirth)
+    particles=phoenixGainParticles(state,tb,eggs.length*2);
+  return {eggs:eggs,particles:particles};
+}
+function phoenixSnapshot(state,time){
+  if(!state)return null;
+  return {inDeck:!!state.inDeck,particles:state.particles||0};
+}
+function phoenixSnapshotView(snap){return snap||null;}
+function battleUnitChibiKey(u,disp,tb){
+  if(!u)return disp?disp.chibiKey:null;
+  if(u.phoenixEgg&&isPhoenixSpecies(u.species))return "6-egg";
+  if(SPECIES[u.species]&&SPECIES[u.species].debuffKind==="aegislash")
+    return aegislashChibiKey(u,tb,(typeof G!=="undefined"&&G)?G.time:0);
+  if(isRealGiratinaUnit(u)&&u.giratinaTwilight)return "487-twilight";
+  if(isRealGiratinaUnit(u)&&u.giratinaOrigin)return "487-origin";
+  if(isPhoenixSpecies(u.species)&&tb&&!tb.phoenixSupreme){
+    if(tb.phoenixMegaY)return "10035";
+    if(tb.phoenixMegaX)return "10034";
+  }
+  return disp?(disp.form?disp.chibiKey:
+    (typeof fusionChibiKey==="function"?
+      fusionChibiKey(u.species,u.stage):disp.chibiKey)):null;
+}
+function battleUnitViewFields(u,board,tb,giratinaState,phoenixState){
+  var info=isGiratinaSpecies(u.species)?giratinaInfo(board,tb):null;
+  var pinfo=isPhoenixSpecies(u.species)?
+    phoenixInfo(board,tb,phoenixState):null;
+  return {
+    giratinaMarks:u.giratinaMarks||0,
+    giratinaMarked:!!u.giratinaMarked,
+    giratinaOrigin:!!u.giratinaOrigin,
+    giratinaTwilight:!!u.giratinaTwilight,
+    giratinaTotal:info?info.total:0,
+    phoenixEgg:!!u.phoenixEgg,
+    phoenixMega:tb&&tb.phoenixMegaY?"y":tb&&tb.phoenixMegaX?"x":null,
+    phoenixParticles:pinfo?pinfo.particles:0
+  };
+}
+
 /* ===== BÊNÇÃO DO TEMPO (Celebi) — fusão especial =====
    Arrastar o Celebi para cima de outra carta aliada COM O MESMO
    nível de fusão dele: ESSA carta sobe +1 nível de fusão e o Celebi
@@ -2895,6 +3402,425 @@ function receiveZubatEffect(event){
   applyZubatRecipient(playerZubatSide(),event);
   updateHUD();
 }
+
+/* ===== DEBUFFS + REFERÊNCIAS DE TODAS AS CARTAS =====
+   Motor compartilhado por jogador, bot e parceiro cooperativo.
+   Xatu/Mismagius disparam ao fundir; Aegislash alterna postura;
+   Spiritomb dá Hex aos vizinhos; Froslass/Ariados agem por
+   período. As demais cartas refeitas usam refKind (alvo aleatório,
+   primeiro golpe, portal, poça, furacão, sono em classe par etc.)
+   sem mudar raridade/arena/save. */
+function debuffSpeciesIdx(kind){return SPECIES.findIndex(function(sp){return sp.debuffKind===kind;});}
+function refKindOf(idx){return SPECIES[idx]&&SPECIES[idx].refKind;}
+function createDebuffState(deck){
+  return {inDeck:(deck||[]).some(function(i){return !!SPECIES[i].debuffKind;}),
+    nextFrostAt:null,nextWebAt:null,webs:[],puddles:[],pending:[],
+    frostUntil:0,webSeq:0};
+}
+function debuffUnits(board,kind){
+  return Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){return u&&SPECIES[u.species].debuffKind===kind&&!u.iceFrozen;});
+}
+function aegislashStance(u,tb,time){
+  if(!u||SPECIES[u.species].debuffKind!=="aegislash")return null;
+  if(tb&&tb.aegislashSupreme)return "both";
+  var period=(tb&&tb.aegislashFastStance)?4:7;
+  return Math.floor((time||0)/period)%2===0?"shield":"blade";
+}
+function aegislashChibiKey(u,tb,time){
+  var st=aegislashStance(u,tb,time);
+  return st==="blade"||st==="both"?"681-blade":"681-shield";
+}
+function neighborsOf(board,u,diagonal){
+  var out=[];
+  for(var dc=-1;dc<=1;dc++)for(var dr=-1;dr<=1;dr++){
+    if(!dc&&!dr)continue;
+    if(!diagonal&&Math.abs(dc)+Math.abs(dr)!==1)continue;
+    var nb=(board||{})[key(u.c+dc,u.r+dr)];
+    if(nb)out.push(nb);
+  }
+  return out;
+}
+function spiritombHexFor(board,u,tbFor){
+  var best=null;
+  Object.keys(board||{}).forEach(function(k){
+    var sp=board[k];
+    if(!sp||SPECIES[sp.species].debuffKind!=="hex"||sp.iceFrozen)return;
+    var tb=tbFor?tbFor(sp.species):emptyTalentBonuses();
+    var diagonal=!!(tb.spiritombSupreme);
+    var adjacent=neighborsOf(board,sp,diagonal).indexOf(u)>=0;
+    if(!adjacent)return;
+    var chance=0.018+sp.stage*0.004+(tb.spiritombHexChance?0.012:0)+
+      (tb.spiritombSupreme?0.015:0);
+    if(!best||chance>best.chance)best={chance:chance,tb:tb,source:sp};
+  });
+  return best;
+}
+function debuffUnitMul(board,u,tb,time,tbFor,state){
+  var dmg=1,rate=1,crit=0;
+  if(!u)return {dmgMul:1,rateMul:1,crit:0};
+  if(time<(u.curseUntil||0)){dmg*=0.55;rate*=u.curseRateMul||0.8;}
+  if(time<(u.charmUntil||0)){dmg*=u.charmDmgMul||1.25;rate*=u.charmRateMul||1.15;crit+=u.charmCrit||0;}
+  if(time<(u.stunUntil||0)){rate=0;}
+  /* Aegislash azul: vizinhos ganham dano (e velocidade com talento). */
+  Object.keys(board||{}).forEach(function(k){
+    var a=board[k];
+    if(!a||a===u||SPECIES[a.species].debuffKind!=="aegislash"||a.iceFrozen)return;
+    var atb=tbFor?tbFor(a.species):emptyTalentBonuses();
+    var stance=aegislashStance(a,atb,time);
+    var blue=stance==="shield"||stance==="both"||atb.aegislashBalance;
+    if(blue&&neighborsOf(board,a,false).indexOf(u)>=0){
+      var v=(atb.aegislashBlueStrong?0.22:0.14)*(1+a.stage*0.12);
+      if(stance==="blade")v*=0.5;
+      dmg*=1+v;
+      if(atb.aegislashBlueRate)rate*=1.08;
+    }
+  });
+  /* Spiritomb: crítico aos vizinhos com talento. */
+  var hex=spiritombHexFor(board,u,tbFor);
+  if(hex&&hex.tb.spiritombCrit)crit+=0.06;
+  if(state&&time<(state.frostUntil||0)){
+    Object.keys(board||{}).forEach(function(k){
+      var f=board[k];
+      if(f&&SPECIES[f.species].debuffKind==="frost"){
+        var ftb=tbFor?tbFor(f.species):emptyTalentBonuses();
+        if(ftb.froslassAllyRate)rate*=1.10;
+      }
+    });
+  }
+  var rk=refKindOf(u.species);
+  if(rk==="banner"){
+    /* Estandarte: só vizinhos (o suporte global foi removido). */
+    Object.keys(board||{}).forEach(function(k){
+      var b=board[k];
+      if(b&&b!==u&&refKindOf(b.species)==="banner"&&neighborsOf(board,b,false).indexOf(u)>=0)
+        rate*=1+0.10*(1+b.stage*0.25);
+    });
+  }
+  if(rk==="bladeDancer"){
+    var solo=!neighborsOf(board,u,false).some(function(nb){return nb.species===u.species;});
+    if(solo)rate*=1.45;
+  }
+  if(rk==="gargoyle"&&fusionLevel(u.stage)%2===0&&!(tb&&tb.refGargoyle&&time%12<6))rate=0;
+  if(rk==="pyrotechnic"&&fusionLevel(u.stage)%2===1)rate*=0.62;
+  if(rk==="robot"){
+    var merges=Math.min(10,u.refMerges||0);
+    dmg*=1+merges*0.04;rate*=1+merges*0.02;crit+=merges*0.01;
+  }
+  if(rk==="ridingHood"){
+    var charges=Math.min(10,u.refCharges||0);
+    dmg*=1+charges*0.06;rate*=1+charges*0.015;
+  }
+  if(rk==="windArcher"&&time<(u.hurricaneUntil||0))
+    rate*=(tb&&tb.refHurricane)?2.1:1.8;
+  return {dmgMul:dmg,rateMul:rate,crit:crit,hex:hex};
+}
+function debuffTargetMode(u,baseMode){
+  var rk=u&&refKindOf(u.species);
+  if(rk==="thrower")return "random";
+  if(rk==="pyrotechnic")return fusionLevel(u.stage)%2===1?"random":"first";
+  return baseMode;
+}
+function applyDebuffHit(ctx,e,proj,dmg){
+  /* ctx: {board,time,tbFor,damage(e,amt,type),float,gainMana,rng,ownerSide} */
+  if(!e||e.dead||!proj||proj.species===undefined)return dmg;
+  var sp=SPECIES[proj.species], tb=ctx.tbFor?ctx.tbFor(proj.species):emptyTalentBonuses();
+  var rng=ctx.rng||Math.random, time=ctx.time||0;
+  var rk=sp.refKind;
+  if(rk==="rogue")dmg*=1+rng()*0.9;
+  if(rk==="hunter"){
+    e.refHunterHit=e.refHunterHit||{};
+    if(!e.refHunterHit[proj.species]){e.refHunterHit[proj.species]=true;dmg*=1.8+proj.stage*0.25;}
+  }
+  if(rk==="coldElemental"&&(time<e.stunUntil||time<e.slowUntil||frostActive(e,time)))dmg*=1.45;
+  if(rk==="crystalmancer"){
+    if(e.crystalTarget!==proj.species){e.crystalTarget=proj.species;e.crystalStacks=0;}
+    e.crystalStacks=Math.min(20,(e.crystalStacks||0)+1);
+    dmg*=1+e.crystalStacks*((tb.refCrystalRamp)?0.045:0.03);
+  }
+  if(rk==="executioner"&&e.kind!=="boss"&&e.kind!=="miniboss"&&e.hp<e.maxHp*0.18)
+    dmg=Math.max(dmg,e.hp+1);
+  else if(rk==="executioner"&&(e.kind==="boss"||e.kind==="miniboss")&&e.hp<e.maxHp*0.18)
+    dmg*=tb.refExecutioner?1.8:1.5;
+  if(rk==="portalMage"&&!e.dead&&rng()<0.05+proj.stage*0.008){
+    var resist=bossResistance(e);
+    if(!resist||rng()>0.85){e.dist=0;if(ctx.float)ctx.float(e.x,e.y-e.size-18,"🌀 Portal!","#7dd3fc",14);}
+  }
+  if(rk==="catapult"&&rng()<0.22){
+    applyHardControl(e,0.7,time);
+    if(ctx.float)ctx.float(e.x,e.y-e.size-16,"💫 Atordoado!","#fbbf24",13);
+  }
+  if(sp.debuffKind==="aegislash"){
+    var stance=aegislashStance(proj.sourceUnit||{species:proj.species,c:0,r:0},tb,time);
+    if(stance==="blade"||stance==="both"||tb.aegislashBalance){
+      var stacks=tb.aegislashRedStacks?Math.min(3,(e.aegislashStacks||0)+1):1;
+      e.aegislashStacks=stacks;
+      e.vulnRate=tb.aegislashRedStrong?0.16:0.11;
+      e.vulnStacks=stacks;
+      e.vulnUntil=time+3;
+      e.aegislashMarkUntil=time+3;
+    }
+  }
+  /* Hex do Spiritomb: vizinho do Spiritomb pode abater. */
+  if(proj.sourceUnit&&ctx.board){
+    var hex=spiritombHexFor(ctx.board,proj.sourceUnit,ctx.tbFor);
+    if(hex&&rng()<hex.chance&&!e.dead){
+      if(e.kind==="boss"||e.kind==="miniboss"){
+        var pct=hex.tb.spiritombBossHex?0.035:0.02;
+        ctx.damage(e,e.maxHp*pct,"ghost");
+        if(ctx.float)ctx.float(e.x,e.y-e.size-22,"👁️ Hex!","#4ade80",16);
+      }else{
+        ctx.damage(e,e.hp+999999,"ghost");
+        if(ctx.float)ctx.float(e.x,e.y-e.size-22,"👁️ Hex!","#4ade80",16);
+        if(hex.tb.spiritombMana&&ctx.gainMana)ctx.gainMana(2);
+        if(hex.tb.spiritombSplash&&ctx.enemies){
+          ctx.enemies.slice().forEach(function(o){
+            if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<85)
+              ctx.damage(o,dmg*0.5,"ghost");
+          });
+        }
+      }
+    }else if(hex&&hex.tb.spiritombSlow&&!e.dead){
+      applySlow(e,0.8,1);
+    }
+  }
+  return dmg;
+}
+function stepDebuffState(state,ctx){
+  if(!state||!ctx)return;
+  var time=ctx.time||0, board=ctx.board||{}, enemies=ctx.enemies||[];
+  var rng=ctx.rng||Math.random;
+  /* Pendências do Xatu em monstros (campanha/coop). */
+  state.pending=state.pending.filter(function(p){
+    if(time<p.at)return true;
+    enemies.forEach(function(e){
+      if(e.dead||!coopCanTarget(ctx.ownerSide||"player",e))return;
+      e.debuffWeakUntil=time+6;e.coopDmgTakenMul=Math.max(e.coopDmgTakenMul||1,1.25);
+      applySlow(e,0.55,4);
+    });
+    if(ctx.float)ctx.float(360,180,"🦉 Ritual do Xatu!","#5eead4",16);
+    return false;
+  });
+  /* Froslass: nevasca periódica em todos. */
+  var fros=debuffUnits(board,"frost");
+  if(fros.length){
+    if(state.nextFrostAt===null)state.nextFrostAt=time+5;
+    if(time>=state.nextFrostAt){
+      var f=fros[0], ftb=ctx.tbFor?ctx.tbFor(f.species):emptyTalentBonuses();
+      var period=ftb.froslassSupreme?6:ftb.froslassFast?7:9;
+      state.nextFrostAt=time+period;
+      state.frostUntil=time+3;
+      enemies.forEach(function(e){
+        if(e.dead||!coopCanTarget(ctx.ownerSide||"player",e))return;
+        applySlow(e,ftb.froslassSupreme?0.45:ftb.froslassStrongSlow?0.55:0.68,3);
+        if(ftb.froslassDamage)ctx.damage(e,120*(1+f.stage)*FUSION_ABILITY_MUL[f.stage],"ice");
+        if(ftb.froslassVuln){e.vulnRate=0.10;e.vulnStacks=Math.max(e.vulnStacks||0,1);e.vulnUntil=time+3;}
+        if((ftb.froslassFreeze||ftb.froslassSupreme)&&rng()<0.10)applyHardControl(e,0.8,time);
+      });
+      if(ctx.float)ctx.float(360,150,"🌨️ Nevasca!","#bae6fd",16);
+    }
+  }
+  /* Ariados: teias em pontos aleatórios do caminho. */
+  var spiders=debuffUnits(board,"trapper");
+  if(spiders.length){
+    if(state.nextWebAt===null)state.nextWebAt=time+4;
+    if(time>=state.nextWebAt){
+      var a=spiders[0], atb=ctx.tbFor?ctx.tbFor(a.species):emptyTalentBonuses();
+      state.nextWebAt=time+8;
+      var count=2+(atb.ariadosExtraWeb?1:0)+(atb.ariadosSupreme?1:0);
+      for(var i=0;i<count;i++){
+        state.webs.push({id:++state.webSeq,dist:rng()*pathLen*0.9+pathLen*0.05,
+          until:time+(atb.ariadosLongWeb?16:11),stage:a.stage,
+          slow:atb.ariadosSupreme?0.5:atb.ariadosStrongSlow?0.6:0.72,
+          vuln:atb.ariadosVuln||atb.ariadosSupreme?0.18:0.12,
+          poison:!!(atb.ariadosPoison||atb.ariadosSupreme),
+          splash:!!atb.ariadosSplash,hit:{}});
+      }
+      if(ctx.float)ctx.float(360,150,"🕸️ Teias!","#d8b4fe",16);
+    }
+  }
+  state.webs=state.webs.filter(function(w){return time<w.until;});
+  state.webs.forEach(function(w){
+    enemies.forEach(function(e){
+      if(e.dead||Math.abs(e.dist-w.dist)>55)return;
+      applySlow(e,w.slow,1.2);
+      e.vulnRate=w.vuln;e.vulnStacks=Math.max(e.vulnStacks||0,1);e.vulnUntil=time+2;
+      e.webUntil=time+1.2;
+      if(w.poison)addDot(e,"poison",80*(1+w.stage),3,false);
+      if(w.splash&&!w.hit[e.id||e.dist]){
+        w.hit[e.id||e.dist]=true;
+        enemies.slice().forEach(function(o){
+          if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<80)ctx.damage(o,150*(1+w.stage),"bug");
+        });
+      }
+    });
+  });
+  /* Referências periódicas: poça ácida, canto, furacão. */
+  Object.keys(board).forEach(function(k){
+    var u=board[k];if(!u||u.iceFrozen)return;
+    var rk=refKindOf(u.species);
+    if(rk==="alchemist"){
+      if(u.alchemistNext===undefined)u.alchemistNext=time+4;
+      if(time>=u.alchemistNext){
+        u.alchemistNext=time+7;
+        var target=pickTarget(enemies,"first",0,0,0,null,ctx.ownerSide||"player");
+        if(target)state.puddles.push({dist:target.dist,until:time+6,stage:u.stage});
+      }
+    }
+    if(rk==="banshee"){
+      if(u.bansheeNext===undefined)u.bansheeNext=time+5;
+      if(time>=u.bansheeNext){
+        var btb=ctx.tbFor?ctx.tbFor(u.species):emptyTalentBonuses();
+        u.bansheeNext=time+(btb.refBanshee?5:7);
+        var ctr=cellCenter(u.c,u.r);
+        enemies.slice().forEach(function(e){
+          if(e.dead||!coopCanTarget(ctx.ownerSide||"player",e))return;
+          if(Math.hypot(e.x-ctr.x,e.y-ctr.y)<260){
+            ctx.damage(e,260*FUSION_ABILITY_MUL[u.stage],"ice");
+            applySlow(e,0.6,2);
+          }
+        });
+        if(ctx.float)ctx.float(ctr.x,ctr.y-62,"🎵 Canto!","#bae6fd",14);
+      }
+    }
+    if(rk==="windArcher"){
+      if(u.hurricaneNext===undefined)u.hurricaneNext=time+6;
+      if(time>=u.hurricaneNext){u.hurricaneUntil=time+4;u.hurricaneNext=time+12;}
+    }
+  });
+  state.puddles=state.puddles.filter(function(p){return time<p.until;});
+  state.puddles.forEach(function(p){
+    enemies.forEach(function(e){
+      if(!e.dead&&Math.abs(e.dist-p.dist)<60){
+        ctx.damage(e,90*(1+p.stage)*0.25,"poison");
+        applySlow(e,0.85,0.8);
+      }
+    });
+  });
+}
+/* Alvo de carta para Xatu/Mismagius: maior classe de fusão. */
+function debuffPickUnit(board,rng){
+  var units=Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){return u&&!u.phoenixEgg;});
+  if(!units.length)return null;
+  var maxStage=Math.max.apply(null,units.map(function(u){return u.stage;}));
+  var pool=units.filter(function(u){return u.stage===maxStage;});
+  return pool[Math.floor((rng||Math.random)()*pool.length)];
+}
+function applyXatuToBoard(board,tb,time,rng,floatFn){
+  var target=debuffPickUnit(board,rng);
+  if(!target)return null;
+  var stun=tb.xatuLongStun?4:2;
+  target.stunUntil=Math.max(target.stunUntil||0,time+stun);
+  target.xatuUntil=time+(tb.xatuFast?2.5:5);
+  target.xatuDemote=tb.xatuDoubleDemote&&rng()<0.35?2:1;
+  if(tb.xatuArea||tb.xatuSupreme){
+    neighborsOf(board,target,false).forEach(function(nb){
+      nb.stunUntil=Math.max(nb.stunUntil||0,time+1.2);
+    });
+  }
+  if(floatFn){var c=cellCenter(target.c,target.r);floatFn(c.x,c.y-62,"🦉 Atordoado!","#5eead4",15);}
+  return target;
+}
+function stepXatuPending(board,time,floatFn){
+  Object.keys(board||{}).forEach(function(k){
+    var u=board[k];
+    if(u&&u.xatuUntil&&time>=u.xatuUntil){
+      u.stage=Math.max(0,u.stage-(u.xatuDemote||1));
+      u.xatuUntil=0;u.pop=1;
+      if(floatFn){var c=cellCenter(u.c,u.r);floatFn(c.x,c.y-62,"🦉 Fusão −"+(u.xatuDemote||1),"#5eead4",15);}
+    }
+  });
+}
+function applyMismagiusCurse(board,tb,time,rng,floatFn){
+  var target=debuffPickUnit(board,rng);
+  if(!target)return null;
+  var dur=tb.mismagiusLongCurse||tb.mismagiusSupreme?10:7;
+  target.curseUntil=time+dur;
+  target.curseRateMul=tb.mismagiusSlowCurse?0.55:0.8;
+  if(tb.mismagiusSpread){
+    var nb=neighborsOf(board,target,false)[0];
+    if(nb){nb.curseUntil=time+dur*0.6;nb.curseRateMul=target.curseRateMul;}
+  }
+  if(floatFn){var c=cellCenter(target.c,target.r);floatFn(c.x,c.y-62,"🔮 Amaldiçoado!","#d8b4fe",15);}
+  return target;
+}
+function applyMismagiusCharm(board,tb,time,rng,floatFn){
+  var target=debuffPickUnit(board,rng);
+  if(!target)return null;
+  target.charmUntil=time+8;
+  target.charmDmgMul=tb.mismagiusStrongCharm||tb.mismagiusSupreme?1.45:1.25;
+  target.charmRateMul=tb.mismagiusStrongCharm?1.30:1.15;
+  target.charmCrit=tb.mismagiusCharmCrit?0.12:0;
+  if(floatFn){var c=cellCenter(target.c,target.r);floatFn(c.x,c.y-62,"✨ Encantado!","#f0abfc",15);}
+  return target;
+}
+
+/* Fusão envolvendo Xatu/Mismagius (jogador): PvP manda para o
+   oponente (online) ou aplica no bot; campanha/coop usa o efeito
+   equivalente registrado no README. Cópia do Mew não dispara. */
+function refOnFusion(consumed,result){
+  if(!result)return;
+  var merges=0,charges=0;
+  (consumed||[]).forEach(function(u){
+    if(!u)return;
+    merges=Math.max(merges,u.refMerges||0);
+    charges=Math.max(charges,u.refCharges||0);
+    if(refKindOf(u.species)==="ridingHood")charges++;
+  });
+  if(refKindOf(result.species)==="robot")result.refMerges=Math.min(10,merges+1);
+  if(refKindOf(result.species)==="ridingHood")result.refCharges=Math.min(10,charges+1);
+}
+function triggerDebuffFusionPlayer(involvedSpecies,resultUnit){
+  if(!G||!resultUnit||resultUnit.mimeCopy)return;
+  if(!G.debuff)G.debuff=createDebuffState(META.deck);
+  var kinds={};
+  (involvedSpecies||[]).forEach(function(idx){
+    var k=SPECIES[idx]&&SPECIES[idx].debuffKind;
+    if(k==="shaman"||k==="witch")kinds[k]=true;
+  });
+  if(SPECIES[resultUnit.species].debuffKind)kinds[SPECIES[resultUnit.species].debuffKind]=true;
+  Object.keys(kinds).forEach(function(kind){
+    var idx=debuffSpeciesIdx(kind), tb=talentBonuses(idx);
+    if(kind==="shaman"){
+      if(tb.xatuCleanse)Object.keys(G.board).forEach(function(k){
+        var u=G.board[k];u.curseUntil=0;u.stunUntil=0;u.slimeUntil=0;u.iceFrozen=false;
+      });
+      if(tb.xatuMana&&G.mode!=="pvp")gainMana(6);
+      if(G.mode==="pvp"&&window.PVP&&PVP.sendDebuffEffect)
+        PVP.sendDebuffEffect({kind:"xatu",tb:tb});
+      else{
+        G.enemies.forEach(function(e){
+          if(!e.dead&&coopCanTarget("player",e))applyHardControl(e,tb.xatuLongStun?2.5:1.5,G.time);
+        });
+        G.debuff.pending.push({at:G.time+(tb.xatuFast?2.5:5)});
+        addFloat(360,180,"🦉 Ritual do Xatu!","#5eead4",16);
+      }
+    }
+    if(kind==="witch"){
+      if(G.mode==="pvp"&&window.PVP&&PVP.sendDebuffEffect){
+        PVP.sendDebuffEffect({kind:"mismagius",tb:tb});
+        if(tb.mismagiusSupreme)applyMismagiusCharm(G.board,tb,G.time,Math.random,addFloat);
+      }else{
+        applyMismagiusCharm(G.board,tb,G.time,Math.random,addFloat);
+        G.enemies.forEach(function(e){
+          if(!e.dead&&coopCanTarget("player",e)){applySlow(e,0.75,4);e.vulnRate=0.12;e.vulnStacks=Math.max(e.vulnStacks||0,1);e.vulnUntil=G.time+4;}
+        });
+        if(tb.mismagiusCharmMana)gainMana(6);
+      }
+    }
+  });
+}
+function receiveDebuffEffect(event){
+  if(!G||!event)return;
+  var tb=Object.assign(emptyTalentBonuses(),event.tb||{});
+  if(event.kind==="xatu"){
+    applyXatuToBoard(G.board,tb,G.time,Math.random,addFloat);
+    if(tb.xatuMana)gainMana(-6);
+  }
+  if(event.kind==="mismagius")applyMismagiusCurse(G.board,tb,G.time,Math.random,addFloat);
+  updateHUD();
+}
 function unitStats(u){
   var sp=SPECIES[u.species], tb=talentBonuses(u.species), disp=speciesDisplay(u.species);
   var cardLevel=u.mimeCopy?(u.mimeCopy.cardLevel||1):battleCardLevel(u.species);
@@ -2958,6 +3884,17 @@ function unitStats(u){
   }
   var emp=zubatEmpowerInfo(u,G?G.time:0);
   var monkMul=mewtwoDamageMul(G?G.mewtwo:null,u,G?G.time:0);
+  var giratinaTb=talentBonuses(giratinaSpeciesIdx());
+  var phoenixTb=talentBonuses(phoenixSpeciesIdx());
+  var giratinaMul=isGiratinaSpecies(u.species)
+    ?giratinaDamageMul(G?G.board:{},u,giratinaTb):1;
+  var phoenixInf=isPhoenixSpecies(u.species)
+    ?phoenixInfo(G?G.board:{},phoenixTb,G?G.phoenix:null):null;
+  var phoenixMul=phoenixInf?phoenixInf.dmgMul:1;
+  var debuffMul=debuffUnitMul(G?G.board:{},u,tb,G?G.time:0,talentBonuses,G?G.debuff:null);
+  if(u.phoenixEgg&&isPhoenixSpecies(u.species)){
+    finalDmg=0;finalBonusDmg=0;
+  }
   var monkSplash=bonus&&bonus.harmony
     ?mewtwoHarmonySplash(tb,G?G.mewtwo:null,G?G.time:0):null;
   return {
@@ -2966,10 +3903,15 @@ function unitStats(u){
     bonus:bonus, talentFx:tb,
     fusionLevel:fusionLevel(u.stage), evoStage:evoStageOf(u.stage),
     fusionMul:FUSION_ABILITY_MUL[u.stage],
-    dmg: finalDmg*emp.dmgMul*monkMul*
+    dmg: finalDmg*emp.dmgMul*monkMul*giratinaMul*phoenixMul*debuffMul.dmgMul*
       xerneasGiftMul(G?G.xerneas:null,G?G.time:0), zapdos:zapdosInfo,
-    rate: speciesRate(u.species,collectionLevel)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
+    giratina:isGiratinaSpecies(u.species)?giratinaInfo(G?G.board:{},giratinaTb):null,
+    phoenix:phoenixInf,
+    rate: (u.phoenixEgg&&isPhoenixSpecies(u.species))?0:
+      speciesRate(u.species,collectionLevel)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
       (bonus?bonus.rateMul:1)*engineerRateMul*bubbleMul.rateMul*emp.rateMul*
+      giratinaRateMul(G?G.board:{},u,giratinaTb)*debuffMul.rateMul*
+      (phoenixInf?phoenixInf.rateMul:1)*
       xerneasRateMul(G?G.xerneas:null,G?G.time:0)*
       ((G&&G.time<(u.slimeUntil||0))?0.5:1), /* baba do Rei Pudim */
     engineerLink:link, engineerArea:engineerArea,
@@ -2985,14 +3927,16 @@ function unitStats(u){
       heroTeam.crit+bubbleMul.crit+
       (bonus?bonus.furyCritChance||0:0)+
       (tb.mewtwoNirvana&&mewtwoIncrementActive(G?G.mewtwo:null,G?G.time:0)?0.05:0)+
+      (phoenixInf?phoenixInf.critBonus:0)+
+      debuffMul.crit+
       (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0))),
-    bonusDmg:finalBonusDmg*
+    bonusDmg:finalBonusDmg*giratinaMul*phoenixMul*
       xerneasGiftMul(G?G.xerneas:null,G?G.time:0),
     heroBubble:bubbleMul.bubble,
     critDmgMul:((tb.critDmgMul||2)+heroTeam.critDmg+bubbleMul.critDmg)*
       mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul,
     furySplash:bonus?bonus.furySplash:null,
-    target: sp.target||"first",
+    target: debuffTargetMode(u,sp.target||"first"),
     shortRange: sp.shortRange?sp.shortRange+u.stage*6+(cardLevel-1)*4:0
   };
 }
@@ -3014,6 +3958,7 @@ function pickTarget(enemies,mode,x,y,shortRange,exclude,ownerSide){
   }
   if(!pool.length)return null;
   var best=pool[0], i2, e2;
+  if(mode==="random")return pool[Math.floor(Math.random()*pool.length)];
   if(mode==="short"||mode==="near"){
     var bd=Math.hypot(best.x-x,best.y-y);
     for(i2=1;i2<pool.length;i2++){e2=pool[i2];
@@ -3129,6 +4074,30 @@ function killEnemy(e){
   if(e.kind==="miniboss")G.minibossesKilled++;
   if(e.kind==="boss")G.bossesKilled++;
   if(e.kind==="boss"||e.kind==="miniboss")trackMission("bossKill",1);
+  if(e.kind==="boss"||e.kind==="miniboss"){
+    if(e.side==="partner"&&G.mode==="coop"&&window.COOP&&COOP.partnerSim){
+      var psim2=COOP.partnerSim;
+      if(!psim2.giratina)psim2.giratina=createGiratinaState(psim2.profile.deck);
+      giratinaOnEnemyDeath(psim2.giratina,psim2.board,
+        botTalentBonuses(psim2.profile,giratinaSpeciesIdx()),e,
+        "coop-"+(window.COOP?COOP.wave:G.wave));
+    }else if(e.side!=="partner"){
+      if(!G.giratina)G.giratina=createGiratinaState(META.deck);
+      var gWaveKey=G.mode==="pvp"&&window.PVP?"pvp-"+PVP.bossN:
+        G.mode+"-"+G.wave;
+      var gDeath=giratinaOnEnemyDeath(G.giratina,G.board,
+        talentBonuses(giratinaSpeciesIdx()),e,gWaveKey);
+      if(gDeath.marked){
+        var gmctr=cellCenter(gDeath.marked.c,gDeath.marked.r);
+        addFloat(gmctr.x,gmctr.y-62,"👻 Marcado!","#d8b4fe",15);
+        burst(gmctr.x,gmctr.y,"#a855f7",16);
+      }
+      if(gDeath.pact){
+        var gpctr=cellCenter(gDeath.pact.unit.c,gDeath.pact.unit.r);
+        addFloat(gpctr.x,gpctr.y-62,"🩸 Pacto: fusão −1","#fda4af",15);
+      }
+    }
+  }
   burstFx(G.particles,e.x,e.y,attackStyleFor(null,e.type,e.type),
     (e.kind==="boss"||e.kind==="miniboss")?34:12,{speed:220,size:6});
   if(e.kind==="boss"||e.kind==="miniboss")ringFx(G.particles,e.x,e.y,attackStyleFor(null,e.type,e.type),58);
@@ -3191,9 +4160,33 @@ function applyHit(e,proj){
       dmg*=1+0.15*((proj.stage||0)+1);
     markBittenEnemy(e,proj.stage,G.time,tb,proj.zubatEmpoweredCount||0);
   }
+  dmg=applyDebuffHit({board:G.board,enemies:G.enemies,time:G.time,
+    tbFor:talentBonuses,damage:damageEnemy,gainMana:gainMana,
+    float:addFloat,ownerSide:"player"},e,proj,dmg);
+  if(e.dead){if(G.kills>killsBefore)updateHUD();return;}
   damageEnemy(e,dmg,type);
+  if(proj.ability==="giratina"){
+    var ricochetFrom=e, ricochetHit=[e];
+    for(var rc=0;rc<4;rc++){
+      var rBest=null,rBd=190;
+      G.enemies.forEach(function(o){
+        if(ricochetHit.indexOf(o)>=0||o.dead||!coopCanTarget("player",o))return;
+        var rd=Math.hypot(o.x-ricochetFrom.x,o.y-ricochetFrom.y);
+        if(rd<rBd){rBd=rd;rBest=o;}
+      });
+      if(!rBest)break;
+      burstFx(G.particles,rBest.x,rBest.y-8,"ghost",7,{speed:180,size:5});
+      damageEnemy(rBest,dmg*0.40,type);
+      ricochetHit.push(rBest);ricochetFrom=rBest;
+    }
+  }
+  if(proj.phoenixArmorBreak&&!e.dead){
+    e.vulnRate=0.08;
+    e.vulnStacks=G.time<e.vulnUntil?Math.min(5,(e.vulnStacks||0)+1):1;
+    e.vulnUntil=G.time+3*fdur;
+  }
   var ab=proj.ability;
-  if(ab==="fire") addDot(e,"fire",dmg*0.22*tb.abilityMul*Math.sqrt(fm)*(mastery?1.6:1),(mastery?3.5:2.5)*fdur,false);
+  if(ab==="fire") addDot(e,"fire",dmg*0.22*tb.abilityMul*Math.sqrt(fm)*(mastery?1.6:1)*(proj.burnMul||1),(mastery?3.5:2.5)*fdur,false);
   else if(ab==="plant"){
     addDot(e,"plant",dmg*0.18*tb.abilityMul*Math.sqrt(fm),3.5*fdur,false);
     if(Math.random()<(mastery?0.20:0.09*m)&&applyHardControl(e,0.6*fdur,G.time)>0)addFloat(e.x,e.y-e.size-16,"🌿 Preso!","#7bf0a8",13);
@@ -3320,7 +4313,7 @@ function applyHit(e,proj){
   /* Extras de talento/forma + Harmonia do Mewtwo: vale a maior área
      (sem somar duas explosões no mesmo acerto). */
   var splashFx=tb.splash||null;
-  [proj.harmonySplash,proj.furySplash,proj.engineerSplash,proj.zubatSplash].forEach(function(extra){
+  [proj.harmonySplash,proj.furySplash,proj.engineerSplash,proj.zubatSplash,proj.phoenixCone].forEach(function(extra){
     if(!extra)return;
     splashFx=splashFx
       ?{radius:Math.max(splashFx.radius,extra.radius),
@@ -3335,7 +4328,7 @@ function applyHit(e,proj){
          Math.hypot(o.x-e.x,o.y-e.y)<splashFx.radius){
         damageEnemy(o,dmg*splashFx.factor*
           ((o.kind==="boss"||o.kind==="miniboss")&&splashFx.factor>=1?0.4:1),type);
-        if(ab==="fire"&&!o.dead)addDot(o,"fire",dmg*0.18*m,2.5,false);
+        if(ab==="fire"&&!o.dead)addDot(o,"fire",dmg*0.18*m*(proj.burnMul||1),2.5,false);
         if(ab==="plant"&&!o.dead)addDot(o,"plant",dmg*0.14*m,3,false);
         if(ab==="ghost"&&!o.dead)addDot(o,"ghost",dmg*0.2*m,3,false);
       }
@@ -3641,18 +4634,53 @@ function update(dt){
     }
   }
   if(G.articuno)stepArticunoSide(playerArticunoSide(0),dt);
+  if(!G.debuff)G.debuff=createDebuffState(META.deck);
+  stepDebuffState(G.debuff,{board:G.board,enemies:G.enemies,time:G.time,
+    tbFor:talentBonuses,damage:damageEnemy,gainMana:gainMana,
+    float:addFloat,ownerSide:"player"});
+  stepXatuPending(G.board,G.time,addFloat);
   if(G.mime){
     var mimeEv=stepMimeState(G.mime,G.board,G.enemies,G.time,
       talentBonuses(harlequinSpeciesIdx()));
     if(mimeEv.bonus)addFloat(360,BY+118,"🃏 Objetivo! Time +20% dano e +10% mana","#f9a8d4",16);
     mimeEv.reverted.forEach(function(u){
       var rctr=cellCenter(u.c,u.r);
-      addFloat(rctr.x,rctr.y-62,"🎩 Voltou a Mr. Mime","#f9a8d4",15);
+      addFloat(rctr.x,rctr.y-62,"🎩 Voltou a Mew","#f9a8d4",15);
     });
   }
   if(G.zapdos)stepZapdosState(G.zapdos,G.time);
   if(G.zubat)stepZubatSide(playerZubatSide());
   if(G.mewtwo)stepMewtwoSide(playerMewtwoSide());
+  if(G.giratina){
+    var gStep=giratinaStep(G.giratina,G.board,
+      talentBonuses(giratinaSpeciesIdx()),G.time);
+    if(gStep.drained)
+      addFloat(360,BY+118,"🌆 Crepúsculo: +"+gStep.marks+" marcas","#d8b4fe",15);
+    gStep.cleansed.forEach(function(u){
+      var cctr=cellCenter(u.c,u.r);
+      addFloat(cctr.x,cctr.y-62,"🌑 Manto!","#d8b4fe",14);
+    });
+    /* Sombras do Gêmeo: atacam do caminho, copiando o original. */
+    (G.giratina.shadows||[]).forEach(function(sh){
+      if(sh.pop>0)sh.pop=Math.max(0,sh.pop-dt*3);
+      sh.cool-=dt;
+      if(sh.cool>0||!G.enemies.length)return;
+      var starget=pickTarget(G.enemies,"first",sh.x,sh.y,0,null,"player");
+      if(!starget)return;
+      sh.cool=1/Math.max(0.1,sh.rate||(1/0.45));
+      markAttackAnim(sh,sh.x,sh.y,starget.x,starget.y,"shot",G.time);
+      giratinaProjectileFactors(sh.stage).forEach(function(factor){
+        G.projectiles.push({x:sh.x,y:sh.y-22,target:starget,type:"ghost",
+          sourceUnit:null,ability:"giratina",stage:sh.stage,
+          fusionMul:FUSION_ABILITY_MUL[sh.stage],dmg:sh.dmg*factor,
+          speed:620,species:giratinaSpeciesIdx(),style:"ghost",
+          ang:Math.atan2((starget.y-6)-(sh.y-22),starget.x-sh.x),
+          seed:rand(0,6.28),critChance:sh.critChance||0,
+          critDmgMul:sh.critDmgMul||2,bonusDmg:(sh.bonusDmg||0)*factor,
+          giratinaShadow:true});
+      });
+    });
+  }
   if(G.heroFx)heroFxStep(playerHeroSide(),dt);
   if(G.engineer){
     var partEv=stepEngineerState(G.engineer,G.board,
@@ -3767,7 +4795,7 @@ function update(dt){
     /* Mira só quando a unidade está pronta para atirar: escolher
        alvo (grupo maior é O(n²)) para unidade em recarga, todo
        quadro, era desperdício puro. */
-    var targets=(u.cool<=0&&!u.iceFrozen&&!(u.frozenUntil>G.time)&&!((u.sleepUntil||0)>G.time)&&G.enemies.length)
+    var targets=(u.cool<=0&&st.rate>0&&!u.phoenixEgg&&!u.iceFrozen&&!(u.frozenUntil>G.time)&&!((u.sleepUntil||0)>G.time)&&G.enemies.length)
       ?pickTargets(G.enemies,st.target,ctr.x,ctr.y,st.shortRange,
         st.zapdos?1+ZAPDOS_CHAIN_TARGETS:1+(st.extraTargets||0),"player"):[];
     if(targets.length){ /* Gengar: dormindo não ataca */
@@ -3784,24 +4812,44 @@ function update(dt){
       }
       var zapdosLightning=!!(st.zapdos&&st.zapdos.lightningChance&&
         Math.random()<st.zapdos.lightningChance);
+      var giratinaTbAtk=talentBonuses(giratinaSpeciesIdx());
+      var phoenixTbAtk=talentBonuses(phoenixSpeciesIdx());
+      var attackShots=[];
       targets.forEach(function(target,ti){
+        if(isGiratinaSpecies(u.species)){
+          giratinaProjectileFactors(u.stage).forEach(function(factor){
+            attackShots.push({target:target,ti:ti,factor:factor});
+          });
+          if(isRealGiratinaUnit(u)&&giratinaTbAtk.giratinaStealth&&
+             Math.random()<0.07*fusionLevel(u.stage))
+            attackShots.push({target:target,ti:ti,factor:3,stealth:true});
+        }else attackShots.push({target:target,ti:ti,factor:1});
+      });
+      attackShots.forEach(function(shot){
+        var target=shot.target, ti=shot.ti;
         var ang=Math.atan2((target.y-6)-(ctr.y-22),target.x-ctr.x);
         muzzleFx(G.particles,ctr.x+Math.cos(ang)*26,ctr.y-22+Math.sin(ang)*26,style,ang);
         var zapFactor=st.zapdos?(ti===0?1:st.zapdos.chainFactor):1;
+        var parasiteCrit=(isGiratinaSpecies(u.species)&&
+          giratinaTbAtk.giratinaParasite&&
+          (target.kind==="boss"||target.kind==="miniboss"))?0.05:0;
         G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
           sourceUnit:u,
           ability:st.zapdos?"zapdos":st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,
-          dmg:st.dmg*zapFactor,speed:620,species:u.species,
+          dmg:st.dmg*zapFactor*shot.factor,speed:620,species:u.species,
           style:style,ang:ang,seed:rand(0,6.28),
-          /* applyHit soma tb.critChance: o projétil leva só o
-             restante (antes só o Zapdos descontava e o talento de
-             crítico das outras cartas valia em dobro no jogador). */
-          critChance:Math.max(0,(st.critChance||0)-
+          critChance:Math.max(0,(st.critChance||0)+parasiteCrit-
             ((st.talentFx&&st.talentFx.critChance)||0)),
-          critDmgMul:st.critDmgMul||2,bonusDmg:(st.bonusDmg||0)*zapFactor,
+          critDmgMul:st.critDmgMul||2,
+          bonusDmg:(st.bonusDmg||0)*zapFactor*shot.factor,
           zapdosChainIndex:st.zapdos?ti:-1,zapdosFactor:zapFactor,
           zapdosLightning:!!(st.zapdos&&ti===0&&zapdosLightning),
           zapdosAttackDmg:st.zapdos?st.dmg:0,
+          giratinaStealth:!!shot.stealth,
+          phoenixCone:(isPhoenixSpecies(u.species)&&ti===0&&st.phoenix)
+            ?st.phoenix.cone:null,
+          burnMul:st.phoenix?st.phoenix.burnMul:1,
+          phoenixArmorBreak:!!(st.phoenix&&st.phoenix.armorBreak),
           harmony:st.harmony,harmonySplash:ti===0?st.harmonySplash:null,
           engineerSplash:ti===0?(st.engineerArea||null):null,
           zubatSplash:ti===0?(st.zubatSplash||null):null,

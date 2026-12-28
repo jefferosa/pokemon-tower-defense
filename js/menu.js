@@ -98,7 +98,7 @@ function renderInventory(){
     inventoryItemHTML("🪙","Ouro",fmt(META.coins))+
     inventoryItemHTML("💎","Cristais",fmt(META.gems))+
     inventoryItemHTML("🏆","Troféus",formatNumber(trophyTotal()))+
-    inventoryItemHTML("🎴","Cartas desbloqueadas",cardsUnlocked+"/"+SPECIES.length)+
+    inventoryItemHTML("🎴","Cartas desbloqueadas",cardsUnlocked+"/"+SPECIES.filter(function(sp){return !sp.removed;}).length)+
     inventoryItemHTML("⭐","Heróis desbloqueados",heroesUnlocked+"/"+HEROES.length)+
     inventoryItemHTML("⭐","Cópias de herói",fmt(heroCopies))+
     '</div>'+
@@ -273,9 +273,9 @@ function deckSynergyHints(deck){
   if(deck.some(function(idx){return isBlessSpecies(idx);}))
     hints.push("⏰ Celebi no deck: arraste o Celebi p/ cima de outra carta em campo e ela sobe +1 nível de fusão (mesmo com formas diferentes); o Celebi é consumido e devolve +5 de mana");
   if(deck.some(function(idx){return isMimicSpecies(idx);}))
-    hints.push("🎭 Mime Jr. no deck: funde com qualquer carta do mesmo nível de fusão (falha se o Mr. Mime estiver no deck)");
+    hints.push("🎭 Mime Jr. no deck: funde com qualquer carta do mesmo nível de fusão e é consumido");
   if(deck.some(function(idx){return isHarlequinSpecies(idx);}))
-    hints.push("🃏 Mr. Mime no deck: arraste ele p/ cima de outra unidade do mesmo nível p/ virar cópia dela e juntar cartas de baralho");
+    hints.push("🃏 Mew no deck: arraste ele p/ cima de outra unidade do mesmo nível p/ usar Transformar, virar cópia dela e juntar cartas de baralho");
   if(deck.some(function(idx){return isEngineerSpecies(idx);}))
     hints.push("🧲 Magnemite épico no deck: Magnemites vizinhos em cruz ficam vinculados e cada um a mais aumenta o dano de todos do vínculo");
   if(deck.some(function(idx){return isZapdosSpecies(idx);}))
@@ -379,6 +379,7 @@ function renderCollection(){
   });
   var grid=$("cardsGrid"); grid.innerHTML="";
   SPECIES.forEach(function(sp,idx){
+    if(sp.removed)return;
     if(collectionFilter==="lendario"&&sp.rarity!=="lendario")return;
     if(collectionFilter!=="all"&&collectionFilter!=="lendario"&&sp.cat!==collectionFilter)return;
     var st=META.cards[idx], inDeck=META.deck.indexOf(idx)>=0, disp=speciesDisplay(idx);

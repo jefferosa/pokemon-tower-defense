@@ -158,6 +158,7 @@ function cardArenaUnlocked(idx){
    comum nem recompensa. Carta lendária não é prêmio de arena. */
 function obtainablePool(rarity,source){
   return SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){
+    if(SPECIES[idx].removed)return false;
     if(rarity&&SPECIES[idx].rarity!==rarity)return false;
     if(SPECIES[idx].masterOnly&&source!=="lendario"&&
        !(window.ADMIN&&ADMIN.enabled))return false;
@@ -193,7 +194,7 @@ function poolForRarity(rarity,source){
 /* Cartas que estreiam numa arena (para mostrar no hub/modal). */
 function speciesUnlockedAtArena(arenaN){
   return SPECIES.map(function(sp,idx){return idx;})
-    .filter(function(idx){return speciesArena(idx)===arenaN;});
+    .filter(function(idx){return !SPECIES[idx].removed&&speciesArena(idx)===arenaN;});
 }
 
 /* ===== Épicos/lendários liberados por arena =====
@@ -201,14 +202,14 @@ function speciesUnlockedAtArena(arenaN){
    lendário: épicos liberando aos poucos (Abra 2, Gastly e
    Magnemite Engenheiro 3, Scyther 4, Dratini e Mime Jr. 5,
    Lapras 6, Snorlax 7, Aerodactyl 8, Magikarp 9) e lendários
-   liberando aos poucos (Articuno 2, Xerneas 3, Zapdos 4, Mr. Mime 5,
-   Moltres 6, Celebi 7, Mew 8, Mewtwo 9 e Charizard Lendário
+   liberando aos poucos (Articuno 2, Xerneas 3, Zapdos 4, Mew Arlequim 5,
+   Moltres 6, Celebi 7, Mewtwo 9 e Charizard Lendário
    10 — este só em fontes difíceis, fora de sorteio comum). */
 function rarityUnlockCounts(arenaN){
   var n=arenaPowerLevel(arenaN==null?currentArena().n:arenaN);
   var counts={epico:0,lendario:0,lendarioSorteio:0};
   SPECIES.forEach(function(sp){
-    if((sp.arena||1)>n)return;
+    if(sp.removed||(sp.arena||1)>n)return;
     if(sp.rarity==="epico")counts.epico++;
     if(sp.rarity==="lendario"){
       counts.lendario++;

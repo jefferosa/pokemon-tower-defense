@@ -183,7 +183,7 @@ function grantReward(rw){
        entre as liberadas NAQUELA arena, incluindo o Charizard
        Lendário na Arena 10+. Repetida vira cópias; nova entra Nv. 7. */
     var pool=SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){
-      return SPECIES[idx].rarity==="lendario"&&speciesArena(idx)<=rw.arenaN&&
+      return !SPECIES[idx].removed&&SPECIES[idx].rarity==="lendario"&&speciesArena(idx)<=rw.arenaN&&
         cardNeedsCopies(idx);
     });
     if(!pool.length){

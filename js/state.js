@@ -109,6 +109,7 @@ function copiesNeededToMax(idx){
   return Math.max(0,total-(st.unlocked?(st.copies||0):0));
 }
 function cardNeedsCopies(idx){
+  if(!SPECIES[idx]||SPECIES[idx].removed)return false;
   return copiesNeededToMax(idx)>0;
 }
 function cardUpgradeCost(idx,level){

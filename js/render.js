@@ -106,6 +106,15 @@ function mirrorOppView(view){
     hf.traps=(view.heroFx.traps||[]).map(flipEnt);
     out.heroFx=hf;
   }
+  if(view.giratina){
+    out.giratina={inDeck:!!view.giratina.inDeck,
+      shadows:(view.giratina.shadows||[]).map(function(sh){
+        var m={};for(var kk in sh)m[kk]=sh[kk];
+        if(sh.y!==undefined)m.y=mirrorY(sh.y);
+        if(sh.atk)m.atk=flipAtk(sh.atk);
+        return m;
+      })};
+  }
   out.floats=(view.floats||[]).map(function(fl){
     var m={}; for(var kk in fl)m[kk]=fl[kk];
     m.y=mirrorY(fl.y);
@@ -613,6 +622,28 @@ function drawXerneasSpiritsOn(c,state,x,y){
   c.fillStyle="#d9f99d";c.fillText(txt,x,y-64.5);
   c.restore();
 }
+function drawGiratinaShadowsOn(c,state,time){
+  if(!state||!state.shadows)return;
+  state.shadows.forEach(function(sh){
+    c.save();c.globalAlpha=0.78;
+    c.strokeStyle="rgba(168,85,247,.95)";c.lineWidth=3;
+    c.beginPath();c.ellipse(sh.x,sh.y+34,42,11,0,0,6.29);c.stroke();
+    drawChibiOn(c,487,sh.x,sh.y,86,sh.atk||null,
+      {chibiKey:"487-shadow",pop:sh.pop||0});
+    c.restore();
+  });
+}
+function drawPhoenixParticlesOn(c,state,x,y){
+  if(!state||!state.inDeck||!(state.particles>0))return;
+  var txt="🔥 "+state.particles;
+  c.save();c.font="900 12px Nunito,sans-serif";c.textAlign="center";
+  var w=c.measureText(txt).width+18;
+  c.fillStyle="rgba(69,26,3,.88)";
+  roundRectOn(c,x-w/2,y-98,w,19,9);c.fill();
+  c.strokeStyle="rgba(251,146,60,.95)";c.lineWidth=1.6;
+  roundRectOn(c,x-w/2,y-98,w,19,9);c.stroke();
+  c.fillStyle="#fed7aa";c.fillText(txt,x,y-84.5);c.restore();
+}
 function drawBoard(c,geo,view){
   var phase=view.phase, time=view.time||0;
   c.save();
@@ -638,6 +669,11 @@ function drawBoard(c,geo,view){
     geo.partnerHeroX,geo.partnerHeroY,time);
   drawXerneasSpiritsOn(c,view.xerneas,geo.heroX,geo.heroY);
   if(geo.coop)drawXerneasSpiritsOn(c,view.partnerXerneas,
+    geo.partnerHeroX,geo.partnerHeroY);
+  drawGiratinaShadowsOn(c,view.giratina,time);
+  if(geo.coop)drawGiratinaShadowsOn(c,view.partnerGiratina,time);
+  drawPhoenixParticlesOn(c,view.phoenix,geo.heroX,geo.heroY);
+  if(geo.coop)drawPhoenixParticlesOn(c,view.partnerPhoenix,
     geo.partnerHeroX,geo.partnerHeroY);
   drawProfessorOn(c,view.zapdos,geo.heroX,geo.heroY,time);
   if(geo.coop)drawProfessorOn(c,view.partnerZapdos,
@@ -669,7 +705,7 @@ function drawBoard(c,geo,view){
         o.species!==view.selectedInfo.species&&
         (o.stage===view.selectedInfo.stage||
          (view.selectedInfo.copyLower&&o.stage<view.selectedInfo.stage));
-      var isMimic=!isBless&&!isCopy&&!view.selectedInfo.deckHasMrMime&&
+      var isMimic=!isBless&&!isCopy&&
         o.species!==view.selectedInfo.species&&
         (view.selectedInfo.mimic||isMimicSpecies(o.species))&&
         o.stage===view.selectedInfo.stage&&o.stage<FUSION_MAX-1;
@@ -812,6 +848,10 @@ function drawBoard(c,geo,view){
       chibiEntry(716,{chibiKey:"716-oracle"},true);
       chibiEntry(716,{chibiKey:"716-union"});
       chibiEntry(716,{chibiKey:"716-union"},true);
+      ["487","487-origin","487-twilight","487-shadow","6-egg","6-phoenix",
+       "151-transform","10034","10035"].forEach(function(k){
+        chibiEntry(487,{chibiKey:k});chibiEntry(487,{chibiKey:k},true);
+      });
     }
     /* Forma transformada atrás do corpo (asas/crista/cauda), com a
        explosão da transformação por cima do brilho da casa. */
@@ -899,6 +939,14 @@ function drawBoard(c,geo,view){
       c.strokeText("⏰+1",ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
       c.fillStyle="#7bf0a8";c.fillText("⏰+1",ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
     }
+    if(u.debuffCurse||u.debuffCharm||u.debuffStun){
+      c.save();c.font="17px Nunito,sans-serif";c.textAlign="center";
+      var dIcon=u.debuffStun?"💫":u.debuffCurse?"🔮":"✨";
+      c.strokeStyle=u.debuffCurse?"rgba(168,85,247,.9)":u.debuffStun?"rgba(94,234,212,.9)":"rgba(240,171,252,.9)";
+      c.lineWidth=3.5;c.beginPath();c.ellipse(ctr.x,ctr.y-2,54,49,0,0,6.29);c.stroke();
+      c.fillText(dIcon,ctr.x-geo.CW/2+16,ctr.y-geo.CH/2+20);
+      c.restore();
+    }
     if(u.mimeCopy){
       /* Cópia do Mr. Mime: só um coringa bem pequeno no canto
          superior direito, sem texto (1.89). */
@@ -909,6 +957,36 @@ function drawBoard(c,geo,view){
       c.beginPath();c.arc(copyX,copyY,10,0,6.29);c.fill();c.stroke();
       c.font="12px Nunito,sans-serif";c.textAlign="center";
       c.fillText("🃏",copyX,copyY+4.5);
+      c.restore();
+    }
+    if(u.giratinaMarked||u.giratinaMarks>0||u.giratinaOrigin||u.giratinaTwilight){
+      c.save();
+      if(u.giratinaMarked){
+        c.strokeStyle="rgba(216,180,254,"+(0.8+Math.sin(time*8)*0.2)+")";
+        c.lineWidth=4;c.beginPath();
+        c.ellipse(ctr.x,ctr.y-2,54,49,0,0,6.29);c.stroke();
+        c.font="16px Nunito,sans-serif";c.textAlign="center";
+        c.fillText("👻",ctr.x-geo.CW/2+15,ctr.y-geo.CH/2+19);
+      }
+      if(u.giratinaMarks>0){
+        var gTxt="👻 "+u.giratinaMarks;
+        c.font="900 11px Nunito,sans-serif";c.textAlign="center";
+        var gW=Math.max(48,c.measureText(gTxt).width+14);
+        c.fillStyle="rgba(46,16,101,.88)";
+        roundRectOn(c,ctr.x-gW/2,ctr.y-geo.CH/2+3,gW,17,8);c.fill();
+        c.strokeStyle="rgba(216,180,254,.95)";c.lineWidth=1.6;
+        roundRectOn(c,ctr.x-gW/2,ctr.y-geo.CH/2+3,gW,17,8);c.stroke();
+        c.fillStyle="#ede9fe";c.fillText(gTxt,ctr.x,ctr.y-geo.CH/2+15.5);
+      }
+      c.restore();
+    }
+    if(u.phoenixEgg){
+      c.save();
+      c.strokeStyle="rgba(251,146,60,"+(0.75+Math.sin(time*6)*0.25)+")";
+      c.lineWidth=3.5;c.beginPath();
+      c.ellipse(ctr.x,ctr.y+38,42,11,0,0,6.29);c.stroke();
+      c.font="15px Nunito,sans-serif";c.textAlign="center";
+      c.fillText("🥚",ctr.x-geo.CW/2+15,ctr.y-geo.CH/2+19);
       c.restore();
     }
     if(u.species!==undefined&&isEngineerSpecies(u.species)){
@@ -1150,6 +1228,16 @@ function drawBoard(c,geo,view){
     }
     c.restore();
   }
+  (view.debuffWebs||[]).forEach(function(w){
+    var wp=posAtGeo(geo,w.dist||0);
+    c.save();c.font="26px Nunito,sans-serif";c.textAlign="center";
+    c.globalAlpha=0.9;c.fillText("🕸️",wp.x,wp.y+9);c.restore();
+  });
+  (view.debuffPuddles||[]).forEach(function(w){
+    var pp=posAtGeo(geo,w.dist||0);
+    c.save();c.fillStyle="rgba(132,204,22,.45)";
+    c.beginPath();c.ellipse(pp.x,pp.y+8,34,12,0,0,6.29);c.fill();c.restore();
+  });
   (view.mimeTraps||[]).forEach(function(trap){
     var tp=posAtGeo(geo,trap.dist||0);
     c.font="24px Nunito,sans-serif";c.textAlign="center";
@@ -1301,7 +1389,8 @@ function draw(){
   var bonuses=computeBoardBonuses(G.board,G.hero.def,bonusOpts);
   var units=Object.keys(G.board).map(function(k){
     var u=G.board[k], disp=speciesDisplay(u.species), b=bonuses[k]||{};
-    return {c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop,
+    var tbView=talentBonuses(u.species);
+    return Object.assign({c:u.c,r:u.r,species:u.species,stage:u.stage,pop:u.pop,
       dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
       aura:disp.form?disp.form.fx.aura:null,
       formId:disp.form?disp.form.id:null,
@@ -1309,7 +1398,7 @@ function draw(){
       alignH:b.alignH||0,alignV:!!b.alignV,harmony:!!b.harmony,
       fury:!!b.fury,superior:!!b.superior,furyNeighbors:b.furyNeighbors||0,
       talentRows:speciesHasTalents(u.species)?talentUnlockedCount(META.cards[u.species]):null,
-      blessFx:(u.blessFxUntil||0)>G.time,mimeCopy:!!u.mimeCopy,chibiKey:disp.form?disp.chibiKey:fusionChibiKey(u.species,u.stage),engineerShield:u.engineerShield||0,engineerArea:G.time<(u.engineerAreaUntil||0),engineerRate:G.time<(u.engineerRateUntil||0),
+      blessFx:(u.blessFxUntil||0)>G.time,mimeCopy:!!u.mimeCopy,chibiKey:battleUnitChibiKey(u,disp,tbView),engineerShield:u.engineerShield||0,engineerArea:G.time<(u.engineerAreaUntil||0),engineerRate:G.time<(u.engineerRateUntil||0),
       iceSign:!!u.iceSign,iceKing:!!u.iceKing,
       lord:!!u.lord,empowered:G.time<(u.empoweredUntil||0),
       infected:G.time<(u.infectedUntil||0),
@@ -1324,12 +1413,16 @@ function draw(){
       frozen:(u.frozenUntil||0)>G.time,sleeping:((u.sleepUntil||0)>G.time),
       iceFrozen:!!u.iceFrozen,
       bossHit:(u.bossHitUntil||0)>G.time?(u.bossHitIcon||"👑"):null,
-      cursed:(u.cursedUntil||0)>G.time,slime:(u.slimeUntil||0)>G.time,
+      cursed:(u.cursedUntil||0)>G.time,debuffCurse:(u.curseUntil||0)>G.time,debuffCharm:(u.charmUntil||0)>G.time,debuffStun:(u.stunUntil||0)>G.time,slime:(u.slimeUntil||0)>G.time,
       meteorMark:(u.meteorMarkUntil||0)>G.time,
       fusionMark:(u.fusionMarkUntil||0)>G.time,
       assassinMark:(u.assassinMarkUntil||0)>G.time,
       swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
-      fallback:TYPES[disp.type].icon};
+      fallback:TYPES[disp.type].icon},
+      battleUnitViewFields(u,G.board,talentBonuses(giratinaSpeciesIdx()),
+        G.giratina,G.phoenix),
+      battleUnitViewFields(u,G.board,talentBonuses(phoenixSpeciesIdx()),
+        G.giratina,G.phoenix));
   });
   var selectedInfo=null;
   if(G.selected&&G.board[key(G.selected.c,G.selected.r)]){
@@ -1341,7 +1434,6 @@ function draw(){
       bless:isBlessSpecies(su.species),mimic:isMimicSpecies(su.species),
       harlequin:isHarlequinSpecies(su.species)&&!su.mimeCopy,
       copyLower:!!talentBonuses(su.species).mimeCopyLower,
-      deckHasMrMime:META.deck.some(function(idx){return isHarlequinSpecies(idx);}),
       shortRange:sst.shortRange};
   }
   var heroDisp=heroDisplay(G.hero.def);
@@ -1353,7 +1445,7 @@ function draw(){
       var hover=dragHoverState(BoardDrag);
       dragView={active:true,fromC:BoardDrag.fromC,fromR:BoardDrag.fromR,
         x:BoardDrag.x,y:BoardDrag.y,stage:du2.stage,species:du2.species,
-        chibiKey:ddisp.form?ddisp.chibiKey:fusionChibiKey(du2.species,du2.stage),
+        chibiKey:battleUnitChibiKey(du2,ddisp,talentBonuses(du2.species)),
         dex:ddisp.form?ddisp.dex:fusionDex(du2.species,du2.stage),
         aura:ddisp.form?ddisp.form.fx.aura:null,
         iceSign:!!du2.iceSign,iceKing:!!du2.iceKing,lord:!!du2.lord,
@@ -1366,6 +1458,9 @@ function draw(){
         zapdosMaxCharges:fusionLevel(du2.stage),
         zapdosCharged:zapdosIsCharged(du2),
         oracle:!!du2.oracle,invoked:!!du2.xerneasInvokedId,
+        giratinaMarks:du2.giratinaMarks||0,giratinaMarked:!!du2.giratinaMarked,
+        giratinaOrigin:!!du2.giratinaOrigin,giratinaTwilight:!!du2.giratinaTwilight,
+        phoenixEgg:!!du2.phoenixEgg,
         fallback:TYPES[ddisp.type].icon,
         hoverCell:hover?hover.cell:null,
         hoverKind:hover?hover.kind:null,hoverLabel:hover?hover.label:null};
@@ -1384,7 +1479,7 @@ function draw(){
       boardId:"coop",
       drag:dragView,
       phase:phase,
-      time:G.time,units:allUnits,enemies:G.enemies,mimeTraps:G.mime?G.mime.traps:[],
+      time:G.time,units:allUnits,enemies:G.enemies,mimeTraps:G.mime?G.mime.traps:[],debuffWebs:G.debuff?G.debuff.webs:[],debuffPuddles:G.debuff?G.debuff.puddles:[],
       hero:{x:coopGeo.heroX,y:coopGeo.heroY,dex:heroDisp.dex,
         aura:heroDisp.form?heroDisp.form.fx.aura:null,
         atk:attackAnimState(G.hero,G.time),
@@ -1397,6 +1492,10 @@ function draw(){
       partnerMoltres:pv?pv.moltres:null,
       xerneas:xerneasView(G.xerneas,G.time),
       partnerXerneas:pv?pv.xerneas:null,
+      giratina:giratinaSnapshot(G.giratina,G.time),
+      partnerGiratina:pv?pv.giratina:null,
+      phoenix:phoenixSnapshot(G.phoenix,G.time),
+      partnerPhoenix:pv?pv.phoenix:null,
       guardians:G.guardians||[],
       partnerGuardians:pv?pv.guardians:[],
       articuno:articunoView(G.articuno,G.time),
@@ -1419,7 +1518,7 @@ function draw(){
     boardId:"player",
     drag:dragView,
     phase:phase,
-    time:G.time,units:units,enemies:G.enemies,mimeTraps:G.mime?G.mime.traps:[],
+    time:G.time,units:units,enemies:G.enemies,mimeTraps:G.mime?G.mime.traps:[],debuffWebs:G.debuff?G.debuff.webs:[],debuffPuddles:G.debuff?G.debuff.puddles:[],
     hero:{x:G.hero.x,y:G.hero.y,dex:heroDisp.dex,
       aura:heroDisp.form?heroDisp.form.fx.aura:null,atk:attackAnimState(G.hero,G.time),
       pop:G.hero.pop,abilityReady:G.hero.abilityCd<=0},
@@ -1430,6 +1529,8 @@ function draw(){
     articuno:articunoView(G.articuno,G.time),
     zapdos:zapdosView(G.zapdos,G.time),
     xerneas:xerneasView(G.xerneas,G.time),
+    giratina:giratinaSnapshot(G.giratina,G.time),
+    phoenix:phoenixSnapshot(G.phoenix,G.time),
     heroFx:heroFxView(G.heroFx,G.time,function(dist){
       return posAt(dist);
     },G.hero.x,G.hero.y),

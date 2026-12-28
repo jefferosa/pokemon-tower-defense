@@ -1589,7 +1589,7 @@ BotSim.prototype.step=function(dt){
             if(d<bd){bd=d;best=o;}
           });
           if(!best)break;
-          selfShadow.damage(best,dmg*0.40,"ghost");
+          selfShadow.damage(best,dmg*0.60,"ghost");
           hit.push(best);from=best;
         }
       });
@@ -1765,7 +1765,7 @@ BotSim.prototype.step=function(dt){
           if(rd<ricBd){ricBd=rd;ricBest=o;}
         });
         if(!ricBest)break;
-        self.damage(ricBest,dmg*0.40,type);
+        self.damage(ricBest,dmg*0.60,type);
         ricHit.push(ricBest);ricFrom=ricBest;
       }
     }

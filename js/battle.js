@@ -612,9 +612,9 @@ var FREE_RANGE_DMG_MUL=1;
    acumulam, com teto. Talentos podem ampliar o suporte (Mew).
    Alinhamento: SÓ o Mewtwo (carta lendária com Sincronia Mental)
    ganha bônus por alinhar — nenhuma outra carta ganha nada em linha.
-   Horizontal 3/4/5: +35%/+55%/+85% de dano. Vertical (coluna de 3):
-   +35% de velocidade. Cruzamento: HARMONIA (+50% de dano adicional
-   e ataque em área). Talentos do Mewtwo ampliam esses bônus. */
+   Horizontal 3+: +200% de dano. Vertical (coluna de 3):
+   +100% de velocidade. Cruzamento: HARMONIA (+150% de dano
+   adicional e ataque em área de 25%). Talentos ampliam. */
 function alignmentLines(board){
   var lines=[];
   var at=function(c,r){return board[key(c,r)];};
@@ -2439,7 +2439,7 @@ function giratinaProjectileFactors(stage){
   var counts=[1,2,2,3,3,4,4];
   var n=counts[Math.max(0,Math.min(6,stage||0))];
   var out=[1];
-  for(var i=1;i<n;i++)out.push(0.20);
+  for(var i=1;i<n;i++)out.push(0.50);
   return out;
 }
 function giratinaDistributeMarks(state,board,tb,amount,targets){
@@ -4462,7 +4462,7 @@ function applyHit(e,proj){
       });
       if(!rBest)break;
       burstFx(G.particles,rBest.x,rBest.y-8,"ghost",7,{speed:180,size:5});
-      damageEnemy(rBest,dmg*0.40,type);
+      damageEnemy(rBest,dmg*0.60,type);
       ricochetHit.push(rBest);ricochetFrom=rBest;
     }
   }

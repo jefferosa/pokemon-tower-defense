@@ -131,7 +131,7 @@ var SPECIES = [
      difíceis). Épicos liberam aos poucos a partir da Arena 2. */
   {arena:4, refKind:"tesla", type:"electric", rarity:"lendario", cat:"dano", target:"first", zapdos:true, dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:311, rate:1/0.6, crit:0.06, bonusDmg:109, heroCd:4,  ability:"Cadeia de Cargas",desc:"Ataca o primeiro da fila e 4 alvos adicionais com metade do dano. Fusões e subidas de fusão em casas ao redor dão 1 carga a cada Zapdos vizinho; cada carga aumenta o ataque. Com cargas iguais ao nível de fusão, fica carregado: dano total nos alvos adicionais e +25% de dano."},
   {arena:6, refKind:"cultist", type:"fire",     rarity:"lendario", cat:"dano", target:"first", fury:true, dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:304, rate:1.25, crit:0.05, bonusDmg:122, heroCd:5, ability:"Sacrifício Ígneo + Fúria Ígnea", desc:"Queima os inimigos ao longo do tempo e ataca o primeiro da fila, com +1 alvo adicional para cada outro Moltres ao lado. Não sobe de nível de mana na partida: em vez disso, os quatro cantos do tabuleiro ficam marcados para o Sacrifício Ígneo. Cercado pelos quatro lados, MUDA DE FORMA e entra em Fúria com +350% de dano, área e crítico para os vizinhos."},
-  {arena:9, refKind:"monk",type:"psychic",  rarity:"lendario", cat:"dano", target:"first", alignment:true, monk:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:430, rate:1/0.7, crit:0.07, bonusDmg:150, heroCd:5.5,  ability:"Incremento de Mana + Harmonia", desc:"Lendário de dano que ataca o primeiro da fila a cada 0,7s. Linha horizontal de Mewtwo aumenta o dano de cada um em 200%; coluna vertical aumenta a velocidade de ataque em 100%. No cruzamento das duas linhas, o Mewtwo entra em Harmonia: recebe os dois bônus, +150% de dano adicional e ataques em área (25% nos vizinhos). Não tem nível de mana: tocar na foto dele ativa o Incremento de Mana, sem custo, aumentando o dano dos Mewtwo por 10s (recarga de 7s depois)."},
+  {arena:9, refKind:"monk",type:"psychic",  rarity:"lendario", cat:"dano", target:"first", alignment:true, monk:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:626, rate:1/0.7, crit:0.07, bonusDmg:219, heroCd:5.5,  ability:"Incremento de Mana + Harmonia", desc:"Lendário de dano que ataca o primeiro da fila a cada 0,7s. Linha horizontal de Mewtwo aumenta o dano de cada um em 200%; coluna vertical aumenta a velocidade de ataque em 100%. No cruzamento das duas linhas, o Mewtwo entra em Harmonia: recebe os dois bônus, +150% de dano adicional e ataques em área (25% nos vizinhos). Não tem nível de mana: tocar na foto dele ativa o Incremento de Mana, sem custo, aumentando o dano dos Mewtwo por 10s (recarga de 7s depois)."},
   /* Índice 31 preservado só para migração do save: a carta antiga
      foi removida do elenco/coleção/decks/baús/sorteios e o progresso
      dela migra para o Mew Arlequim (índice 36) ao carregar. */
@@ -196,7 +196,7 @@ var SPECIES = [
   {arena:9, refKind:"demonHunter",type:"ghost", rarity:"lendario", cat:"dano", target:"first",
    giratina:true, abilityKind:"giratina",
    dex:[487,487,487], names:["Giratina","Giratina Alfa","Giratina Supremo"],
-   dmg:170, rate:1/0.45, crit:0.06, bonusDmg:60, heroCd:5.5,
+   dmg:340, rate:1/0.45, crit:0.06, bonusDmg:119, heroCd:5.5,
    ability:"Projéteis do Mundo Distorcido",
    desc:"Lendário de dano da Arena 9: ataca o primeiro da fila a cada 0,45s com projéteis que ricocheteiam. O contador 👻 Fusão mostra o total combinado das classes de fusão dos Giratina em campo; quanto maior o total, maior o dano. Com total 20 ganha +60% extra e com total 35 vira Giratina forma Origem, com +100% extra."}  ,
   /* Debuffs (índices 40–45): lendários Xatu/Mismagius/Aegislash e
@@ -543,12 +543,14 @@ function xerneasText(){
     "<b>núcleo de Planta 🌿</b>.";
 }
 /* ===== GIRATINA LENDÁRIO (Projéteis do Mundo Distorcido) =====
-   Escala ancorada no nível de coleção 7: 170 de dano (+18 por
-   nível) a cada 0,45s. A referência tinha projéteis seguintes a
-   100% por classe; aqui, para não multiplicar duas vezes com o
-   multiplicador exponencial da fusão, são 1/2/2/3/3/4/4 projéteis
-   nas classes 1–7, o primeiro a 100% e os seguintes a 20%, cada
-   um ricocheteando em até 4 inimigos a 40% do dano do projétil.
+   Escala ancorada no nível de coleção 7: 340 de dano (+36 por
+   nível) a cada 0,45s (2.00: dobrado de 170, estava abaixo das
+   épicas em DPS de alvo único). A referência tinha projéteis
+   seguintes a 100% por classe; aqui, para não multiplicar duas
+   vezes com o multiplicador exponencial da fusão, são
+   1/2/2/3/3/4/4 projéteis nas classes 1–7, o primeiro a 100%
+   e os seguintes a 50%, cada um ricocheteando em até 4
+   inimigos a 60% do dano do projétil.
    Bônus por total: +3,5% por ponto, +60% com total 20 e +100%
    extra com total 35 (forma Origem). */
 function isGiratinaSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].giratina);}
@@ -556,19 +558,19 @@ function giratinaSpeciesIdx(){return speciesIdxByFlag("giratina");}
 function giratinaStats(level){
   level=Math.max(1,Math.min(15,level||7));
   var up=Math.max(0,level-7);
-  return {dmg:170+18*up,bonusDmg:60+6*up,interval:0.45,rate:1/0.45,
+  return {dmg:340+36*up,bonusDmg:119+13*up,interval:0.45,rate:1/0.45,
     heroCd:5.5+0.5*up,perTotal:0.035,bonus20:0.60,bonus35:1.00,
-    ricochets:4,ricochetFactor:0.40};
+    ricochets:4,ricochetFactor:0.60};
 }
 function giratinaText(){
   return "👻 <b>Projéteis do Mundo Distorcido (só do Giratina):</b> "+
     "lendário de <b>dano</b> da Arena 9, alvo <b>primeiro da fila</b>, "+
-    "ataque a cada <b>0,45s</b> com <b>170 de dano no Nv. 7 "+
-    "(+18 por nível)</b>. A quantidade de projéteis cresce com a "+
+    "ataque a cada <b>0,45s</b> com <b>340 de dano no Nv. 7 "+
+    "(+36 por nível)</b>. A quantidade de projéteis cresce com a "+
     "classe de fusão: <b>1/2/2/3/3/4/4</b> nas classes 1–7; o "+
-    "primeiro causa <b>100% do dano</b> e os seguintes <b>20%</b> "+
+    "primeiro causa <b>100% do dano</b> e os seguintes <b>50%</b> "+
     "cada. Cada projétil <b>ricocheteia em até 4 inimigos</b> "+
-    "próximos, causando <b>40% do dano daquele projétil</b> em cada "+
+    "próximos, causando <b>60% do dano daquele projétil</b> em cada "+
     "ricochete. Some as classes de fusão de todos os Giratina de "+
     "verdade em campo: cada ponto do total dá <b>+3,5% de dano</b> "+
     "para os Giratina; com <b>total 20</b>, mais <b>+60% extra</b>; "+
@@ -661,18 +663,21 @@ function speciesRate(idx,level){
   return SPECIES[idx].rate;
 }
 /* ===== MEWTWO LENDÁRIO (Monge): Harmonia + Incremento =====
-   Referência 626 de dano/+119 adaptada à escala daqui para o
-   Mewtwo sozinho ficar abaixo do Moltres em DPS de alvo único:
-   Nv. 7 = 430 de dano a cada 0,7s (DPS ≈ 614; Moltres ≈ 654),
-   +32 de dano por nível (Nv. 15 = 686, DPS ≈ 980; Moltres ≈
-   1.018). Incremento 27,5% +2,5%/nível, recarga do herói
+   Referência 626 de dano adotada integralmente na 2.00 (antes
+   430, DPS de alvo único abaixo do Moltres e perto das épicas):
+   Nv. 7 = 626 de dano a cada 0,7s (DPS ≈ 894; Moltres ≈ 654),
+   +47 de dano por nível (Nv. 15 = 1.002, DPS ≈ 1.431; Moltres
+   ≈ 1.018). Formação já valia nos números da referência:
+   horizontal +200% de dano, vertical +100% de velocidade,
+   interseção +150% e área de 25%. Incremento 27,5%
+   +2,5%/nível, recarga do herói
    5,5% +0,5%/nível. */
 function isMonkSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].monk);}
 function monkSpeciesIdx(){return speciesIdxByFlag("monk");}
 function mewtwoStats(level){
   level=Math.max(1,Math.min(15,level||7));
   var up=level-7;
-  return {dmg:430+32*up,bonusDmg:150+11*up,interval:0.7,rate:1/0.7,
+  return {dmg:626+47*up,bonusDmg:219+16*up,interval:0.7,rate:1/0.7,
     heroCd:Math.max(0,5.5+0.5*up),
     incrementPct:0.275+0.025*up,incrementDuration:10,incrementCd:7,
     horizontalDmgPct:2.00,verticalRatePct:1.00,
@@ -681,7 +686,7 @@ function mewtwoStats(level){
 function mewtwoText(){
   return "🧘 <b>Incremento de Mana + Harmonia (Mewtwo):</b> lendário de "+
     "<b>dano</b> da Arena 9, alvo <b>primeiro da fila</b>, ataque a cada "+
-    "<b>0,7s</b>. <b>3+ Mewtwo na horizontal</b>: +200% de dano cada um. "+
+    "<b>0,7s</b> com <b>626 de dano no Nv. 7 (+47 por nível)</b>. <b>3+ Mewtwo na horizontal</b>: +200% de dano cada um. "+
     "<b>Coluna vertical de 3</b>: +100% de velocidade de ataque cada um. "+
     "No <b>cruzamento</b>, Harmonia: os dois bônus, <b>+150% de dano "+
     "adicional</b> e <b>dano em área de 25%</b> nos vizinhos do alvo. "+

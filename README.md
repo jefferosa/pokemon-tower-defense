@@ -2104,3 +2104,27 @@ continuam vindo de missões, baús, carreira e recompensas de troféus
 (Trilha de Troféus e prêmio de subir de arena), além de passe,
 campanha e cooperativo, que mantêm as cartas como estavam. Tela de
 resultado, modal do PvP e ajuda atualizados.
+
+## Xerneas só na fusão e campo sem textos (1.89)
+
+Pedido do Jefferson: copiar o Xerneas com o Mr. Mime estava
+parecendo invocação, e os textos sobre as cartas em campo
+(INVOCADO, CARREGADO, CÓPIA, FÚRIA, ORÁCULO) ficavam feios.
+Agora a Invocação do Xerneas é só na fusão envolvendo um
+Xerneas de verdade (consumido, surgindo como resultado, Bênção
+do Celebi sobre ele ou Mime Jr. fundindo com ele): cópia do
+Mr. Mime não invoca, não vira Oráculo e não dispara
+Maldição/Bênção/Dádiva ao surgir; troca do Abra, peça do
+Engenheiro e lacaio também não invocam (auditoria confirmou
+que só `xerneasOnFusion` invoca). Em campo saíram os textos
+INVOCADO/ORÁCULO (o Oráculo tem sprite própria `716-oracle`,
+parado e ataque, refeita chibi na 1.84), CARREGADO (sprite
+eletrificada + contador ⚡ cargas/máximo discreto), CÓPIA
+(virou só um 🃏 bem pequeno no canto superior direito),
+FÚRIA/FÚRIA SUPERIOR (sprite de Fúria) e os equivalentes
+REI DO GELO (fica 👑 + anel), LORDE/EMPODERADO/VAMPIRISMO
+(ícone pequeno + anel), HARMONIA e BÊNÇÃO +1 (anéis/ícones) e
+ESFERA/INCREMENTO (só ⚖️/🧘 na pílula de orbes). Avisos de
+chefe (CONGELADO, SELADO, METEORITO etc.), Sinal de Gelo,
+recarga da troca e contadores pequenos continuam. Vale
+jogador, bot, cooperativo e espelho online (mesmo render).

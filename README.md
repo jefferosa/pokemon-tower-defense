@@ -29,7 +29,7 @@ js/
   shop-chests.js      Baús e loja
   attack-fx.js        Visual dos ataques: gesto ao disparar, projéteis/impactos por tipo
   battle.js           Batalha: invocação, ondas, combate, habilidade
-  coop-enemies.js     Monstros/chefes do Cooperativo + motor das 10 habilidades dos chefes
+  coop-enemies.js     Monstros/chefes/mini-chefes do Cooperativo + motor das 14 habilidades dos chefes
   pvp-bosses.js       Chefes do PvP: agenda de 1 min, absorção do campo, habilidades
   pvp.js              PvP ranqueado online (Realtime) + bot por arena + PvP amistoso entre amigos
   coop.js             Cooperativo em mapa único (lotes, ajuda mútua, 3 corações da dupla, mana dividida) + bot aliado
@@ -2656,3 +2656,40 @@ fileira 1 das folhas `sheet-3.webp`/`attack-3.webp`
 
 Atualização obrigatória 2.02, contentVersion 103, sem APK novo
 e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+## Novidades da versão 2.03
+
+- **Cooperativo bem mais difícil** (relato: Andar 9 vencido tranquilo com
+  bot parceiro matando quase tudo sozinho): HP geral +12% no Andar 1 até
+  +55% do Andar 12 em diante (Andar 9 ≈ +49%), mais monstros por onda,
+  ouro de farm maior (×1,8–2,7) e bot aliado limitado pelo menor entre
+  média do deck do jogador e teto do andar (Andar 9 ≈ Nv. 8).
+- **5 chefes = 5 chefes mesmo**: todos os chefes do andar são chefes de
+  verdade (👑, 2 corações, HP de chefe — os anteriores ao final com
+  fator 19–25× e o final 32×, antes 4 eram mini-chefes de 12× sozinhos
+  na onda). Segunda habilidade do chefão final a partir do Andar 8.
+- **14 habilidades de chefe** adaptadas da referência pesquisada
+  (relatório em `~/workspace/research_notes/`): as 10 existentes +
+  🦠 Infecção que espalha (Arbok), 🐒 Cajado Giratório imune a
+  atordoamento (Mankey Rei), 🦊 Portal Ilusório que invoca outro chefe
+  (Ninetales) e 🛡️ Escudo Espectral com investida (Cubone Cavaleiro).
+  Nomes da referência só aqui/comentários; no jogo, temas Pokémon.
+- **Mini-chefes nas ondas normais**, junto dos monstros, com bem mais
+  HP que o comum, 1 coração e sem contar nos chefes do andar:
+  🚩 Chansey Estandarte (−70% dano crítico ao redor), 🌪️ Dragonair
+  Redemoinho (tornado imune a controle, acelera próximos), 🔥 Magmar
+  Incendiário (queima: ataque lento + fusão −1 no fim, incendeia ao
+  morrer) e 🔮 Kadabra Cartomante (protege de morte instantânea com
+  janelas de dreno). Cooperativo a partir da onda 5 (2/onda nos altos),
+  campanha a partir da onda 4 e levas do PvP a partir de 2:30, idênticos
+  dos dois lados e fora da absorção do chefe do minuto.
+- **Controle com chance**: empurrão por acerto (Voador 35%/45% maestria,
+  talento 30%, herói sempre tenta) com chance reduzida contra
+  tanque/mini-chefe/chefão (chefão ~12% no Voador) e recuo fracionado
+  com retorno decrescente; controle duro com resistência de chance
+  (mini-chefe 55%, chefão 35% da chance da fonte, herói melhor);
+  lentidão sempre pega com teto por tipo (comum −35%, mini-chefe −28%,
+  chefão −18%, sem acumular além); portal só 1× em chefe/mini-chefe;
+  tornado, escudo, investida e Rei Macaco são exceções nomeadas.
+  Descrições/Info/ajuda atualizados com as chances.
+

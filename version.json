@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Tela de talentos legível: nome sem quebrar no meio, nomes dos talentos limpos sem corte e rodapé sempre visível.",
-  "contentVersion": 81,
-  "contentVersionName": "1.80",
+  "changelog": "Cooperativo bem mais difícil, chefes com habilidades novas e Celebi só sobe carta do mesmo nível de fusão.",
+  "contentVersion": 82,
+  "contentVersionName": "1.81",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.80"
+  "version": "1.81"
 }

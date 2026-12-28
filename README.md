@@ -2073,3 +2073,34 @@ Sem APK novo e sem SQL novo.
 - Vale os dois lotes do Cooperativo, o bot aliado sofre igual e
   o online sincroniza as congeladas no snapshot (espelho mostra
   o bloco de gelo). Sala do andar e ajuda atualizadas.
+
+## Chefes do PvP visíveis e mais fortes (1.87)
+
+Auditoria: as 10 habilidades já disparavam (jogador, bot e online), mas a
+primeira saía só 5–7s após o nascimento, com recargas longas e números
+fracos/invisíveis (Electrode roubava 12 de mana, Chansey curava 2,5%,
+Muk −25% e Arcanine +15% sem sinal nenhum) — por isso parecia que não
+havia habilidade. Agora: primeira habilidade em 2,5–3,5s; Mr. Mime
+embaralha a cada 10s, Mewtwo baixa nível a cada 12s (ou drena 25 de
+mana), Gengar dorme 3 por 3,5s a cada 11s, Alakazam bloqueia 7s a cada
+13s, Electrode rouba 25 de mana a cada 8s, Chansey se cura 4% a cada
+7s, Kangaskhan absorve 4 Cubone a cada 10s, Snorlax silencia suporte/
+Harmonia, Muk −35% de dano e Arcanine +30% de velocidade (chefão um
+pouco mais rápido/forte). Placa sobre o chefe e selo do HUD mostram
+ícone, habilidade e contagem para a próxima (aura: "ativa"), com
+destaque vermelho ao disparar; carta atingida ganha marca circular com
+o ícone do chefe e o aviso flutuante ficou maior (no tabuleiro do bot
+também). Mesmo chefe e HP base idênticos dos dois lados.
+
+## PvP sem cartas na recompensa (1.88)
+
+Pedido do Jefferson: a vitória no PvP dava cópias demais (30 comuns /
+12 raras / 3 épicas por batalha). A batalha PvP (ranqueada, contra
+bot ou online, vitória ou derrota; amistosa já não pagava nada) não
+dá mais carta nem cópia: paga só troféus + ouro (vitória
+900 + 300×arena, derrota 300 + 75×arena — ouro um pouco maior que
+antes para compensar) e XP do passe/missões como já era. Cartas
+continuam vindo de missões, baús, carreira e recompensas de troféus
+(Trilha de Troféus e prêmio de subir de arena), além de passe,
+campanha e cooperativo, que mantêm as cartas como estavam. Tela de
+resultado, modal do PvP e ajuda atualizados.

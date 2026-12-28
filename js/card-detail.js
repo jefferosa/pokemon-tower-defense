@@ -92,8 +92,10 @@ function abilityDetailText(idx){
     return "Primeiro da fila a cada 1,5s, dano baixo de suporte. "+
       "Fusão envolvendo o Xerneas invoca unidade aleatória do deck "+
       "em casa vazia (fusão 1, 10% fusão 2, 2% fusão 3). "+
-      "Substituição sem nível de mana: transforma a última unidade "+
-      "invocada por ele em outra aleatória do deck, mesma classe, "+
+      "Substituição sem nível de mana: transforma qualquer carta "+
+      "aleatória do tabuleiro em outra aleatória do deck, mesma "+
+      "classe (com Invocação Aprimorada, somente um Xerneas "+
+      "aleatório da classe de fusão mais alta), "+
       "recarga de "+xn.substitutionCd+"s. Recarga do herói −"+
       fmt1(xn.heroCd).replace(",0","")+"%. Talentos usam núcleo de Planta."+
       (form?" Forma ativa: "+form.name+" — "+form.desc:"");

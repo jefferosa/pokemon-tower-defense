@@ -696,7 +696,7 @@ var TALENT_TREES={
   ]},
   xerneas:{formKey:"xerneas",rows:[
     [T("🦌","Invocação Múltipla","O Xerneas tem 30% de chance de surgir como Oráculo (chifres brilhando, sprite próprio). A fusão de um Oráculo invoca 2 unidades em vez de 1. A Substituição pode ser usada até 3 vezes seguidas sem recarga; depois da terceira, entra a recarga normal.",{xerneasOracle:true,xerneasMultiple:true}),
-     T("🔮","Invocação Aprimorada","O Xerneas tem 30% de chance de surgir como Oráculo (chifres brilhando, sprite próprio). A unidade invocada pela fusão dele já vem com classe de fusão maior que 1 (fusão 2, com chance de fusão 3 ou 4). A Substituição transforma um Xerneas aleatório da classe de fusão mais alta em outra unidade aleatória do deck, na mesma classe.",{xerneasOracle:true,xerneasImproved:true})],
+     T("🔮","Invocação Aprimorada","O Xerneas tem 30% de chance de surgir como Oráculo (chifres brilhando, sprite próprio). A unidade invocada pela fusão dele já vem com classe de fusão maior que 1 (fusão 2, com chance de fusão 3 ou 4). A Substituição transforma um Xerneas aleatório da classe de fusão mais alta em outra unidade aleatória do deck, na mesma classe — somente o próprio Xerneas, nunca outra carta. Sem este talento, a Substituição mira qualquer carta aleatória do tabuleiro.",{xerneasOracle:true,xerneasImproved:true})],
     [T("🌑","Maldição dos Espíritos","Ao surgir um Xerneas, 20% de chance de amaldiçoar o oponente no PvP: a próxima invocação paga dele custa +20% de mana (uma vez por surgimento; maldições pendentes acumulam até um teto). Se surgir um Oráculo, a chance é de 100%. Em campanha/cooperativo, os espíritos amaldiçoam o caminho e a sua próxima invocação paga custa −20%.",{xerneasCurse:true}),
      T("🌿","Bênção dos Espíritos","Ao surgir um Xerneas, 20% de chance de abençoar o seu time: a sua próxima invocação paga custa −30% de mana (uma vez por surgimento; bênçãos pendentes acumulam até um piso). Se surgir um Oráculo, a chance é de 100%.",{xerneasBlessing:true})],
     [T("✨","Dádiva Ancestral","O Oráculo acumula espíritos ao fundir (espíritos iguais à classe de fusão dele, máximo de 40). Ao invocar uma unidade pela fusão do Xerneas, todas as suas unidades ganham +2% de dano por espírito por 10s, e a duração aumenta 0,5s por espírito. Com 10 ou mais espíritos, há 20% de chance de a dádiva disparar também quando qualquer unidade surge no seu campo.",{xerneasGift:true}),
@@ -1164,7 +1164,10 @@ function applyTalentFx(b,fx){
    "zubatVenom","zubatBloodBond","zubatLord",
    "mewtwoBlessing","mewtwoEquilibrium","mewtwoSerenity",
    "mewtwoEnlightenment","mewtwoRebirth","mewtwoNovice",
-   "mewtwoNirvana"].forEach(function(k){
+   "mewtwoNirvana",
+   "xerneasOracle","xerneasMultiple","xerneasImproved",
+   "xerneasCurse","xerneasBlessing","xerneasGift",
+   "xerneasWrath","xerneasUnion"].forEach(function(k){
     if(fx[k])b[k]=true;
   });
   return b;

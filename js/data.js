@@ -183,7 +183,7 @@ var SPECIES = [
    dex:[716,716,716], names:["Xerneas","Xerneas Alfa","Xerneas Supremo"],
    dmg:89, rate:1/1.5, crit:0.05, bonusDmg:27, heroCd:5,
    ability:"Invocação + Substituição",
-   desc:"Lendário de suporte da Arena 3: ataca o primeiro da fila a cada 1,5s, com dano baixo. Ao fazer uma fusão envolvendo o Xerneas (ele consumido ou surgindo como resultado), invoca uma unidade aleatória do deck em casa vazia aleatória, normalmente na fusão 1 e com pequena chance de classe maior. Não tem nível de mana: tocar na foto dele ativa a Substituição, que transforma a última unidade invocada por ele em outra aleatória do deck, na mesma classe de fusão."}
+   desc:"Lendário de suporte da Arena 3: ataca o primeiro da fila a cada 1,5s, com dano baixo. Ao fazer uma fusão envolvendo o Xerneas (ele consumido ou surgindo como resultado), invoca uma unidade aleatória do deck em casa vazia aleatória, normalmente na fusão 1 e com pequena chance de classe maior. Não tem nível de mana: tocar na foto dele ativa a Substituição, que transforma uma carta aleatória do tabuleiro em outra aleatória do deck, na mesma classe de fusão; com o talento Invocação Aprimorada, ela transforma somente um Xerneas aleatório da classe de fusão mais alta."}
 ];
 /* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
    Exige o MESMO nível de fusão/forma ao redor da unidade. */
@@ -505,10 +505,12 @@ function xerneasText(){
     "<b>10% de chance de fusão 2</b> e <b>2% de fusão 3</b>. Se não houver casa "+
     "vazia, nada é invocado. A Bênção do Celebi sobre o Xerneas também conta "+
     "como fusão dele. <b>Substituição:</b> o Xerneas <b>não tem nível de mana</b>; "+
-    "<b>tocar na foto dele embaixo</b> transforma a <b>última unidade invocada "+
-    "por ele</b> em <b>outra aleatória do deck</b>, na <b>mesma classe de fusão</b> "+
-    "(recarga de <b>26s, −1s por nível de coleção</b>). Sem unidade invocada "+
-    "válida em campo, o toque avisa e a recarga não é consumida. A recarga do "+
+    "<b>tocar na foto dele embaixo</b> transforma <b>qualquer carta aleatória "+
+    "do tabuleiro</b> em <b>outra aleatória do deck</b>, na <b>mesma classe de "+
+    "fusão</b> (recarga de <b>26s, −1s por nível de coleção</b>). Com o talento "+
+    "<b>Invocação Aprimorada</b>, ela transforma <b>somente um Xerneas "+
+    "aleatório da classe de fusão mais alta</b> — sem Xerneas em campo, o "+
+    "toque avisa e a recarga não é consumida. A recarga do "+
     "herói cai <b>5% (+0,5% por nível)</b> e os talentos dele usam "+
     "<b>núcleo de Planta 🌿</b>.";
 }

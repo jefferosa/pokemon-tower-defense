@@ -231,7 +231,9 @@ function useXerneasSubstitution(){
     if(ev.reason==="cd")
       toast("🦌 Substituição em recarga: "+Math.ceil(ev.cdLeft)+"s");
     else
-      toast("🦌 Nenhuma unidade invocada pelo Xerneas em campo");
+      toast(talentBonuses(summonerSpeciesIdx()).xerneasImproved
+        ?"🦌 Nenhum Xerneas em campo para substituir"
+        :"🦌 Nenhuma carta em campo para substituir");
     updateBattleCards();return false;
   }
   sfx("ability");updateHUD();updateBattleCards();
@@ -1625,11 +1627,15 @@ function stepMimeState(state,board,enemies,time,tb){
      Invocação Múltipla com Oráculo consumido invoca 2. Sem casa
      vazia, nada é invocado (o tabuleiro nunca lota por ele).
    - Substituição: sem nível de mana; tocar na foto no dock
-     transforma a ÚLTIMA unidade invocada por ele em outra
-     aleatória do deck, mesma classe de fusão (Aprimorada: um
-     Xerneas aleatório da classe mais alta). Recarga 26s −1s por
+     transforma uma carta em outra aleatória do deck, mesma
+     classe de fusão. SEM o talento Invocação Aprimorada, o alvo
+     é QUALQUER carta aleatória do tabuleiro. COM a Aprimorada
+     (texto do talento: "transforma um Xerneas aleatório da
+     classe de fusão mais alta"), o alvo é SOMENTE um Xerneas
+     de verdade em campo, da maior classe — nunca a unidade
+     invocada por ele nem outra carta; sem Xerneas em campo,
+     não há alvo e a recarga NÃO é consumida. Recarga 26s −1s por
      nível; Múltipla permite 3 usos seguidos antes da recarga.
-     Sem alvo válido, a recarga NÃO é consumida.
    - Oráculo: com talento da fileira 1, cada Xerneas que surge
      tem 30% de virar Oráculo (sprite de chifres brilhando).
    - Maldição/Bênção: ao surgir Xerneas, 20% (Oráculo: 100%) de
@@ -1841,19 +1847,22 @@ function xerneasOnFusion(side,consumed,result,opts){
     oracleConsumed:oracleConsumed.length};
 }
 function xerneasSubstitutionTarget(side){
-  var st=side.state,tb=side.tb,rng=side.rng||Math.random;
+  var tb=side.tb,rng=side.rng||Math.random;
   var units=Object.keys(side.board).map(function(k){return side.board[k];})
     .filter(Boolean);
+  if(!units.length)return null;
+  /* Com Invocação Aprimorada: SOMENTE o próprio Xerneas (de
+     verdade, não cópia do Mr. Mime), aleatório entre os da
+     classe de fusão mais alta — nunca outra carta. */
   if(tb&&tb.xerneasImproved){
-    var xerneas=units.filter(function(u){return isSummonerSpecies(u.species);});
+    var xerneas=units.filter(function(u){return isRealSummonerUnit(u);});
     if(!xerneas.length)return null;
     var maxStage=Math.max.apply(null,xerneas.map(function(u){return u.stage;}));
     var top=xerneas.filter(function(u){return u.stage===maxStage;});
     return top[Math.floor(rng()*top.length)];
   }
-  if(!st.lastInvokedId)return null;
-  return units.filter(function(u){
-    return u.xerneasInvokedId===st.lastInvokedId;})[0]||null;
+  /* Sem o talento: qualquer carta aleatória do tabuleiro. */
+  return units[Math.floor(rng()*units.length)];
 }
 function xerneasSubstitutionStatus(side){
   var st=side.state;
@@ -1873,6 +1882,7 @@ function xerneasTransformUnit(side,unit){
   if(!choices.length)return null;
   var species=choices[Math.floor(rng()*choices.length)];
   var fromSpecies=unit.species;
+  delete unit.xerneasInvokedId;
   unit.species=species;
   delete unit.mimeCopy;
   unit.oracle=undefined;

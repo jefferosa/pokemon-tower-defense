@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "PvP agora paga troféus e ouro, sem cartas nem cópias — cartas vêm de missões, baús, carreira e recompensas de troféus.",
-  "contentVersion": 89,
-  "contentVersionName": "1.88",
+  "changelog": "Xerneas só invoca na fusão (copiar com Mr. Mime não invoca) e cartas em campo sem textos: cópia só com 🃏 pequeno no canto, Zapdos/Moltres/Xerneas identificados pela sprite.",
+  "contentVersion": 90,
+  "contentVersionName": "1.89",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.88"
+  "version": "1.89"
 }

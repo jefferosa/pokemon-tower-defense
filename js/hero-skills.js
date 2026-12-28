@@ -29,13 +29,13 @@ function HS(id,icon,name,desc,extra80,params){
 var HERO_SKILL_KITS={
 pikachu:[
  HS("barrel","🛢️","Barril Elétrico",
-   "Ao ativar, coloca um barril elétrico no caminho: ele bloqueia os monstros (tem HP próprio; chefão destrói rápido e não fica travado) e, enquanto está de pé, suas unidades ganham dano e velocidade de ataque. Ao ser destruído ou expirar, explode causando dano em área ao redor.",
+   "Ao ativar, coloca um barril elétrico no caminho: ele bloqueia os monstros por 6s (até 8,5s com pontos; tem HP próprio; chefão destrói rápido e não fica travado) e, enquanto está de pé, suas unidades ganham dano e velocidade de ataque. Ao ser destruído ou expirar, explode causando dano em área ao redor.",
    "A explosão também atordoa monstros pequenos por 0,8s (mini-chefe 0,3s, chefão 0,15s).",
    [HP("hp","🛡️","HP do barril",2600,300,15),
     HP("dmgBuff","⚔️","Dano do time com barril",8,1,15,"pct"),
     HP("rateBuff","💨","Velocidade do time com barril",4,0.7,10,"pct"),
     HP("explosion","💥","Dano da explosão",1400,220,15),
-    HP("duration","⏱️","Duração do barril",10,0.4,10,"sec")]),
+    HP("duration","⏱️","Duração do barril",6,0.25,10,"sec")]),
  HS("anchor","⚓","Âncora de Choque",
    "Passiva: seu time causa mais dano e tem mais chance e dano de crítico, o tempo todo.",
    "Com o barril de pé, o time ganha +3% de velocidade de ataque extra.",
@@ -159,27 +159,27 @@ dragonite:[
  HS("lacaio","🐉","Lacaio",
    "Ao ativar, cria um Guardião Espectral no caminho: ele acompanha o primeiro monstro e causa dano em área. Arraste uma unidade até o retrato do herói para transformá-la em lacaio (1 a cada 5s): o lacaio ataca ao lado do herói, causa dano aumentado contra monstros perto do Guardião e a velocidade de ataque do Guardião é igual à do lacaio. Os ataques do Guardião têm chance de abater um monstro pequeno instantaneamente (nunca mini-chefe ou chefão). Ao ativar, paralisa unidades inimigas aleatórias no PvP ou segura a onda de monstros na campanha/cooperativo por tempo limitado (chefes resistem).",
    "O Guardião Espectral também desacelera os monstros ao redor dele.",
-   [HP("dmgBuff","⚔️","Dano aumentado do lacaio",60,4,20,"pct"),
+   [HP("dmgBuff","⚔️","Dano aumentado do lacaio",75,5,20,"pct"),
     HP("paralyzeUnits","⛓️","Unidades inimigas paralisadas",2,1,3),
-    HP("lethal","💀","Chance de dano letal",1.5,0.5,3,"pct"),
-    HP("lichDmg","👻","Dano do Guardião Espectral",1500,180,15)]),
+    HP("lethal","💀","Chance de dano letal",2,0.6,3,"pct"),
+    HP("lichDmg","👻","Dano do Guardião Espectral",1900,240,15)]),
  HS("death","💀","Toque da Morte",
    "O lacaio tem chance de abater monstros pequenos instantaneamente ao atacá-los. Quando unidades fazem fusão, o Dragonite recebe uma Alma, que aumenta o dano causado pelo lacaio.",
    "As Almas também aumentam o dano do Guardião Espectral.",
-   [HP("lethal","💀","Chance de dano letal do lacaio",3,0.7,10,"pct"),
-    HP("soulDmg","👻","Dano do lacaio por Alma",0.5,0.15,5,"pct"),
+   [HP("lethal","💀","Chance de dano letal do lacaio",4,0.8,10,"pct"),
+    HP("soulDmg","👻","Dano do lacaio por Alma",0.7,0.2,5,"pct"),
     HP("soulCap","💀","Limite de Almas",20,2,15)]),
  HS("curse","🌫️","Maldição da Fraqueza",
    "Aumenta a velocidade de ataque do lacaio. Ativar a habilidade também reduz temporariamente a velocidade de ataque das unidades inimigas (sem acumular). No cooperativo, aumenta a velocidade de ataque das unidades aliadas.",
    "No cooperativo, o bônus de velocidade das aliadas dobra.",
-   [HP("rateBuff","💨","Velocidade do lacaio",15,1.5,7,"pct"),
-    HP("enemyRate","🐌","Redução de velocidade inimiga",15,1.5,7,"pct"),
+   [HP("rateBuff","💨","Velocidade do lacaio",20,2,7,"pct"),
+    HP("enemyRate","🐌","Redução de velocidade inimiga",20,2,7,"pct"),
     HP("duration","⏱️","Duração da maldição",6,0.6,5,"sec")]),
  HS("enchant","🔮","Encantamento Necrótico",
    "Quando unidades fazem fusão, há chance de invocar um espírito maligno contra uma unidade inimiga aleatória: ele reduz o nível de fusão dela e retorna aumentando o nível de fusão do lacaio no PvP. No cooperativo, aumenta o nível de fusão de uma unidade aliada. A chance de crítico do lacaio também aumenta.",
    "O dano crítico do lacaio aumenta e, após um abate instantâneo, o Guardião atordoa monstros pequenos ao redor por 1s.",
    [HP("crit","🎯","Crítico do lacaio",0.5,0.4,10,"pct"),
-    HP("spiritChance","👻","Chance de invocar espírito",4,1,10,"pct"),
+    HP("spiritChance","👻","Chance de invocar espírito",6,1.2,10,"pct"),
     HP("critDmg","💥","Dano crítico do lacaio",10,2,5,"pct")])
 ]
 };
@@ -690,7 +690,7 @@ function heroFxActivate(side){
     fx.secretReady=false;
     var hp=heroFxVal(fx,"barrel","hp")*s*power;
     fx.barrel={dist:dist,hp:hp,maxHp:hp,
-      until:time+heroFxVal(fx,"barrel","duration",10),
+      until:time+heroFxVal(fx,"barrel","duration",6),
       explosion:heroFxVal(fx,"barrel","explosion")*s*power,
       bornAt:time};
     var pos=side.posAt(dist);
@@ -775,27 +775,27 @@ function heroFxActivate(side){
     return {ok:true,bubbled:bubbled};
   }
   if(hero.id==="dragonite"){
-    dmgAll(0.45);
+    dmgAll(0.6);
     alive.forEach(function(e){
       if(e.dead)return;
       if(typeof applyPushback==="function"){
-        applyPushback(e,60,time);
+        applyPushback(e,90,time);
         var p=side.enemyPos(e);e.x=p.x;e.y=p.y;
       }
-      if(typeof applySlow==="function")applySlow(e,0.55,2.5,time);
+      if(typeof applySlow==="function")applySlow(e,0.45,3.2,time);
     });
     var first=alive.slice().sort(function(a,b){return b.dist-a.dist;})[0];
     fx.lich={dist:first?first.dist:side.pathLen()*0.5,
-      until:time+25,cool:0.3,pop:1};
+      until:time+28,cool:0.3,pop:1};
     if(side.mode==="pvp"&&side.cross){
-      side.cross({kind:"heroParalyze",dur:2.2,
+      side.cross({kind:"heroParalyze",dur:2.8,
         count:Math.round(heroFxVal(fx,"lacaio","paralyzeUnits",2))});
       if(fx.invested>=30)
         side.cross({kind:"heroRateCurse",
           pct:heroFxVal(fx,"curse","enemyRate")/100,
           dur:heroFxVal(fx,"curse","duration",6)});
     }else{
-      fx.holdUntil=time+6;
+      fx.holdUntil=time+7;
       if(side.mode==="coop"&&fx.invested>=30&&side.cross)
         side.cross({kind:"heroAllyRate",
           pct:heroFxVal(fx,"curse","enemyRate")/100*(fx.extra80?2:1),

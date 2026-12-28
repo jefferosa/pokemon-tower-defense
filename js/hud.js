@@ -697,8 +697,13 @@ function loop(ts){
   /* Batalha escondida (menu/loja/etc.): não desenha nada. */
   var screen=$("battleScreen");
   if(screen&&screen.classList.contains("hidden")){lastTs=ts;return;}
-  var rawDt=(ts-lastTs)/1000;
-  var dt=Math.min(0.05,rawDt||0.016);
+  var rawDt=lastTs?(ts-lastTs)/1000:0.016;
+  /* Tempo real com recuperação: antes dt era cortado em 0,05s.
+     A 15fps a simulação andava a 0,75x e a 10fps a 0,5x — era
+     lag virando câmera lenta. Agora o tempo decorrido (teto de
+     0,25s para não espiralar após uma pausa longa) é simulado em
+     passos de até 1/30s e só então desenhado uma vez. */
+  var elapsed=Math.max(0,Math.min(0.25,rawDt||0.016));
   lastTs=ts;
   /* Qualidade adaptativa discreta: se o quadro médio passar de
      ~24ms por um tempo, reduz partículas/DPR/efeitos um nível;
@@ -722,20 +727,23 @@ function loop(ts){
     }
   }
   if(G.active&&!G.paused&&!G.over){
-    for(var i=0;i<G.speed;i++){update(dt);if(G.over)break;}
+    var simLeft=elapsed*(G.speed||1), guard=0;
+    while(simLeft>0.0001&&guard++<24){
+      var step=Math.min(1/30,simLeft);
+      update(step); simLeft-=step;
+      if(G.over)break;
+    }
     frameCount++;
-    if(frameCount%10===0){updateAbilityBtn();updateHUD();}
+    if(frameCount%15===0){updateAbilityBtn();updateHUD();}
   }
   var qNow=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
-  var dragging=!!(window.BoardDrag&&BoardDrag&&BoardDrag.active);
-  /* Teto de desenho sem travar a simulação: no mínimo, o campo
-     principal desenha a ~30fps (arrastar continua imediato) e o
-     espelho espaça mais. */
-  if(qNow<2||dragging||!G.active||G.over||ts-lastDrawAt>=33){
-    draw();lastDrawAt=ts;
-  }
+  /* Sem teto artificial de desenho: segurar o campo a ~30fps no
+     nível mínimo só aumentava a sensação de travamento. O alívio
+     vem de DPR/partículas menores; o espelho do PvP continua
+     espaçado, mas sem cair para 10fps. */
+  draw();lastDrawAt=ts;
   if(G.mode==="pvp"){
-    var oppEvery=qNow>=2?100:qNow===1?50:33;
+    var oppEvery=qNow>=2?50:qNow===1?40:33;
     if(!G.active||G.over||ts-lastOppDrawAt>=oppEvery){
       drawOpponentBoard();lastOppDrawAt=ts;
     }

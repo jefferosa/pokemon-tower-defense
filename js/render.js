@@ -154,8 +154,8 @@ function fitCanvas(cnv,c,logicalH,bg){
   var reduced=(typeof fxReduced==="function")&&fxReduced();
   /* Teto de DPR: 1,5 no normal já é nítido no celular e corta
      ~44% dos pixels vs 2; sofrendo, cai para 1,25 e 1. */
-  var dprCap=q>=2?1:(q===1||reduced)?1.1:1.25;
-  var dpr=Math.max(1,Math.min(dprCap,window.devicePixelRatio||1));
+  var dprCap=q>=2?0.8:(q===1||reduced)?1:1.15;
+  var dpr=Math.max(0.75,Math.min(dprCap,window.devicePixelRatio||1));
   var bw=Math.max(1,Math.round(rect.width*dpr));
   var bh=Math.max(1,Math.round(rect.height*dpr));
   if(cnv.width!==bw)cnv.width=bw;
@@ -175,7 +175,7 @@ function fitCanvas(cnv,c,logicalH,bg){
   c.fillStyle=bg||"#8fce4e";
   c.fillRect(0,0,bw,bh);
   c.setTransform(scale,0,0,scale,view.offsetX,view.offsetY);
-  c.imageSmoothingEnabled=true;
+  c.imageSmoothingEnabled=q<2;
   return view;
 }
 

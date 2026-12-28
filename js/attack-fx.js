@@ -39,13 +39,13 @@ function fxReduced(){
 }
 function fxScale(){
   var base=fxReduced()?0.22:1;
-  return base*(FX_QUALITY_LEVEL===2?0.3:FX_QUALITY_LEVEL===1?0.55:1);
+  return base*(FX_QUALITY_LEVEL===2?0.2:FX_QUALITY_LEVEL===1?0.4:1);
 }
 function fxPushParticle(list,p){
   if(!list)return p;
   /* Teto atingido: descarta a partícula nova (splice no meio da
      lista a cada explosão era custo escondido). */
-  var cap=FX_QUALITY_LEVEL>=2?28:FX_QUALITY_LEVEL===1?48:FX_MAX_PARTICLES;
+  var cap=FX_QUALITY_LEVEL>=2?18:FX_QUALITY_LEVEL===1?32:FX_MAX_PARTICLES;
   if(list.length>=cap)return p;
   list.push(p);return p;
 }

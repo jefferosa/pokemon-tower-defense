@@ -2418,3 +2418,51 @@ Só exibição: nível, cópias, decks e save não mudam. Baús e loja
 não são coleção do jogador e mantêm a ordem própria.
 Atualização obrigatória 1.96, contentVersion 97, sem APK novo
 e sem SQL novo.
+
+
+## Performance, Giratina, Oráculo e Aegislash (1.97)
+
+- **Performance:** qualidade Automática já começa leve em celular
+  (ponteiro coarse/tela pequena/CPU ou memória fraca/economia de
+  dados), com opção Leve/Mínima nas configurações. DPR máximo
+  1,25/1,1/1 por nível, partículas com teto 84/48/28, sem
+  `shadowBlur`/filtro de Fúria fora da qualidade cheia, espelho
+  PvP a cada 33/50/100 ms e desenho principal a ~30 fps só no
+  nível mínimo (simulação não trava; arrastar continua imediato).
+  Removidas pré-cargas de sprite por unidade/quadro, cálculo
+  duplicado de campos Giratina/Fênix por unidade e gradiente de
+  plataforma por unidade/quadro (cache). Benchmark local com os
+  scripts reais, PvP cheio (15 unidades, 30 monstros), números
+  simulados e não FPS do aparelho: antes 4,86 ms e 6.336
+  operações/quadro nos dois tabuleiros, canvas 585×1050; depois,
+  no padrão leve do celular, 4,21–4,47 ms e 4.916 operações,
+  canvas 429×770 (−46% de pixels).
+- **Giratina maior + contador:** recortes justos das sprites
+  (Alterada/Origem/Crepúsculo/Sombra) e escala visual maior sem
+  estourar a casa; Sombras corrigidas. Contador **👻 Fusão N**
+  em batalha mostra o total combinado das classes de fusão dos
+  Giratina reais em campo (cópia do Mew não conta), atualizando
+  ao invocar/fundir/perder, para jogador, bot espelhado e
+  parceiro do cooperativo; muda de cor ao cruzar 20 e 35.
+- **Xerneas Oráculo com Mew na frente — causa:** colisão de
+  célula no atlas: a sprite parada do Oráculo e a do Mew
+  Transformar ocupavam a mesma célula da folha 2, e a célula
+  continha o Mew. Oráculo restaurado na própria célula e Mew
+  Transformar movido para célula livre da folha 3; cada unidade
+  fica na sua casa, sem sprite tampando a outra.
+- **Aegislash refeito:** sprite chibi nova azul e vermelha.
+  Cada espada **nasce azul OU vermelha e não troca de cor**.
+  Buff/debuff **somente ao fundir espadas**: bola azul numa
+  carta aleatória do próprio campo (buff permanente até fundir)
+  ou bola vermelha numa carta aleatória do adversário no PvP
+  (enfraquecimento permanente até fundir), com a bola voando até
+  o alvo e **bolinha azul/vermelha pequena em cima da carta**.
+  Fusão comum remove mesmo virando a mesma carta maior; Celebi
+  subir o nível mantém. Campanha: vermelha em monstro inimigo
+  aleatório até morrer. Cooperativo: vermelha não prejudica
+  parceiro/aliado, dá o mesmo buff da azul. Cópia do Mew herda
+  a cor visual mas não dispara; só espada real consumida joga.
+  Talentos remapeados sem recobrar núcleos (Eco da Fusão,
+  Equilíbrio e Supremo jogam bola extra da mesma cor).
+Atualização obrigatória 1.97, contentVersion 98, sem APK novo
+e sem SQL novo.

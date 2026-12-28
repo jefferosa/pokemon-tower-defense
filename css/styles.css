@@ -4538,3 +4538,125 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .inventory-grid,.core-choice-grid{grid-template-columns:1fr}
   .inventory-arrow{width:38px;height:38px;min-height:38px}
 }
+
+/* ===== 1.80: tela de talentos legível e alinhada =====
+   Print de 27/12/2026: o nome do talento disputava a mesma linha
+   com custo/selo e quebrava no meio da palavra ("Objeti/vo do
+   Palco"); os nomes sob os ícones tinham sombra pesada em volta
+   (borrão ilegível) e limite de 2 linhas com "..." no Nv. 15; o
+   rodapé ficava cortado embaixo. Correção só de layout:
+   - descrição: nome sozinho na primeira linha; custo em núcleos
+     e selo/botão numa segunda linha, sem espremer o nome;
+   - nomes dos nós: texto escuro limpo sobre o painel claro, sem
+     sombra, sem limite de linhas e sem "...", centrados e com
+     altura reservada igual nas fileiras (nada pula ao trocar);
+   - árvore com fileiras de altura natural (nunca espremidas),
+     eixo/linhas alinhados aos centros dos ícones e marcos;
+   - setas nas bordas, fora da área dos nomes;
+   - rodapé (custo/saldo/reset) sempre visível: quem rola é o
+     miolo (descrição + árvore), dentro da tela de talentos. */
+.card-detail-body>.talent-screen{
+  flex:1 1 auto;min-height:0;height:100%;
+  --talent-icon:clamp(46px,13.5vw,58px);
+  --talent-row-pad:8px;
+}
+.talent-screen .talent-stage{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:8px 8px 4px;
+}
+.talent-desc-box{padding:8px 12px 9px}
+.talent-desc-head{display:block}
+.talent-desc-head>b{
+  display:block;font-size:17px;line-height:1.15;color:#173a5e;
+  overflow-wrap:normal;word-break:normal;hyphens:none;
+}
+.talent-desc-sub{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;
+  margin-top:5px;min-width:0;
+}
+.talent-desc-sub .talent-desc-meta{
+  display:inline-flex;align-items:center;gap:5px;flex:0 1 auto;
+  font-size:12px;white-space:normal;line-height:1.25;
+}
+.talent-desc-sub .talent-status-pill{flex:0 0 auto;max-width:none}
+.talent-desc-sub .talent-unlock-btn{flex:0 0 auto}
+.talent-desc-box p{
+  margin-top:6px;font-size:14px;line-height:1.42;
+  max-height:none;overflow:visible;
+}
+.talent-board{
+  flex:0 0 auto;grid-template-rows:none;grid-auto-rows:auto;
+  padding:2px 30px 12px;
+}
+.talent-board::before{
+  top:calc(var(--talent-row-pad) + var(--talent-icon)/2);
+  bottom:calc(64px + var(--talent-icon)*.61);
+}
+.talent-branch{
+  grid-template-columns:minmax(0,1fr) 50px minmax(0,1fr);
+  align-items:start;padding-top:var(--talent-row-pad);
+  min-height:calc(var(--talent-icon) + 42px + var(--talent-row-pad));
+}
+.talent-branch::before{left:25%;right:25%}
+.talent-branch.lit-left::after{left:25%;width:25%}
+.talent-branch.lit-right::after{left:50%;width:25%}
+.talent-screen .talent-node.v3{
+  background:none;border:0;box-shadow:none;
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;gap:5px;padding:0;overflow:visible;
+}
+.talent-screen .talent-node.v3 b{
+  display:block;width:100%;max-width:150px;min-height:2.3em;
+  margin:0;padding:0 2px;
+  font-size:12.5px;line-height:1.15;font-weight:800;
+  color:#24405f;text-shadow:none;text-align:center;
+  white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:normal;word-break:normal;hyphens:none;
+  -webkit-line-clamp:none;
+}
+.talent-screen .talent-node.v3.active b{color:#14532d}
+.talent-screen .talent-node.v3.locked b{color:#5b7186;opacity:1}
+.talent-screen .talent-node.v3.switchable b{opacity:1}
+.talent-branch.talent-final-row{
+  min-height:calc(var(--talent-icon)*1.22 + 62px + var(--talent-row-pad));
+}
+.talent-branch.talent-final-row .talent-node.v3{width:min(64%,230px)}
+.talent-branch.talent-final-row .talent-node.v3 b{
+  max-width:220px;margin-top:16px;min-height:2.3em;
+}
+.talent-nav{
+  top:auto;bottom:34%;width:26px;height:48px;min-height:48px;
+  font-size:30px;background:rgba(30,58,95,.22);
+}
+.talent-nav.prev{left:2px}
+.talent-nav.next{right:2px}
+.talent-footbar{
+  flex:0 0 auto;min-height:38px;padding:6px 12px 8px;
+  background:linear-gradient(180deg,#527aa3,#476d94);
+}
+.talent-footbar .talent-board-foot{
+  display:block;overflow:visible;text-overflow:clip;
+  -webkit-line-clamp:none;font-size:12.5px;line-height:1.3;
+}
+@media (max-width:380px){
+  .card-detail-body>.talent-screen{--talent-icon:48px;--talent-row-pad:7px}
+  .talent-screen .talent-stage{margin:2px 6px 0;padding:7px 6px 4px}
+  .talent-board{padding:2px 28px 10px}
+  .talent-branch{grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr)}
+  .talent-desc-head>b{font-size:16px}
+  .talent-desc-box p{font-size:13.5px}
+  .talent-screen .talent-node.v3 b{font-size:12px;max-width:132px}
+  .talent-nav{width:24px}
+}
+@media (min-width:561px){
+  .card-detail-body>.talent-screen{--talent-icon:58px}
+  .talent-board{padding-left:44px;padding-right:44px}
+  .talent-screen .talent-node.v3 b{font-size:13px;max-width:170px}
+}
+@media (max-height:600px){
+  .card-detail-body>.talent-screen{--talent-icon:44px;--talent-row-pad:6px}
+  .talent-desc-box p{font-size:13px;line-height:1.36}
+  .talent-screen .talent-node.v3 b{font-size:11.5px}
+  .talent-footbar{min-height:34px;padding:5px 10px 6px}
+}

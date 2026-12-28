@@ -11,7 +11,22 @@ var FX_MAX_VISUAL_PROJECTILES=24;
    conta — menos partículas, sem rastro/sombra, canvas em resolução
    menor. Volta sozinho quando folga. A configuração manual de
    efeitos reduzidos continua valendo por cima. */
-var FX_QUALITY_LEVEL=0;
+var FX_QUALITY_FLOOR=0;
+try{
+  var coarse=typeof window!=="undefined"&&window.matchMedia&&
+    window.matchMedia("(pointer:coarse)").matches;
+  var small=typeof window!=="undefined"&&window.innerWidth&&
+    window.innerWidth<=820;
+  var weakCpu=typeof navigator!=="undefined"&&
+    navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4;
+  var weakMem=typeof navigator!=="undefined"&&
+    navigator.deviceMemory&&navigator.deviceMemory<=4;
+  var saveData=typeof navigator!=="undefined"&&navigator.connection&&
+    navigator.connection.saveData;
+  if(saveData||(coarse&&small)||weakCpu||weakMem)FX_QUALITY_FLOOR=1;
+}catch(e){}
+var FX_AUTO_FLOOR=FX_QUALITY_FLOOR;
+var FX_QUALITY_LEVEL=FX_QUALITY_FLOOR;
 function fxQualityLevel(){return FX_QUALITY_LEVEL;}
 function fxSetQualityLevel(n){
   FX_QUALITY_LEVEL=Math.max(0,Math.min(2,n|0));
@@ -30,7 +45,8 @@ function fxPushParticle(list,p){
   if(!list)return p;
   /* Teto atingido: descarta a partícula nova (splice no meio da
      lista a cada explosão era custo escondido). */
-  if(list.length>=FX_MAX_PARTICLES)return p;
+  var cap=FX_QUALITY_LEVEL>=2?28:FX_QUALITY_LEVEL===1?48:FX_MAX_PARTICLES;
+  if(list.length>=cap)return p;
   list.push(p);return p;
 }
 /* Estilo do ataque: assinatura lendária primeiro, depois o tipo.
@@ -70,7 +86,9 @@ var FX_STYLE_COLORS={
   dragon:["#7c6ff0","#38b6e3","#c9b8ff"],steel:["#c7d5e0","#9fb4c7","#ffe94d"],
   poison:["#b45fd6","#e3b3ff","#7bf0a8"],normal:["#e8dcc8","#ffffff","#c9b8a3"],
   flying:["#a8c8ec","#ffffff","#7dd8f7"],bug:["#a8c256","#d9f99d","#6d8a2a"],
-  fairy:["#f4b8d9","#fbcfe8","#ffffff"],melee:["#ffd9a8","#ffffff","#ff8fa3"]
+  fairy:["#f4b8d9","#fbcfe8","#ffffff"],melee:["#ffd9a8","#ffffff","#ff8fa3"],
+  aegislashBlue:["#2563eb","#38bdf8","#dbeafe"],
+  aegislashRed:["#dc2626","#fb7185","#ffe4e6"]
 };
 function fxColors(style){return FX_STYLE_COLORS[style]||FX_STYLE_COLORS.normal;}
 var FX_PARTICLE_SHAPE={
@@ -295,6 +313,33 @@ function fxBoltPath(c,x1,y1,x2,y2,seed){
 /* Um projétil com forma, rastro e identidade do estilo. */
 function drawProjectileFx(c,pr,time){
   var style=pr.style||attackStyleFor(pr.species,pr.type,pr.ability);
+  if(pr.aegislashBall||style==="aegislashBlue"||style==="aegislashRed"){
+    /* Bola da espada jogada na carta: esfera azul/vermelha com
+       brilho, rastro curto e arco leve até o alvo. */
+    var colsB=fxColors(style);
+    var total=Math.hypot((pr.tx||pr.x)-(pr.sx!=null?pr.sx:pr.x),
+      (pr.ty||pr.y)-(pr.sy!=null?pr.sy:pr.y))||1;
+    var left=Math.hypot((pr.tx||pr.x)-pr.x,(pr.ty||pr.y)-pr.y);
+    var prog=Math.max(0,Math.min(1,1-left/total));
+    var arc=Math.sin(prog*Math.PI)*Math.min(54,total*0.18);
+    var bx=pr.x, by=pr.y-arc;
+    c.save();
+    c.strokeStyle=colsB[1];c.globalAlpha=0.55;c.lineWidth=5;
+    c.lineCap="round";c.beginPath();
+    c.moveTo(bx-Math.cos(pr.ang||0)*30,by-Math.sin(pr.ang||0)*30+8);
+    c.lineTo(bx,by);c.stroke();
+    c.globalAlpha=1;
+    c.fillStyle=colsB[0];
+    c.beginPath();c.arc(bx,by,13,0,6.29);c.fill();
+    c.strokeStyle="#ffffff";c.lineWidth=2.4;
+    c.beginPath();c.arc(bx,by,13,0,6.29);c.stroke();
+    c.fillStyle=colsB[1];
+    c.beginPath();c.arc(bx-3,by-3,8,0,6.29);c.fill();
+    c.fillStyle="#ffffff";
+    c.beginPath();c.arc(bx-5,by-6,3.4,0,6.29);c.fill();
+    c.restore();
+    return;
+  }
   var cols=fxColors(style);
   var stage=Math.min(6,pr.stage||0);
   var legendary=["moltres","celebi","mewtwo","articuno","zapdos","mew","charizardL"]

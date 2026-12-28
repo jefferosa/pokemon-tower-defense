@@ -380,7 +380,7 @@ BotSim.prototype.place=function(c,r,species,stage){
   initZubatUnit(u,this.time||0,this.profile.levels[species]||1);
   initMewtwoUnit(u,botTalentBonuses(this.profile,species));
   initXerneasUnit(u,botTalentBonuses(this.profile,summonerSpeciesIdx()));
-  initGiratinaUnit(u);initPhoenixUnit(u);
+  initGiratinaUnit(u);initPhoenixUnit(u);initAegislashUnit(u);
   this.board[c+","+r]=u;
   return u;
   if(this.heroFx)heroFxOnSummonUnit(this.heroSide(),u);
@@ -688,8 +688,29 @@ BotSim.prototype.summonCost=function(){
 };
 
 BotSim.prototype.triggerDebuffFusion=function(involved,result,involvedUnits){
-  if(!result||result.mimeCopy)return;
+  if(!result)return;
   if(!this.debuff)this.debuff=createDebuffState(this.profile.deck);
+  /* Espadas do bot/parceiro: só consumidas de verdade, bola da
+     cor de cada uma. No cooperativo a vermelha vira buff azul no
+     próprio lote; no PvP a vermelha cai no campo do jogador. */
+  var selfAeg=this;
+  triggerAegislashFusion({
+    mode:this.coopUnified?"coop":"pvp",board:this.board,
+    enemies:this.enemies,ownerSide:this.coopUnified?"partner":null,
+    tb:botTalentBonuses(this.profile,debuffSpeciesIdx("aegislash")),
+    rng:Math.random,
+    float:this.coopUnified&&typeof addFloat==="function"?addFloat:null,
+    centerFn:function(c,r){return cellCenterGeo(selfAeg.geo(),c,r);},
+    projectiles:this.fxProjectiles,
+    origin:cellCenterGeo(this.geo(),result.c,result.r),
+    onAegislashRed:function(ev){
+      if(typeof G!=="undefined"&&G&&G.board)
+        applyAegislashRedToBoard(G.board,sanitizeDebuffTb(ev),
+          Math.random,typeof addFloat==="function"?addFloat:null,null,
+          ev.factor||1,{list:G.projectiles,from:{x:360,y:BY-72},
+            stage:ev.stage||0});
+    }
+  },involvedUnits||[],result);
   var kinds={};
   if(involvedUnits&&involvedUnits.length){
     involvedUnits.forEach(function(u){
@@ -736,7 +757,11 @@ BotSim.prototype.receiveDebuffEffect=function(event){
   if(event.kind==="mismagius")applyMismagiusCurse(this.board,tb,this.time,Math.random,null);
   if(event.kind==="aegislashRed"){
     var factor=Math.max(0.5,Math.min(1,event.factor||1));
-    applyAegislashRedToBoard(this.board,tb,Math.random,null,null,factor);
+    var geo=this.geo();
+    applyAegislashRedToBoard(this.board,tb,Math.random,null,
+      function(c,r){return cellCenterGeo(geo,c,r);},factor,
+      {list:this.fxProjectiles,
+       from:{x:360,y:geo.BY+ROWS*geo.CH+64},stage:event.stage||0});
   }
 };
 BotSim.prototype.unitDps=function(u){
@@ -1919,12 +1944,7 @@ BotSim.prototype.step=function(dt){
       :function(x,y,t,c,sz){this.fxFloats.push({x:x,y:y,text:t,color:c,size:sz||14,life:1.1});}.bind(this),
     ownerSide:this.coopUnified?"partner":null,
     mode:this.coopUnified?"coop":"pvp",
-    centerFn:function(c,r){return cellCenterGeo(selfDebuff.geo(),c,r);},
-    onAegislashRed:function(ev){
-      if(typeof G!=="undefined"&&G&&G.board)
-        applyAegislashRedToBoard(G.board,sanitizeDebuffTb(ev),
-          Math.random,addFloat,null,ev.factor||1);
-    }});
+    centerFn:function(c,r){return cellCenterGeo(selfDebuff.geo(),c,r);}});
   stepXatuPending(this.board,this.time,null);
   /* Herói do bot não ataca constantemente: só a habilidade. */
   Object.keys(this.board).forEach(function(k){
@@ -2850,6 +2870,10 @@ var PVP={
   snapshotState:function(){
     if(!G)return {hearts:3,kills:0,damage:0,units:[],enemies:[],cardLevels:[]};
     var heroDisp=heroDisplay(G.hero.def);
+    var snapBonuses=computeBoardBonuses(G.board,G.hero.def,{});
+    var viewTb=Object.assign({},talentBonuses(giratinaSpeciesIdx()),
+      talentBonuses(phoenixSpeciesIdx()));
+    var viewShared={};
     return {
       hearts:G.lives,kills:G.kills,
       damage:Math.round(G.totalDamage),mana:Math.floor(G.mana),
@@ -2866,7 +2890,7 @@ var PVP={
       summonLockIn:Math.max(0,(G.summonLockUntil||0)-G.time),
       units:Object.keys(G.board).map(function(k){
         var u=G.board[k], disp=speciesDisplay(u.species);
-        var b=computeBoardBonuses(G.board,G.hero.def,{})[k]||{};
+        var b=snapBonuses[k]||{};
         var tbSnap=talentBonuses(u.species);
         return Object.assign({c:u.c,r:u.r,species:u.species,stage:u.stage,
           dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
@@ -2891,10 +2915,7 @@ var PVP={
           heroBubble:G.time<(u.heroBubbleUntil||0)
             ?(u.heroBubbleKind||"charizard"):null,
           frozen:(u.frozenUntil||0)>G.time},
-          battleUnitViewFields(u,G.board,
-            talentBonuses(giratinaSpeciesIdx()),G.giratina,G.phoenix),
-          battleUnitViewFields(u,G.board,
-            talentBonuses(phoenixSpeciesIdx()),G.giratina,G.phoenix));
+          battleUnitViewFields(u,G.board,viewTb,G.giratina,G.phoenix,viewShared));
       }),
       enemies:G.enemies.map(function(e){
         return {dex:e.dex,type:e.type,kind:e.kind,name:e.name,size:e.size,
@@ -2926,7 +2947,7 @@ var PVP={
       zapdos:zapdosSnapshot(G.zapdos,G.time),
       mewtwo:mewtwoSnapshot(G.mewtwo,G.time),
       xerneas:xerneasSnapshot(G.xerneas,G.time),
-      giratina:giratinaSnapshot(G.giratina,G.time),
+      giratina:giratinaSnapshot(G.giratina,G.time,G.board),
       phoenix:phoenixSnapshot(G.phoenix,G.time),
       heroFx:heroFxSnapshot(G.heroFx,G.time),
       moltres:G.moltres?{inDeck:G.moltres.inDeck,souls:G.moltres.souls||0,
@@ -3380,6 +3401,10 @@ var PVP={
         Object.assign(botBonusOpts,moltresBoardOpts(bot.moltres,
           botTalentBonuses(bot.profile,botMoltresIdx),bot.time));
       var bonuses=computeBoardBonuses(bot.board,bot.hero.def,botBonusOpts);
+      var viewTb=Object.assign({},
+        botTalentBonuses(bot.profile,giratinaSpeciesIdx()),
+        botTalentBonuses(bot.profile,phoenixSpeciesIdx()));
+      var viewShared={};
       return {
         boardId:"bot",
         phase:phase,time:bot.time,
@@ -3411,12 +3436,8 @@ var PVP={
               ?(u.heroBubbleKind||"charizard"):null,
             atk:attackAnimState(u,bot.time),
             fallback:TYPES[SPECIES[u.species].type].icon},
-            battleUnitViewFields(u,bot.board,
-              botTalentBonuses(bot.profile,giratinaSpeciesIdx()),
-              bot.giratina,bot.phoenix),
-            battleUnitViewFields(u,bot.board,
-              botTalentBonuses(bot.profile,phoenixSpeciesIdx()),
-              bot.giratina,bot.phoenix));
+            battleUnitViewFields(u,bot.board,viewTb,
+              bot.giratina,bot.phoenix,viewShared));
         }),
         enemies:bot.enemies,lines:bonuses._lines,
         moltres:bot.moltres?{inDeck:bot.moltres.inDeck,souls:bot.moltres.souls||0,
@@ -3426,7 +3447,7 @@ var PVP={
         zapdos:zapdosView(bot.zapdos,bot.time),
         mewtwo:mewtwoView(bot.mewtwo,bot.time),
         xerneas:xerneasView(bot.xerneas,bot.time),
-        giratina:giratinaSnapshot(bot.giratina,bot.time),
+        giratina:giratinaSnapshot(bot.giratina,bot.time,bot.board),
         phoenix:phoenixSnapshot(bot.phoenix,bot.time),
         heroFx:heroFxView(bot.heroFx,bot.time,function(dist){
           return posAtGeo(OPP_GEO,dist);
@@ -3513,7 +3534,9 @@ var PVP={
       u.phoenixEgg=!!raw.phoenixEgg;
       u.phoenixMega=raw.phoenixMega||null;
       u.phoenixParticles=raw.phoenixParticles||0;
+      u.aegislashColor=raw.aegislashColor||null;
       u.debuffBlue=!!raw.debuffBlue;
+      u.debuffBlueStacks=raw.debuffBlueStacks||0;
       u.debuffRedWeak=raw.debuffRedWeak||0;
       u.debuffRedPct=raw.debuffRedPct||0;
       u.formId=raw.formId||null;

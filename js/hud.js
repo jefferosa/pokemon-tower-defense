@@ -690,6 +690,7 @@ canvas.addEventListener("pointercancel",function(ev){endBoardDrag(ev,true);});
 /* ================= LOOP E BOTÕES ================= */
 var lastTs=0, frameCount=0;
 var frameMsEma=16, qualityCheckAt=0;
+var lastDrawAt=0,lastOppDrawAt=0,goodFramesSince=0;
 function loop(ts){
   requestAnimationFrame(loop);
   if(!G)return;
@@ -705,13 +706,19 @@ function loop(ts){
      para não ficar oscilando. Efeitos reduzidos manuais já
      aliviam por cima disso. */
   if(rawDt>0&&rawDt<0.25){
-    frameMsEma=frameMsEma*0.88+rawDt*1000*0.12;
+    frameMsEma=frameMsEma*0.78+rawDt*1000*0.22;
     if(ts>qualityCheckAt&&typeof fxSetQualityLevel==="function"){
-      qualityCheckAt=ts+800;
+      qualityCheckAt=ts+450;
       var q=fxQualityLevel();
-      if(frameMsEma>34&&q<2)fxSetQualityLevel(2);
-      else if(frameMsEma>21&&q<2)fxSetQualityLevel(q+1);
-      else if(frameMsEma<12.5&&q>0)fxSetQualityLevel(q-1);
+      var floor=(typeof FX_QUALITY_FLOOR!=="undefined")?FX_QUALITY_FLOOR:0;
+      if(frameMsEma>28&&q<2){fxSetQualityLevel(2);goodFramesSince=0;}
+      else if(frameMsEma>19&&q<2){fxSetQualityLevel(q+1);goodFramesSince=0;}
+      else if(frameMsEma<11&&q>floor){
+        if(!goodFramesSince)goodFramesSince=ts;
+        else if(ts-goodFramesSince>4000){
+          fxSetQualityLevel(q-1);goodFramesSince=0;
+        }
+      }else goodFramesSince=0;
     }
   }
   if(G.active&&!G.paused&&!G.over){
@@ -719,11 +726,20 @@ function loop(ts){
     frameCount++;
     if(frameCount%10===0){updateAbilityBtn();updateHUD();}
   }
-  draw();
-  /* Espelho do oponente em quadros alternados: é só apresentação
-     e corta metade do custo do segundo tabuleiro no PvP. */
-  if(G.mode==="pvp"&&(frameCount%2===0||!G.active||G.over))
-    drawOpponentBoard(); /* coop: mapa único */
+  var qNow=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
+  var dragging=!!(window.BoardDrag&&BoardDrag&&BoardDrag.active);
+  /* Teto de desenho sem travar a simulação: no mínimo, o campo
+     principal desenha a ~30fps (arrastar continua imediato) e o
+     espelho espaça mais. */
+  if(qNow<2||dragging||!G.active||G.over||ts-lastDrawAt>=33){
+    draw();lastDrawAt=ts;
+  }
+  if(G.mode==="pvp"){
+    var oppEvery=qNow>=2?100:qNow===1?50:33;
+    if(!G.active||G.over||ts-lastOppDrawAt>=oppEvery){
+      drawOpponentBoard();lastOppDrawAt=ts;
+    }
+  } /* coop: mapa único */
 }
 requestAnimationFrame(loop);
 

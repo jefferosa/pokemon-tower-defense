@@ -1886,6 +1886,16 @@ var COOP={
           var pm=phoenixOnFusion(sim.phoenix,
             botTalentBonuses(sim.profile,phoenixSpeciesIdx()),consumed,result,plan);
           if(pm.mana)sim.gainMana(pm.mana);
+          refOnFusion(consumed,result);
+          triggerAegislashFusion({mode:"coop",board:sim.board,
+            enemies:G.enemies,ownerSide:"partner",
+            tb:botTalentBonuses(sim.profile,debuffSpeciesIdx("aegislash")),
+            rng:Math.random,float:addFloat,
+            centerFn:function(c,r){
+              return cellCenterGeo(coopPartnerGeometry(),c,r);},
+            projectiles:sim.fxProjectiles,
+            origin:cellCenterGeo(coopPartnerGeometry(),result.c,result.r)},
+            consumed,result);
           if(plan&&plan.eggStage!==null)
             phoenixPlaceEgg(sim.board,sim.phoenix,fromC,fromR,plan.eggStage,
               function(c,r,species,stage){return sim.place(c,r,species,stage);});
@@ -1913,6 +1923,13 @@ var COOP={
         var pm=phoenixOnFusion(G.phoenix,
           talentBonuses(phoenixSpeciesIdx()),consumed,result,plan);
         if(pm.mana)gainMana(pm.mana);
+        refOnFusion(consumed,result);
+        triggerAegislashFusion({mode:"coop",board:G.board,
+          enemies:G.enemies,ownerSide:"player",
+          tb:talentBonuses(debuffSpeciesIdx("aegislash")),
+          rng:Math.random,float:addFloat,centerFn:cellCenter,
+          projectiles:G.projectiles,
+          origin:cellCenter(result.c,result.r)},consumed,result);
         if(plan&&plan.eggStage!==null)
           phoenixPlaceEgg(G.board,G.phoenix,fromC,fromR,plan.eggStage,
             function(c,r,species,stage){
@@ -2253,20 +2270,21 @@ var COOP={
   /* ----- estado do mapa único / lote do parceiro ----- */
   unitSnapshot:function(board,heroDef,profile,time){
     var bonuses=computeBoardBonuses(board,heroDef,{});
+    var viewTb=Object.assign({},
+      profile?botTalentBonuses(profile,giratinaSpeciesIdx()):
+        talentBonuses(giratinaSpeciesIdx()),
+      profile?botTalentBonuses(profile,phoenixSpeciesIdx()):
+        talentBonuses(phoenixSpeciesIdx()));
+    var viewShared={};
+    var viewPhoenix=profile?(window.COOP&&COOP.partnerSim?COOP.partnerSim.phoenix:null):G.phoenix;
     return Object.keys(board).map(function(k){
       var u=board[k], b=bonuses[k]||{};
       var disp=profile?botSpeciesDisplay(profile,u.species)
         :speciesDisplay(u.species);
       var tbSnap=profile?botTalentBonuses(profile,u.species)
         :talentBonuses(u.species);
-      var extra=battleUnitViewFields(u,board,
-        profile?botTalentBonuses(profile,giratinaSpeciesIdx()):
-          talentBonuses(giratinaSpeciesIdx()),
-        null,null);
-      var pExtra=battleUnitViewFields(u,board,
-        profile?botTalentBonuses(profile,phoenixSpeciesIdx()):
-          talentBonuses(phoenixSpeciesIdx()),null,
-        profile?(window.COOP&&COOP.partnerSim?COOP.partnerSim.phoenix:null):G.phoenix);
+      var extra=battleUnitViewFields(u,board,viewTb,null,viewPhoenix,viewShared);
+      var pExtra={};
       return Object.assign({c:u.c,r:u.r,species:u.species,stage:u.stage,
         dex:disp.form?disp.dex:fusionDex(u.species,u.stage),
         aura:disp.form?disp.form.fx.aura:null,
@@ -2335,7 +2353,7 @@ var COOP={
       zapdos:zapdosSnapshot(zapdos,time),
       mewtwo:mewtwoSnapshot(mewtwo,time),
       xerneas:xerneasSnapshot(xerneas,time),
-      giratina:giratinaSnapshot(giratina,time),
+      giratina:giratinaSnapshot(giratina,time,board),
       phoenix:phoenixSnapshot(phoenix,time),
       heroFx:heroFxSnapshot(isPartner?sim.heroFx:G.heroFx,time),
       moltres:moltres?{inDeck:moltres.inDeck,souls:moltres.souls||0,
@@ -2388,10 +2406,11 @@ var COOP={
       }),
       projectiles:G.projectiles.slice(-28).map(function(pr){
         return {owner:"host",x:Math.round(pr.x),y:Math.round(pr.y),
-          tx:pr.target?Math.round(pr.target.x):Math.round(pr.x),
-          ty:pr.target?Math.round(pr.target.y-6):Math.round(pr.y),
+          tx:pr.target?Math.round(pr.target.x):Math.round(pr.tx!=null?pr.tx:pr.x),
+          ty:pr.target?Math.round(pr.target.y-6):Math.round(pr.ty!=null?pr.ty:pr.y),
           type:pr.type,ability:pr.ability,species:pr.species,
           stage:pr.stage||0,style:pr.style,fury:!!pr.fury,
+          aegislashBall:pr.aegislashBall||null,
           harmony:!!pr.harmony};
       }).concat((this.partnerSim.fxProjectiles||[]).slice(-28)
         .map(function(pr){
@@ -2399,6 +2418,7 @@ var COOP={
             tx:Math.round(pr.tx),ty:Math.round(pr.ty),
             type:pr.type,ability:pr.ability,species:pr.species,
             stage:pr.stage||0,style:pr.style,fury:!!pr.fury,
+            aegislashBall:pr.aegislashBall||null,
             harmony:!!pr.harmony};
         }))
     };
@@ -2471,9 +2491,10 @@ var COOP={
         giratinaOrigin:!!u.giratinaOrigin,giratinaTwilight:!!u.giratinaTwilight,
         giratinaTotal:u.giratinaTotal||0,phoenixEgg:!!u.phoenixEgg,
         phoenixMega:u.phoenixMega||null,phoenixParticles:u.phoenixParticles||0,
-        aegislashBlueUntil:u.debuffBlue?G.time+1:0,
-        aegislashBlueDmgMul:u.debuffBlueDmgMul||1,
-        aegislashBlueRateMul:u.debuffBlueRateMul||1,
+        aegislashColor:u.aegislashColor||null,
+        aegislashBlueStacks:u.debuffBlueStacks||0,
+        aegislashBluePct:u.debuffBluePct||0,
+        aegislashBlueRatePct:u.debuffBlueRatePct||0,
         aegislashWeakStacks:u.debuffRedWeak||0,
         aegislashWeakPct:u.debuffRedPct||0,
         chibiKey:u.chibiKey||null};
@@ -2519,6 +2540,7 @@ var COOP={
     xerneasRestoreSnapshot(G.xerneas,mine.xerneas,G.time);
     if(!G.giratina)G.giratina=createGiratinaState(META.deck);
     G.giratina.inDeck=!!(mine.giratina&&mine.giratina.inDeck);
+    G.giratina.total=(mine.giratina&&mine.giratina.total)||0;
     G.giratina.shadows=((mine.giratina&&mine.giratina.shadows)||[])
       .map(function(sh){
         return {x:sh.x,y:coopMirrorY(sh.y),stage:sh.stage||0,
@@ -2573,7 +2595,8 @@ var COOP={
       var y=coopMirrorY(pr.y), ty=coopMirrorY(pr.ty);
       return {x:pr.x,y:y,tx:pr.tx,ty:ty,type:pr.type,
         ability:pr.ability,species:pr.species,stage:pr.stage||0,
-        style:pr.style,fury:!!pr.fury,harmony:!!pr.harmony,speed:620,
+        style:pr.style,fury:!!pr.fury,harmony:!!pr.harmony,
+        aegislashBall:pr.aegislashBall||null,sx:pr.x,sy:y,speed:680,
         ang:Math.atan2(ty-y,pr.tx-pr.x),seed:rand(0,6.28),visual:true};
     });
     this.oppState={hearts:st.hearts,kills:host.kills||0,
@@ -2706,6 +2729,10 @@ var COOP={
         Object.assign(bonusOpts,moltresBoardOpts(sim.moltres,
           botTalentBonuses(sim.profile,moltresIdx),sim.time));
       var bonuses=computeBoardBonuses(sim.board,sim.hero.def,bonusOpts);
+      var viewTb=Object.assign({},
+        botTalentBonuses(sim.profile,giratinaSpeciesIdx()),
+        botTalentBonuses(sim.profile,phoenixSpeciesIdx()));
+      var viewShared={};
       return {
         units:Object.keys(sim.board).map(function(k){
           var u=sim.board[k], b=bonuses[k]||{};
@@ -2744,12 +2771,8 @@ var COOP={
               ?(u.heroBubbleKind||"charizard"):null,
             atk:attackAnimState(u,sim.time),
             fallback:TYPES[SPECIES[u.species].type].icon},
-            battleUnitViewFields(u,sim.board,
-              botTalentBonuses(sim.profile,giratinaSpeciesIdx()),
-              sim.giratina,sim.phoenix),
-            battleUnitViewFields(u,sim.board,
-              botTalentBonuses(sim.profile,phoenixSpeciesIdx()),
-              sim.giratina,sim.phoenix));
+            battleUnitViewFields(u,sim.board,viewTb,
+              sim.giratina,sim.phoenix,viewShared));
         }),
         lines:bonuses._lines,
         moltres:sim.moltres?{inDeck:sim.moltres.inDeck,
@@ -2761,7 +2784,7 @@ var COOP={
         zapdos:zapdosView(sim.zapdos,sim.time),
         mewtwo:mewtwoView(sim.mewtwo,sim.time),
         xerneas:xerneasView(sim.xerneas,sim.time),
-        giratina:giratinaSnapshot(sim.giratina,sim.time),
+        giratina:giratinaSnapshot(sim.giratina,sim.time,sim.board),
         phoenix:phoenixSnapshot(sim.phoenix,sim.time),
         heroFx:heroFxView(sim.heroFx,sim.time,function(dist){
           return coopPosAt("partner",dist);
@@ -2786,7 +2809,7 @@ var COOP={
         alignSize:u.alignSize||0,alignH:u.alignH||0,alignV:!!u.alignV,
         harmony:!!u.harmony,fury:!!u.fury,superior:!!u.superior,
         furyNeighbors:u.furyNeighbors||0,talentRows:u.talentRows,
-        blessFx:!!u.blessFx,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empowered:!!u.empowered,infected:!!u.infected,powerOrbs:u.powerOrbs||0,equilibriumSphere:!!u.equilibriumSphere,increment:!!(st.mewtwo&&st.mewtwo.buffIn>0),zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,oracle:!!u.oracle,invoked:!!u.invoked,heroBubble:u.heroBubble||null,giratinaMarks:u.giratinaMarks||0,giratinaMarked:!!u.giratinaMarked,giratinaOrigin:!!u.giratinaOrigin,giratinaTwilight:!!u.giratinaTwilight,giratinaTotal:u.giratinaTotal||0,phoenixEgg:!!u.phoenixEgg,phoenixMega:u.phoenixMega||null,phoenixParticles:u.phoenixParticles||0,debuffBlue:!!u.debuffBlue,debuffRedWeak:u.debuffRedWeak||0,debuffRedPct:u.debuffRedPct||0,
+        blessFx:!!u.blessFx,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empowered:!!u.empowered,infected:!!u.infected,powerOrbs:u.powerOrbs||0,equilibriumSphere:!!u.equilibriumSphere,increment:!!(st.mewtwo&&st.mewtwo.buffIn>0),zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,oracle:!!u.oracle,invoked:!!u.invoked,heroBubble:u.heroBubble||null,giratinaMarks:u.giratinaMarks||0,giratinaMarked:!!u.giratinaMarked,giratinaOrigin:!!u.giratinaOrigin,giratinaTwilight:!!u.giratinaTwilight,giratinaTotal:u.giratinaTotal||0,phoenixEgg:!!u.phoenixEgg,phoenixMega:u.phoenixMega||null,phoenixParticles:u.phoenixParticles||0,aegislashColor:u.aegislashColor||null,debuffBlue:!!u.debuffBlue,debuffBlueStacks:u.debuffBlueStacks||0,debuffRedWeak:u.debuffRedWeak||0,debuffRedPct:u.debuffRedPct||0,
         atk:u.atkAgo!=null?attackAnimState({atkAt:nowT-u.atkAgo,
           atkDx:u.atkDx||0,atkDy:-(u.atkDy||0),atkKind:u.atkKind},nowT):null,
         fallback:SPECIES[u.species]?TYPES[SPECIES[u.species].type].icon:"❓"};
@@ -2802,7 +2825,7 @@ var COOP={
       zapdos:zapdosSnapshotView(st.zapdos),
       mewtwo:mewtwoSnapshotView(st.mewtwo),
       xerneas:xerneasSnapshotView(st.xerneas),
-      giratina:st.giratina?{inDeck:!!st.giratina.inDeck,
+      giratina:st.giratina?{inDeck:!!st.giratina.inDeck,total:st.giratina.total||0,
         shadows:(st.giratina.shadows||[]).map(function(sh){
           return {x:sh.x,y:coopMirrorY(sh.y),stage:sh.stage||0,
             left:sh.left||0,pop:sh.pop||0};

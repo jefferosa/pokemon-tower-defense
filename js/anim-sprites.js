@@ -325,10 +325,17 @@ function drawUnitPlatformFresh(c,cx,cy,cw,ch,rarity,stage,time,opts){
   /* espessura 3D embaixo */
   path(0,6,0);c.fillStyle=pal.edge;c.fill();
   c.shadowBlur=0;
-  /* preenchimento saturado na cor do Pokémon */
-  var grad=c.createLinearGradient(0,py-ry,0,py+ry);
-  grad.addColorStop(0,pal.top);grad.addColorStop(0.42,pal.face);
-  grad.addColorStop(1,pal.face);
+  /* preenchimento saturado na cor do Pokémon (gradiente em cache:
+     criar um por unidade/quadro era pintura escondida) */
+  var gKey=Math.round(py)+"|"+Math.round(ry)+"|"+pal.top+"|"+pal.face;
+  var grad=PLATFORM_GRAD_CACHE[gKey];
+  if(!grad){
+    grad=c.createLinearGradient(0,py-ry,0,py+ry);
+    grad.addColorStop(0,pal.top);grad.addColorStop(0.42,pal.face);
+    grad.addColorStop(1,pal.face);
+    if(PLATFORM_GRAD_N>160){PLATFORM_GRAD_CACHE={};PLATFORM_GRAD_N=0;}
+    PLATFORM_GRAD_CACHE[gKey]=grad;PLATFORM_GRAD_N++;
+  }
   path(0,0,0);c.fillStyle=grad;c.fill();
   /* luz interna discreta, sem apagar a cor */
   path(0,0,7);c.fillStyle="rgba(255,255,255,.13)";c.fill();
@@ -341,7 +348,9 @@ function drawUnitPlatformFresh(c,cx,cy,cw,ch,rarity,stage,time,opts){
   if(f.level>=7&&!opts.noSeal){
     /* Coroa do nível máximo no topo da forma, sem número. */
     c.font="23px Nunito,sans-serif";c.textAlign="center";
-    c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=4;c.shadowOffsetY=2;
+    if(typeof fxQualityLevel!=="function"||fxQualityLevel()===0){
+      c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=4;c.shadowOffsetY=2;
+    }
     c.fillText("👑",px,py-ry+13);
     c.shadowBlur=0;c.shadowOffsetY=0;
   }
@@ -351,6 +360,7 @@ function drawUnitPlatformFresh(c,cx,cy,cw,ch,rarity,stage,time,opts){
 /* Silhueta colorida do sprite (contorno/flash), em cache por
    dex+tamanho+cor. Usa o sprite pré-escalado de render.js. */
 var SILHOUETTE_CACHE={}, SILHOUETTE_N=0;
+var PLATFORM_GRAD_CACHE={}, PLATFORM_GRAD_N=0;
 function silhouetteFor(dex,dw,color){
   var bucket=Math.max(16,Math.round(dw/8)*8);
   var key=dex+"|"+bucket+"|"+color;
@@ -555,7 +565,7 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
     if(opts.glow&&q===0&&!reduced){
       c.shadowColor=opts.glow;c.shadowBlur=16;
     }
-    if(opts.filter&&"filter" in c)c.filter=opts.filter;
+    if(opts.filter&&q===0&&"filter" in c)c.filter=opts.filter;
     c.drawImage(chibi.canvas,-dw/2,-dh/2,dw,dh);
     if("filter" in c)c.filter="none";
     c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
@@ -601,7 +611,7 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
       c.shadowColor=opts.glow;c.shadowBlur=16;
     }
     c.imageSmoothingEnabled=false; /* pixel art nítida */
-    if(opts.filter&&"filter" in c)c.filter=opts.filter;
+    if(opts.filter&&q===0&&"filter" in c)c.filter=opts.filter;
     c.drawImage(frame,-dw/2,dy,dw,dh);
     if("filter" in c)c.filter="none";
     c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
@@ -635,7 +645,7 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
   }
   if(sprite)c.drawImage(sprite,-dw/2,-dh/2,dw,dh);
   else{
-    if(opts.filter&&"filter" in c)c.filter=opts.filter;
+    if(opts.filter&&q===0&&"filter" in c)c.filter=opts.filter;
     c.drawImage(im,-dw/2,-dh/2,dw,dh);
     if("filter" in c)c.filter="none";
   }

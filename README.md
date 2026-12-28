@@ -2466,3 +2466,48 @@ e sem SQL novo.
   Equilíbrio e Supremo jogam bola extra da mesma cor).
 Atualização obrigatória 1.97, contentVersion 98, sem APK novo
 e sem SQL novo.
+
+## Tempo real, barril e Dragonite (1.98)
+
+Diagnóstico do relato "parece 20 fps": eram os dois. **Lag:** a
+qualidade mínima segurava o desenho do campo a ~30fps e o espelho
+do PvP a 10fps, com DPR/partículas ainda altos para celular fraco.
+**Câmera lenta:** o loop cortava `dt` em 0,05s — a 15fps a
+simulação andava a 0,75x do relógio real e a 10fps a 0,5x, então
+monstros/ataques/relógio do PvP atrasavam junto com o lag. O ritmo
+base em si (monstro comum ~45px/s num caminho de ~1.586px ≈ 35s
+para atravessar; PvP ~52px/s ≈ 30s; ataques ~1/s) não foi mexido,
+para não quebrar o balanceamento.
+
+Correções, sem mudar regra de balanceamento:
+
+- Loop em tempo real: o tempo decorrido (teto 0,25s) é simulado
+  em passos de até 1/30s e desenhado uma vez — a 10/15/20fps a
+  simulação volta a andar a 1,0x (antes 0,5x/0,75x/1,0x). Botão
+  de velocidade da campanha continua multiplicando.
+- Sem teto artificial de desenho do campo; espelho do PvP a cada
+  33/40/50ms por qualidade (antes 33/50/100ms).
+- DPR máximo 1,15/1/0,8 por qualidade (antes 1,25/1,1/1): num
+  canvas CSS de 390×700, pixels internos caem de ~330 mil para
+  ~273 mil no leve e ~175 mil no mínimo. Partículas com teto
+  84/32/18 e escala de efeitos 1/0,4/0,2; sem suavização de
+  imagem no nível mínimo; HUD a cada 15 quadros.
+- **Barril do Pikachu:** duração 10s +0,4s/ponto (máx. 14s) →
+  **6s +0,25s/ponto (máx. 8,5s)**, em linha com os bônus de
+  5–11s dos outros heróis; continua explodindo ao expirar.
+  Vale jogador, bot e parceiro (motor compartilhado).
+- **Dragonite lendário fortalecido:** índice de poder
+  (dano×raridade/recarga+utilidade) era 2.313, só +6% sobre o
+  Charizard épico (2.175) e com a recarga mais longa (31s).
+  Agora: recarga 31s → **27s**, dano base 4.290 → **5.000**,
+  dano de exibição 936 → 1.120, índice **3.094** (+42% sobre o
+  épico mais forte; Pikachu comum 1.937, raros 1.682–1.833,
+  Gengar épico 1.650). Ativação: dano em todos 0,45x → 0,6x da
+  base, empurrão 60 → 90, lentidão 0,55/2,5s → 0,45/3,2s,
+  Guardião Espectral 25s → 28s com dano 1.500+180/ponto →
+  1.900+240/ponto, paralisia PvP 2,2s → 2,8s, onda segurada
+  6s → 7s; lacaio +60%+4/ponto → +75%+5/ponto e demais
+  parâmetros do kit reforçados. Vale jogador, bot e parceiro.
+
+Atualização obrigatória 1.98, contentVersion 99, sem APK novo e
+sem SQL novo. FPS real só confirma no aparelho do Jefferson.

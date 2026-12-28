@@ -892,10 +892,6 @@ function drawBoard(c,geo,view){
         var ba=time*2.6+bi/6*6.283;
         c.fillText(bi%2?"🍃":"⏰",ctr.x+Math.cos(ba)*50,ctr.y-2+Math.sin(ba)*44);
       }
-      c.font="900 13px Nunito,sans-serif";
-      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
-      c.strokeText("⏰ BÊNÇÃO +1",ctr.x,ctr.y-geo.CH/2+16);
-      c.fillStyle="#7bf0a8";c.fillText("⏰ BÊNÇÃO +1",ctr.x,ctr.y-geo.CH/2+16);
       c.restore();
     }else if(u.species!==undefined&&isBlessSpecies(u.species)){
       c.font="900 13px Nunito,sans-serif";c.textAlign="center";
@@ -904,10 +900,16 @@ function drawBoard(c,geo,view){
       c.fillStyle="#7bf0a8";c.fillText("⏰+1",ctr.x-geo.CW/2+22,ctr.y-geo.CH/2+20);
     }
     if(u.mimeCopy){
-      c.font="900 13px Nunito,sans-serif";c.textAlign="center";
-      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.6)";
-      c.strokeText("🃏 CÓPIA",ctr.x,ctr.y-geo.CH/2+16);
-      c.fillStyle="#f9a8d4";c.fillText("🃏 CÓPIA",ctr.x,ctr.y-geo.CH/2+16);
+      /* Cópia do Mr. Mime: só um coringa bem pequeno no canto
+         superior direito, sem texto (1.89). */
+      var copyX=ctr.x+geo.CW/2-14, copyY=ctr.y-geo.CH/2+14;
+      c.save();
+      c.fillStyle="rgba(88,28,135,.88)";
+      c.strokeStyle="rgba(249,168,212,.95)";c.lineWidth=1.6;
+      c.beginPath();c.arc(copyX,copyY,10,0,6.29);c.fill();c.stroke();
+      c.font="12px Nunito,sans-serif";c.textAlign="center";
+      c.fillText("🃏",copyX,copyY+4.5);
+      c.restore();
     }
     if(u.species!==undefined&&isEngineerSpecies(u.species)){
       var engBadges=[];
@@ -933,8 +935,9 @@ function drawBoard(c,geo,view){
         c.strokeStyle="rgba(56,189,248,.9)";c.lineWidth=2.5;
         c.beginPath();c.ellipse(ctr.x,ctr.y-2,59,54,0,0,6.29);c.stroke();
       }
-      var zTxt=zCharged?("⚡ CARREGADO"+(u.zapdosExtra?" +":""))
-        :("⚡ "+zCharges+"/"+zMax);
+      /* Sem texto CARREGADO (1.89): a sprite eletrificada já
+         mostra; fica só o contador discreto de cargas. */
+      var zTxt="⚡ "+zCharges+"/"+zMax+(u.zapdosExtra?" +":"");
       c.font="900 11px Nunito,sans-serif";c.textAlign="center";
       var zW=Math.max(52,c.measureText(zTxt).width+16);
       var zX=ctr.x-zW/2, zY=ctr.y-geo.CH/2+3;
@@ -953,14 +956,9 @@ function drawBoard(c,geo,view){
         c.lineWidth=u.lord?5:3.5;
         c.beginPath();c.ellipse(ctr.x,ctr.y-2,54,49,0,0,6.29);c.stroke();
       }
-      c.font="900 12px Nunito,sans-serif";c.textAlign="center";
-      var zbTxt=u.lord?"👑 LORDE":u.infected?"🧛 VAMPIRISMO":"🩸 EMPODERADO";
-      var zbW=c.measureText(zbTxt).width+18;
-      c.fillStyle="rgba(46,16,101,.88)";
-      roundRectOn(c,ctr.x-zbW/2,ctr.y+geo.CH/2-24,zbW,19,9);c.fill();
-      c.strokeStyle="rgba(216,180,254,.95)";c.lineWidth=1.6;
-      roundRectOn(c,ctr.x-zbW/2,ctr.y+geo.CH/2-24,zbW,19,9);c.stroke();
-      c.fillStyle="#f3e8ff";c.fillText(zbTxt,ctr.x,ctr.y+geo.CH/2-10.5);
+      c.font="15px Nunito,sans-serif";c.textAlign="center";
+      c.fillText(u.lord?"👑":u.infected?"🧛":"🩸",
+        ctr.x-geo.CW/2+15,ctr.y-geo.CH/2+19);
       c.restore();
     }
     if(u.heroBubble){
@@ -1049,14 +1047,6 @@ function drawBoard(c,geo,view){
       c.beginPath();c.ellipse(ctr.x,ctr.y-2,59,54,0,0,6.29);c.stroke();
       c.font="24px Nunito,sans-serif";c.textAlign="center";
       c.fillText("👑",ctr.x,ctr.y-geo.CH/2+25);
-      c.font="900 12px Nunito,sans-serif";
-      var kingTxt="❄️ REI DO GELO";
-      var kw=c.measureText(kingTxt).width+18;
-      c.fillStyle="rgba(8,47,73,.88)";
-      roundRectOn(c,ctr.x-kw/2,ctr.y+geo.CH/2-24,kw,19,9);c.fill();
-      c.strokeStyle="rgba(125,211,252,.95)";c.lineWidth=1.6;
-      roundRectOn(c,ctr.x-kw/2,ctr.y+geo.CH/2-24,kw,19,9);c.stroke();
-      c.fillStyle="#e0f2fe";c.fillText(kingTxt,ctr.x,ctr.y+geo.CH/2-10.5);
       c.restore();
     }else if(u.iceSign){
       /* Sinal de Gelo: floco em círculo azul no canto superior
@@ -1079,19 +1069,8 @@ function drawBoard(c,geo,view){
       c.strokeText(swapTxt,ctr.x+geo.CW/2-24,ctr.y-geo.CH/2+20);
       c.fillStyle="#c4b5fd";c.fillText(swapTxt,ctr.x+geo.CW/2-24,ctr.y-geo.CH/2+20);
     }
-    if(u.fury){
-      /* selo pequeno em pílula no topo da casa, sem tampar o Moltres */
-      c.save();
-      var bw2=u.superior?92:58,bh2=17,bx2=ctr.x-bw2/2,by2=ctr.y-geo.CH/2+3;
-      c.fillStyle="rgba(60,18,0,.82)";
-      roundRectOn(c,bx2,by2,bw2,bh2,8);c.fill();
-      c.strokeStyle="rgba(255,150,40,.95)";c.lineWidth=1.6;
-      roundRectOn(c,bx2,by2,bw2,bh2,8);c.stroke();
-      c.font="900 11px Nunito,sans-serif";c.textAlign="center";
-      c.fillStyle="#ffd93c";
-      c.fillText(u.superior?"✦ FÚRIA SUPERIOR":"🔥 FÚRIA",ctr.x,by2+12.5);
-      c.restore();
-    }else if(u.furyNeighbors>0){
+    /* Fúria do Moltres: sem texto (1.89), a sprite de Fúria já mostra. */
+    if(u.furyNeighbors>0){
       c.font="900 13px Nunito,sans-serif";c.textAlign="center";
       c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.6)";
       var furyTxt="🔥+"+u.furyNeighbors;
@@ -1106,10 +1085,6 @@ function drawBoard(c,geo,view){
       c.beginPath();c.ellipse(ctr.x,ctr.y-2,50,45,0,0,6.29);c.stroke();
       c.strokeStyle="rgba(255,217,60,.9)";c.lineWidth=2.5;
       c.beginPath();c.ellipse(ctr.x,ctr.y-2,55,50,0,0,6.29);c.stroke();
-      c.font="900 13px Nunito,sans-serif";c.textAlign="center";
-      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
-      c.strokeText("✦ HARMONIA",ctr.x,ctr.y-geo.CH/2+16);
-      c.fillStyle="#f0abfc";c.fillText("✦ HARMONIA",ctr.x,ctr.y-geo.CH/2+16);
       c.restore();
     }else if(u.alignH||u.alignV||u.alignSize){
       c.font="900 14px Nunito,sans-serif";c.textAlign="center";
@@ -1129,8 +1104,8 @@ function drawBoard(c,geo,view){
       c.font="900 12px Nunito,sans-serif";c.textAlign="center";
       var monkParts=[];
       if(u.powerOrbs>0)monkParts.push("🔮×"+u.powerOrbs);
-      if(u.equilibriumSphere)monkParts.push("⚖️ ESFERA");
-      if(u.increment&&isMonkSpecies(u.species))monkParts.push("🧘 INCREMENTO");
+      if(u.equilibriumSphere)monkParts.push("⚖️");
+      if(u.increment&&isMonkSpecies(u.species))monkParts.push("🧘");
       var monkTxt=monkParts.join(" · ");
       var monkW=c.measureText(monkTxt).width+18;
       c.fillStyle="rgba(59,7,100,.88)";
@@ -1141,25 +1116,9 @@ function drawBoard(c,geo,view){
       c.fillText(monkTxt,ctr.x,ctr.y+geo.CH/2-10.5);
       c.restore();
     }
-    if(u.oracle||u.invoked){
-      c.save();
-      if(u.oracle){
-        c.strokeStyle="rgba(34,211,238,"+(0.75+Math.sin(time*7)*0.25)+")";
-        c.lineWidth=4;
-        c.beginPath();c.ellipse(ctr.x,ctr.y-2,54,49,0,0,6.29);c.stroke();
-      }
-      c.font="900 11px Nunito,sans-serif";c.textAlign="center";
-      var xTxt=u.oracle?"🔮 ORÁCULO":"🦌 INVOCADO";
-      var xW=c.measureText(xTxt).width+16;
-      c.fillStyle=u.oracle?"rgba(8,47,73,.9)":"rgba(6,60,35,.88)";
-      roundRectOn(c,ctr.x-xW/2,ctr.y-geo.CH/2+3,xW,17,8);c.fill();
-      c.strokeStyle=u.oracle?"rgba(103,232,249,.98)":"rgba(126,231,135,.95)";
-      c.lineWidth=1.6;
-      roundRectOn(c,ctr.x-xW/2,ctr.y-geo.CH/2+3,xW,17,8);c.stroke();
-      c.fillStyle=u.oracle?"#cffafe":"#d9f99d";
-      c.fillText(xTxt,ctr.x,ctr.y-geo.CH/2+15.5);
-      c.restore();
-    }
+    /* Oráculo/invocado do Xerneas: sem texto nem selo (1.89) —
+       o Oráculo tem sprite própria (716-oracle) e a carta
+       invocada não precisa de marca. */
     if(isDragSource)c.globalAlpha=1;
   });
   drawEngineerLinksOn(c,geo,view,time);

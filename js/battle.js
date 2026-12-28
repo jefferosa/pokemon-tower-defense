@@ -1191,7 +1191,7 @@ function playerArticunoSide(sourceStage){
     },
     onKingCrowned:function(u){
       var ctr=cellCenter(u.c,u.r);
-      addFloat(ctr.x,ctr.y-72,"👑 REI DO GELO!","#bdeaff",18);
+      addFloat(ctr.x,ctr.y-72,"👑❄️","#bdeaff",18);
       burstFx(G.particles,ctr.x,ctr.y-16,"articuno",24,
         {rise:100,grav:-35,speed:170,size:6});
       sfx("ability");
@@ -1651,9 +1651,17 @@ function createXerneasState(deck){
     rateDebuffUntil:0,lastInvokedId:0,nextInvokedId:1,
     invocations:0,substitutions:0,oracles:0};
 }
+/* Xerneas de verdade: cópia do Mr. Mime NÃO é Xerneas para a
+   Invocação (1.89) — copiar não invoca, não vira Oráculo e não
+   dispara Maldição/Bênção; só a fusão envolvendo um Xerneas de
+   verdade invoca. */
+function isRealSummonerUnit(u){
+  return !!(u&&isSummonerSpecies(u.species)&&!u.mimeCopy);
+}
 function initXerneasUnit(u,tb,rng){
   if(!u)return u;
   rng=rng||Math.random;
+  if(u.mimeCopy){u.oracle=false;return u;}
   if(isSummonerSpecies(u.species)&&u.oracle===undefined)
     u.oracle=!!(tb&&tb.xerneasOracle&&rng()<0.30);
   if(!isSummonerSpecies(u.species))u.oracle=false;
@@ -1736,9 +1744,10 @@ function xerneasOnUnitAppeared(side,unit,opts){
   if(unit._xerneasAppeared&&!opts.force)return null;
   unit._xerneasAppeared=true;
   var st=side.state,tb=side.tb,rng=side.rng||Math.random;
-  var out={curse:false,blessing:false,gift:false,oracle:!!unit.oracle};
-  if(unit.oracle)st.oracles=(st.oracles||0)+1;
-  if(isSummonerSpecies(unit.species)&&tb&&(tb.xerneasCurse||tb.xerneasBlessing)){
+  var out={curse:false,blessing:false,gift:false,
+    oracle:!!(unit.oracle&&isRealSummonerUnit(unit))};
+  if(out.oracle)st.oracles=(st.oracles||0)+1;
+  if(isRealSummonerUnit(unit)&&tb&&(tb.xerneasCurse||tb.xerneasBlessing)){
     var chance=unit.oracle?1:0.20;
     if(tb.xerneasBlessing&&rng()<chance){
       st.nextCostMul=Math.max(0.35,(st.nextCostMul||1)*0.70);
@@ -1756,7 +1765,7 @@ function xerneasOnUnitAppeared(side,unit,opts){
       }
     }
   }
-  if(!opts.fromInvocation&&tb&&tb.xerneasGift&&(st.spirits||0)>=10&&
+  if(!opts.fromInvocation&&!unit.mimeCopy&&tb&&tb.xerneasGift&&(st.spirits||0)>=10&&
      rng()<0.20&&xerneasTriggerGift(side)){
     out.gift=true;
     side.float(unit,"✨ Dádiva Ancestral!","#ffe066");
@@ -1776,7 +1785,7 @@ function xerneasInvokeOne(side){
   st.lastInvokedId=unit.xerneasInvokedId;
   st.invocations=(st.invocations||0)+1;
   side.burst(unit,"#4cc96f");
-  side.float(unit,"🦌 Invocado!","#7ee787");
+  side.float(unit,"🦌✨","#7ee787");
   xerneasOnUnitAppeared(side,unit,{fromInvocation:true});
   /* Dádiva/Ira disparam pela invocação (uma vez por unidade). */
   if(xerneasTriggerGift(side))
@@ -1801,14 +1810,14 @@ function xerneasOnFusion(side,consumed,result,opts){
   var st=side.state,tb=side.tb;
   consumed=consumed||[];
   var involved=consumed.some(function(u){
-      return u&&isSummonerSpecies(u.species);})||
-    !!(result&&isSummonerSpecies(result.species));
+      return isRealSummonerUnit(u);})||
+    isRealSummonerUnit(result);
   if(!involved)return null;
   var oracleConsumed=consumed.filter(function(u){
-    return u&&isSummonerSpecies(u.species)&&u.oracle;});
+    return isRealSummonerUnit(u)&&u.oracle;});
   var spiritsGained=0;
   if(opts.bless){
-    if(result&&isSummonerSpecies(result.species)&&result.oracle)
+    if(isRealSummonerUnit(result)&&result.oracle)
       spiritsGained=xerneasGainSpirits(side,1);
   }else if(oracleConsumed.length){
     var amount=oracleConsumed.reduce(function(sum,u){
@@ -2222,7 +2231,7 @@ function notifyPlayerZapdosFusion(cell,excludeUnit,involvedZapdos){
   ev.chargedUnits.forEach(function(u){
     var ctr=cellCenter(u.c,u.r);
     burstFx(G.particles,ctr.x,ctr.y-10,"zapdos",8,{speed:170,size:5});
-    addFloat(ctr.x,ctr.y-66,zapdosIsCharged(u)?"⚡ CARREGADO!":
+    addFloat(ctr.x,ctr.y-66,zapdosIsCharged(u)?"⚡":
       "⚡ "+(u.zapdosCharges||0)+"/"+zapdosMaxCharges(u),"#ffe94d",15);
   });
   ev.cleansed.forEach(function(u){
@@ -2661,7 +2670,7 @@ function stepZubatSide(side){
       var lord=cand[Math.floor(Math.random()*cand.length)];
       lord.lord=true;
       var lctr=side.cellCenter(lord.c,lord.r);
-      side.floatAt(lctr.x,lctr.y-64,"👑 LORDE!","#d8b4fe",16);
+      side.floatAt(lctr.x,lctr.y-64,"👑🦇","#d8b4fe",16);
       side.burstAt(lctr.x,lctr.y);
     }
   }

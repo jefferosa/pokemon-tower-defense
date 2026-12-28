@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Talentos auditados um a um (Zapdos com sinais visíveis) e coração do bot corrigido: só volta pelo Venusaur, no máximo 1 a cada 60s, com aviso na tela.",
-  "contentVersion": 92,
-  "contentVersionName": "1.91",
+  "changelog": "6 cartas novas de debuff (Xatu, Mismagius, Aegislash, Spiritomb, Froslass e Ariados), todas as cartas com habilidade própria no molde de referência, Giratina, Charizard Fênix, Mew Arlequim e otimizações de desempenho.",
+  "contentVersion": 94,
+  "contentVersionName": "1.93",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.91"
+  "version": "1.93"
 }

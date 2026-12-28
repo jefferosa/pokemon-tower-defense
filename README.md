@@ -2367,3 +2367,40 @@ da 1.93 para Xatu/Aegislash:
   snapshot/espelho levam os dois estados. Cópia do Mew consumida
   não dispara Xatu. Atualização obrigatória 1.94,
   contentVersion 95, sem APK novo e sem SQL novo.
+
+## Desempenho: gargalos da batalha (1.95)
+
+Medição local (scripts reais em Node, tabuleiro cheio com 15
+unidades lendárias, 30 monstros, projéteis/partículas/textos;
+números de CPU/operações simuladas, não FPS do aparelho):
+
+- Antes: update 3,00 ms + desenho 2,44 ms de JS por quadro,
+  4.469 operações de canvas/quadro, canvas interno 780×1400.
+- Depois: update 0,76 ms + desenho 1,61 ms, 3.207 operações,
+  canvas interno 585×1050 (−44% de pixels). Total JS −55%.
+
+Gargalos achados e corrigidos, sem mudar regra nem visual:
+
+- `unitStats`/`unitDps` rodavam para as 15 unidades a cada
+  quadro, mesmo em recarga (2,34 ms dos 3,00 do update): agora
+  só quando a unidade vai atirar ou pulsar.
+- Funções `*SpeciesIdx()` varriam o elenco inteiro a cada
+  chamada (centenas por quadro): resultado em cache.
+- Chave de cache de talentos com `JSON.stringify` por chamada:
+  chave curta das 4 fileiras.
+- Plataforma de fusão (gradiente + forma + contornos) era
+  redesenhada por unidade/quadro: pré-renderizada em cache.
+- Canvas com DPR até 2: teto 1,5 no normal, 1,25 sofrendo,
+  1 no limite; qualidade adaptativa reage em 0,8 s (antes
+  2,5 s) e pula direto ao nível baixo se o quadro passar de
+  34 ms. Tabuleiro do oponente no PvP em quadros alternados.
+- HUD/barra do chefe escreviam no DOM todo quadro mesmo sem
+  mudar: escrita só quando o valor muda; medição do canvas
+  não força mais layout a cada 500 ms.
+- CSS: `backdrop-filter: blur` removido dos chips sobre o
+  canvas (composição cara no celular), fundo sólido no lugar.
+- Busca O(n²) de "criatura" próxima virou lista pré-computada;
+  largura dos textos flutuantes em cache.
+
+Atualização obrigatória 1.95, contentVersion 96, sem APK novo
+e sem SQL novo. FPS real só confirma no aparelho do Jefferson.

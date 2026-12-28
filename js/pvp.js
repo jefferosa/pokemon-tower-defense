@@ -458,8 +458,24 @@ BotSim.prototype.heroSide=function(scaleOverride){
     },
     pathLen:function(){return coop?COOP_LEAK_DIST:pathLen;},
     healHeart:function(){
-      if(coop&&window.G&&G.lives<G.maxLives)G.lives++;
-      else if(self.hearts<3)self.hearts++;
+      /* Coração só volta por fonte legítima (Venusaur), nunca
+         acima de 3 nem depois do fim — e agora com sinal visual
+         no tabuleiro de quem curou (antes o bot recuperava em
+         silêncio e parecia bug). */
+      if(self.finished)return false;
+      if(coop&&window.G){
+        if(G.over||G.lives<=0||G.lives>=G.maxLives)return false;
+        G.lives=Math.min(G.maxLives,G.lives+1);
+        addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,
+          "+1 ❤️ Venusaur do parceiro","#7bf0a8",16);
+        return true;
+      }
+      if(self.hearts<=0||self.hearts>=3)return false;
+      self.hearts=Math.min(3,self.hearts+1);
+      var hg=self.geo();
+      self.fxFloats.push({x:hg.heroX+42,y:hg.heroY-92,
+        text:"+1 ❤️ Venusaur",color:"#7bf0a8",size:16,life:1.2});
+      return true;
     },
     refundHeroCd:function(frac){
       self.hero.abilityCd=Math.max(0,self.hero.abilityCd-
@@ -484,6 +500,28 @@ BotSim.prototype.notifyZapdosFusion=function(cell,excludeUnit,involvedZapdos){
     var ctr=cellCenterGeo(this.geo(),u.c,u.r);
     burstFx(this.fxParticles,ctr.x,ctr.y-10,"zapdos",8,{speed:170,size:5});
   },this);
+  var geo=this.geo(), self=this;
+  if(ev.professorSummoned)
+    this.fxFloats.push({x:geo.heroX+42,y:geo.heroY-92,
+      text:"🎓 Professor! ⚡"+(ctx.state.professorCharges||0),
+      color:"#ffe94d",size:15,life:1.2});
+  ev.gains.forEach(function(gain){
+    if(gain.overloadedTo){
+      var o=cellCenterGeo(geo,gain.overloadedTo.c,gain.overloadedTo.r);
+      self.fxFloats.push({x:o.x,y:o.y-88,text:"🔋 Sobrecarga!",
+        color:"#7dd3fc",size:14,life:1.1});
+    }
+    if(gain.extra&&gain.unit){
+      var m=cellCenterGeo(geo,gain.unit.c,gain.unit.r);
+      self.fxFloats.push({x:m.x,y:m.y-88,text:"⚡ Megawatt +20%!",
+        color:"#ffe94d",size:14,life:1.1});
+    }
+  });
+  ev.cleansed.forEach(function(u){
+    var ctr=cellCenterGeo(geo,u.c,u.r);
+    self.fxFloats.push({x:ctr.x,y:ctr.y-86,text:"🧪 Eletrólise!",
+      color:"#7dd3fc",size:14,life:1.1});
+  });
   return ev;
 };
 BotSim.prototype.articunoSide=function(sourceStage){
@@ -1153,7 +1191,9 @@ BotSim.prototype.think=function(){
         this.board[b.c+","+b.r]);
       if(this.heroFx)heroFxOnFusion(this.heroSide(),
         {c:b.c,r:b.r},this.board[b.c+","+b.r],pairBubble);
-      this.gainMana(5+(botTalentBonuses(this.profile,newSpecies).mergeMana||0));
+      this.gainMana(5+Math.max(
+        botTalentBonuses(this.profile,a.species).mergeMana||0,
+        botTalentBonuses(this.profile,b.species).mergeMana||0));
       if(signFusion)this.triggerArticunoFusion(pstage+1);
       this.notifyZapdosFusion({c:b.c,r:b.r},this.board[b.c+","+b.r],
         isZapdosSpecies(a.species)||isZapdosSpecies(b.species)||
@@ -1477,8 +1517,21 @@ BotSim.prototype.step=function(dt){
     var killsBefore=self.kills;
     if((target.kind==="boss"||target.kind==="miniboss")&&st.bonusDmg)
       dmg+=st.bonusDmg*zapFactor;
+    /* Procs de habilidade espelhados do jogador (applyHit em
+       battle.js), com maestria e abilityMul dos talentos — antes o
+       bot e o parceiro do cooperativo ignoravam os dois, e aço/
+       lutador/normal nem existiam aqui. */
+    var ab0=st.abilityKind||type;
+    var fstage0=Math.max(0,Math.min(6,stage||0));
+    var fm0=FUSION_ABILITY_MUL[fstage0];
+    var m0=(tb.abilityMul||1)*fm0, mastery0=!!tb.mastery;
     var critChance=Math.min(0.75,st.critChance||0);
-    if(critChance&&Math.random()<critChance)dmg*=(st.critDmgMul||tb.critDmgMul||2);
+    if(ab0==="fighting"){
+      if(Math.random()<Math.min(0.5,(mastery0?0.40:0.25)*m0))dmg*=2.5;
+    }else if(ab0==="dragon"){
+      if(Math.random()<Math.min(0.5,(mastery0?0.30:0.15)*m0))dmg*=2;
+    }else if(critChance&&Math.random()<critChance)
+      dmg*=(st.critDmgMul||tb.critDmgMul||2);
     if(isVampireSpecies(species)){
       if(tb.zubatSaturation&&st.zubatEmpower&&st.zubatEmpower.kind&&
          self.time<(target.bitttenUntil||0))
@@ -1500,7 +1553,8 @@ BotSim.prototype.step=function(dt){
           factor:Math.max(splashFx.factor,extra.factor)}
         :extra;
     });
-    if(splashFx)self.enemies.slice().forEach(function(en){
+    if(splashFx&&ab0!=="rock"&&ab0!=="dragon"&&ab0!=="ground")
+      self.enemies.slice().forEach(function(en){
       var splashDist=self.coopUnified
         ?Math.hypot(en.x-target.x,en.y-target.y)
         :Math.abs(en.dist-target.dist);
@@ -1509,46 +1563,69 @@ BotSim.prototype.step=function(dt){
         self.damage(en,dmg*splashFx.factor*
           ((en.kind==="boss"||en.kind==="miniboss")&&splashFx.factor>=1?0.4:1),type);
     });
-    if(tb.push)applyPushback(target,tb.push,self.time);
-    if(tb.slowOnHit){
-      var slowFx=typeof tb.slowOnHit==="object"?tb.slowOnHit:{factor:tb.slowOnHit,dur:1.6};
-      applySlow(target,slowFx.factor,slowFx.dur||1.6,self.time);
-    }
-    if(tb.stunChance&&Math.random()<tb.stunChance)
-      applyHardControl(target,0.9,self.time);
-    if(tb.manaChance&&Math.random()<tb.manaChance&&tryStealMana(target,self.time))self.gainMana(1);
-    if(target.dead)return true;
-    var ab=st.abilityKind||type;
-    var fstage=Math.max(0,Math.min(6,stage||0)), fdur=1+fstage*0.09;
-    if(ab==="fire"||ab==="plant"||ab==="poison"||ab==="bug"||ab==="ghost"){
-      var kind=ab==="fire"?"fire":ab==="ghost"?"ghost":"poison";
-      var venomMul=(tb.zubatVenom&&self.time<(target.bitttenUntil||0))?1.35:1;
-      addDotAt(target,kind,dmg*0.18*venomMul,3*fdur,false,0,self.time,
-        self.coopUnified?"partner":"bot");
-      /* Mesmos procs de controle do jogador (prender/dormir),
-         já com a resistência/retorno decrescente de todos. */
-      if(ab==="plant"&&Math.random()<0.09*(1+fstage*0.18))
-        applyHardControl(target,0.6*fdur,self.time);
-      if(ab==="bug"&&Math.random()<0.09*(1+fstage*0.18))
-        applyHardControl(target,0.7*fdur,self.time);
-      if(ab==="ghost"){
-        var curseR=ghostCurseRadius(fstage,false);
-        self.enemies.slice().forEach(function(en){
-          if(en!==target&&!en.dead&&coopCanTarget(self.coopUnified?"partner":null,en)&&
-             Math.hypot((en.x||0)-(target.x||0),(en.y||0)-(target.y||0))<curseR){
-            addDotAt(en,"ghost",dmg*0.08,3*fdur,false,0,self.time,
-              self.coopUnified?"partner":"bot");
-          }
-        });
+    if(!target.dead){
+      if(tb.push)applyPushback(target,tb.push,self.time);
+      if(tb.slowOnHit){
+        var slowFx=typeof tb.slowOnHit==="object"?tb.slowOnHit:{factor:tb.slowOnHit,dur:1.6};
+        applySlow(target,slowFx.factor,slowFx.dur||1.6,self.time);
       }
+      if(tb.stunChance&&Math.random()<tb.stunChance)
+        applyHardControl(target,0.9,self.time);
+      if(tb.manaChance&&Math.random()<tb.manaChance&&tryStealMana(target,self.time))self.gainMana(1);
+    }
+    if(target.dead)return true;
+    var ab=ab0;
+    var fstage=fstage0, fdur=1+fstage*0.09;
+    var m=m0, mastery=mastery0;
+    var dotOwner=self.coopUnified?"partner":"bot";
+    if(ab==="fire"){
+      addDotAt(target,"fire",dmg*0.22*(tb.abilityMul||1)*Math.sqrt(fm0)*
+        (mastery?1.6:1),(mastery?3.5:2.5)*fdur,false,0,self.time,dotOwner);
+    }else if(ab==="plant"){
+      addDotAt(target,"plant",dmg*0.18*(tb.abilityMul||1)*Math.sqrt(fm0),
+        3.5*fdur,false,0,self.time,dotOwner);
+      if(Math.random()<(mastery?0.20:0.09*m))
+        applyHardControl(target,0.6*fdur,self.time);
+    }else if(ab==="poison"){
+      var venomMul=(tb.zubatVenom&&self.time<(target.bitttenUntil||0))?1.35:1;
+      addDotAt(target,"poison",dmg*0.16*(tb.abilityMul||1)*Math.sqrt(fm0)*
+        (mastery?1.5:1)*venomMul,3.5*fdur,true,(mastery?8:5)+fstage,
+        self.time,dotOwner);
+      if(Math.random()<(mastery?0.25:0.1)&&tryStealMana(target,self.time))
+        self.gainMana(1);
+    }else if(ab==="bug"){
+      addDotAt(target,"bug",dmg*0.15*(tb.abilityMul||1)*Math.sqrt(fm0)*
+        (mastery?1.5:1),3.5*fdur,true,(mastery?8:5)+fstage,
+        self.time,dotOwner);
+      if(Math.random()<(mastery?0.18:0.09*m))
+        applyHardControl(target,0.7*fdur,self.time);
+    }else if(ab==="ghost"){
+      var pctRate=(mastery?0.016:0.01)*(1+fstage*0.08);
+      var ghostRule=bossResistance(target);
+      if(ghostRule)pctRate=Math.min(pctRate,ghostRule.dotPctCap);
+      var ghostDps=Math.max(dmg*0.25*(tb.abilityMul||1)*Math.sqrt(fm0),
+        Math.min(target.maxHp*pctRate,
+          dmg*0.9*(tb.abilityMul||1)*Math.sqrt(fm0)));
+      addDotAt(target,"ghost",ghostDps,3*fdur,false,0,self.time,dotOwner);
+      applySlow(target,Math.max(0.55,0.8-fstage*0.04),1.2*fdur,self.time);
+      var curseR=ghostCurseRadius(fstage,mastery);
+      self.enemies.slice().forEach(function(en){
+        if(en!==target&&!en.dead&&coopCanTarget(self.coopUnified?"partner":null,en)&&
+           Math.hypot((en.x||0)-(target.x||0),(en.y||0)-(target.y||0))<curseR){
+          addDotAt(en,"ghost",ghostDps*0.45,3*fdur,false,0,self.time,dotOwner);
+          applySlow(en,0.85,1*fdur,self.time);
+        }
+      });
     }else if(ab==="ice"&&isBlizzardSpecies(species)){
       var aStats=articunoStats(self.profile.levels[species]||7);
       applyFrostSlow(target,aStats.slowPct*(1+fstage*0.18),
         Math.min(50,20+fstage*5),1.6*fdur,self.time);
-    }else if(ab==="water"||ab==="ice"){
-      applySlow(target,Math.max(0.28,(ab==="ice"?0.45:0.65)-fstage*0.03),
-        1.8*fdur,self.time);
-      if(ab==="ice"&&Math.random()<0.11*(1+fstage*0.18))
+    }else if(ab==="water"){
+      applySlow(target,Math.max(0.35,(mastery?0.5:0.65)-fstage*0.03),
+        (mastery?2.4:1.6)*fdur,self.time);
+    }else if(ab==="ice"){
+      applySlow(target,Math.max(0.28,0.45-fstage*0.025),1.8*fdur,self.time);
+      if(Math.random()<(mastery?0.20:0.11*m))
         applyHardControl(target,0.8*fdur,self.time);
     }else if(st.zapdos){
       /* Cadeia própria nos 5 alvos; Ataque do Raio só no principal. */
@@ -1558,6 +1635,8 @@ BotSim.prototype.step=function(dt){
           color:"#ffe94d",seed:rand(0,6.28)});
         burstFx(self.fxParticles,target.x,target.y-8,"zapdos",12,
           {speed:230,size:6});
+        self.fxFloats.push({x:target.x,y:target.y-target.size-30,
+          text:"⚡ ATAQUE DO RAIO!",color:"#ffe94d",size:15,life:1.1});
         self.damage(target,st.dmg*2,type);
       }
     }else if(ab==="electric"){
@@ -1565,24 +1644,39 @@ BotSim.prototype.step=function(dt){
           return en!==target&&!en.dead&&coopCanTarget(self.coopUnified?"partner":null,en);
         })
         .sort(function(a,b){return b.dist-a.dist;})
-        .slice(0,1+evoStageOf(fstage)+(fstage>=6?1:0));
-      others.forEach(function(en){self.damage(en,dmg*Math.min(0.88,0.55*(1+fstage*0.06)),type);});
-    }else if(ab==="rock"||ab==="ground"||ab==="dragon"||ab==="normal"){
+        .slice(0,1+evoStageOf(fstage)+(fstage>=6?1:0)+(mastery?1:0));
+      var chainFactor=Math.min(0.88,(mastery?0.70:0.55)*(1+fstage*0.06));
+      others.forEach(function(en){self.damage(en,dmg*chainFactor,type);});
+    }else if(ab==="rock"||ab==="ground"||ab==="dragon"){
+      var areaRadius=(ab==="rock"?78:ab==="ground"?76:70)+fstage*7+
+        (mastery?30:0);
+      var areaFactor=Math.min(0.92,(mastery?0.8:0.6)*(1+fstage*0.06));
       self.enemies.slice().forEach(function(en){
         var areaDist=self.coopUnified
           ?Math.hypot(en.x-target.x,en.y-target.y)
           :Math.abs(en.dist-target.dist);
         if(en!==target&&!en.dead&&coopCanTarget(self.coopUnified?"partner":null,en)&&
-           areaDist<90+fstage*7)
-          self.damage(en,dmg*Math.min(0.92,0.55*(1+fstage*0.06)),type);
+           areaDist<areaRadius)
+          self.damage(en,dmg*areaFactor,type);
       });
-    }else if(ab==="psychic"||ab==="fairy"){
-      if(Math.random()<(ab==="fairy"?0.16:0.15)*(1+fstage*0.18)){
-        applyHardControl(target,0.9*fdur,self.time);
-        applyPushback(target,27*(1+fstage*0.12),self.time);
+    }else if(ab==="psychic"){
+      if(Math.random()<(mastery?0.24:0.15*m)){
+        applyHardControl(target,1*fdur,self.time);
+        applyPushback(target,(mastery?42:27)*(1+fstage*0.12),self.time);
       }
+    }else if(ab==="fairy"){
+      if(Math.random()<(mastery?0.26:0.16*m))
+        applyHardControl(target,0.9*fdur,self.time);
+    }else if(ab==="steel"){
+      target.vulnRate=mastery?0.12:0.08;
+      target.vulnStacks=self.time<target.vulnUntil
+        ?Math.min((mastery?8:5)+fstage,target.vulnStacks+1):1;
+      target.vulnUntil=self.time+3*fdur;
+    }else if(ab==="normal"){
+      if(Math.random()<Math.min(0.55,(mastery?0.35:0.2)*m))
+        self.damage(target,dmg*0.9,type);
     }else if(ab==="flying"){
-      applyPushback(target,21*(1+fstage*0.12),self.time);
+      applyPushback(target,(mastery?36:24)*(1+fstage*0.12),self.time);
     }
     if(self.kills>killsBefore&&isFurySpecies(species)&&
        tb.guardianSwiftChance&&Math.random()<tb.guardianSwiftChance)

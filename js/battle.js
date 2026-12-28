@@ -831,11 +831,11 @@ function playerHeroSide(scaleOverride){
     enemyPos:function(e){return enemyPos(e);},
     pathLen:function(){return G.mode==="coop"?COOP_LEAK_DIST:pathLen;},
     healHeart:function(){
-      if(G.lives<G.maxLives){
-        G.lives++;
-        addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"+1 ❤️","#7bf0a8",18);
-        if(G.mode==="pvp"&&window.PVP)PVP.onLocalHeartsChanged();
-      }
+      if(!G||G.over||G.lives<=0||G.lives>=G.maxLives)return false;
+      G.lives=Math.min(G.maxLives,G.lives+1);
+      addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"+1 ❤️ Venusaur","#7bf0a8",18);
+      if(G.mode==="pvp"&&window.PVP)PVP.onLocalHeartsChanged();
+      return true;
     },
     refundHeroCd:function(frac){
       G.hero.abilityCd=Math.max(0,
@@ -2103,7 +2103,7 @@ function zapdosBankProfessorCharge(state,tb){
 function zapdosGainCharge(board,state,u,tb,rng){
   rng=rng||Math.random;tb=tb||emptyTalentBonuses();
   var out={gained:false,extra:false,overloadedTo:null,lost:false,
-    becameCharged:false,professorCharge:false};
+    becameCharged:false,professorCharge:false,unit:u};
   if(!u||!isZapdosSpecies(u.species))return out;
   initZapdosUnit(u);
   var wasCharged=zapdosIsCharged(u);
@@ -2244,6 +2244,36 @@ function notifyPlayerZapdosFusion(cell,excludeUnit,involvedZapdos){
     addFloat(ctr.x,ctr.y-66,zapdosIsCharged(u)?"⚡":
       "⚡ "+(u.zapdosCharges||0)+"/"+zapdosMaxCharges(u),"#ffe94d",15);
   });
+  /* Talentos de dano do Zapdos com sinal (1.91): sem isso Cadeia,
+     Alta Tensão, Sobrecarga e Megawatt só mudavam número escondido
+     e pareciam não funcionar. */
+  ev.gains.forEach(function(gain){
+    if(gain.overloadedTo){
+      var o=cellCenter(gain.overloadedTo.c,gain.overloadedTo.r);
+      addFloat(o.x,o.y-88,"🔋 Sobrecarga!","#7dd3fc",15);
+    }
+    if(gain.extra){
+      var m=cellCenter(gain.unit?gain.unit.c:cell.c,
+        gain.unit?gain.unit.r:cell.r);
+      addFloat(m.x,m.y-88,"⚡ Megawatt +20%!","#ffe94d",15);
+    }
+    if(gain.becameCharged&&ctx.tb.zapdosHighVoltage){
+      var info=zapdosAttackInfo(G.board,ctx.state,
+        gain.overloadedTo||ev.chargedUnits[0],ctx.tb,G.time);
+      if(info.altaBonus>0)
+        addFloat(G.hero.x+42,G.hero.y-112,"🌩️ Alta Tensão +"+
+          Math.round(info.altaBonus*100)+"%","#7dd3fc",15);
+    }
+  });
+  if(ctx.tb.zapdosChain&&ev.chargedUnits.length){
+    var cInfo=zapdosAttackInfo(G.board,ctx.state,
+      ev.chargedUnits[0],ctx.tb,G.time);
+    if(cInfo.chainBonus>0){
+      var cc=cellCenter(ev.chargedUnits[0].c,ev.chargedUnits[0].r);
+      addFloat(cc.x,cc.y-88,"⛓️ Cadeia +"+
+        Math.round(cInfo.chainBonus*100)+"%","#7dd3fc",14);
+    }
+  }
   ev.cleansed.forEach(function(u){
     var ctr=cellCenter(u.c,u.r);
     addFloat(ctr.x,ctr.y-86,"🧪 Eletrólise!","#7dd3fc",15);
@@ -3297,7 +3327,8 @@ function applyHit(e,proj){
         factor:Math.max(splashFx.factor,extra.factor)}
       :extra;
   });
-  if(splashFx&&ab!=="rock"&&ab!=="dragon"&&ab!=="ground"){
+  if(splashFx&&ab!=="rock"&&ab!=="dragon"&&ab!=="ground"&&
+     !(ab==="zapdos"&&(proj.zapdosChainIndex||0)>0)){
     burstFx(G.particles,e.x,e.y,proj.style||attackStyleFor(proj.species,type,ab),(proj.harmony||proj.fury)?14:9,{speed:225});
     G.enemies.slice().forEach(function(o){
       if(o!==e&&!o.dead&&coopCanTarget("player",o)&&
@@ -3762,10 +3793,11 @@ function update(dt){
           ability:st.zapdos?"zapdos":st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,
           dmg:st.dmg*zapFactor,speed:620,species:u.species,
           style:style,ang:ang,seed:rand(0,6.28),
-          /* applyHit soma tb.critChance de novo: no Zapdos o
-             projétil leva só o restante para o total bater. */
-          critChance:st.zapdos?Math.max(0,(st.critChance||0)-
-            ((st.talentFx&&st.talentFx.critChance)||0)):(st.critChance||0),
+          /* applyHit soma tb.critChance: o projétil leva só o
+             restante (antes só o Zapdos descontava e o talento de
+             crítico das outras cartas valia em dobro no jogador). */
+          critChance:Math.max(0,(st.critChance||0)-
+            ((st.talentFx&&st.talentFx.critChance)||0)),
           critDmgMul:st.critDmgMul||2,bonusDmg:(st.bonusDmg||0)*zapFactor,
           zapdosChainIndex:st.zapdos?ti:-1,zapdosFactor:zapFactor,
           zapdosLightning:!!(st.zapdos&&ti===0&&zapdosLightning),

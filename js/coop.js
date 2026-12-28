@@ -2060,7 +2060,9 @@ var COOP={
             sim.board[toC+","+toR]);
           if(sim.heroFx)heroFxOnFusion(sim.heroSide(),
             {c:toC,r:toR},sim.board[toC+","+toR],pairBubble);
-          sim.gainMana(5+(botTalentBonuses(profile,newSpecies).mergeMana||0));
+          sim.gainMana(5+Math.max(
+            botTalentBonuses(profile,from.species).mergeMana||0,
+            botTalentBonuses(profile,to.species).mergeMana||0));
           if(signFusion)sim.triggerArticunoFusion(newStage);
           sim.notifyZapdosFusion({c:toC,r:toR},sim.board[toC+","+toR],
             isZapdosSpecies(from.species)||isZapdosSpecies(to.species)||

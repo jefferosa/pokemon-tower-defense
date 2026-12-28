@@ -57,7 +57,7 @@ pikachu:[
 ],
 venusaur:[
  HS("steal","🌿","Roubo de Seiva",
-   "Ao ativar, raízes prendem e envenenam todos os monstros e, por alguns segundos, você rouba parte da mana recebida pelo outro jogador de todas as fontes no PvP. No cooperativo, copia parte da mana que o parceiro recebe; na campanha, copia parte da sua própria mana de abates. Durante o efeito, sua mana recebida aumenta.",
+   "Ao ativar, raízes prendem e envenenam todos os monstros, o cristal recupera 1 coração (se faltar algum; no máximo 1 coração a cada 60s) e, por alguns segundos, você rouba parte da mana recebida pelo outro jogador de todas as fontes no PvP. No cooperativo, copia parte da mana que o parceiro recebe; na campanha, copia parte da sua própria mana de abates. Durante o efeito, sua mana recebida aumenta.",
    "O aumento de mana recebida durante o efeito sobe para +25%.",
    [HP("stealPct","🧪","Mana roubada/copiada",12,1.2,15,"pct"),
     HP("bonusDur","⏱️","Duração do bônus",6,0.5,10,"sec"),
@@ -726,7 +726,15 @@ function heroFxActivate(side){
           applySlow(e,0.35,3.8,time);
       }
     });
-    if(hero.id==="venusaur"&&side.healHeart)side.healHeart();
+    /* Coração do Venusaur (1.91): fonte legítima e única de cura,
+       com trava de 60s por lado — sem isso o bot (que ativa sozinho
+       na hora certa) recuperava 1 coração a cada ~27s para sempre,
+       sem nenhum sinal visual no tabuleiro dele. Só consome a trava
+       se o coração realmente voltou. */
+    if(hero.id==="venusaur"&&side.healHeart&&
+       time>=(fx.heartHealReadyAt||0)){
+      if(side.healHeart())fx.heartHealReadyAt=time+60;
+    }
     if(fx.invested>=60){
       fx.secretBuffUntil=time+heroFxVal(fx,"secret","duration",6);
       fx.secretBuffDmg=heroFxVal(fx,"secret","dmgBuff")/100;

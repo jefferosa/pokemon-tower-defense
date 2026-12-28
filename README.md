@@ -2404,3 +2404,17 @@ Gargalos achados e corrigidos, sem mudar regra nem visual:
 
 Atualização obrigatória 1.95, contentVersion 96, sem APK novo
 e sem SQL novo. FPS real só confirma no aparelho do Jefferson.
+
+## Coleção ordenada (1.96)
+
+Pedido de Jefferson (28/12/2026): a grade da Coleção fica sempre
+ordenada — cartas liberadas todas pra cima, agrupadas por raridade
+(comum, rara, épica, lendária); cartas bloqueadas no final, também
+agrupadas por raridade na mesma ordem. Dentro de cada grupo: arena
+da carta, depois o índice do elenco (ordem estável). A mesma
+ordenação vale para a grade de Heróis (liberados por raridade,
+bloqueados no final por raridade, ordem do elenco dentro do grupo).
+Só exibição: nível, cópias, decks e save não mudam. Baús e loja
+não são coleção do jogador e mantêm a ordem própria.
+Atualização obrigatória 1.96, contentVersion 97, sem APK novo
+e sem SQL novo.

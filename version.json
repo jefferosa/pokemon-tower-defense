@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Xerneas refeito em chibi de verdade: cabeça enorme, chifres grandes e corpinho curto, bem visível na casa (base, Oráculo e União com a Natureza).",
-  "contentVersion": 85,
-  "contentVersionName": "1.84",
+  "changelog": "Bot mais inteligente e forte: deck montado com sinergia, funde e sobe as cartas certas, usa habilidades na hora do chefe e reage mais rápido nas arenas altas.",
+  "contentVersion": 86,
+  "contentVersionName": "1.85",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.84"
+  "version": "1.85"
 }

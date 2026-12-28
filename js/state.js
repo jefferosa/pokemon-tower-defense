@@ -89,6 +89,28 @@ function copiesToNext(level,idx){
   var table=CARD_COPIES_TO_NEXT[rarity]||CARD_COPIES_TO_NEXT.comum;
   return table[level]||999;
 }
+/* Cópias que ainda faltam para a carta chegar ao nível máximo
+   (15), a partir do nível/cópias atuais: soma da tabela de
+   CARD_COPIES_TO_NEXT do nível atual até o 14, menos as cópias
+   já guardadas. Carta ainda bloqueada conta do nível em que ela
+   nasce (lendária no 7 — 36 cópias do 7 ao 15; as demais no 1).
+   Quem já tem cópias suficientes para o máximo (ou já está no
+   15) não precisa de mais cópia: sai dos sorteios de baú/loja/
+   recompensa para não ganhar cópia inútil (1.79). */
+function copiesNeededToMax(idx){
+  var sp=SPECIES[idx]; if(!sp)return 0;
+  var st=META.cards[idx]||{unlocked:false,level:1,copies:0};
+  var start=st.unlocked?Math.max(1,st.level||1)
+    :(sp.rarity==="lendario"?LEGENDARY_START_LEVEL:1);
+  if(start>=COLLECTION_MAX)return 0;
+  var table=CARD_COPIES_TO_NEXT[sp.rarity]||CARD_COPIES_TO_NEXT.comum;
+  var total=0;
+  for(var lv=start;lv<COLLECTION_MAX;lv++)total+=table[lv]||0;
+  return Math.max(0,total-(st.unlocked?(st.copies||0):0));
+}
+function cardNeedsCopies(idx){
+  return copiesNeededToMax(idx)>0;
+}
 function cardUpgradeCost(idx,level){
   if(level>=COLLECTION_MAX)return 0;
   var rarity=SPECIES[idx]?SPECIES[idx].rarity:"comum";

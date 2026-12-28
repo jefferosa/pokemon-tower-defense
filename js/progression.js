@@ -183,20 +183,40 @@ function grantReward(rw){
        entre as liberadas NAQUELA arena, incluindo o Charizard
        Lendário na Arena 10+. Repetida vira cópias; nova entra Nv. 7. */
     var pool=SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){
-      return SPECIES[idx].rarity==="lendario"&&speciesArena(idx)<=rw.arenaN;
+      return SPECIES[idx].rarity==="lendario"&&speciesArena(idx)<=rw.arenaN&&
+        cardNeedsCopies(idx);
     });
+    if(!pool.length){
+      grantCoreChoiceChests(1);
+      return "👑 Baú lendário da Arena "+rw.arenaN+
+        ": suas lendárias já têm cópias para o máximo — virou 1 baú de escolha de núcleo (abra na setinha verde)";
+    }
     var rewards3=[];grantCard(pick(pool),1,rewards3);
     return "👑 Baú lendário da Arena "+rw.arenaN+": "+SPECIES[rewards3[0].idx].names[0]+
       (rewards3[0].isNew?" (NOVO! Carta lendária desbloqueada já no Nv. "+LEGENDARY_START_LEVEL+"!)"
         :" ×1 cópia");
   }
   if(rw.kind==="cardSpecific"){
+    if(!cardNeedsCopies(rw.idx)){
+      grantCoreChoiceChests(1);
+      return "👑 "+SPECIES[rw.idx].names[0]+
+        " já tem cópias para o máximo — virou 1 baú de escolha de núcleo (abra na setinha verde)";
+    }
     var rewards2=[];grantCard(rw.idx,rw.qty||1,rewards2);
     return "👑 "+SPECIES[rw.idx].names[0]+" ×"+rewards2[0].qty+
       (rewards2[0].isNew?" (NOVO! Carta lendária desbloqueada já no Nv. "+LEGENDARY_START_LEVEL+"!)":"");
   }
   if(rw.kind==="card"){
     var pool=poolForRarity(rw.rarity||"comum",rw.source);
+    if(rw.idx==null&&!pool.length){
+      META.coins+=2000;
+      return "🪙 Suas cartas já têm cópias para o máximo — prêmio convertido em 2.000 moedas";
+    }
+    if(rw.idx!=null&&!cardNeedsCopies(rw.idx)){
+      if(!pool.length){META.coins+=2000;
+        return "🪙 Suas cartas já têm cópias para o máximo — prêmio convertido em 2.000 moedas";}
+      rw={kind:"card",rarity:rw.rarity,qty:rw.qty,source:rw.source};
+    }
     var rewards=[];grantCard(rw.idx!=null?rw.idx:pick(pool),rw.qty,rewards);
     return "🎴 "+SPECIES[rewards[0].idx].names[0]+" ×"+formatNumber(rewards[0].qty)+
       (rewards[0].isNew?(rewards[0].rarity==="lendario"
@@ -219,37 +239,51 @@ function grantReward(rw){
   if(rw.kind==="chest"){
     /* Baú do passe/missão: entrega o conteúdo sem cobrar preço. */
     var parts=[];
-    var slots=rw.chestId==="mestre"?8:rw.chestId==="grande"?5:3;
-    var copyQty=rw.chestId==="mestre"?{comum:50,raro:20,epico:5,lendario:1}
+    var slots=rw.chestId==="mestre"?5:rw.chestId==="grande"?5:3;
+    var copyQty=rw.chestId==="mestre"?{comum:12,raro:6,epico:2,lendario:1}
       :rw.chestId==="grande"?{comum:30,raro:12,epico:3,lendario:1}
       :{comum:20,raro:8,epico:2,lendario:1};
-    var legendaryHit=rw.chestId==="mestre"&&currentArena().n>=2&&Math.random()<0.05;
+    var legendaryHit=rw.chestId==="mestre"&&currentArena().n>=2&&Math.random()<0.30;
     var seen={};
     for(var i=0;i<slots;i++){
-      var rarity=(legendaryHit&&i===slots-1)?"lendario"
-        :rollRarity({lendarioW:rw.chestId==="mestre"?0:0.003,
-          epicoW:rw.chestId==="mestre"?0.32:0.14,raroW:0.38});
+      if(legendaryHit&&i===slots-1){
+        var legIdx=pickSpecialLegendary("mestre");
+        if(legIdx==null){
+          grantCoreChoiceChests(1);
+          parts.push("🎁 1 baú de escolha de núcleo (lendárias já têm cópias para o máximo)");
+          continue;
+        }
+        seen[legIdx]=(seen[legIdx]||0)+1;
+        parts.push(grantReward({kind:"card",rarity:"lendario",idx:legIdx,
+          source:"mestre",qty:1}));
+        continue;
+      }
+      var rarity=rollRarity({lendarioW:rw.chestId==="mestre"?0:0.003,
+        epicoW:rw.chestId==="mestre"?0.32:0.14,raroW:0.38});
       var pool=poolForRarity(rarity,rw.chestId==="mestre"?"mestre":null);
-      var idx=pick(pool);
-      for(var t=0;t<12&&(seen[idx]||0)>=2;t++)idx=pick(pool);
-      if((seen[idx]||0)>=2&&rarity!=="lendario"){
-        var downs=rarity==="epico"?["raro","comum"]:["comum"];
-        for(var d=0;d<downs.length&&(seen[idx]||0)>=2;d++){
-          var downPool=poolForRarity(downs[d],
+      if(!pool.length){
+        META.coins+=2000;
+        parts.push("🪙 2.000 moedas (cartas já têm cópias para o máximo)");
+        continue;
+      }
+      var candidates=pool.filter(function(x){return (seen[x]||0)<2;});
+      if(!candidates.length){
+        var downs=rarity==="epico"||rarity==="lendario"?["raro","comum"]:["comum"];
+        for(var d=0;d<downs.length&&!candidates.length;d++)
+          candidates=poolForRarity(downs[d],
             rw.chestId==="mestre"?"mestre":null)
             .filter(function(x){return (seen[x]||0)<2;});
-          if(downPool.length)idx=pick(downPool);
-        }
       }
+      var idx=pick(candidates.length?candidates:pool);
       seen[idx]=(seen[idx]||0)+1;
       var realRarity=SPECIES[idx].rarity;
       parts.push(grantReward({kind:"card",rarity:realRarity,idx:idx,
         source:rw.chestId==="mestre"?"mestre":null,
         qty:copyQty[realRarity]||1}));
     }
-    if(Math.random()<(rw.chestId==="mestre"?0.7:rw.chestId==="grande"?0.4:0.15))
+    if(Math.random()<(rw.chestId==="mestre"?0.35:rw.chestId==="grande"?0.4:0.15))
       parts.push(grantReward({kind:"equipment",rarity:rollEquipmentRarity(rw.chestId==="mestre"?1:0.4)}));
-    parts.push(grantReward({kind:"coins",qty:rw.chestId==="mestre"?6000:rw.chestId==="grande"?2500:1000}));
+    parts.push(grantReward({kind:"coins",qty:rw.chestId==="mestre"?1500:rw.chestId==="grande"?2500:1000}));
     return "🧰 "+(rw.name||"Baú")+": "+parts.join(" · ");
   }
   return rewardText(rw);

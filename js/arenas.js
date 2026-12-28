@@ -162,7 +162,12 @@ function obtainablePool(rarity,source){
     if(SPECIES[idx].masterOnly&&source!=="lendario"&&
        !(window.ADMIN&&ADMIN.enabled))return false;
     if(window.ADMIN&&ADMIN.enabled)return true;
-    return speciesArena(idx)<=currentArena().n;
+    if(speciesArena(idx)>currentArena().n)return false;
+    /* Carta que já tem cópias suficientes para o Nv. 15 (ou já
+       está nele) sai do sorteio: nada de cópia inútil (1.79).
+       Vale baús, loja, recompensas, PvP e Cooperativo, pois
+       todos sorteiam por aqui. */
+    return cardNeedsCopies(idx);
   });
 }
 /* Pool para uma raridade sorteada, com queda justa: se a raridade
@@ -171,11 +176,19 @@ function obtainablePool(rarity,source){
    qualquer. A partir da Arena 2 já há 1 épico e 1 lendário no
    sorteio, e o elenco cresce arena a arena. */
 function poolForRarity(rarity,source){
-  var pool=obtainablePool(rarity,source);
-  if(!pool.length&&rarity==="lendario")pool=obtainablePool("epico",source);
-  if(!pool.length&&(rarity==="lendario"||rarity==="epico"))pool=obtainablePool("raro",source);
-  if(!pool.length)pool=obtainablePool(null,source);
-  return pool;
+  /* Desce um degrau de cada vez (lendário→épico→raro→comum)
+     quando a raridade sorteada não tem carta liberada na arena
+     ou todas as dela já estão maximizáveis. Se nem comum tiver
+     carta útil, devolve [] e quem chamou converte o prêmio
+     (ouro/baú de escolha de núcleo), sem travar. */
+  var chain={lendario:["lendario","epico","raro","comum"],
+    epico:["epico","raro","comum"],raro:["raro","comum"],
+    comum:["comum"]}[rarity]||[rarity];
+  for(var i=0;i<chain.length;i++){
+    var pool=obtainablePool(chain[i],source);
+    if(pool.length)return pool;
+  }
+  return [];
 }
 /* Cartas que estreiam numa arena (para mostrar no hub/modal). */
 function speciesUnlockedAtArena(arenaN){

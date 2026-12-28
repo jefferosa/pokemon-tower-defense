@@ -214,13 +214,20 @@ function coopPendingChapterChests(){
    na Arena 1. Nada de equipamento, herói, outras cartas, ouro,
    cristais ou fragmentos neste baú. */
 function coopLegendaryPool(){
+  /* Qualquer lendária, sem filtro de arena — mas só as que
+     ainda precisam de cópias para o máximo (1.79). */
   return SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){
-    return SPECIES[idx].rarity==="lendario";
+    return SPECIES[idx].rarity==="lendario"&&cardNeedsCopies(idx);
   });
 }
 function grantCoopLegendaryChest(){
+  var pool=coopLegendaryPool();
+  if(!pool.length){
+    grantCoreChoiceChests(1);
+    return "suas lendárias já têm cópias para o máximo — virou 1 baú de escolha de núcleo (abra na setinha verde)";
+  }
   var rewards=[];
-  grantCard(pick(coopLegendaryPool()),1,rewards);
+  grantCard(pick(pool),1,rewards);
   var rw=rewards[0];
   return "1 carta lendária garantida: "+SPECIES[rw.idx].names[0]+
     (rw.isNew?" (NOVO! Carta lendária desbloqueada já no Nv. "+

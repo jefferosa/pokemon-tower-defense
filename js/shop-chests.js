@@ -11,17 +11,24 @@
    Lendário (masterOnly) só no Baú Lendário da loja (Arena 10+),
    em oferta direta raríssima e caríssima e no Passe Nv. 30. */
 /* Núcleos de elemento são RAROS em baú: comum quase nunca traz
-   (3%), Grande 12% (1), Lendário 50% (2) e Mestre 35% (2) — sempre
+   (3%), Grande 12% (1), Lendário 20% (1) e Mestre 15% (1) — sempre
    de elemento aleatório. O caminho principal é missão difícil,
-   passe (níveis altos) e subir de arena (baú de escolha). */
+   passe (níveis altos) e subir de arena (baú de escolha).
+   1.79: Baú Lendário 50% e Baú Mestre 30% de carta lendária por
+   baú; em troca os outros itens caíram bastante (menos cartas,
+   cópias, herói, equipamento e núcleo). Carta que já tem cópias
+   para o Nv. 15 sai do sorteio (cardNeedsCopies); pool vazio
+   desce de raridade e, sem nenhuma carta útil, o espaço vira
+   ouro — acerto lendário sem lendária útil vira 1 baú de
+   escolha de núcleo. */
 /* Herói em baú segue a raridade: comum/raro aparecem, épico é
    incomum e lendário só no Baú Mestre, com chance baixíssima.
    heroRarityW = pesos da raridade quando o herói sai. */
 var CHESTS=[
   {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:1000, slots:3,  lendarioW:0.001, epicoW:0.10, raroW:0.32, heroChance:0.03, heroRarityW:{comum:75,raro:25}, copyQty:{comum:20,raro:8,epico:2,lendario:1},   coreChance:0.03, coreQty:1, equipChance:0.18, equipBoost:0,   desc:"3 cartas · cópias por carta: comum ×20 · rara ×8 · épica ×2 · 🎒 às vezes · herói 3% · 🔮 núcleo 3%"},
   {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  lendarioW:0.004, epicoW:0.24, raroW:0.40, heroChance:0.12, heroRarityW:{comum:25,raro:65,epico:10}, copyQty:{comum:30,raro:12,epico:3,lendario:1}, coreChance:0.12, coreQty:1, equipChance:0.45, equipBoost:0.5, desc:"6 cartas · 1 épico garantido (Arena 2+) · cópias: comum ×30 · rara ×12 · épica ×3 · 🎒 provável · herói 12% · 🔮 núcleo 12%"},
-  {id:"lendario",name:"Baú Lendário",art:"💎", currency:"gems", price:1000, slots:8, lendarioW:0, epicoW:0.35, raroW:0.40, heroChance:0.20, heroRarityW:{comum:20,raro:55,epico:25}, copyQty:{comum:40,raro:16,epico:4,lendario:1}, coreChance:0.50, coreQty:2, equipChance:0.85, equipBoost:1, minArena:2, legendaryChestChance:0.25, desc:"8 cartas · 2 épicos garantidos · cópias: comum ×40 · rara ×16 · épica ×4 · 🎒 quase certo · herói 20% · 🔮 núcleo 50%"},
-  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:500,  slots:10, lendarioW:0,  epicoW:0.35, raroW:0.42, heroChance:0.35, heroRarityW:{comum:10,raro:50,epico:37,lendario:3}, copyQty:{comum:50,raro:20,epico:5,lendario:1}, coreChance:0.35, coreQty:2, equipChance:0.85, equipBoost:1, legendaryChestChance:0.05, desc:"10 cartas · 2 épicos garantidos (Arena 2+) · cópias: comum ×50 · rara ×20 · épica ×5 · 🎒 quase certo · herói 35% (única chance de herói 👑) · 🔮 núcleo 35%"}
+  {id:"lendario",name:"Baú Lendário",art:"💎", currency:"gems", price:1000, slots:4, lendarioW:0, epicoW:0.35, raroW:0.40, heroChance:0.08, heroRarityW:{comum:20,raro:55,epico:25}, copyQty:{comum:10,raro:5,epico:2,lendario:1}, coreChance:0.20, coreQty:1, equipChance:0.30, equipBoost:1, minArena:2, legendaryChestChance:0.50, desc:"4 cartas · 1 épico garantido · cópias: comum ×10 · rara ×5 · épica ×2 · 🎒 30% · herói 8% · 🔮 núcleo 20%"},
+  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:500,  slots:5, lendarioW:0,  epicoW:0.35, raroW:0.42, heroChance:0.12, heroRarityW:{comum:10,raro:50,epico:37,lendario:3}, copyQty:{comum:12,raro:6,epico:2,lendario:1}, coreChance:0.15, coreQty:1, equipChance:0.35, equipBoost:1, legendaryChestChance:0.30, desc:"5 cartas · 1 épico garantido (Arena 2+) · cópias: comum ×12 · rara ×6 · épica ×2 · 🎒 35% · herói 12% (única chance de herói 👑) · 🔮 núcleo 15%"}
 ];
 function rollHeroRarity(weights){
   var total=0, r;
@@ -85,6 +92,8 @@ function grantCard(idx,qty,rewards){
      onde vier (baú, passe, trilha, carreira, recompensa) — o
      multiplicador de quantidade do baú não vale para ela. */
   if(isLegendaryCard(idx))qty=1;
+  /* Nunca entrega cópia além do que falta para o Nv. 15. */
+  qty=Math.min(qty,Math.max(1,copiesNeededToMax(idx)));
   var st=META.cards[idx], isNew=!st.unlocked;
   st.unlocked=true; st.copies+=qty;
   /* Lendária nova já vem no Nv. 7; repetida só soma cópias para
@@ -104,17 +113,22 @@ function grantHero(rewards,chest){
   st.unlocked=true; if(!isNew)st.copies+=qty;
   rewards.push({kind:"hero",hero:h,qty:qty,isNew:isNew,rarity:h.rarity});
 }
-/* Sorteio de lendário por baú (Lendário 25%, Mestre 5%): 1
-   lendário liberado na arena. No Baú Lendário da Arena 10+ o
-   Charizard Lendário entra como a parte mais rara (5% dos
-   acertos = 1,25% por baú); no Mestre ele não entra. */
+/* Sorteio de lendário por baú (Lendário 50%, Mestre 30%): 1
+   lendário liberado na arena e ainda útil (sem cópias para o
+   máximo). No Baú Lendário da Arena 10+ o Charizard Lendário
+   entra como a parte mais rara (5% dos acertos = 2,5% por
+   baú); no Mestre ele não entra. Se só ele restar útil, o
+   acerto é dele; se nenhuma lendária for útil, devolve null e
+   o acerto vira baú de escolha de núcleo. */
 function pickSpecialLegendary(source){
   var pool=obtainablePool("lendario",source||"lendario");
+  if(!pool.length)return null;
   var charIdx=legendaryCharizardIdx();
   var others=pool.filter(function(idx){return idx!==charIdx;});
+  if(!others.length)return charIdx;
   if(source==="lendario"&&currentArena().n>=10&&pool.indexOf(charIdx)>=0&&Math.random()<0.05)
     return charIdx;
-  return pick(others.length?others:pool);
+  return pick(others);
 }
 function openChest(ch){
   if(ch.minArena&&currentArena().n<ch.minArena){
@@ -124,38 +138,38 @@ function openChest(ch){
   if(ch.currency==="coins"){if(META.coins<ch.price)return;META.coins-=ch.price;if(window.trackCareer)trackCareer("coinsSpent",ch.price);}
   else{if(META.gems<ch.price)return;META.gems-=ch.price;}
   var rewards=[];
-  var guaranteedEpico=currentArena().n>=2?(ch.id==="mestre"||ch.id==="lendario"?2:ch.id==="grande"?1:0):0;
+  var guaranteedEpico=currentArena().n>=2&&ch.id!=="poke"?1:0;
   var legendaryHit=!!ch.legendaryChestChance&&currentArena().n>=2&&
     Math.random()<ch.legendaryChestChance;
-  var seen={};
+  var seen={}, convertedCoreChoice=0, convertedCoinSlots=0;
   for(var i=0;i<ch.slots;i++){
     var rarity=i<guaranteedEpico?"epico":rollRarity(ch);
-    var pool=poolForRarity(rarity,ch.id);
-    var idx;
+    var idx=null;
     if(legendaryHit&&i===ch.slots-1){
       idx=pickSpecialLegendary(ch.id);
+      if(idx==null){convertedCoreChoice++;continue;}
     }else{
-      /* No máximo 2 espaços da mesma carta por abertura: tenta
-         outra carta do pool antes de repetir. */
-      idx=pick(pool);
-      for(var t=0;t<12&&(seen[idx]||0)>=2;t++)idx=pick(pool);
-      if((seen[idx]||0)>=2){
-        /* Pool pequeno (ex.: só Abra épico na Arena 2): em vez de
-           repetir a mesma carta, desce um degrau de raridade. */
-        var downs=rarity==="epico"?["raro","comum"]:["comum"];
-        for(var d=0;d<downs.length&&(seen[idx]||0)>=2;d++){
-          var downPool=poolForRarity(downs[d],ch.id).filter(function(x){return (seen[x]||0)<2;});
-          if(downPool.length)idx=pick(downPool);
-        }
+      /* Pool já sem cartas maximizáveis e com descida de
+         raridade; recalculado a cada espaço, então carta que
+         saturou neste baú sai dos espaços seguintes. */
+      var pool=poolForRarity(rarity,ch.id);
+      if(!pool.length){convertedCoinSlots++;continue;}
+      /* No máximo 2 espaços da mesma carta por abertura. */
+      var candidates=pool.filter(function(x){return (seen[x]||0)<2;});
+      if(!candidates.length){
+        var downs=rarity==="epico"||rarity==="lendario"?["raro","comum"]:["comum"];
+        for(var d=0;d<downs.length&&!candidates.length;d++)
+          candidates=poolForRarity(downs[d],ch.id)
+            .filter(function(x){return (seen[x]||0)<2;});
       }
+      idx=pick(candidates.length?candidates:pool);
     }
     seen[idx]=(seen[idx]||0)+1;
     var realRarity=SPECIES[idx].rarity;
     var qty=(ch.copyQty&&ch.copyQty[realRarity])||1;
     var before=rewards.length;
     grantCard(idx,qty,rewards);
-    /* Duplicata soma na mesma carta da tela, com o teto de
-       2 espaços acima (nada de 4× a mesma épica). */
+    /* Duplicata soma na mesma carta da tela. */
     for(var j=0;j<before;j++){
       if(rewards[j].kind==="card"&&rewards[j].idx===idx){
         rewards[j].qty+=rewards[before].qty;
@@ -163,6 +177,16 @@ function openChest(ch){
         break;
       }
     }
+  }
+  if(convertedCoreChoice){
+    grantCoreChoiceChests(convertedCoreChoice);
+    rewards.push({kind:"coreChoice",qty:convertedCoreChoice,rarity:"lendario"});
+  }
+  if(convertedCoinSlots){
+    var coinPerSlot={poke:500,grande:1000,mestre:2000,lendario:3000}[ch.id]||1000;
+    var convertedCoins=coinPerSlot*convertedCoinSlots;
+    META.coins+=convertedCoins;
+    rewards.push({kind:"coins",qty:convertedCoins,rarity:"comum",converted:true});
   }
   if(Math.random()<ch.heroChance)grantHero(rewards,ch);
   if(Math.random()<(ch.equipChance||0)){
@@ -175,8 +199,8 @@ function openChest(ch){
   }
   if(ch.id==="mestre"){
     /* Sem gemas de bônus: gema é prêmio de arena/missão/passe. */
-    META.coins+=5000;
-    rewards.push({kind:"coins",qty:5000,rarity:"comum"});
+    META.coins+=1500;
+    rewards.push({kind:"coins",qty:1500,rarity:"comum"});
   }
   trackMission("chestOpened",1);
   sfx("chest");
@@ -212,10 +236,16 @@ function openChest(ch){
           }).join("")+'</div>'+
           '<div class="rname">'+coresGotText(rw.got)+'</div>'+
           '<div class="rqty">Núcleo de elemento</div>';
+      }else if(rw.kind==="coreChoice"){
+        d.innerHTML='<div class="reveal-cores">'+coreChoiceIconHTML("core-lg")+'</div>'+
+          '<div class="rname">Baú de escolha de núcleo</div>'+
+          '<div class="rqty">×'+formatNumber(rw.qty)+'</div>'+
+          '<div class="stats">Suas lendárias já têm cópias para o máximo — abra na setinha verde e escolha o elemento</div>';
       }else{
         d.innerHTML='<div class="reveal-emoji">'+(rw.kind==="coins"?"🪙":"💎")+'</div>'+
           '<div class="rname">'+(rw.kind==="coins"?"Moedas":"Gemas")+'</div>'+
-          '<div class="rqty">+'+formatNumber(rw.qty)+'</div>';
+          '<div class="rqty">+'+formatNumber(rw.qty)+'</div>'+
+          (rw.converted?'<div class="stats">Suas cartas já têm cópias para o máximo</div>':"");
       }
     }
     grid.appendChild(d);
@@ -232,16 +262,23 @@ function genShop(){
   var offers=[];
   /* Oferta direta de lendário é rara na vitrine e cara em gemas;
      Charizard Lendário só na Arena 10+, raríssimo e caríssimo. */
-  if(currentArena().n>=10&&Math.random()<0.01){
+  if(currentArena().n>=10&&cardNeedsCopies(legendaryCharizardIdx())&&Math.random()<0.01){
     offers.push({kind:"card",idx:legendaryCharizardIdx(),qty:1,
       currency:"gems",price:1500,sold:false});
   }
   for(var i=offers.length;i<3;i++){
     var rarity=rollRarity({lendarioW:0.02,epicoW:0.18,raroW:0.38});
     var pool=poolForRarity(rarity);
+    if(!pool.length){
+      /* Todas as cartas já têm cópias para o máximo: a oferta
+         vira moedas em vez de cópia inútil. */
+      offers.push({kind:"coins",qty:10000,currency:"gems",price:20,sold:false});
+      continue;
+    }
     var idx=pick(pool);
     rarity=SPECIES[idx].rarity;
-    var qty=rarity==="lendario"?1:rarity==="epico"?6:rarity==="raro"?25:60;
+    var qty=Math.min(rarity==="lendario"?1:rarity==="epico"?6:rarity==="raro"?25:60,
+      Math.max(1,copiesNeededToMax(idx)));
     var price=rarity==="lendario"?600:rarity==="comum"?2500:rarity==="raro"?4000:8000;
     offers.push({kind:"card",idx:idx,qty:qty,
       currency:rarity==="lendario"?"gems":"coins",price:price,sold:false});
@@ -335,12 +372,18 @@ function renderShop(){
 }
 function buyOffer(off){
   if(off.sold)return;
+  if(off.kind==="card"&&!cardNeedsCopies(off.idx)){
+    off.sold=true;
+    toast("⭐ "+SPECIES[off.idx].names[0]+" já tem cópias para o nível máximo — oferta retirada, nada cobrado.");
+    renderMeta(); return;
+  }
   if(off.currency==="coins"){if(META.coins<off.price)return;META.coins-=off.price;if(window.trackCareer)trackCareer("coinsSpent",off.price);}
   else{if(META.gems<off.price)return;META.gems-=off.price;}
   off.sold=true;
   if(off.kind==="card"){
     /* Comprar lendária repetida também é 1 cópia só. */
-    var qty=isLegendaryCard(off.idx)?1:off.qty;
+    var qty=Math.min(isLegendaryCard(off.idx)?1:off.qty,
+      Math.max(1,copiesNeededToMax(off.idx)));
     var st=META.cards[off.idx], isNew=!st.unlocked;
     st.unlocked=true; st.copies+=qty;
     applyLegendaryStartLevel(off.idx,st);

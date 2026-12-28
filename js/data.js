@@ -640,7 +640,7 @@ function speciesObtainText(idx){
     return "👑 Carta lendária raríssima: pode vir no Baú Lendário do Cooperativo "+
       "(Andar 6 e múltiplos de 6 — 1 carta lendária garantida, pode vir qualquer lendária), "+
       "com chance bem pequena no Baú Lendário da loja a partir da Arena 10 "+
-      "(💎 1.000, 25% de vir um lendário — ele é a parte mais rara desse sorteio), em oferta direta raríssima "+
+      "(💎 1.000, 50% de vir um lendário — ele é a parte mais rara desse sorteio, 2,5% por baú), em oferta direta raríssima "+
       "e caríssima na loja (💎 1.500) e como recompensa do Passe de Batalha nível 30. "+
       "Não é recompensa por subir de arena e não sai em baú comum. "+
       "É uma carta separada do Charmander comum, que continua evoluindo em batalha. "+
@@ -650,7 +650,7 @@ function speciesObtainText(idx){
       "(Andar 6 e múltiplos de 6 — 1 carta lendária garantida, pode vir qualquer lendária, de qualquer arena). "+
       "Nos baús comuns, a partir da Arena "+sp.arena+" pode ser adquirida por sorte "+
       "(chance pequena, que sobe com a arena e com a qualidade do baú; o Baú Lendário da loja, 💎 1.000, "+
-      "tem 25% de chance de trazer um lendário) ou comprando na loja por preço alto (💎 600, oferta rara). "+
+      "tem 50% de chance de trazer um lendário; o Baú Mestre, 💎 500, tem 30%) ou comprando na loja por preço alto (💎 600, oferta rara). "+
       "Não é recompensa por subir de arena. "+
       "Pela raridade de obtenção, já vem no nível de coleção 7 ao ser adquirida.";
   if(sp.rarity==="epico")

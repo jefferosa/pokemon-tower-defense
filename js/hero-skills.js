@@ -509,7 +509,7 @@ function heroFxLaunchFlask(side){
         if(fx.heroId==="venusaur"&&typeof applyHardControl==="function")
           applyHardControl(e,0.5,time);
         if(fx.heroId==="blastoise"&&typeof applyPushback==="function"){
-          applyPushback(e,45,time);
+          applyPushback(e,45,time,{guaranteed:true});
           var pos=side.enemyPos(e);e.x=pos.x;e.y=pos.y;
         }
       }
@@ -719,7 +719,7 @@ function heroFxActivate(side){
       }else{
         var push=heroFxVal(fx,"steal","push",60)*(fx.extra80?2:1);
         if(typeof applyPushback==="function"){
-          applyPushback(e,push,time);
+          applyPushback(e,push,time,{guaranteed:true});
           var p=side.enemyPos(e);e.x=p.x;e.y=p.y;
         }
         if(typeof applySlow==="function")
@@ -779,7 +779,7 @@ function heroFxActivate(side){
     alive.forEach(function(e){
       if(e.dead)return;
       if(typeof applyPushback==="function"){
-        applyPushback(e,90,time);
+        applyPushback(e,90,time,{guaranteed:true});
         var p=side.enemyPos(e);e.x=p.x;e.y=p.y;
       }
       if(typeof applySlow==="function")applySlow(e,0.45,3.2,time);

@@ -390,6 +390,13 @@ function startWave(){
     var type=pick(p.types);
     G.spawnQueue.push(makeEnemySpec(type,pick(ENEMIES[type]),kind,baseHp));
   }
+  /* Mini-chefe nas ondas normais (2.03), junto dos monstros:
+     bem mais HP que o comum, habilidade própria, não é o chefe
+     da fase. Um por onda a partir da onda 4. */
+  if(G.wave>=4&&typeof coopMinibossSpec==="function"){
+    var mini=coopMinibossSpec(G.phase*7+G.wave,7,baseHp,1);
+    G.spawnQueue.splice(Math.floor(G.spawnQueue.length/2),0,mini);
+  }
   if(isBossWave){
     G.spawnQueue.push(makeEnemySpec(p.bossType,{name:p.boss,dex:p.bossDex},"boss",baseHp*22));
   }
@@ -427,6 +434,11 @@ function spawnEnemy(spec){
       coopBossInitEnemy(e,spec,G?G.time:0);
   }
   if(spec.coopMinionOf)e.coopMinionOf=spec.coopMinionOf;
+  if(spec.miniKind){
+    e.miniKind=spec.miniKind;e.spawnedAt=G?G.time:0;
+    e.abilityIcon=spec.abilityIcon;e.abilityLabel=spec.abilityLabel;
+    e.abilityShort=spec.abilityShort;e.abilityDesc=spec.abilityDesc;
+  }
   if(spec.bossId){
     e.bossId=spec.bossId;e.bossN=spec.bossN;e.baseHp=spec.baseHp;
     e.absorbedCount=spec.absorbedCount||0;e.absorbedHp=spec.absorbedHp||0;
@@ -441,7 +453,7 @@ function spawnEnemy(spec){
      verdade (no mapa único, só o chefe do seu fluxo anuncia; o do
      parceiro nasce junto, marcado com 🤝). No PvP quem anuncia é
      spawnBossForMe (com a absorção). */
-  if((e.kind==="boss"||e.kind==="miniboss")&&!spec.bossId&&G.mode!=="pvp"&&
+  if(e.kind==="boss"&&!spec.bossId&&G.mode!=="pvp"&&
      e.side!=="partner"){
     showBossAnnounce({kind:e.kind,name:e.name,dex:e.dex,
       detail:(e.abilityIcon?e.abilityIcon+" "+e.abilityShort+" · ":"")+
@@ -492,7 +504,11 @@ function spawnEnemy(spec){
 }
 
 /* ================= COMBATE ================= */
-/* Resistência a empurrão: TODO monstro recebe só uma fração do
+/* Resistência a empurrão (2.03): empurrão tem CHANCE de pegar
+   por acerto (a fonte declara a chance: Voador 35%/45% com
+   maestria, talento 30%, confusão já rolou a chance dela,
+   herói sempre tenta) e a chance cai contra tanque/mini-chefe/
+   chefão. Pegando, TODO monstro recebe só uma fração do
    empurrão (comum 35%, rápido 45%, tanque 25%, mini-chefe 8%,
    chefão 5%) e tem um
    limite de recuo que se recupera aos poucos (retornos decrescentes):
@@ -503,15 +519,30 @@ function spawnEnemy(spec){
    avançando pelo caminho. Vale para cartas, talentos e heróis, nos
    dois tabuleiros do PvP, campanha e cooperativo. */
 var PUSH_RESISTANCE={
-  normal:  {fraction:0.35,burst:20,regen:7},
-  fast:    {fraction:0.45,burst:24,regen:9},
-  tank:    {fraction:0.25,burst:14,regen:6},
-  miniboss:{fraction:0.08,burst:12,regen:4.5},
-  boss:    {fraction:0.05,burst:9,regen:3}
+  normal:  {fraction:0.35,burst:20,regen:7,chanceMul:1},
+  fast:    {fraction:0.45,burst:24,regen:9,chanceMul:1},
+  tank:    {fraction:0.25,burst:14,regen:6,chanceMul:0.8},
+  miniboss:{fraction:0.08,burst:12,regen:4.5,chanceMul:0.55},
+  boss:    {fraction:0.05,burst:9,regen:3,chanceMul:0.35}
 };
-function applyPushback(e,amount,now){
+/* opts: {chance:0..1 da fonte (padrão 35%), guaranteed:true p/
+   herói/confusão já rolada, rng}. Devolve o recuo real (0 = não
+   pegou na chance ou imune). */
+function applyPushback(e,amount,now,opts){
   if(!e||e.dead||!(amount>0))return 0;
+  opts=opts||{};
   var rule=PUSH_RESISTANCE[e.kind]||PUSH_RESISTANCE.normal;
+  if(typeof minibossTornadoActive==="function"&&
+     minibossTornadoActive(e,now))return 0;
+  if(typeof bossShieldActive==="function"&&bossShieldActive(e,now))
+    return 0;
+  if(typeof bossDashActive==="function"&&bossDashActive(e,now))
+    return 0;
+  if(!opts.guaranteed){
+    var chance=(opts.chance===undefined?0.35:opts.chance)*
+      rule.chanceMul;
+    if((opts.rng||Math.random)()>=chance)return 0;
+  }
   if(typeof now!=="number"||!isFinite(now))now=0;
   if(typeof e.pushAllowance!=="number"||typeof e.pushAllowanceAt!=="number"||now<e.pushAllowanceAt){
     e.pushAllowance=rule.burst;
@@ -549,19 +580,24 @@ function applyPushback(e,amount,now){
      enfraquecida com teto e roubo de mana espaçado.
    Dano direto, crítico, área, suporte e sinergias continuam
    valendo normalmente — deck forte ainda derruba tudo. */
+/* Chances/tetos por tipo (2.03): controle duro tem chance da
+   fonte × hardChanceMul (mini-chefe 55%, chefão 35% do normal);
+   lentidão sempre pega, mas com teto percentual por tipo
+   (slowFloor: comum −35%, rápido −32%, tanque −28%,
+   mini-chefe −28%, chefão −18%) e nunca acumula além do teto. */
 var CONTROL_RESISTANCE={
   normal:  {hardMul:0.55,hardCap:0.45,heroHardCap:1.0,immunity:2.6,
-    slowFloor:0.65,slowDurMul:0.55},
+    hardChanceMul:1,slowFloor:0.65,slowDurMul:0.55},
   fast:    {hardMul:0.50,hardCap:0.45,heroHardCap:0.9,immunity:2.8,
-    slowFloor:0.68,slowDurMul:0.50},
+    hardChanceMul:0.95,slowFloor:0.68,slowDurMul:0.50},
   tank:    {hardMul:0.40,hardCap:0.40,heroHardCap:0.8,immunity:3.2,
-    slowFloor:0.72,slowDurMul:0.50},
+    hardChanceMul:0.85,slowFloor:0.72,slowDurMul:0.50},
   miniboss:{hardMul:0.35,hardCap:0.45,heroHardCap:0.45,immunity:3.0,
-    slowFloor:0.70,slowDurMul:0.55,dotMul:0.65,dotStackCap:4,
-    dotPctCap:0.008,vulnCap:0.40,manaStealCd:1.5},
+    hardChanceMul:0.55,slowFloor:0.72,slowDurMul:0.55,dotMul:0.65,
+    dotStackCap:4,dotPctCap:0.008,vulnCap:0.40,manaStealCd:1.5},
   boss:    {hardMul:0.25,hardCap:0.32,heroHardCap:0.32,immunity:4.0,
-    slowFloor:0.80,slowDurMul:0.45,dotMul:0.50,dotStackCap:3,
-    dotPctCap:0.005,vulnCap:0.30,manaStealCd:2.0}
+    hardChanceMul:0.35,slowFloor:0.82,slowDurMul:0.45,dotMul:0.50,
+    dotStackCap:3,dotPctCap:0.005,vulnCap:0.30,manaStealCd:2.0}
 };
 var BOSS_RESISTANCE={miniboss:CONTROL_RESISTANCE.miniboss,
   boss:CONTROL_RESISTANCE.boss};
@@ -577,11 +613,25 @@ function controlResistance(e){
    herói (teto um pouco maior, mesma imunidade). */
 function applyHardControl(e,dur,now,opts){
   if(!e||e.dead||!(dur>0))return 0;
+  opts=opts||{};
   if(e.coopResistControl)return 0; /* Julgamento: ignora atordoamento */
+  if(e.coopStunImmune)return 0; /* Rei Macaco: não pode ser atordoado */
   if(typeof now!=="number"||!isFinite(now))now=0;
+  if(typeof minibossTornadoActive==="function"&&
+     minibossTornadoActive(e,now))return 0; /* tornado imune */
+  if(typeof bossShieldActive==="function"&&bossShieldActive(e,now))
+    return 0;
+  if(typeof bossDashActive==="function"&&bossDashActive(e,now))
+    return 0; /* investida ignora controle */
   var rule=controlResistance(e);
+  /* Chance da fonte já rolada no chamador; aqui entra a
+     resistência do tipo: mini-chefe/chefão escapam na maioria
+     das vezes. Herói tem chance melhor, sem ser garantida. */
+  var resistChance=opts.hero
+    ?Math.min(1,rule.hardChanceMul+0.25):rule.hardChanceMul;
+  if((opts.rng||Math.random)()>=resistChance)return 0;
   if(now<(e.controlImmuneUntil||0))return 0;
-  var cap=opts&&opts.hero?rule.heroHardCap:rule.hardCap;
+  var cap=opts.hero?rule.heroHardCap:rule.hardCap;
   var eff=Math.min(dur*rule.hardMul,cap);
   e.stunUntil=Math.max(e.stunUntil||0,now+eff);
   e.controlImmuneUntil=now+eff+rule.immunity;
@@ -903,6 +953,10 @@ function frostSlowResistance(e){
 }
 function applyFrostSlow(e,addPct,capPct,dur,time){
   if(!e||e.dead||!(addPct>0))return 0;
+  if(typeof minibossTornadoActive==="function"&&
+     minibossTornadoActive(e,time))return 0;
+  if(typeof bossDashActive==="function"&&bossDashActive(e,time))
+    return 0;
   if(time>=(e.frostSlowUntil||0))e.frostSlowPct=0;
   e.frostSlowPct=Math.min(capPct||50,(e.frostSlowPct||0)+addPct);
   e.frostSlowUntil=Math.max(e.frostSlowUntil||0,time+(dur||FROST_SLOW_DURATION));
@@ -3590,13 +3644,24 @@ function applyDebuffHit(ctx,e,proj,dmg){
     e.crystalStacks=Math.min(20,(e.crystalStacks||0)+1);
     dmg*=1+e.crystalStacks*((tb.refCrystalRamp)?0.045:0.03);
   }
-  if(rk==="executioner"&&e.kind!=="boss"&&e.kind!=="miniboss"&&e.hp<e.maxHp*0.18)
+  if(rk==="executioner"&&e.kind!=="boss"&&e.kind!=="miniboss"&&e.hp<e.maxHp*0.18&&
+     !(typeof minibossInstantProtect==="function"&&
+       minibossInstantProtect(ctx.enemies,e,time)))
     dmg=Math.max(dmg,e.hp+1);
   else if(rk==="executioner"&&(e.kind==="boss"||e.kind==="miniboss")&&e.hp<e.maxHp*0.18)
     dmg*=tb.refExecutioner?1.8:1.5;
   if(rk==="portalMage"&&!e.dead&&rng()<0.05+proj.stage*0.008){
+    /* Chefe/mini-chefe: portal só 1x por partida/onda e com
+       chance bem menor; tornado/escudo/investida bloqueiam. */
     var resist=bossResistance(e);
-    if(!resist||rng()>0.85){e.dist=0;if(ctx.float)ctx.float(e.x,e.y-e.size-18,"🌀 Portal!","#7dd3fc",14);}
+    var blocked=(typeof minibossTornadoActive==="function"&&
+        minibossTornadoActive(e,time))||
+      (typeof bossShieldActive==="function"&&bossShieldActive(e,time))||
+      (typeof bossDashActive==="function"&&bossDashActive(e,time));
+    if(!blocked&&(!resist||(!e.portalUsed&&rng()>0.85))){
+      e.dist=0;if(resist)e.portalUsed=true;
+      if(ctx.float)ctx.float(e.x,e.y-e.size-18,"🌀 Portal!","#7dd3fc",14);
+    }
   }
   if(rk==="catapult"&&rng()<0.22){
     applyHardControl(e,0.7,time);
@@ -3612,6 +3677,10 @@ function applyDebuffHit(ctx,e,proj,dmg){
         var pct=hex.tb.spiritombBossHex?0.035:0.02;
         ctx.damage(e,e.maxHp*pct,"ghost");
         if(ctx.float)ctx.float(e.x,e.y-e.size-22,"👁️ Hex!","#4ade80",16);
+      }else if(typeof minibossInstantProtect==="function"&&
+          minibossInstantProtect(ctx.enemies,e,time)){
+        ctx.damage(e,e.maxHp*0.02,"ghost");
+        if(ctx.float)ctx.float(e.x,e.y-e.size-22,"🔮 Destino selado!","#c9b8ff",15);
       }else{
         ctx.damage(e,e.hp+999999,"ghost");
         if(ctx.float)ctx.float(e.x,e.y-e.size-22,"👁️ Hex!","#4ade80",16);
@@ -4198,7 +4267,9 @@ function unitStats(u){
       giratinaRateMul(G?G.board:{},u,giratinaTb)*debuffMul.rateMul*
       (phoenixInf?phoenixInf.rateMul:1)*
       xerneasRateMul(G?G.xerneas:null,G?G.time:0)*
-      ((G&&G.time<(u.slimeUntil||0))?0.5:1), /* baba do Rei Pudim */
+      ((G&&G.time<(u.slimeUntil||0))?0.5:1)*
+      ((G&&G.time<(u.virusUntil||0))?0.4:1)*
+      ((G&&G.time<(u.burnUntil||0))?0.55:1), /* baba/infecção/queima */
     engineerLink:link, engineerArea:engineerArea,
     harmony:!!(bonus&&bonus.harmony),
     harmonySplash:monkSplash,
@@ -4303,6 +4374,14 @@ function enemyStatusIcons(e,time){
   if(time<(e.iceArmorBreakUntil||0))icons+="💔";
   if(time<(e.bitttenUntil||0))icons+="🩸";
   if(e.coopResistControl)icons+="⚖️";
+  if(e.miniKind&&typeof coopMinibossById==="function"){
+    var miniDef=coopMinibossById(e.miniKind);
+    if(miniDef)icons+=miniDef.icon;
+  }
+  if(typeof minibossTornadoActive==="function"&&
+     minibossTornadoActive(e,time))icons+="🌪️";
+  if(typeof bossShieldActive==="function"&&bossShieldActive(e,time))
+    icons+="🛡️";
   if((e.coopSplitGen||0)>0)icons+="🍮";
   if((e.aegislashEnemyStacks||0)>0)icons+="🔴";
   (e.dots||[]).forEach(function(d){icons+=d.kind==="fire"?"🔥":d.kind==="ghost"?"👻":"☠";});
@@ -4317,6 +4396,8 @@ function damageEnemy(e,amount,atkType,opts){
   var vuln=1+vulnBonus;
   var dealt=amount*eff*vuln*aegislashEnemyFactor(e)*articunoDamageFactor(e,atkType,G.time,opts)*zubatEnemyDamageFactor(e,G.time)*
     (e.coopDmgTakenMul||1); /* resistência do Grande Mestre */
+  if(typeof bossShieldActive==="function"&&bossShieldActive(e,G.time))
+    dealt*=0.40; /* Escudo Espectral do Cavaleiro */
   G.totalDamage+=Math.min(e.hp,dealt); /* dano real, sem contar excesso */
   e.hp-=dealt; e.flash=0.12;
   /* número de dano grande subindo (só visual, com respiro por
@@ -4334,6 +4415,20 @@ function killEnemy(e){
   if(e.dead)return; e.dead=true;
   if(G.mode==="coop"&&window.COOP&&COOP.coopBossDeath)
     COOP.coopBossDeath(e);
+  if(e.miniKind==="queimadura"&&typeof minibossOnDeath==="function"){
+    var burnSide=(G.mode==="coop"&&e.side==="partner"&&
+        window.COOP&&COOP.partnerSim)
+      ?COOP.coopBossSide("partner")
+      :{name:"player",enemies:G.enemies,
+        getBoard:function(){return G.board;},
+        setBoard:function(b){G.board=b;},
+        placeUnit:function(c,r,sp,stage){
+          placeUnit(c,r,sp,stage);return G.board[key(c,r)];},
+        spawnMinion:function(spec){spawnEnemy(spec);},
+        unitPos:function(u){return cellCenter(u.c,u.r);},
+        float:addFloat,burst:burst,clearSelection:function(){}};
+    minibossOnDeath(burnSide,e,G.time);
+  }
   G.kills++;
   if(G.time<(e.heroFlaskMarkUntil||0)&&(e.heroFlaskManaInc||0)>0)
     e.reward=Math.round(e.reward*(1+e.heroFlaskManaInc));
@@ -4431,12 +4526,16 @@ function applyHit(e,proj){
   var m=tb.abilityMul*fm, mastery=tb.mastery;
   /* críticos: talento Golpe Certeiro (genérico) + críticos próprios */
   var genericCrit=Math.min(0.65,(proj.critChance||0)+(tb.critChance||0));
-  var critHit=false;
+  var critHit=false, preCritDmg=dmg;
   if(genericCrit&&proj.ability!=="fighting"&&proj.ability!=="dragon"&&Math.random()<genericCrit){
     dmg*=(proj.critDmgMul||tb.critDmgMul||2);critHit=true;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ffd93c",16);
   }
   if(proj.ability==="fighting"&&Math.random()<Math.min(0.5,(mastery?0.40:0.25)*m)){dmg*=2.5;critHit=true;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#ff8fa3",16);}
   if(proj.ability==="dragon"&&Math.random()<Math.min(0.5,(mastery?0.30:0.15)*m)){dmg*=2;critHit=true;addFloat(e.x,e.y-e.size-16,"CRÍTICO!","#c9b8ff",16);}
+  /* Estandarte Protetor: −70% do dano crítico ao redor. */
+  if(critHit&&typeof minibossCritAura==="function"&&
+     minibossCritAura(G.enemies,e))
+    dmg=preCritDmg+(dmg-preCritDmg)*0.30;
   /* Impacto com a forma do tipo/lendária (só visual). */
   impactFx(G.particles,e.x,e.y-6,proj,{crit:critHit,
     splash:!!(proj.harmonySplash||proj.furySplash||proj.zubatSplash||tb.splash)});
@@ -4553,7 +4652,7 @@ function applyHit(e,proj){
       /* Confusão em chefe: breve pausa resistida + empurrão
          resistido; na janela de imunidade, não pausa de novo. */
       var confused=applyHardControl(e,1*fdur,G.time)>0;
-      applyPushback(e,(mastery?42:27)*(1+fstage*0.12),G.time);
+      applyPushback(e,(mastery?42:27)*(1+fstage*0.12),G.time,{guaranteed:true});
       if(confused)addFloat(e.x,e.y-e.size-16,"💫 Confuso!","#ffb3d9",13);
     }
   }
@@ -4576,7 +4675,7 @@ function applyHit(e,proj){
     }
   }
   else if(ab==="flying"){
-    if(!e.dead)applyPushback(e,(mastery?36:24)*(1+fstage*0.12),G.time);
+    if(!e.dead)applyPushback(e,(mastery?36:24)*(1+fstage*0.12),G.time,{chance:mastery?0.45:0.35});
   }
   else if(ab==="ground"){
     burstFx(G.particles,e.x,e.y,"ground",8,{speed:200});ringFx(G.particles,e.x,e.y,"ground",46);
@@ -4621,7 +4720,7 @@ function applyHit(e,proj){
     });
   }
   if(!e.dead){
-    if(tb.push)applyPushback(e,tb.push,G.time);
+    if(tb.push)applyPushback(e,tb.push,G.time,{chance:0.30});
     if(tb.slowOnHit)applySlow(e,tb.slowOnHit.factor,tb.slowOnHit.dur);
     if(tb.stunChance&&Math.random()<tb.stunChance&&
        applyHardControl(e,0.9,G.time)>0)
@@ -4673,6 +4772,12 @@ function applySlow(e,factor,dur,now){
   if(!e||e.dead)return;
   if(e.coopResistControl)return; /* Julgamento: ignora lentidão */
   if(typeof now!=="number"||!isFinite(now))now=G?G.time:0;
+  if(typeof minibossTornadoActive==="function"&&
+     minibossTornadoActive(e,now))return;
+  if(typeof bossShieldActive==="function"&&bossShieldActive(e,now))
+    return;
+  if(typeof bossDashActive==="function"&&bossDashActive(e,now))
+    return;
   var rule=controlResistance(e);
   factor=Math.max(factor,rule.slowFloor);
   dur*=rule.slowDurMul;
@@ -4925,6 +5030,16 @@ function update(dt){
     tbFor:talentBonuses,damage:damageEnemy,gainMana:gainMana,
     float:addFloat,ownerSide:"player",mode:G.mode,centerFn:cellCenter});
   stepXatuPending(G.board,G.time,addFloat);
+  if(G.mode!=="coop"&&typeof stepMinibossAbilities==="function")
+    stepMinibossAbilities({name:"player",enemies:G.enemies,
+      getBoard:function(){return G.board;},
+      setBoard:function(b){G.board=b;},
+      placeUnit:function(c,r,sp,stage){
+        placeUnit(c,r,sp,stage);return G.board[key(c,r)];},
+      spawnMinion:function(spec){spawnEnemy(spec);},
+      unitPos:function(u){return cellCenter(u.c,u.r);},
+      float:addFloat,burst:burst,clearSelection:function(){}},
+      G.enemies,G.time);
   if(G.mime){
     var mimeEv=stepMimeState(G.mime,G.board,G.enemies,G.time,
       talentBonuses(harlequinSpeciesIdx()));
@@ -5027,6 +5142,14 @@ function update(dt){
        e.side==="partner")slow*=0.80;
     if(G.time<e.stunUntil)slow=0;
     if(e.coopResistControl)slow=1; /* Julgamento não desacelera */
+    /* Redemoinho: tornado acelera ele e os próximos. */
+    if(typeof minibossTornadoActive==="function"&&
+       G.enemies.some(function(o){
+         return minibossTornadoActive(o,G.time)&&
+           (o.side===e.side)&&
+           Math.hypot(o.x-e.x,o.y-e.y)<170;}))slow*=1.35;
+    if(typeof bossDashActive==="function"&&bossDashActive(e,G.time))
+      slow=Math.max(slow,2.1); /* investida */
     var desiredDist=e.dist+e.speed*slow*
       (e.bossId?(bossAura.bossSpeedMul||1):bossAura.enemySpeedMul)*dt;
     if(G.heroFx)

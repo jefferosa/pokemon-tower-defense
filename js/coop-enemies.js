@@ -4,15 +4,17 @@
    mostrados na sala) e tipos que liberam conforme o andar sobe.
    As ondas em si são montadas em js/coop.js (seed da dupla).
 
-   HABILIDADES DOS CHEFES (1.81): cada chefe do elenco tem uma
+   HABILIDADES DOS CHEFES (1.81 + 2.03): cada chefe do elenco tem uma
    habilidade própria que atrapalha o dono do fluxo dele enquanto
    estiver vivo — vale para os DOIS lotes (o chefe do seu fluxo
    ataca o seu tabuleiro; o do parceiro, o dele; a ajuda mútua
    continua só na faixa do meio). Bot aliado sofre igual e o
    online sincroniza pelo snapshot (marcas nas unidades + ícone
-   do chefe). Andares altos combinam uma SEGUNDA habilidade:
-   chefão final a partir do Andar 10 e mini-chefes a partir do
-   Andar 36 (no Infinito, chefão sempre e mini-chefe da onda 50).
+   do chefe). Andares altos combinam uma SEGUNDA habilidade no chefão
+   final a partir do Andar 8. Os chefes do andar são TODOS
+   chefes de verdade (kind "boss", tiram 2 corações): mini-chefes
+   são outro elenco (COOP_MINIBOSSES), vêm nas ondas normais
+   junto dos monstros e NÃO contam na conta de chefes do andar.
    O motor recebe um adaptador `side` (getBoard/setBoard/deck/
    cardLevels/placeUnit/spawnMinion/float/burst/unitPos) montado
    em js/coop.js para jogador e parceiro — mesma regra dos dois
@@ -48,11 +50,23 @@ var COOP_BOSS_ABILITIES={
     desc:"A cada 13s, sela um Pokémon aleatório por 8s: o dano dele cura o chefe em vez de ferir. Ao morrer, sela 2 de uma vez."},
   pudim:{icon:"🍮",ability:"Rei Pudim",short:"Divide e baba",
     cooldown:10,firstDelay:5,
-    desc:"HP imenso. Ao morrer, divide-se em dois pudins menores (e de novo, com teto). A cada 10s, solta baba em 3 Pokémon: velocidade de ataque pela metade por 6s."}
+    desc:"HP imenso. Ao morrer, divide-se em dois pudins menores (e de novo, com teto). A cada 10s, solta baba em 3 Pokémon: velocidade de ataque pela metade por 6s."},
+  virus:{icon:"🦠",ability:"Infecção",short:"Infecta e espalha",
+    cooldown:9,firstDelay:5,
+    desc:"A cada 9s, infecta um Pokémon: ele ataca 60% mais devagar por 8s e a infecção se espalha para os vizinhos. Fundir o infectado cura na hora."},
+  reimacaco:{icon:"🐒",ability:"Cajado Giratório",short:"Atordoa e rebaixa",
+    cooldown:11,firstDelay:5,
+    desc:"Não pode ser atordoado. A cada 11s, gira o cajado: atordoa 3 Pokémon por 2,5s e um deles perde 1 de fusão (fusão 1 é eliminada)."},
+  kitsune:{icon:"🦊",ability:"Portal Ilusório",short:"Invoca outro chefe",
+    cooldown:16,firstDelay:8,
+    desc:"A cada 16s, abre um portal e invoca outro chefe ilusório com parte da vida dela. Derrube a Kitsune antes do próximo portal."},
+  cavaleiro:{icon:"🛡️",ability:"Escudo Espectral",short:"Escudo e investida",
+    cooldown:10,firstDelay:5,
+    desc:"A cada 10s, levanta o Escudo Espectral por 3s: recebe 60% menos dano e ignora controle, e avança em investida. Guarde o dano forte para quando o escudo cair."}
 };
 var COOP_ABILITY_ORDER=["domador","gelo","bedlam","feiticeiro",
   "tribunal","grandemestre","marionetista","assassino","sacerdote",
-  "pudim"];
+  "pudim","virus","reimacaco","kitsune","cavaleiro"];
 
 var COOP_BOSSES=[
   {name:"Pidgeot Selvagem",dex:18,type:"flying",ability:"bedlam"},
@@ -67,8 +81,140 @@ var COOP_BOSSES=[
   {name:"Zapdos",dex:145,type:"electric",ability:"tribunal"},
   {name:"Articuno",dex:144,type:"ice",ability:"gelo"},
   {name:"Dragonite Feroz",dex:149,type:"dragon",ability:"grandemestre"},
-  {name:"Mewtwo",dex:150,type:"psychic",ability:"marionetista"}
+  {name:"Mewtwo",dex:150,type:"psychic",ability:"marionetista"},
+  {name:"Arbok Pestilenta",dex:24,type:"poison",ability:"virus"},
+  {name:"Mankey Rei",dex:56,type:"fighting",ability:"reimacaco"},
+  {name:"Ninetales Kitsune",dex:38,type:"fire",ability:"kitsune"},
+  {name:"Cubone Cavaleiro",dex:104,type:"ground",ability:"cavaleiro"}
 ];
+
+/* ===== MINI-CHEFES (2.03) =====
+   Não são chefes do andar: vêm NAS ONDAS NORMAIS, misturados
+   aos monstros, com bem mais HP que um monstro comum (e mais
+   que um tanque), tiram 1 coração se passarem e têm habilidade
+   própria. Valem no cooperativo, na campanha e nas levas do
+   PvP (mesma spec dos dois lados). Morte instantânea nunca
+   funciona neles; controle pega com resistência (js/battle.js). */
+var COOP_MINIBOSSES=[
+  {id:"estandarte",name:"Chansey Estandarte",dex:113,type:"normal",
+   icon:"🚩",ability:"Estandarte Protetor",short:"−70% dano crítico ao redor",
+   desc:"Aura: monstros perto dela recebem 70% menos dano crítico. Derrube ela primeiro para liberar o crítico no grupo."},
+  {id:"redemoinho",name:"Dragonair Redemoinho",dex:147,type:"dragon",
+   icon:"🌪️",ability:"Redemoinho",short:"Tornado imune a controle",
+   desc:"Periodicamente vira tornado por 3,5s: acelera a si e aos monstros próximos e fica imune a todo controle durante isso."},
+  {id:"queimadura",name:"Magmar Incendiário",dex:126,type:"fire",
+   icon:"🔥",ability:"Queimadura",short:"Queima e rebaixa",
+   desc:"A cada 7s, cospe fogo num Pokémon: ele ataca devagar por 6s e perde 1 de fusão quando a queima termina. Ao morrer, incendeia outro."},
+  {id:"cartomante",name:"Kadabra Cartomante",dex:64,type:"psychic",
+   icon:"🔮",ability:"Destino Selado",short:"Protege de morte instantânea",
+   desc:"Protege os monstros ao redor contra morte instantânea (com janelas em que a proteção drena e cai). Ela mesma nunca morre de uma vez."}
+];
+function coopMinibossById(id){
+  for(var i=0;i<COOP_MINIBOSSES.length;i++)
+    if(COOP_MINIBOSSES[i].id===id)return COOP_MINIBOSSES[i];
+  return null;
+}
+/* Spec de mini-chefe para uma onda/leva: HP bem acima do monstro
+   comum da mesma onda (hpMul sobre o HP base da onda). */
+function coopMinibossSpec(index,hpMul,baseHp,speedMul){
+  var def=COOP_MINIBOSSES[((index|0)%COOP_MINIBOSSES.length+
+    COOP_MINIBOSSES.length)%COOP_MINIBOSSES.length];
+  return {type:def.type,name:def.name,dex:def.dex,kind:"miniboss",
+    hp:baseHp*(hpMul||9),speed:34*(speedMul||1),reward:40,leak:1,
+    size:38,miniKind:def.id,abilityIcon:def.icon,
+    abilityLabel:def.ability,abilityShort:def.short,
+    abilityDesc:def.desc};
+}
+/* Tornado do Redemoinho: ciclo de 9s, 3,5s ativo (a partir de
+   4s de vida). Função do relógio da partida — igual nas visões. */
+function minibossTornadoActive(e,time){
+  if(!e||e.miniKind!=="redemoinho")return false;
+  var t=(time||0)-(e.spawnedAt||0);
+  return t>=4&&((t-4)%9)<3.5;
+}
+/* Escudo do Cavaleiro / investida do Julgamento: janelas pelo
+   relógio, para controle e velocidade lerem o mesmo estado. */
+function bossShieldActive(e,time){
+  if(!e||!e.coopAbilityIds||e.coopAbilityIds.indexOf("cavaleiro")<0)
+    return false;
+  return time<(e.shieldUntil||0);
+}
+function bossDashActive(e,time){
+  if(!e||!e.coopAbilityIds)return false;
+  if(e.coopAbilityIds.indexOf("cavaleiro")>=0&&bossShieldActive(e,time))
+    return true;
+  if(e.coopAbilityIds.indexOf("tribunal")>=0){
+    var t=(time||0)-(e.spawnedAt||0);
+    return t>=6&&(t%8)<1.6; /* investida: ignora lentidão/atordoamento */
+  }
+  return false;
+}
+/* Aura do Estandarte: algum mini-chefe estandarte vivo perto. */
+function minibossCritAura(enemies,e){
+  if(!enemies||!e)return false;
+  return enemies.some(function(o){
+    return o&&!o.dead&&o.miniKind==="estandarte"&&
+      (o.side===undefined||e.side===undefined||o.side===e.side)&&
+      Math.hypot((o.x||0)-(e.x||0),(o.y||0)-(e.y||0))<170;
+  });
+}
+/* Proteção da Cartomante: ativa em janelas de 7s com 3s de dreno. */
+function minibossInstantProtect(enemies,e,time){
+  if(!enemies||!e)return false;
+  return enemies.some(function(o){
+    if(!o||o.dead||o.miniKind!=="cartomante")return false;
+    if(o.side!==undefined&&e.side!==undefined&&o.side!==e.side)
+      return false;
+    var t=(time||0)-(o.spawnedAt||0);
+    if((t%10)>=7)return false; /* janela de dreno: proteção cai */
+    return Math.hypot((o.x||0)-(e.x||0),(o.y||0)-(e.y||0))<190;
+  });
+}
+/* Queimadura do Magmar: cospe a cada 7s num Pokémon do lote;
+   ao expirar, a unidade perde 1 de fusão (resolvido no motor). */
+function minibossBurnUnit(side,u,time,rng){
+  if(!u||u.iceFrozen||time<(u.burnUntil||0))return false;
+  u.burnUntil=time+6;u.burnDemote=true;
+  coopUnitFloat(side,u,"🔥 Queimando!","#ffb03c");
+  return true;
+}
+function stepMinibossAbilities(side,enemies,time,rng){
+  if(!side||!enemies)return;
+  rng=rng||Math.random;
+  /* Queima vencida: perde 1 de fusão (fusão 1 é eliminada). */
+  coopBoardUnits(side.getBoard()).forEach(function(u){
+    if(u.burnDemote&&time>=(u.burnUntil||0)){
+      u.burnDemote=false;
+      if(u.stage>0){coopDemoteUnit(u);
+        coopUnitFloat(side,u,"🔥 Queima: fusão −1","#ffb03c");}
+      else coopDestroyUnit(side,u,"🔥 Queimou!","#ffb03c");
+    }
+    /* Infecção vencida sem fundir: continua podendo reinfectar. */
+    if(u.virusUntil&&time>=u.virusUntil)u.virusUntil=0;
+  });
+  enemies.slice().forEach(function(e){
+    if(e.dead||e.hp<=0||e.miniKind!=="queimadura")return;
+    if(side.name&&e.side&&e.side!==side.name)return;
+    if(e.nextSpitAt===undefined)e.nextSpitAt=time+4;
+    if(time<e.nextSpitAt)return;
+    e.nextSpitAt=time+7;
+    var cands=coopBoardUnits(side.getBoard()).filter(function(u){
+      return !u.iceFrozen&&!(time<(u.burnUntil||0));});
+    if(!cands.length)return;
+    var victim=cands[Math.floor(rng()*cands.length)];
+    if(minibossBurnUnit(side,victim,time,rng))
+      coopBossFloat(side,e,"🔥 "+e.name+" incendiou um Pokémon!",
+        "#ffb03c");
+  });
+}
+function minibossOnDeath(side,e,time,rng){
+  if(!side||!e||e.miniKind!=="queimadura")return;
+  rng=rng||Math.random;
+  var cands=coopBoardUnits(side.getBoard()).filter(function(u){
+    return !u.iceFrozen&&!(time<(u.burnUntil||0));});
+  if(cands.length)
+    minibossBurnUnit(side,cands[Math.floor(rng()*cands.length)],time,rng);
+}
 
 /* Tipos que aparecem conforme o andar avança (só Kanto). */
 function coopEnemyTypes(step){
@@ -85,7 +231,7 @@ function coopEnemyTypes(step){
 function coopBossAbilityIds(entry,kind,floor){
   var ids=[entry.ability];
   var f=floor|0;
-  var second=kind==="boss"?(f>=10||f>100):(f>=36||f>100);
+  var second=kind==="boss"&&(f>=8||f>100);
   if(second){
     var idx=COOP_ABILITY_ORDER.indexOf(entry.ability);
     var extra=COOP_ABILITY_ORDER[(idx+3+(f%4))%COOP_ABILITY_ORDER.length];
@@ -124,6 +270,8 @@ function coopBossInitEnemy(e,spec,time){
   e.coopSplitGen=spec.coopSplitGen||0;
   e.coopDmgTakenMul=1;
   if(e.coopAbilityIds.indexOf("tribunal")>=0)e.coopResistControl=true;
+  if(e.coopAbilityIds.indexOf("reimacaco")>=0)e.coopStunImmune=true;
+  e.spawnedAt=time||0;
   if(e.coopAbilityIds.indexOf("assassino")>=0)e.speed*=1.18;
   if(e.coopAbilityIds.indexOf("domador")>=0||
      e.coopAbilityIds.indexOf("pudim")>=0){
@@ -465,6 +613,60 @@ function coopCastBossAbility(side,boss,id,time,rng){
     if(slimed.length)coopBossFloat(side,boss,def.icon+" "+
       boss.name+" soltou baba em "+slimed.length+" Pokémon!",
       "#fbcfe8");
+  }else if(id==="virus"){
+    var healthy=units.filter(function(u){
+      return !u.iceFrozen&&!(time<(u.virusUntil||0));});
+    if(!healthy.length)return;
+    coopShuffle(healthy,rng);
+    var first=healthy[0], infected=[first];
+    first.virusUntil=time+8;first.virusBoss=boss;
+    coopUnitFloat(side,first,"🦠 Infectado!","#a3e635");
+    /* Espalha para vizinhos ortogonais ainda saudáveis. */
+    coopBoardUnits(board).forEach(function(u){
+      if(u!==first&&!u.iceFrozen&&!(time<(u.virusUntil||0))&&
+         Math.abs(u.c-first.c)+Math.abs(u.r-first.r)===1){
+        u.virusUntil=time+8;u.virusBoss=boss;infected.push(u);
+        coopUnitFloat(side,u,"🦠 Contágio!","#a3e635");
+      }
+    });
+    coopBossFloat(side,boss,def.icon+" "+boss.name+
+      " infectou "+infected.length+" Pokémon — funda para curar!",
+      "#a3e635");
+  }else if(id==="reimacaco"){
+    var awake2=units.filter(function(u){return !u.iceFrozen;});
+    if(!awake2.length)return;
+    coopShuffle(awake2,rng);
+    var hit=awake2.slice(0,strong?3:2);
+    hit.forEach(function(u){
+      u.frozenUntil=Math.max(u.frozenUntil||0,time+2.5);
+      coopUnitFloat(side,u,"🐒 Atordoado!","#fbbf24");
+    });
+    var prey2=hit[0];
+    if(prey2.stage>0){coopDemoteUnit(prey2);
+      coopUnitFloat(side,prey2,"🐒 Fusão −1","#fda4af");}
+    else coopDestroyUnit(side,prey2,"🐒 Eliminado!","#fda4af");
+    coopBossFloat(side,boss,def.icon+" "+boss.name+
+      " girou o cajado!","#fbbf24");
+  }else if(id==="kitsune"){
+    var aliveBosses=(side.enemies||[]).filter(function(e){
+      return !e.dead&&e.kind==="boss"&&e.side===boss.side;}).length;
+    if(aliveBosses>=3)return; /* teto: ela + 2 ilusões */
+    var pool=COOP_BOSSES.filter(function(b){
+      return b.ability!=="kitsune";});
+    var summoned=pool[Math.floor(rng()*pool.length)];
+    var fields=coopBossSpecFields(summoned,"boss",boss.coopFloor||1);
+    side.spawnMinion(Object.assign({
+      type:summoned.type,name:summoned.name+" Ilusório",
+      dex:summoned.dex,kind:"boss",
+      hp:boss.maxHp*0.38,speed:boss.speed*1.05,reward:60,leak:2,
+      size:44,side:boss.side,dist:Math.max(0,boss.dist-60),
+      coopMinionOf:boss},fields));
+    coopBossFloat(side,boss,def.icon+" "+boss.name+
+      " abriu um portal: "+summoned.name+" Ilusório!","#f9a8d4");
+  }else if(id==="cavaleiro"){
+    boss.shieldUntil=time+3;
+    coopBossFloat(side,boss,def.icon+" "+boss.name+
+      " levantou o Escudo Espectral!","#bae6fd");
   }
 }
 

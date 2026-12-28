@@ -20,8 +20,9 @@
      qualquer fluxo tira do mesmo total (chefão tira 2); acabando
      os 3, os dois perdem juntos.
    - Ondas nascem dos dois lados ao mesmo tempo (seed da partida);
-     a próxima onda só começa quando o mapa limpar. Chefes por
-     andar conforme o estágio (mini-chefes + chefão final).
+     a próxima onda só começa quando o mapa limpar. Os chefes do
+     andar são todos chefes de verdade (2 corações); mini-chefes
+     vêm nas ondas normais junto dos monstros e não contam.
    - Online pelo mesmo Realtime do PvP (presence + broadcast, sem
      tabela nova): convite aceito = MESMA partida/sessão, com
      handshake confirmado dos dois lados antes da contagem. O
@@ -300,21 +301,20 @@ function coopGoldRepeat(floor){
   var s=coopStageOfFloor(f);
   var frac=s.floors>1?(f-s.firstFloor)/(s.floors-1):0;
   var base=s.goldFrom+(s.goldTo-s.goldFrom)*frac;
-  /* 1.81: ouro sobe junto com a dificuldade nova (×1,5 no
-     Andar 1 até ×2,2 nos capítulos altos). */
-  var goldMul=1.5+0.7*Math.min(1,(f-1)/39);
+  /* Ouro sobe junto com a dificuldade (2.03: ×1,8 no Andar 1
+     até ×2,7 nos capítulos altos). */
+  var goldMul=1.8+0.9*Math.min(1,(f-1)/39);
   return Math.round(base*goldMul*coopWavesForFloor(f)/15/50)*50;
 }
-/* Dificuldade bem maior (1.81, pedido do Jefferson: "chegando
-   fácil no andar 6 para ganhar a carta lendária, os chefes estão
-   muito fracos"): curva de HP mais inclinada desde cedo, mais
-   monstros por onda, mais rápidos, mais tanques/rápidos e chefes
-   com muito mais HP — além das habilidades dos chefes
-   (js/coop-enemies.js). Andar 1 sobe só ~12% de HP (deck inicial
-   + bot aliado continua vencendo); Andar 6 fica ~1,4× o HP geral,
-   chefão ~2,3× e mini-chefes ~2×, com habilidades atrapalhando —
-   o baú lendário vira conquista. Andares altos escalam mais
-   ainda e o ouro acompanha (coopGoldRepeat). */
+/* Dificuldade (2.03, pedido do Jefferson: vencendo tranquilo
+   no Andar 9 com bot parceiro matando quase tudo sozinho):
+   curva de HP mais inclinada, os 5 chefes do andar são chefes
+   de verdade com HP de chefe (antes 4 eram "mini-chefes" fracos
+   sozinhos na onda), mini-chefes de verdade nas ondas normais
+   e bot aliado limitado pelo andar/deck. Andar 1 sobe pouco
+   (deck inicial + bot continua vencendo); do Andar 6 em diante
+   o HP geral fica ~40–60% acima da 2.02 e o primeiro chefe do
+   Andar 9 tem ~3× o HP do antigo mini-chefe. Ouro acompanha. */
 function coopDifficulty(floor){
   var f=coopIsInfinite(floor)?COOP_TOTAL_FLOORS
     :Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0||1));
@@ -327,17 +327,21 @@ function coopDifficulty(floor){
   var earlyBoss=f<5?0.55+0.09*f:1;
   return {
     hpMul:1.45+0.22*st+0.14*frac,
-    extraCount:2+st+(f>=4?1:0),
-    speedMul:1.07+0.03*st,
+    extraCount:2+st+(f>=4?1:0)+(f>=6?1:0),
+    speedMul:1.09+0.03*st,
     minibossMul:(1.35+0.10*st)*earlyBoss,
-    bossMul:(1.55+0.12*st)*earlyBoss,
+    bossMul:(1.90+0.15*st)*earlyBoss,
     /* fator extra do poder recomendado (contagem+velocidade) */
-    powerMul:1.18+0.06*st
+    powerMul:1.30+0.07*st
   };
 }
 function coopHpMul(floor){
   var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
-  return (1+0.34*(f-1))*Math.pow(1.055,f-1)*coopDifficulty(f).hpMul;
+  /* Reforço 2.03 com teto: +12% no Andar 1 até +55% do Andar
+     12 em diante, sem explodir os andares altos. */
+  var boost=1.12+0.43*Math.min(1,Math.max(0,f-1)/11);
+  return (1+0.34*(f-1))*Math.pow(1.055,f-1)*
+    coopDifficulty(f).hpMul*boost;
 }
 function coopFloorDef(floor){
   if(coopIsInfinite(floor)){
@@ -357,19 +361,22 @@ function coopFloorDef(floor){
   var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
   var stage=coopStageOfFloor(f);
   var waves=coopWavesForFloor(f);
-  /* Chefes FIXOS deste andar, distribuídos nas ondas: os
-     anteriores são mini-chefes (⭐, tiram 1 coração do portão) e
-     o último é o chefão final (👑, tira 2), sempre na última
-     onda e nunca na primeira. */
+  /* Chefes FIXOS deste andar, distribuídos nas ondas: TODOS
+     são chefes de verdade (👑, tiram 2 corações) — andar de 5
+     chefes tem 5 chefes mesmo; mini-chefes das ondas normais
+     não contam. O último é o chefão final, sempre na última
+     onda e nunca na primeira; os anteriores têm HP de chefe
+     um pouco menor (bossHpFactor) por virem mais cedo. */
   var fixed=coopFixedBosses(f), bosses=[];
   for(var i=1;i<=fixed.length;i++){
     var wave=i===fixed.length?waves:Math.max(2,Math.round(i*waves/fixed.length));
     if(bosses.length&&wave<=bosses[bosses.length-1].wave)
       wave=bosses[bosses.length-1].wave+1;
     var b=fixed[i-1];
-    var bkind=i===fixed.length?"boss":"miniboss";
+    var bkind="boss";
     var fields=coopBossSpecFields(b,bkind,f);
     bosses.push({wave:wave,kind:bkind,
+      bossHpFactor:i===fixed.length?32:17+i*2,
       name:b.name,dex:b.dex,type:b.type,
       abilityIds:fields.coopAbilityIds,
       abilityIcon:fields.abilityIcon,
@@ -438,26 +445,43 @@ function coopWaveSpecs(floor,wave,seed){
     var pool=ENEMIES[type];
     specs.push(make(type,pool[Math.floor(rng()*pool.length)],kind,baseHp));
   }
+  /* Mini-chefes nas ondas normais (2.03): misturados aos
+     monstros, bem mais HP que o comum, sem contar como chefe
+     do andar. Entram a partir da onda 5; dois por onda nos
+     andares/ondas altos. */
+  var floorN=Math.min(floor,COOP_TOTAL_FLOORS);
+  var miniCount=floorN<4?(wave>=8&&wave%2===0?1:0)
+    :wave>=5?1:0;
+  if(wave>=15&&floorN>=6)miniCount=2;
+  if(wave>=10&&floorN>=36)miniCount=2;
+  if(def.infinite&&wave>=30)miniCount=2;
+  for(var mi=0;mi<miniCount;mi++){
+    var miniSpec=coopMinibossSpec(
+      floorN*3+wave+mi*3,
+      Math.min(12,6.5+floorN*0.12)*diff.minibossMul,
+      baseHp,speedMul);
+    miniSpec.hp*=0.9+rng()*0.2;
+    specs.splice(Math.floor(specs.length*(mi+1)/(miniCount+1)),
+      0,miniSpec);
+  }
   if(def.infinite){
-    if(wave%10===0||wave%5===0){
+    if(wave%5===0){
       var ib=COOP_BOSSES[(wave/5-1)%COOP_BOSSES.length];
-      var ikind=wave%10===0?"boss":"miniboss";
-      var ispec=make(ib.type,{name:ib.name,dex:ib.dex},ikind,
-        baseHp*(ikind==="boss"?32*diff.bossMul:12*diff.minibossMul));
-      Object.assign(ispec,coopBossSpecFields(ib,ikind,
+      var ispec=make(ib.type,{name:ib.name,dex:ib.dex},"boss",
+        baseHp*((wave%10===0?32:21)*diff.bossMul));
+      Object.assign(ispec,coopBossSpecFields(ib,"boss",
         wave>=50?COOP_INFINITE_FLOOR:10));
       specs.push(ispec);
     }
   }else{
     def.bosses.forEach(function(b){
       if(b.wave!==wave)return;
-      var spec=make(b.type,{name:b.name,dex:b.dex},b.kind,
-        baseHp*(b.kind==="boss"?32*diff.bossMul:12*diff.minibossMul));
+      var spec=make(b.type,{name:b.name,dex:b.dex},"boss",
+        baseHp*((b.bossHpFactor||32)*diff.bossMul));
       Object.assign(spec,coopBossSpecFields(
         COOP_BOSSES.filter(function(x){return x.name===b.name;})[0]||b,
-        b.kind,def.floor));
-      if(b.kind==="boss")specs.push(spec);
-      else specs.splice(Math.floor(specs.length/2),0,spec);
+        "boss",def.floor));
+      specs.push(spec);
     });
   }
   return specs;
@@ -469,15 +493,18 @@ function coopBotProfile(floor){
   var arenaN=Math.min(10,Math.max(1,coopIsInfinite(floor)?10:coopStageOfFloor(floor).stage*2));
   var profile=botProfileFor(arenaByNumber(arenaN).trophies);
   profile.arena=arenaN;
-  /* O aliado acompanha o andar, mas NÃO carrega a dupla sozinho:
-     os níveis dele são limitados pela força do deck do jogador
-     (média do deck + 2). Andar muito acima do deck continua
-     sendo derrota — farmar alto exige deck forte. */
+  /* O aliado acompanha o andar, mas NÃO carrega a dupla sozinho
+     (2.03): níveis limitados pelo MENOR entre a média do deck do
+     jogador e o teto do andar (Andar 9 ≈ Nv. 8). Andar muito
+     acima do deck continua sendo derrota — farmar alto exige
+     deck forte e o jogador precisa jogar junto. */
   var avg=META.deck.length
     ?META.deck.reduce(function(sum,idx){
         return sum+(META.cards[idx]?META.cards[idx].level:1);},0)/META.deck.length
     :1;
-  var cap=Math.max(2,Math.round(avg)+2);
+  var floorCap=coopIsInfinite(floor)?COLLECTION_MAX
+    :Math.round(4+Math.min(floor,COOP_TOTAL_FLOORS)*0.45);
+  var cap=Math.max(2,Math.min(Math.round(avg),floorCap));
   profile.deck.forEach(function(idx){
     profile.levels[idx]=Math.min(profile.levels[idx]||1,cap);
     if(profile.talents&&profile.talents[idx]){
@@ -486,7 +513,8 @@ function coopBotProfile(floor){
       });
     }
   });
-  profile.heroLevel=Math.min(profile.heroLevel||1,cap+2);
+  profile.heroLevel=Math.min(profile.heroLevel||1,cap+1);
+  profile.coopAlly=true;
   profile.heroSkills=botHeroSkills(heroById(profile.heroId),
     profile.heroLevel);
   profile.name=profile.name.replace(" (Bot)","")+" (Bot aliado)";
@@ -1618,7 +1646,11 @@ var COOP={
         reward:e.reward,leak:e.leak,size:e.size,dist:e.dist,x:0,y:0,
         slowUntil:0,slowFactor:1,stunUntil:0,vulnUntil:0,
         vulnStacks:0,vulnRate:0.08,dots:[],wob:e.wob||0,
-        flash:e.flash||0,dead:false,icons:e.icons||""};
+        flash:e.flash||0,dead:false,icons:e.icons||"",
+        miniKind:e.miniKind||null,
+        abilityIcon:e.abilityIcon||null,
+        abilityShort:e.abilityShort||null,
+        spawnedAt:G.time-(e.spawnedAgo||0)};
       initFrostEnemy(ne);
       ne.frostStacks=e.frostStacks||0;
       ne.frostUntil=ne.frostStacks?G.time+2:0;
@@ -1962,9 +1994,14 @@ var COOP={
     /* Habilidades dos chefes (1.81): cada fluxo ataca o lote dele. */
     applyCoopBossAbilities(this.coopBossSide("player"),
       G.enemies,G.time);
-    if(this.partnerSim)
+    stepMinibossAbilities(this.coopBossSide("player"),
+      G.enemies,G.time);
+    if(this.partnerSim){
       applyCoopBossAbilities(this.coopBossSide("partner"),
         G.enemies,G.time);
+      stepMinibossAbilities(this.coopBossSide("partner"),
+        G.enemies,G.time);
+    }
     this.syncSharedHearts();
     if(this.sharedHearts()<=0){this.finish(false,"hearts");return;}
     var def=coopFloorDef(this.matchFloor);
@@ -2399,6 +2436,8 @@ var COOP={
           icons:enemyStatusIcons(e,G.time),wob:e.wob,
           abilityIcon:e.abilityIcon||null,
           abilityShort:e.abilityShort||null,
+          miniKind:e.miniKind||null,spawnedAgo:e.spawnedAt!==undefined
+            ?Math.round((G.time-e.spawnedAt)*10)/10:null,
           flash:e.flash||0,
           frostStacks:frostActive(e,G.time)?(e.frostStacks||0):0,
           iceShield:G.time<(e.iceShieldUntil||0),
@@ -2581,7 +2620,9 @@ var COOP={
         stunUntil:0,vulnUntil:0,vulnStacks:0,vulnRate:0.08,dots:[],
         wob:e.wob||0,flash:e.flash||0,dead:false,icons:e.icons||"",
         abilityIcon:e.abilityIcon||null,
-        abilityShort:e.abilityShort||null};
+        abilityShort:e.abilityShort||null,
+        miniKind:e.miniKind||null,
+        spawnedAt:G.time-(e.spawnedAgo||0)};
       initFrostEnemy(ne);
       ne.frostStacks=e.frostStacks||0;
       ne.frostUntil=ne.frostStacks?G.time+2:0;
@@ -2650,15 +2691,15 @@ var COOP={
       return !e.dead&&e.kind==="boss";});
     var miniInField=G&&G.enemies.some(function(e){
       return !e.dead&&e.kind==="miniboss";});
-    if(bossInField)return "👑 chefão em campo!";
-    if(miniInField)return "⭐ chefe em campo!";
+    if(bossInField)return "👑 chefe em campo!";
+    if(miniInField)return "⭐ mini-chefe em campo!";
     var nextBoss=def.infinite
       ?{wave:(Math.floor(this.wave/5)+1)*5,
-        kind:((Math.floor(this.wave/5)+1)*5)%10===0?"boss":"miniboss"}
+        kind:"boss"}
       :def.bosses.filter(function(x){return x.wave>this.wave;},this)[0];
     if(!nextBoss)return "👑 "+def.bossCount+" chefes neste andar";
     var left=Math.max(1,nextBoss.wave-Math.max(1,this.wave));
-    return (nextBoss.kind==="boss"?"👑 ":"⭐ ")+left+
+    return "👑 "+left+
       (left===1?" onda":" ondas")+" até o chefe";
   },
   updatePanel:function(){

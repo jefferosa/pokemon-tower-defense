@@ -63,8 +63,8 @@ function bossCountdownInfo(){
     return {
       mini:COOP.bossCountdownText(),
       boss:bossInFieldC?"👑 "+def.bossName+" em campo":
-        miniInFieldC?"⭐ chefe em campo":
-        def.infinite?"👑 chefão a cada 10 ondas"
+        miniInFieldC?"⭐ mini-chefe em campo":
+        def.infinite?"👑 chefe a cada 5 ondas"
         :"👑 "+def.bossCount+" chefes · "+def.bossName,
       miniImminent:miniInFieldC||bossInFieldC,
       bossImminent:bossInFieldC
@@ -74,7 +74,7 @@ function bossCountdownInfo(){
     var bossWave=phase.waves;
     var bossInField=G.enemies.some(function(e){return e.kind==="boss";});
     return {
-      mini:"", /* campanha não tem mini-chefe: selo fica escondido */
+      mini:G.enemies.some(function(e){return e.kind==="miniboss";})?"⭐ mini-chefe em campo!":"",
       boss:bossInField?"👑 em campo!":
         "👑 "+bossWave+" · ~"+formatCountdown(secondsUntilWave(bossWave)),
       miniImminent:false,
@@ -158,10 +158,10 @@ function updateHUD(){
     }else{
       var nextCoop=G.wave+1, secsCoop=Math.max(1,Math.ceil(G.nextWaveTimer));
       var bossNextCoop=cdef.infinite
-        ?(nextCoop%10===0?"boss":nextCoop%5===0?"miniboss":null)
+        ?(nextCoop%5===0?"boss":null)
         :(cdef.bosses.filter(function(x){return x.wave===nextCoop;})[0]||{}).kind;
       setTextDirty(banner,(bossNextCoop==="boss"?"👑 Onda do chefão "
-        :bossNextCoop==="miniboss"?"⭐ Onda do chefe ":"🌊 Onda ")+
+        :"🌊 Onda ")+
         nextCoop+(cdef.infinite?"":"/"+cdef.waves)+" em "+secsCoop+"s · "+
         COOP.bossCountdownText());
     }
@@ -190,7 +190,7 @@ function updateBossBar(){
   var bar=$("bossBar");
   if(boss){
     bar.classList.add("show");
-    setTextDirty($("bossName"),(boss.kind==="boss"?"👑 Chefão ":"⭐ Mini-chefe ")+
+    setTextDirty($("bossName"),(boss.kind==="boss"?"👑 Chefe ":"⭐ Mini-chefe ")+
       (G.mode==="coop"&&boss.side==="partner"?"🤝 ":"")+boss.name+
       (boss.abilityIcon?" "+boss.abilityIcon+" "+boss.abilityShort:""));
     setTextDirty($("bossHpText"),Math.ceil(boss.hp)+" / "+Math.ceil(boss.maxHp));

@@ -142,6 +142,14 @@ function pvpSpawnSpecs(index,seed,arenaN,timeline){
     var pool=ENEMIES[type];
     specs.push(make(type,pool[Math.floor(rng()*pool.length)],kind,baseHp));
   }
+  /* Mini-chefe nas levas normais (2.03) a partir de 2:30, junto
+     dos monstros e idêntico dos dois lados; não conta como o
+     chefe do minuto e não entra na absorção dele. */
+  if(timeline>=150&&typeof coopMinibossSpec==="function"){
+    var mini=coopMinibossSpec(index,6,baseHp,1.15);
+    mini.hp*=0.9+rng()*0.2;
+    specs.splice(Math.floor(specs.length/2),0,mini);
+  }
   /* Sem chefe na leva: no PvP o chefe nasce pelo relógio, a cada
      1 minuto nos dois tabuleiros (js/pvp-bosses.js). */
   return specs;
@@ -809,7 +817,9 @@ BotSim.prototype.unitDps=function(u){
     (sp.shortRange?1:FREE_RANGE_DMG_MUL)*(bonus?bonus.dmgMul:1)*aura.unitDmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1)*link.dmgMul;
   var rate=speciesRate(u.species,lvl)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(card)*tb.rateMul*(bonus?bonus.rateMul:1)*
     (this.time<(u.engineerRateUntil||0)?1.70:1)*bubbleMul.rateMul*
-    (this.time<(u.slimeUntil||0)?0.5:1); /* baba do Rei Pudim */
+    (this.time<(u.slimeUntil||0)?0.5:1)*
+    (this.time<(u.virusUntil||0)?0.4:1)*
+    (this.time<(u.burnUntil||0)?0.55:1); /* baba/infecção/queima */
   var zapdosInfo=null;
   var bonusDmg=speciesCollectionBonusDamage(u.species,lvl)*FUSION_DMG_MUL[u.stage]*tb.dmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1);
   if(isZapdosSpecies(u.species)){
@@ -901,6 +911,11 @@ BotSim.prototype.addEnemy=function(spec,dist){
     e.guardian=true;e.guardianDemote=!!spec.guardianDemote;
     e.guardianSwift=!!spec.guardianSwift;e.creature=!!spec.creature;
     if(spec.creature){e.dex=169;e.name="Criatura do Lorde";e.size=44;}
+  }
+  if(spec.miniKind){
+    e.miniKind=spec.miniKind;e.spawnedAt=this.time;
+    e.abilityIcon=spec.abilityIcon;e.abilityLabel=spec.abilityLabel;
+    e.abilityShort=spec.abilityShort;e.abilityDesc=spec.abilityDesc;
   }
   if(spec.bossId){
     e.bossId=spec.bossId;e.bossN=spec.bossN;e.baseHp=spec.baseHp;
@@ -1466,7 +1481,9 @@ BotSim.prototype.damage=function(e,amount,atkType,opts){
   if(e.dead||e.hp<=0)return;
   var dealt=amount*effectiveness(atkType,e.type)*aegislashEnemyFactor(e)*
     articunoDamageFactor(e,atkType,this.time,opts)*
-    zubatEnemyDamageFactor(e,this.time)*(e.coopDmgTakenMul||1);
+    zubatEnemyDamageFactor(e,this.time)*(e.coopDmgTakenMul||1)*
+    ((typeof bossShieldActive==="function"&&
+      bossShieldActive(e,this.time))?0.40:1);
   this.totalDamage+=Math.min(e.hp,dealt);
   e.hp-=dealt;
   if(e.hp<=0){
@@ -1484,6 +1501,23 @@ BotSim.prototype.damage=function(e,amount,atkType,opts){
       this.cb.onZubatEffect({kind:"steal",
         mana:Math.max(1,Math.round(e.reward*0.30))});
     if(e.guardian&&e.guardianDemote)demoteRandomUnit(this.board);
+    if(e.miniKind==="queimadura"&&!this.coopUnified&&
+       typeof minibossOnDeath==="function"){
+      var selfBurn=this;
+      minibossOnDeath({name:null,enemies:this.enemies,
+        getBoard:function(){return selfBurn.board;},
+        setBoard:function(b){selfBurn.board=b;},
+        placeUnit:function(c,r,sp,stage){
+          return selfBurn.place(c,r,sp,stage);},
+        spawnMinion:function(spec){selfBurn.addEnemy(spec,0);},
+        unitPos:function(u){
+          return cellCenterGeo(selfBurn.geo(),u.c,u.r);},
+        float:function(x,y,t,c,sz){
+          selfBurn.fxFloats.push({x:x,y:y,text:t,color:c,
+            size:sz||14,life:1.1});},
+        burst:function(){},clearSelection:function(){}},
+        e,this.time);
+    }
     if(e.kind==="boss"||e.kind==="miniboss"){
       if(!this.giratina)this.giratina=createGiratinaState(this.profile.deck);
       var waveKey=this.coopUnified
@@ -1501,7 +1535,25 @@ BotSim.prototype.step=function(dt){
     this.enemies=G.enemies; /* monstros compartilhados do mapa único */
   /* Sem relógio próprio: PVP.tick avança o relógio único da
      partida e entrega as levas aos dois lados no mesmo tick. */
-  if(!this.coopUnified)applyPvpBossAbilities(this.bossSide());
+  if(!this.coopUnified){
+    applyPvpBossAbilities(this.bossSide());
+    if(typeof stepMinibossAbilities==="function"){
+      var selfMini=this;
+      stepMinibossAbilities({name:null,enemies:this.enemies,
+        getBoard:function(){return selfMini.board;},
+        setBoard:function(b){selfMini.board=b;},
+        placeUnit:function(c,r,sp,stage){
+          return selfMini.place(c,r,sp,stage);},
+        spawnMinion:function(spec){selfMini.addEnemy(spec,0);},
+        unitPos:function(u){
+          return cellCenterGeo(selfMini.geo(),u.c,u.r);},
+        float:function(x,y,t,c,sz){
+          selfMini.fxFloats.push({x:x,y:y,text:t,color:c,
+            size:sz||14,life:1.1});},
+        burst:function(){},clearSelection:function(){}},
+        this.enemies,this.time);
+    }
+  }
   if(this.hero.abilityCd>0)this.hero.abilityCd-=dt;
   if(this.hero.pop>0)this.hero.pop=Math.max(0,this.hero.pop-dt*2.2);
   Object.keys(this.board).forEach(function(k){
@@ -1623,6 +1675,12 @@ BotSim.prototype.step=function(dt){
       return o.creature&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<150;
     }))slow*=1.20;
     if(this.time<e.stunUntil)slow=0;
+    if(typeof minibossTornadoActive==="function"&&
+       this.enemies.some(function(o){
+         return minibossTornadoActive(o,this.time)&&
+           Math.hypot(o.x-e.x,o.y-e.y)<170;},this))slow*=1.35;
+    if(typeof bossDashActive==="function"&&bossDashActive(e,this.time))
+      slow=Math.max(slow,2.1);
     var desiredDist=e.dist+e.speed*slow*
       (e.bossId?stepAura.bossSpeedMul:stepAura.enemySpeedMul)*dt;
     if(this.heroFx)
@@ -1732,12 +1790,17 @@ BotSim.prototype.step=function(dt){
     var critChance=Math.min(0.75,(st.critChance||0)+
       ((isGiratinaSpecies(species)&&giratinaTbHit.giratinaParasite&&
         (target.kind==="boss"||target.kind==="miniboss"))?0.05:0));
+    var preCritBot=dmg, critBot=false;
     if(ab0==="fighting"){
-      if(Math.random()<Math.min(0.5,(mastery0?0.40:0.25)*m0))dmg*=2.5;
+      if(Math.random()<Math.min(0.5,(mastery0?0.40:0.25)*m0)){dmg*=2.5;critBot=true;}
     }else if(ab0==="dragon"){
-      if(Math.random()<Math.min(0.5,(mastery0?0.30:0.15)*m0))dmg*=2;
-    }else if(critChance&&Math.random()<critChance)
-      dmg*=(st.critDmgMul||tb.critDmgMul||2);
+      if(Math.random()<Math.min(0.5,(mastery0?0.30:0.15)*m0)){dmg*=2;critBot=true;}
+    }else if(critChance&&Math.random()<critChance){
+      dmg*=(st.critDmgMul||tb.critDmgMul||2);critBot=true;
+    }
+    if(critBot&&typeof minibossCritAura==="function"&&
+       minibossCritAura(self.enemies,target))
+      dmg=preCritBot+(dmg-preCritBot)*0.30;
     if(isVampireSpecies(species)){
       if(tb.zubatSaturation&&st.zubatEmpower&&st.zubatEmpower.kind&&
          self.time<(target.bitttenUntil||0))
@@ -1802,7 +1865,7 @@ BotSim.prototype.step=function(dt){
             2.5,false,0,self.time,self.coopUnified?"partner":"bot");
     });
     if(!target.dead){
-      if(tb.push)applyPushback(target,tb.push,self.time);
+      if(tb.push)applyPushback(target,tb.push,self.time,{chance:0.30});
       if(tb.slowOnHit){
         var slowFx=typeof tb.slowOnHit==="object"?tb.slowOnHit:{factor:tb.slowOnHit,dur:1.6};
         applySlow(target,slowFx.factor,slowFx.dur||1.6,self.time);
@@ -1901,7 +1964,7 @@ BotSim.prototype.step=function(dt){
     }else if(ab==="psychic"){
       if(Math.random()<(mastery?0.24:0.15*m)){
         applyHardControl(target,1*fdur,self.time);
-        applyPushback(target,(mastery?42:27)*(1+fstage*0.12),self.time);
+        applyPushback(target,(mastery?42:27)*(1+fstage*0.12),self.time,{guaranteed:true});
       }
     }else if(ab==="fairy"){
       if(Math.random()<(mastery?0.26:0.16*m))
@@ -1915,7 +1978,7 @@ BotSim.prototype.step=function(dt){
       if(Math.random()<Math.min(0.55,(mastery?0.35:0.2)*m))
         self.damage(target,dmg*0.9,type);
     }else if(ab==="flying"){
-      applyPushback(target,(mastery?36:24)*(1+fstage*0.12),self.time);
+      applyPushback(target,(mastery?36:24)*(1+fstage*0.12),self.time,{chance:mastery?0.45:0.35});
     }
     if(self.kills>killsBefore&&isFurySpecies(species)&&
        tb.guardianSwiftChance&&Math.random()<tb.guardianSwiftChance)

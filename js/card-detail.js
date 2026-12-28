@@ -120,23 +120,23 @@ function abilityDetailText(idx){
   if(form)return form.desc+" (habilidade da forma "+form.name+")";
   var m=st.abilityMul, base=st.dmg;
   switch(sp.type){
-    case "fire": return "Queimadura de "+fmt1(base*0.22*m*(st.mastery?1.6:1))+" de dano/s por "+(st.mastery?"3,5":"2,5")+"s."+" Controle tem retorno decrescente; chefes resistem ainda mais.";
-    case "water": return "Desacelera o alvo em até 35% por ~"+(st.mastery?"1,3":"1,0")+"s."+" Controle tem retorno decrescente; chefes resistem ainda mais.";
-    case "plant": return "Veneno de "+fmt1(base*0.18*m)+" de dano/s por 3,5s e "+(st.mastery?"20":"9")+"% de chance de prender com cipós por um instante."+" Controle tem retorno decrescente; chefes resistem ainda mais.";
+    case "fire": return "Queimadura de "+fmt1(base*0.22*m*(st.mastery?1.6:1))+" de dano/s por "+(st.mastery?"3,5":"2,5")+"s."+" Controle tem chance e retorno decrescente; mini-chefe/chefão resistem na chance e na duração.";
+    case "water": return "Desacelera o alvo em até 35% por ~"+(st.mastery?"1,3":"1,0")+"s."+" Controle tem chance e retorno decrescente; mini-chefe/chefão resistem na chance e na duração.";
+    case "plant": return "Veneno de "+fmt1(base*0.18*m)+" de dano/s por 3,5s e "+(st.mastery?"20":"9")+"% de chance de prender com cipós por um instante."+" Controle tem chance e retorno decrescente; mini-chefe/chefão resistem na chance e na duração.";
     case "electric": return "O raio salta para até "+(st.mastery?"4":"3")+" alvos vizinhos (forma final) com "+(st.mastery?"70":"55")+"% do dano"+(m>1?", reforçado pelos talentos":"")+".";
-    case "ice": return "Desacelera até 35% por ~1s e "+(st.mastery?"20":"11")+"% de chance de congelar por um instante."+" Controle tem retorno decrescente; chefes resistem ainda mais.";
+    case "ice": return "Desacelera até 35% por ~1s e "+(st.mastery?"20":"11")+"% de chance de congelar por um instante."+" Controle tem chance e retorno decrescente; mini-chefe/chefão resistem na chance e na duração.";
     case "rock": return "Dano em área: vizinhos do alvo recebem "+(st.mastery?"80":"60")+"% do dano"+(st.mastery?" numa área maior":"")+".";
     case "fighting": return (st.mastery?"40":"25")+"% de chance de crítico com 2,5× de dano.";
-    case "poison": return "Veneno acumulável de "+fmt1(base*0.16*m)+" de dano/s e "+(st.mastery?"25":"10")+"% de chance de roubar +1 de mana."+" Controle tem retorno decrescente; chefes resistem ainda mais.";
-    case "steel": return "Cada acerto enfraquece a defesa: alvo recebe +"+(st.mastery?"12":"8")+"% de dano por acúmulo (até "+(st.mastery?"8":"5")+")."+" Controle tem retorno decrescente; chefes resistem ainda mais.";
-    case "ghost": return "Maldição: dano contínuo de até "+(st.mastery?"1,6":"1,0")+"% da vida máxima do alvo por segundo, desacelera e espalha para os monstros ao redor dele (área "+ghostCurseRadius(0,st.mastery)+", maior com fusão)."+" Controle tem retorno decrescente; chefes resistem ainda mais.";
-    case "psychic": return (st.mastery?"24":"15")+"% de chance de atordoar por até 0,45s e empurrar o inimigo para trás."+" Controle tem retorno decrescente; chefes resistem ainda mais.";
+    case "poison": return "Veneno acumulável de "+fmt1(base*0.16*m)+" de dano/s e "+(st.mastery?"25":"10")+"% de chance de roubar +1 de mana."+" Controle tem chance e retorno decrescente; mini-chefe/chefão resistem na chance e na duração.";
+    case "steel": return "Cada acerto enfraquece a defesa: alvo recebe +"+(st.mastery?"12":"8")+"% de dano por acúmulo (até "+(st.mastery?"8":"5")+")."+" Controle tem chance e retorno decrescente; mini-chefe/chefão resistem na chance e na duração.";
+    case "ghost": return "Maldição: dano contínuo de até "+(st.mastery?"1,6":"1,0")+"% da vida máxima do alvo por segundo, desacelera e espalha para os monstros ao redor dele (área "+ghostCurseRadius(0,st.mastery)+", maior com fusão)."+" Controle tem chance e retorno decrescente; mini-chefe/chefão resistem na chance e na duração.";
+    case "psychic": return (st.mastery?"24":"15")+"% de chance de atordoar por até 0,45s e empurrar o inimigo para trás."+" Controle tem chance e retorno decrescente; mini-chefe/chefão resistem na chance e na duração.";
     case "dragon": return "Dano em área (60% nos vizinhos) e "+(st.mastery?"30":"15")+"% de chance de crítico com 2× de dano.";
     case "normal": return (st.mastery?"35":"20")+"% de chance de crítico com dano quase dobrado.";
-    case "flying": return "Cada acerto empurra o inimigo "+(st.mastery?"bem ":"")+"para trás, com retorno decrescente. Chefes quase não recuam.";
+    case "flying": return (st.mastery?"45":"35")+"% de chance por acerto de empurrar o inimigo para trás (mini-chefe ~"+(st.mastery?"25":"19")+"%, chefão ~"+(st.mastery?"16":"12")+"%), com recuo menor e retorno decrescente.";
     case "ground": return "Tremor em área: vizinhos do alvo recebem "+(st.mastery?"80":"60")+"% do dano.";
-    case "bug": return "Veneno acumulável de "+fmt1(base*0.15*m)+" de dano/s e "+(st.mastery?"18":"9")+"% de chance de fazer dormir por um instante."+" Controle tem retorno decrescente; chefes resistem ainda mais.";
-    case "fairy": return (st.mastery?"26":"16")+"% de chance de encantar e atordoar o alvo por até 0,45s."+" Controle tem retorno decrescente; chefes resistem ainda mais.";
+    case "bug": return "Veneno acumulável de "+fmt1(base*0.15*m)+" de dano/s e "+(st.mastery?"18":"9")+"% de chance de fazer dormir por um instante."+" Controle tem chance e retorno decrescente; mini-chefe/chefão resistem na chance e na duração.";
+    case "fairy": return (st.mastery?"26":"16")+"% de chance de encantar e atordoar o alvo por até 0,45s."+" Controle tem chance e retorno decrescente; mini-chefe/chefão resistem na chance e na duração.";
     default: return sp.desc;
   }
 }

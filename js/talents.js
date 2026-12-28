@@ -594,17 +594,17 @@ var TALENT_TREES={
   ]},
   dragonite:{formKey:"dragoniteCard",rows:[
     [T("🐉","Escamas Antigas","+12% de dano e furacão mais forte.",{dmgMul:1.12,refHurricane:true}),
-     T("💨","Asas do Vendaval","+12% de velocidade e cada acerto empurra o alvo um pouco para trás.",{rateMul:1.12,push:12})],
+     T("💨","Asas do Vendaval","+12% de velocidade e 30% de chance por acerto de empurrar o alvo um pouco para trás.",{rateMul:1.12,push:12})],
     [T("🔥","Fúria Crescente","+12% de crítico e habilidade 10% mais forte.",{critChance:0.12,abilityMul:1.10}),
-     T("🌀","Corrente de Ar","Cada acerto empurra o alvo para trás e desacelera 25% por 1,2s.",{push:24,slowOnHit:{factor:0.75,dur:1.2}})],
+     T("🌀","Corrente de Ar","30% de chance por acerto de empurrar o alvo para trás e desacelera 25% por 1,2s.",{push:24,slowOnHit:{factor:0.75,dur:1.2}})],
     [T("☄️","Impacto Ancestral","Fúria ancestral: 30% de crítico e explosão em área maior. +10% de dano.",{mastery:true,dmgMul:1.10,splash:{radius:80,factor:0.40}}),
-     T("🌪️","Dança do Céu","+10% de velocidade, +8% de crítico e empurrão ao acertar.",{rateMul:1.10,critChance:0.08,push:16})]
+     T("🌪️","Dança do Céu","+10% de velocidade, +8% de crítico e 30% de chance de empurrão ao acertar.",{rateMul:1.10,critChance:0.08,push:16})]
   ]},
   lapras:{formKey:"lapras",rows:[
     [T("🧊","Gelo Profundo","Habilidade 15% mais forte e cada acerto desacelera 35% por 1,6s.",{abilityMul:1.15,slowOnHit:{factor:0.65,dur:1.6}}),
      T("🎵","Canção Serena","+10% de velocidade, canto da banshee mais frequente e 6% de chance de atordoar.",{rateMul:1.10,stunChance:0.06,refBanshee:true})],
     [T("❄️","Congelamento Maior","Chance de congelar sobe para 25%.",{mastery:true}),
-     T("💧","Maré Protetora","Cada acerto empurra o alvo para trás e desacelera 30% por 1,4s.",{push:22,slowOnHit:{factor:0.70,dur:1.4}})],
+     T("💧","Maré Protetora","30% de chance por acerto de empurrar o alvo para trás e desacelera 30% por 1,4s.",{push:22,slowOnHit:{factor:0.70,dur:1.4}})],
     [T("🌊","Onda Glacial","Ataques explodem em área de gelo: vizinhos recebem 45% do dano. +8% de dano.",{splash:{radius:92,factor:0.45},dmgMul:1.08}),
      T("✨","Aurora do Mar","+12% de velocidade, habilidade 12% mais forte e 8% de chance de atordoar.",{rateMul:1.12,abilityMul:1.12,stunChance:0.08})]
   ]},
@@ -614,13 +614,13 @@ var TALENT_TREES={
     [T("💥","Impacto Sísmico","Ataques abalam a área: vizinhos do alvo recebem 45% do dano.",{splash:{radius:88,factor:0.45}}),
      T("🥊","Punho Sonolento","+15% de chance de crítico (dano dobrado).",{critChance:0.15})],
     [T("🌋","Terremoto Vivo","Tremor supremo em área maior (80% nos vizinhos). +12% de dano.",{mastery:true,dmgMul:1.12,splash:{radius:100,factor:0.50}}),
-     T("🧱","Muralha em Movimento","Cada acerto empurra a horda bem para trás. +8% de dano.",{push:30,dmgMul:1.08})]
+     T("🧱","Muralha em Movimento","30% de chance por acerto de empurrar a horda bem para trás. +8% de dano.",{push:30,dmgMul:1.08})]
   ]},
   aerodactyl:{formKey:"aerodactyl",rows:[
     [T("🪨","Presas de Pedra","+12% de dano.",{dmgMul:1.12}),
      T("🕊️","Voo Rasante","+14% de velocidade de ataque.",{rateMul:1.14})],
     [T("🦖","Instinto Predador","+14% de crítico e execução mais forte contra pouca vida.",{critChance:0.14,refExecutioner:true}),
-     T("🌪️","Rajada Ancestral","Cada acerto empurra o alvo para trás. +6% de velocidade.",{push:26,rateMul:1.06})],
+     T("🌪️","Rajada Ancestral","30% de chance por acerto de empurrar o alvo para trás. +6% de velocidade.",{push:26,rateMul:1.06})],
     [T("☄️","Mergulho Pré-histórico","Rajadas supremas empurram muito mais longe e explodem em área. +10% de dano.",{mastery:true,dmgMul:1.10,splash:{radius:80,factor:0.40}}),
      T("👁️","Olhos do Caçador","+10% de velocidade e +10% de crítico.",{rateMul:1.10,critChance:0.10})]
   ]},

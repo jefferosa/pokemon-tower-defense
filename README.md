@@ -2154,3 +2154,47 @@ Sem a Aprimorada, o alvo é qualquer carta aleatória do
 tabuleiro. Vale jogador, bot e cooperativo (mesmo motor
 `xerneasSubstitutionTarget`, talento vindo do perfil no
 bot/cooperativo).
+
+## Auditoria de talentos e coração do bot (1.91)
+
+Pedido do Jefferson: conferir todos os talentos (o do Zapdos
+"não parecia funcionar") e o bot recuperando coração no PvP.
+
+**Coração do bot — causa:** era o herói **Venusaur** do bot.
+Toda ativação dele curava 1 coração (recarga ~27s, para sempre,
+PvP sem limite de tempo) e o tabuleiro do bot não mostrava
+nenhum sinal — o coração só voltava na barra. Correções, iguais
+para jogador, bot e parceiro do cooperativo: coração só volta
+por essa fonte legítima, **no máximo 1 a cada 60s por lado**,
+nunca acima de 3 nem depois do fim/derrota, e agora com aviso
+"+1 ❤️ Venusaur" no tabuleiro de quem curou. Coração cheio não
+consome a trava de 60s.
+
+**Talentos — auditoria das 16 cartas com árvore** (Zubat,
+Gengar, Dragonite, Lapras, Snorlax, Aerodactyl, Articuno,
+Zapdos, Moltres, Mewtwo, Mew, Celebi, Charizard Lendário,
+Mr. Mime, Magnemite Engenheiro, Xerneas; Abra e Mime Jr. sem
+talentos por decisão anterior): todas as 112 combinações de
+fileira/lado ligam suas chaves em `applyTalentFx` e mudam os
+bônus. Corrigido o que não disparava ou disparava errado:
+
+- **Bot e parceiro do cooperativo ignoravam maestria e
+  `abilityMul`** nos procs de habilidade (queimadura, veneno,
+  maldição, congelar, cadeia elétrica, área, confusão etc.) e
+  nem tinham os procs de **aço** (vulnerabilidade), **lutador**
+  e **normal**. Agora o ataque do bot espelha os números do
+  jogador (`applyHit`), talento a talento.
+- **Crítico do jogador valia em dobro**: o projétil já levava o
+  `critChance` do talento e o `applyHit` somava de novo (só o
+  Zapdos descontava). Agora desconta para todas as cartas.
+- **Sono Restaurador (Snorlax)**: o +3 de mana ao fundir valia
+  pela carta sorteada do resultado, não pelo Snorlax fundido.
+  Agora vale fundir o próprio Snorlax (jogador, bot e
+  cooperativo).
+- **Zapdos**: os 7 talentos funcionavam no motor (Cadeia
+  Elétrica, Professor, Eletrólise, Sobrecarga, Alta Tensão,
+  Ataque do Raio e Megawatt — simulados um a um), mas Cadeia,
+  Alta Tensão, Sobrecarga e Megawatt só mudavam número
+  escondido. Agora têm aviso na tela ao disparar (jogador e
+  bot), igual a Professor/Eletrólise/Ataque do Raio. Splash de
+  talento do Zapdos agora só no alvo principal, igual ao bot.

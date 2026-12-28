@@ -205,8 +205,8 @@ function updateBossBar(){
      Arrastar Abra para cima de outro Abra igual funde normalmente.
      Arrastar outra carta para cima do Abra funde normalmente.
    - Exceção dois: arrastar o Celebi (lendário de suporte) para
-     cima de outra carta aliada faz ESSA carta subir +1 nível de
-     fusão, mesmo com formas diferentes, e o Celebi é consumido
+     cima de outra carta aliada COM O MESMO nível de fusão dele
+     faz ESSA carta subir +1 nível de fusão, e o Celebi é consumido
      (alvo verde "SOLTE P/ SUBIR +1", +5 de mana como a fusão
      normal). Celebi sobre Celebi idem. Outra carta sobre o Celebi
      segue a fusão normal (só com outro Celebi igual). Alvo na
@@ -307,8 +307,8 @@ function mergeUnits(fromC,fromR,toC,toR){
   if(window.COOP)COOP.notifyLocalChange();
   return true;
 }
-/* Bênção do Tempo: arrastar o Celebi sobre outra carta aliada faz
-   ELA subir +1 nível de fusão (formas diferentes valem) e consome
+/* Bênção do Tempo: arrastar o Celebi sobre outra carta aliada do
+   MESMO nível de fusão faz ELA subir +1 nível de fusão e consome
    o Celebi, liberando a casa dele. +5 de mana como a fusão normal
    (talentos podem dar +2 níveis, mana extra ou não consumir). */
 function blessMergeUnits(fromC,fromR,toC,toR){
@@ -476,6 +476,9 @@ function dragHoverState(drag){
   if(isBlessSpecies(source.species)){
     if(target.stage>=FUSION_MAX-1)
       return {cell:cell,kind:"invalid",label:"COROA · MÁX"};
+    /* Bênção só no MESMO nível de fusão do Celebi (1.81). */
+    if(target.stage!==source.stage)
+      return {cell:cell,kind:"invalid",label:"CELEBI: SÓ MESMO NÍVEL"};
     return {cell:cell,kind:"bless",label:"SOLTE P/ SUBIR +1 ⏰"};
   }
   if(isHarlequinSpecies(source.species)&&!source.mimeCopy&&
@@ -593,6 +596,7 @@ function endBoardDrag(ev,cancelled){
         hover.label==="COROA · MÁX"?"Coroa é o nível 7, o máximo — não sobe mais!":
         hover.label==="MÍMICA FALHA"?"A Mímica falha com Mr. Mime no deck!":
         hover.label==="SÓ MESMO NÍVEL"?"Mr. Mime copia só unidade do mesmo nível!":
+        hover.label==="CELEBI: SÓ MESMO NÍVEL"?"⏰ Celebi só sobe carta do mesmo nível de fusão dele!":
         hover.label.indexOf("RECARGA")===0?"Teletransporte em recarga!":
         hover.label.indexOf("SEM MANA")===0?"Faltam "+SWAP_MANA_COST+" de mana p/ trocar!":
         "Não fundiu — arraste p/ cima de outra!";

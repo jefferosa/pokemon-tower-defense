@@ -2,22 +2,72 @@
    cada andar tira seu conjunto FIXO de chefes (determinístico em
    js/coop.js — mesmos chefes toda vez que abrir/jogar o andar,
    mostrados na sala) e tipos que liberam conforme o andar sobe.
-   As ondas em si são montadas em js/coop.js (seed da dupla). */
+   As ondas em si são montadas em js/coop.js (seed da dupla).
+
+   HABILIDADES DOS CHEFES (1.81): cada chefe do elenco tem uma
+   habilidade própria que atrapalha o dono do fluxo dele enquanto
+   estiver vivo — vale para os DOIS lotes (o chefe do seu fluxo
+   ataca o seu tabuleiro; o do parceiro, o dele; a ajuda mútua
+   continua só na faixa do meio). Bot aliado sofre igual e o
+   online sincroniza pelo snapshot (marcas nas unidades + ícone
+   do chefe). Andares altos combinam uma SEGUNDA habilidade:
+   chefão final a partir do Andar 10 e mini-chefes a partir do
+   Andar 36 (no Infinito, chefão sempre e mini-chefe da onda 50).
+   O motor recebe um adaptador `side` (getBoard/setBoard/deck/
+   cardLevels/placeUnit/spawnMinion/float/burst/unitPos) montado
+   em js/coop.js para jogador e parceiro — mesma regra dos dois
+   lados. */
+
+var COOP_BOSS_ABILITIES={
+  domador:{icon:"🐾",ability:"Domador de Feras",short:"Invoca filhotes",
+    cooldown:9,firstDelay:4,
+    desc:"HP enorme e, a cada 9s, invoca 3 filhotes selvagens junto dele."},
+  gorgona:{icon:"🗿",ability:"Olhar Petrificante",short:"Petrifica 2",
+    cooldown:12,firstDelay:5,
+    desc:"A cada 12s, petrifica 2 Pokémon aleatórios por 3s (não atacam)."},
+  bedlam:{icon:"🌀",ability:"Vendaval Caótico",short:"Embaralha o lote",
+    cooldown:14,firstDelay:6,
+    desc:"A cada 14s, embaralha as posições dos Pokémon do lote."},
+  feiticeiro:{icon:"☄️",ability:"Feitiçaria Ancestral",short:"Meteorito",
+    cooldown:8,firstDelay:5,
+    desc:"Marca um Pokémon e lança um meteorito nele em 3,5s: fundir ou mover a marcada antes salva. Também se cura e apaga lentidões/efeitos dele e dos monstros do fluxo."},
+  tribunal:{icon:"⚖️",ability:"Julgamento",short:"Fusão −1 em metade",
+    cooldown:16,firstDelay:7,
+    desc:"Ignora lentidão e atordoamento. A cada 16s, seleciona metade dos Pokémon e reduz a fusão deles em 1."},
+  grandemestre:{icon:"🎓",ability:"Lição do Mestre",short:"Marca p/ fundir",
+    cooldown:18,firstDelay:8,
+    desc:"Marca um Pokémon por 6s: se você não fundir a marcada antes, ele força a fusão dela, ganha resistência e chama mais monstros. Fundir a marcada evita."},
+  marionetista:{icon:"🧵",ability:"Fios Invisíveis",short:"Desloca e drena",
+    cooldown:11,firstDelay:6,
+    desc:"A cada 11s, desloca os Pokémon uma casa; alternando, reduz o nível de mana de todas as cartas em 1."},
+  assassino:{icon:"🗡️",ability:"Golpe Furtivo",short:"Fusão −1 rápido",
+    cooldown:6,firstDelay:4,
+    desc:"Rápido. A cada 6s, golpeia um Pokémon: fusão −1 (fusão 1 é eliminada)."},
+  sacerdote:{icon:"🔮",ability:"Selo Amaldiçoado",short:"Dano vira cura",
+    cooldown:13,firstDelay:6,
+    desc:"A cada 13s, sela um Pokémon aleatório por 8s: o dano dele cura o chefe em vez de ferir. Ao morrer, sela 2 de uma vez."},
+  pudim:{icon:"🍮",ability:"Rei Pudim",short:"Divide e baba",
+    cooldown:10,firstDelay:5,
+    desc:"HP imenso. Ao morrer, divide-se em dois pudins menores (e de novo, com teto). A cada 10s, solta baba em 3 Pokémon: velocidade de ataque pela metade por 6s."}
+};
+var COOP_ABILITY_ORDER=["domador","gorgona","bedlam","feiticeiro",
+  "tribunal","grandemestre","marionetista","assassino","sacerdote",
+  "pudim"];
 
 var COOP_BOSSES=[
-  {name:"Pidgeot Selvagem",dex:18,type:"flying"},
-  {name:"Venusaur Ancião",dex:3,type:"plant"},
-  {name:"Gyarados Furioso",dex:130,type:"water"},
-  {name:"Onix Gigante",dex:95,type:"rock"},
-  {name:"Gengar Sombrio",dex:94,type:"ghost"},
-  {name:"Charizard Selvagem",dex:6,type:"fire"},
-  {name:"Lapras Glacial",dex:131,type:"ice"},
-  {name:"Snorlax Faminto",dex:143,type:"normal"},
-  {name:"Muk Tóxico",dex:89,type:"poison"},
-  {name:"Zapdos",dex:145,type:"electric"},
-  {name:"Articuno",dex:144,type:"ice"},
-  {name:"Dragonite Feroz",dex:149,type:"dragon"},
-  {name:"Mewtwo",dex:150,type:"psychic"}
+  {name:"Pidgeot Selvagem",dex:18,type:"flying",ability:"bedlam"},
+  {name:"Venusaur Ancião",dex:3,type:"plant",ability:"domador"},
+  {name:"Gyarados Furioso",dex:130,type:"water",ability:"assassino"},
+  {name:"Onix Gigante",dex:95,type:"rock",ability:"domador"},
+  {name:"Gengar Sombrio",dex:94,type:"ghost",ability:"sacerdote"},
+  {name:"Charizard Selvagem",dex:6,type:"fire",ability:"feiticeiro"},
+  {name:"Lapras Glacial",dex:131,type:"ice",ability:"gorgona"},
+  {name:"Snorlax Faminto",dex:143,type:"normal",ability:"pudim"},
+  {name:"Muk Tóxico",dex:89,type:"poison",ability:"pudim"},
+  {name:"Zapdos",dex:145,type:"electric",ability:"tribunal"},
+  {name:"Articuno",dex:144,type:"ice",ability:"gorgona"},
+  {name:"Dragonite Feroz",dex:149,type:"dragon",ability:"grandemestre"},
+  {name:"Mewtwo",dex:150,type:"psychic",ability:"marionetista"}
 ];
 
 /* Tipos que aparecem conforme o andar avança (só Kanto). */
@@ -27,4 +77,389 @@ function coopEnemyTypes(step){
   if(step>=7)types.push("ice","poison");
   if(step>=11)types.push("ghost","psychic","dragon");
   return types;
+}
+
+/* Habilidades de um chefe num andar: a dele + uma segunda nos
+   andares altos (rotação determinística pela ordem das
+   habilidades, sem repetir a principal). */
+function coopBossAbilityIds(entry,kind,floor){
+  var ids=[entry.ability];
+  var f=floor|0;
+  var second=kind==="boss"?(f>=10||f>100):(f>=36||f>100);
+  if(second){
+    var idx=COOP_ABILITY_ORDER.indexOf(entry.ability);
+    var extra=COOP_ABILITY_ORDER[(idx+3+(f%4))%COOP_ABILITY_ORDER.length];
+    if(extra!==entry.ability)ids.push(extra);
+  }
+  return ids;
+}
+function coopBossAbilityText(ids){
+  return ids.map(function(id){
+    var d=COOP_BOSS_ABILITIES[id];
+    return d.icon+" "+d.ability+": "+d.desc;
+  }).join(" ");
+}
+/* Campos que a spec do chefe carrega para spawnEnemy/HUD/sala. */
+function coopBossSpecFields(entry,kind,floor){
+  var ids=coopBossAbilityIds(entry,kind,floor);
+  var main=COOP_BOSS_ABILITIES[ids[0]];
+  return {coopBoss:true,coopAbilityIds:ids,coopFloor:floor|0,
+    abilityIcon:ids.map(function(id){
+      return COOP_BOSS_ABILITIES[id].icon;}).join(""),
+    abilityLabel:main.ability,
+    abilityShort:ids.map(function(id){
+      return COOP_BOSS_ABILITIES[id].short;}).join(" + "),
+    abilityDesc:coopBossAbilityText(ids)};
+}
+/* Estado inicial do chefe em campo (chamado por spawnEnemy). */
+function coopBossInitEnemy(e,spec,time){
+  e.coopAbilityIds=(spec.coopAbilityIds||[]).slice();
+  e.coopFloor=spec.coopFloor||1;
+  e.coopNextCast={};
+  e.coopAbilityIds.forEach(function(id){
+    e.coopNextCast[id]=(time||0)+
+      (COOP_BOSS_ABILITIES[id].firstDelay||5);
+  });
+  e.coopCastCount=0;
+  e.coopSplitGen=spec.coopSplitGen||0;
+  e.coopDmgTakenMul=1;
+  if(e.coopAbilityIds.indexOf("tribunal")>=0)e.coopResistControl=true;
+  if(e.coopAbilityIds.indexOf("assassino")>=0)e.speed*=1.18;
+  if(e.coopAbilityIds.indexOf("domador")>=0||
+     e.coopAbilityIds.indexOf("pudim")>=0){
+    e.hp*=1.35;e.maxHp*=1.35; /* HP enorme/imenso da habilidade */
+  }
+}
+
+function coopBoardUnits(board){
+  return Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){return !!u;});
+}
+function coopShuffle(arr,rng){
+  for(var i=arr.length-1;i>0;i--){
+    var j=Math.floor(rng()*(i+1)),tmp=arr[i];arr[i]=arr[j];arr[j]=tmp;
+  }
+  return arr;
+}
+function coopDemoteUnit(u){
+  if(!u||u.stage<=0)return false;
+  u.stage--;u.pop=Math.max(u.pop||0,0.8);
+  if(typeof zapdosDemoteUnit==="function")zapdosDemoteUnit(u);
+  return true;
+}
+function coopDestroyUnit(side,u,text,color){
+  var board=side.getBoard();
+  if(board[u.c+","+u.r]!==u)return false;
+  delete board[u.c+","+u.r];
+  var pos=side.unitPos(u);
+  side.burst(pos.x,pos.y,color||"#ff5d73",22);
+  if(text)side.float(pos.x,pos.y-62,text,color||"#fda4af",16);
+  if(side.clearSelection)side.clearSelection(u);
+  return true;
+}
+/* Filhote/minion junto do chefe, no mesmo fluxo. HP proporcional
+   ao chefe para escalar com o andar sem virar outro chefe. */
+function coopSpawnMinions(side,boss,count,hpFrac,speedMul,dex,name){
+  var alive=0;
+  (side.enemies||[]).forEach(function(e){
+    if(!e.dead&&e.coopMinionOf===boss)alive++;
+  });
+  var spawned=0;
+  for(var i=0;i<count&&alive+spawned<9;i++){
+    side.spawnMinion({
+      type:boss.type,name:name||"Filhote Selvagem",
+      dex:dex||boss.dex,kind:"normal",
+      hp:Math.max(60,boss.maxHp*(hpFrac||0.016)),
+      speed:boss.speed*(speedMul||1.45),reward:4,leak:1,size:19,
+      side:boss.side,dist:Math.max(0,boss.dist-30-i*36),
+      coopMinionOf:boss});
+    spawned++;
+  }
+  return spawned;
+}
+function coopBossFloat(side,boss,text,color){
+  side.float(boss.x,Math.max(30,boss.y-boss.size-46),text,
+    color||"#fda4af",16);
+}
+function coopUnitFloat(side,u,text,color){
+  var pos=side.unitPos(u);
+  side.float(pos.x,pos.y-62,text,color||"#fda4af",15);
+}
+
+/* Marca pendente (meteorito / lição): resolve quando o prazo
+   vence. Chefe morto cancela a marca (matar o chefe salva). */
+function coopBossResolvePending(side,boss,time,rng){
+  var p=boss.coopPending;
+  if(!p||time<p.at)return;
+  boss.coopPending=null;
+  var board=side.getBoard();
+  var u=p.unit;
+  var stillThere=u&&board[u.c+","+u.r]===u;
+  if(p.type==="meteor"){
+    if(stillThere&&u.c===p.c&&u.r===p.r&&u.stage===p.stage){
+      var pos=side.unitPos(u);
+      side.burst(pos.x,pos.y,"#ff8c42",34);
+      coopDestroyUnit(side,u,"☄️ Meteorito destruiu!","#ffb03c");
+    }else if(stillThere){
+      coopUnitFloat(side,u,"☄️ Escapou do meteorito!","#7bf0a8");
+    }
+    return;
+  }
+  if(p.type==="lesson"){
+    if(!stillThere||u.stage!==p.stage){
+      coopBossFloat(side,boss,"🎓 Lição evitada!","#7bf0a8");
+      return;
+    }
+    var partner=coopBoardUnits(board).filter(function(o){
+      return o!==u&&o.stage===u.stage&&u.stage<6;
+    })[0];
+    if(partner){
+      var c=u.c,r=u.r,stage=u.stage;
+      delete board[u.c+","+u.r];
+      delete board[partner.c+","+partner.r];
+      var species=side.deck[Math.floor(rng()*side.deck.length)];
+      side.placeUnit(c,r,species,stage+1);
+      var pos2=side.unitPos({c:c,r:r});
+      side.burst(pos2.x,pos2.y,"#c9b8ff",26);
+      side.float(pos2.x,pos2.y-62,"🎓 Fusão forçada!","#c9b8ff",16);
+    }
+    boss.coopDmgTakenMul=Math.max(0.55,(boss.coopDmgTakenMul||1)*0.85);
+    boss.hp=Math.min(boss.maxHp,boss.hp+boss.maxHp*0.05);
+    coopSpawnMinions(side,boss,4,0.014,1.4);
+    coopBossFloat(side,boss,"🎓 "+boss.name+" ganhou resistência!",
+      "#c9b8ff");
+  }
+}
+
+function coopCurseUnits(side,boss,count,time,rng){
+  var units=coopBoardUnits(side.getBoard()).filter(function(u){
+    return !(u.cursedUntil>time);
+  });
+  coopShuffle(units,rng);
+  var done=0;
+  units.slice(0,count).forEach(function(u){
+    u.cursedUntil=time+8;
+    u.curseBoss=boss;
+    coopUnitFloat(side,u,"🔮 Selo amaldiçoado!","#c9b8ff");
+    done++;
+  });
+  if(done)coopBossFloat(side,boss,"🔮 "+boss.name+
+    " selou "+done+" Pokémon: o dano dele cura o chefe!",
+    "#c9b8ff");
+  return done;
+}
+
+function coopCastBossAbility(side,boss,id,time,rng){
+  var def=COOP_BOSS_ABILITIES[id];
+  var strong=boss.kind==="boss";
+  var board=side.getBoard();
+  var units=coopBoardUnits(board);
+  boss.coopCastCount=(boss.coopCastCount||0)+1;
+  if(id==="domador"){
+    var n=coopSpawnMinions(side,boss,strong?4:3,0.016,1.45);
+    if(n)coopBossFloat(side,boss,def.icon+" "+boss.name+
+      " invocou filhotes!","#ffb03c");
+  }else if(id==="gorgona"){
+    var awake=units.filter(function(u){
+      return !(u.petrifiedUntil>time)&&!(u.frozenUntil>time)&&
+        !((u.sleepUntil||0)>time);
+    });
+    coopShuffle(awake,rng);
+    var count=Math.min(strong?3:2,awake.length),done=0,shielded=0;
+    for(var i=0;i<count;i++){
+      var victim=awake[i];
+      if(typeof consumeEngineerShield==="function"&&
+         consumeEngineerShield(victim)){shielded++;continue;}
+      victim.petrifiedUntil=time+(strong?3.5:3);
+      victim.frozenUntil=Math.max(victim.frozenUntil||0,
+        victim.petrifiedUntil);
+      victim.pop=Math.max(victim.pop||0,0.7);
+      coopUnitFloat(side,victim,"🗿 Petrificado!","#cbd5e1");
+      done++;
+    }
+    if(done||shielded)coopBossFloat(side,boss,def.icon+" "+
+      boss.name+" petrificou "+done+" Pokémon!","#cbd5e1");
+  }else if(id==="bedlam"){
+    if(units.length<2)return;
+    var cells=units.map(function(u){return [u.c,u.r];});
+    coopShuffle(cells,rng);
+    var newBoard={};
+    units.forEach(function(u,idx){
+      u.c=cells[idx][0];u.r=cells[idx][1];
+      u.pop=Math.max(u.pop||0,0.8);
+      newBoard[u.c+","+u.r]=u;
+    });
+    side.setBoard(newBoard);
+    if(side.clearSelection)side.clearSelection();
+    coopBossFloat(side,boss,def.icon+" "+boss.name+
+      " embaralhou o lote!","#7dd3fc");
+  }else if(id==="feiticeiro"){
+    var phase=boss.coopCastCount%3;
+    if(phase===1&&units.length&&!boss.coopPending){
+      var target=units[Math.floor(rng()*units.length)];
+      target.meteorMarkUntil=time+3.5;
+      boss.coopPending={type:"meteor",unit:target,at:time+3.5,
+        c:target.c,r:target.r,stage:target.stage};
+      coopUnitFloat(side,target,"☄️ Meteorito a caminho — funda!",
+        "#ffb03c");
+    }else if(phase===2){
+      var heal=boss.maxHp*(strong?0.04:0.03);
+      boss.hp=Math.min(boss.maxHp,boss.hp+heal);
+      coopBossFloat(side,boss,def.icon+" "+boss.name+
+        " restaurou a própria vida!","#7bf0a8");
+    }else{
+      var cleaned=0;
+      (side.enemies||[]).forEach(function(e){
+        if(e.dead||e.side!==boss.side)return;
+        if(time<e.slowUntil||time<e.stunUntil||
+           (e.dots&&e.dots.length)||time<(e.frostSlowUntil||0)){
+          e.slowUntil=0;e.slowFactor=1;e.stunUntil=0;e.dots=[];
+          e.frostSlowUntil=0;e.frostStacks=0;e.frostUntil=0;
+          e.vulnUntil=0;e.vulnStacks=0;cleaned++;
+        }
+      });
+      coopBossFloat(side,boss,def.icon+" "+boss.name+
+        " neutralizou os efeitos! ("+cleaned+")","#c9b8ff");
+    }
+  }else if(id==="tribunal"){
+    var cands=units.filter(function(u){return u.stage>0;});
+    if(!cands.length)return;
+    coopShuffle(cands,rng);
+    var take=Math.max(1,Math.ceil(units.length/2));
+    var demoted=0;
+    cands.slice(0,take).forEach(function(u){
+      if(coopDemoteUnit(u)){
+        demoted++;
+        coopUnitFloat(side,u,"⚖️ Fusão −1","#fda4af");
+      }
+    });
+    if(demoted)coopBossFloat(side,boss,def.icon+" Julgamento: "+
+      demoted+" Pokémon com fusão −1!","#fda4af");
+  }else if(id==="grandemestre"){
+    if(!units.length||boss.coopPending)return;
+    var marked=units[Math.floor(rng()*units.length)];
+    marked.fusionMarkUntil=time+6;
+    boss.coopPending={type:"lesson",unit:marked,at:time+6,
+      c:marked.c,r:marked.r,stage:marked.stage};
+    coopUnitFloat(side,marked,"🎓 Funda esta em 6s!","#c9b8ff");
+  }else if(id==="marionetista"){
+    if(boss.coopCastCount%2===0){
+      var lowered=0;
+      (side.deck||[]).forEach(function(idx){
+        if(typeof isFurySpecies==="function"&&isFurySpecies(idx))return;
+        if(typeof isMonkSpecies==="function"&&isMonkSpecies(idx))return;
+        if(typeof isSummonerSpecies==="function"&&
+           isSummonerSpecies(idx))return;
+        var lvl=side.cardLevels[idx]||1;
+        if(lvl>1){side.cardLevels[idx]=lvl-1;lowered++;}
+      });
+      if(side.onCardLevelsChanged)side.onCardLevelsChanged();
+      coopBossFloat(side,boss,def.icon+" "+boss.name+
+        (lowered?" baixou o nível de mana de todas as cartas!"
+                :" puxou os fios (cartas já no L.1)!"),"#f9a8d4");
+    }else{
+      var moved=0;
+      coopShuffle(units.slice(),rng).forEach(function(u){
+        var b=side.getBoard();
+        if(b[u.c+","+u.r]!==u)return;
+        var dirs=coopShuffle([[1,0],[-1,0],[0,1],[0,-1]],rng);
+        for(var d=0;d<dirs.length;d++){
+          var nc=u.c+dirs[d][0],nr=u.r+dirs[d][1];
+          if(nc<0||nc>=5||nr<0||nr>=3)continue;
+          if(b[nc+","+nr])continue;
+          delete b[u.c+","+u.r];
+          u.c=nc;u.r=nr;u.pop=Math.max(u.pop||0,0.8);
+          b[nc+","+nr]=u;
+          if(typeof revertMimeCopy==="function")revertMimeCopy(u);
+          moved++;
+          break;
+        }
+      });
+      if(side.clearSelection)side.clearSelection();
+      coopBossFloat(side,boss,def.icon+" "+boss.name+
+        " deslocou "+moved+" Pokémon!","#f9a8d4");
+    }
+  }else if(id==="assassino"){
+    if(!units.length)return;
+    var prey=units[Math.floor(rng()*units.length)];
+    prey.assassinMarkUntil=time+1.2;
+    if(prey.stage>0){
+      coopDemoteUnit(prey);
+      coopUnitFloat(side,prey,"🗡️ Fusão −1","#fda4af");
+    }else{
+      coopDestroyUnit(side,prey,"🗡️ Eliminado!","#fda4af");
+    }
+    coopBossFloat(side,boss,def.icon+" "+boss.name+
+      " golpeou um Pokémon!","#fda4af");
+  }else if(id==="sacerdote"){
+    coopCurseUnits(side,boss,1,time,rng);
+  }else if(id==="pudim"){
+    var slimed=coopShuffle(units.slice(),rng).slice(0,strong?4:3);
+    slimed.forEach(function(u){
+      u.slimeUntil=time+6;
+      coopUnitFloat(side,u,"🍮 Baba! Ataque lento","#fbcfe8");
+    });
+    if(slimed.length)coopBossFloat(side,boss,def.icon+" "+
+      boss.name+" soltou baba em "+slimed.length+" Pokémon!",
+      "#fbcfe8");
+  }
+}
+
+/* Motor: chamado a cada tick para cada lado (jogador/parceiro).
+   Congelamento do Articuno adia a habilidade, como no PvP. */
+function applyCoopBossAbilities(side,enemies,time,rng){
+  if(!side||!enemies)return;
+  rng=rng||Math.random;
+  enemies.slice().forEach(function(boss){
+    if(boss.dead||boss.hp<=0||!boss.coopAbilityIds||
+       boss.side!==side.name)return;
+    coopBossResolvePending(side,boss,time,rng);
+    boss.coopAbilityIds.forEach(function(id){
+      var def=COOP_BOSS_ABILITIES[id];
+      if(!def)return;
+      if(boss.coopNextCast[id]===undefined)
+        boss.coopNextCast[id]=time+(def.firstDelay||5);
+      if(typeof frostActive==="function"&&frostActive(boss,time)){
+        if(boss.coopNextCast[id]<time+0.5)
+          boss.coopNextCast[id]=time+0.5;
+        return;
+      }
+      var guard=0;
+      while(time>=boss.coopNextCast[id]&&!boss.dead&&boss.hp>0&&
+            guard++<3){
+        coopCastBossAbility(side,boss,id,time,rng);
+        boss.coopNextCast[id]+=def.cooldown*
+          (boss.kind==="boss"?0.88:1);
+      }
+    });
+  });
+}
+
+/* Morte do chefe: Rei Pudim divide; Sacerdote sela 2 ao morrer.
+   Chamado pelos caminhos de abate (jogador, parceiro/bot, DoT). */
+function coopBossOnDeath(side,boss,time,rng){
+  if(!boss||!boss.coopAbilityIds||boss.coopDeathDone)return;
+  boss.coopDeathDone=true;
+  rng=rng||Math.random;
+  if(boss.coopAbilityIds.indexOf("sacerdote")>=0)
+    coopCurseUnits(side,boss,2,time,rng);
+  if(boss.coopAbilityIds.indexOf("pudim")>=0&&
+     (boss.coopSplitGen||0)<2){
+    var gen=(boss.coopSplitGen||0)+1;
+    for(var i=0;i<2;i++){
+      side.spawnMinion({type:boss.type,name:boss.name+" Menor",
+        dex:boss.dex,kind:"miniboss",
+        hp:boss.maxHp*0.55,speed:boss.speed*1.12,
+        reward:25,leak:1,size:Math.max(30,boss.size-7),
+        side:boss.side,dist:Math.max(0,boss.dist-i*44),
+        coopBoss:true,coopAbilityIds:["pudim"],
+        coopFloor:boss.coopFloor||1,coopSplitGen:gen,
+        abilityIcon:"🍮",abilityLabel:"Rei Pudim",
+        abilityShort:"Divide e baba",
+        abilityDesc:COOP_BOSS_ABILITIES.pudim.desc});
+    }
+    coopBossFloat(side,boss,"🍮 "+boss.name+" se dividiu em dois!",
+      "#fbcfe8");
+  }
+  boss.coopPending=null;
 }

@@ -648,7 +648,8 @@ BotSim.prototype.unitDps=function(u){
   var dmg=speciesCollectionDamage(u.species,lvl)*FUSION_DMG_MUL[u.stage]*bubbleMul.dmgMul*battleCardDmgMul(card)*tb.dmgMul*
     (sp.shortRange?1:FREE_RANGE_DMG_MUL)*(bonus?bonus.dmgMul:1)*aura.unitDmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1)*link.dmgMul;
   var rate=speciesRate(u.species,lvl)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(card)*tb.rateMul*(bonus?bonus.rateMul:1)*
-    (this.time<(u.engineerRateUntil||0)?1.70:1)*bubbleMul.rateMul;
+    (this.time<(u.engineerRateUntil||0)?1.70:1)*bubbleMul.rateMul*
+    (this.time<(u.slimeUntil||0)?0.5:1); /* baba do Rei Pudim */
   var zapdosInfo=null;
   var bonusDmg=speciesCollectionBonusDamage(u.species,lvl)*FUSION_DMG_MUL[u.stage]*tb.dmgMul*(u.mimeCopy?(1-(u.mimeCopy.reduction||0)):1);
   if(isZapdosSpecies(u.species)){
@@ -932,14 +933,15 @@ BotSim.prototype.think=function(){
       return;
     }
   }
-  /* Bênção do Tempo do bot: fundir o Celebi numa carta forte
-     abaixo da coroa (prefere a de maior fusão, que não seja outro
-     Celebi) quando o tabuleiro está cheio ou o alvo já está em
-     fusão 3+ — uso sensato, mesmas regras do jogador. */
+  /* Bênção do Tempo do bot: fundir o Celebi numa carta do MESMO
+     nível de fusão dele (regra 1.81, igual ao jogador), abaixo da
+     coroa, quando o tabuleiro está cheio ou o alvo já está em
+     fusão 3+. */
   var botCelebi=units.filter(function(u){return isBlessSpecies(u.species);})[0];
   if(botCelebi){
     var blessTargets=units.filter(function(u){
-      return u!==botCelebi&&u.stage<FUSION_MAX-1&&!isBlessSpecies(u.species);
+      return u!==botCelebi&&u.stage===botCelebi.stage&&
+        u.stage<FUSION_MAX-1&&!isBlessSpecies(u.species);
     }).sort(function(x,y){
       var sign=function(u){return isBlizzardSpecies(u.species)&&u.iceSign?1:0;};
       return sign(y)-sign(x)||y.stage-x.stage;
@@ -1173,11 +1175,13 @@ BotSim.prototype.damage=function(e,amount,atkType,opts){
   if(e.dead||e.hp<=0)return;
   var dealt=amount*effectiveness(atkType,e.type)*
     articunoDamageFactor(e,atkType,this.time,opts)*
-    zubatEnemyDamageFactor(e,this.time);
+    zubatEnemyDamageFactor(e,this.time)*(e.coopDmgTakenMul||1);
   this.totalDamage+=Math.min(e.hp,dealt);
   e.hp-=dealt;
   if(e.hp<=0){
     e.dead=true; this.kills++;
+    if(this.coopUnified&&window.COOP&&COOP.coopBossDeath)
+      COOP.coopBossDeath(e);
     if(this.time<(e.heroFlaskMarkUntil||0)&&(e.heroFlaskManaInc||0)>0)
       e.reward=Math.round(e.reward*(1+e.heroFlaskManaInc));
     this.gainMana(this.cb&&this.cb.onKillReward
@@ -1362,6 +1366,13 @@ BotSim.prototype.step=function(dt){
     var hitOne=function(target,ti){
     var zapFactor=st.zapdos?(ti===0?1:st.zapdos.chainFactor):1;
     var dmg=st.dmg*zapFactor;
+    /* Selo Amaldiçoado: dano da unidade selada cura o chefe. */
+    if(unit&&self.time<(unit.cursedUntil||0)&&unit.curseBoss&&
+       !unit.curseBoss.dead){
+      var priest=unit.curseBoss;
+      priest.hp=Math.min(priest.maxHp,priest.hp+dmg);
+      return true;
+    }
     var killsBefore=self.kills;
     if((target.kind==="boss"||target.kind==="miniboss")&&st.bonusDmg)
       dmg+=st.bonusDmg*zapFactor;

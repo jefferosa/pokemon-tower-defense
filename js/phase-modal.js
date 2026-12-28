@@ -116,9 +116,12 @@ var PhaseModal={
           (final?'<span class="coop-room-boss-crown" aria-hidden="true">👑</span>':"")+
           '<img class="coop-room-boss" src="'+imgSrc(b.dex)+'" alt="'+
           (final?"👑 Chefão final: ":"⭐ Mini-chefe: ")+b.name+
-          '" title="'+(final?"👑 ":"⭐ ")+b.name+' · onda '+b.wave+'">'+
+          (b.abilityShort?" — "+b.abilityShort:"")+
+          '" title="'+(final?"👑 ":"⭐ ")+b.name+' · onda '+b.wave+
+          (b.abilityDesc?" · "+b.abilityDesc:"")+'">'+
           '<figcaption>'+b.name.split(" ")[0]+
-          '<small>onda '+b.wave+'</small></figcaption></figure>';
+          '<small>onda '+b.wave+(b.abilityIcon?" · "+b.abilityIcon:"")+
+          '</small></figcaption></figure>';
       }).join("");
     var chestPending=!infinite&&def.isMilestone&&coopMilestoneChestPending(f);
     var play=locked
@@ -216,6 +219,18 @@ var PhaseModal={
           :def.name+" · 👑 "+def.bossName)+'</p></div></div>'+
       '<div class="chips phase-chips">'+chips.map(function(t){
         return '<span class="chip">'+t+'</span>';}).join("")+'</div>'+
+      (def.bosses&&def.bosses.length
+        ?'<div class="chips phase-chips coop-boss-chips">'+
+          def.bosses.map(function(b){
+            return '<span class="chip" title="'+
+              (b.abilityDesc||"")+'">'+
+              (b.kind==="boss"?"👑 ":"⭐ ")+b.name+" · onda "+b.wave+
+              (b.abilityIcon?" · "+b.abilityIcon+" "+b.abilityShort:"")+
+              '</span>';
+          }).join("")+'</div>'
+        :'<div class="chips phase-chips coop-boss-chips">'+
+          '<span class="chip">⭐/👑 Chefes rotativos com habilidade '+
+          'a cada 5 ondas — segure o portão!</span></div>')+
       this.deckTabsHTML()+this.teamHTML()+
       '</div>'+
       '<div class="phase-modal-actions">'+

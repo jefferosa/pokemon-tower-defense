@@ -985,6 +985,42 @@ function drawBoard(c,geo,view){
       c.font="19px Nunito,sans-serif";c.textAlign="center";
       c.fillText("💤",ctr.x,ctr.y-geo.CH/2+24);
     }
+    /* Marcas dos chefes do Cooperativo (1.81): petrificado, selo
+       amaldiçoado, baba, meteorito, lição e golpe furtivo. */
+    if(u.petrified||u.cursed||u.slime||u.meteorMark||u.fusionMark||
+       u.assassinMark){
+      c.save();
+      if(u.petrified){
+        c.fillStyle="rgba(100,116,139,.45)";
+        c.beginPath();c.ellipse(ctr.x,ctr.y-4,52,48,0,0,6.29);c.fill();
+        c.strokeStyle="rgba(203,213,225,.95)";c.lineWidth=4;
+        c.beginPath();c.ellipse(ctr.x,ctr.y-4,52,48,0,0,6.29);c.stroke();
+      }
+      if(u.slime){
+        c.fillStyle="rgba(249,168,212,.30)";
+        c.beginPath();c.ellipse(ctr.x,ctr.y+16,50,26,0,0,6.29);c.fill();
+        c.strokeStyle="rgba(249,168,212,.9)";c.lineWidth=3;
+        c.beginPath();c.ellipse(ctr.x,ctr.y+16,50,26,0,0,6.29);c.stroke();
+      }
+      var markTxt=u.meteorMark?"☄️ METEORITO!":
+        u.fusionMark?"🎓 FUNDA ESTA!":
+        u.cursed?"🔮 SELADO":
+        u.assassinMark?"🗡️ ALVO":
+        u.petrified?"🗿 PETRIFICADO":"🍮 BABA";
+      var markColor=u.meteorMark?"rgba(124,45,18,.92)":
+        u.fusionMark?"rgba(76,29,149,.92)":
+        u.cursed?"rgba(59,7,100,.92)":
+        u.assassinMark?"rgba(127,29,29,.92)":
+        u.petrified?"rgba(51,65,85,.92)":"rgba(131,24,67,.92)";
+      c.font="900 12px Nunito,sans-serif";c.textAlign="center";
+      var markW=c.measureText(markTxt).width+18;
+      c.fillStyle=markColor;
+      roundRectOn(c,ctr.x-markW/2,ctr.y-geo.CH/2+2,markW,19,9);c.fill();
+      c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=1.6;
+      roundRectOn(c,ctr.x-markW/2,ctr.y-geo.CH/2+2,markW,19,9);c.stroke();
+      c.fillStyle="#fff";c.fillText(markTxt,ctr.x,ctr.y-geo.CH/2+15.5);
+      c.restore();
+    }
     if(u.iceKing){
       /* Marca de Gelo: coroa + anel de cristal + selo do Rei. */
       c.save();
@@ -1293,7 +1329,13 @@ function draw(){
       oracle:!!u.oracle,invoked:!!u.xerneasInvokedId,
       atk:attackAnimState(u,G.time),
       heroBubble:G.time<(u.heroBubbleUntil||0)?(u.heroBubbleKind||"charizard"):null,
-      frozen:(u.frozenUntil||0)>G.time,sleeping:((u.sleepUntil||0)>G.time),swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
+      frozen:(u.frozenUntil||0)>G.time,sleeping:((u.sleepUntil||0)>G.time),
+      petrified:(u.petrifiedUntil||0)>G.time,
+      cursed:(u.cursedUntil||0)>G.time,slime:(u.slimeUntil||0)>G.time,
+      meteorMark:(u.meteorMarkUntil||0)>G.time,
+      fusionMark:(u.fusionMarkUntil||0)>G.time,
+      assassinMark:(u.assassinMarkUntil||0)>G.time,
+      swapCd:Math.max(0,(u.swapCdUntil||0)-G.time),
       fallback:TYPES[disp.type].icon};
   });
   var selectedInfo=null;

@@ -148,13 +148,14 @@ var SPECIES = [
   /* Celebi LENDÁRIO (suporte Planta/Psíquico): entra no fim do
      elenco (índice 34) para não deslocar o save. Habilidade
      Bênção do Tempo: arrastar o Celebi sobre outra carta aliada
-     faz ela subir +1 nível de fusão e consome o Celebi. Libera na
+     do MESMO nível de fusão faz ela subir +1 e consome o Celebi.
+     Libera na
      Arena 7, entre Moltres (6) e Mew (8). */
   {arena:7, type:"plant", rarity:"lendario", cat:"suporte",
    support:[{kind:"dmg",value:0.06}], target:"near", bless:true,
    dex:[251,251,251], names:["Celebi","Celebi Alfa","Celebi Supremo"],
    dmg:230, rate:1.1, crit:0.05, bonusDmg:69, heroCd:7, ability:"Bênção do Tempo",
-   desc:"Guardião da floresta: envenena e pode prender com cipós, e a aura dele dá +6% de dano para todo o time em campo. Bênção do Tempo: arraste o Celebi para cima de outra carta aliada em campo e ela sobe +1 nível de fusão na hora (círculo → triângulo → ... → coroa), mesmo com níveis de fusão diferentes — o Celebi é consumido na fusão e libera a casa dele. Não funciona em carta já na coroa (nível 7)."},
+   desc:"Guardião da floresta: envenena e pode prender com cipós, e a aura dele dá +6% de dano para todo o time em campo. Bênção do Tempo: arraste o Celebi para cima de outra carta aliada em campo COM O MESMO nível de fusão dele e ela sobe +1 nível de fusão na hora (círculo → triângulo → ... → coroa) — o Celebi é consumido na fusão e libera a casa dele. Nível acima ou abaixo do Celebi não funciona, nem carta já na coroa (nível 7)."},
   /* Mime Jr. ÉPICO (índice 35): suporte especial de fusão. */
   {arena:5, type:"psychic", rarity:"epico", cat:"suporte", target:"first", mimic:true,
    dex:[439,439,439], names:["Mime Jr.","Mime Jr. Alfa","Mime Jr. Supremo"],
@@ -296,7 +297,7 @@ function blessText(){
     "sobe o nível das outras cartas <b>fundindo com elas</b>: <b>arraste o Celebi para cima de outra "+
     "carta aliada em campo</b> e solte — ela <b>sobe +1 nível de fusão na hora</b> "+
     "(círculo → triângulo → quadrado → pentágono → hexágono → estrela → <b>coroa</b>), "+
-    "<b>mesmo que os níveis de fusão dos dois sejam diferentes</b>, e o <b>Celebi é consumido</b> "+
+    "<b>somente se os dois estiverem no mesmo nível de fusão</b> (acima ou abaixo recusa, sem consumir), e o <b>Celebi é consumido</b> "+
     "na fusão, liberando a casa dele. Devolve <b>+5 de mana</b>, como a fusão normal. "+
     "Os alvos que podem receber o Celebi acendem em <b>verde</b> ao arrastar, com <b>“+1 NÍVEL”</b>. "+
     "<b>Carta já na coroa (nível 7) não pode subir</b>: arrastar o Celebi para cima dela cancela "+

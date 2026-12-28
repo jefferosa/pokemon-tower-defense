@@ -398,6 +398,13 @@ function spawnEnemy(spec){
     e.guardianSwift=!!spec.guardianSwift;e.creature=!!spec.creature;
     if(spec.creature){e.dex=169;e.name="Criatura do Lorde";e.size=44;}
   }
+  if(spec.coopBoss){
+    e.abilityIcon=spec.abilityIcon;e.abilityLabel=spec.abilityLabel;
+    e.abilityShort=spec.abilityShort;e.abilityDesc=spec.abilityDesc;
+    if(typeof coopBossInitEnemy==="function")
+      coopBossInitEnemy(e,spec,G?G.time:0);
+  }
+  if(spec.coopMinionOf)e.coopMinionOf=spec.coopMinionOf;
   if(spec.bossId){
     e.bossId=spec.bossId;e.bossN=spec.bossN;e.baseHp=spec.baseHp;
     e.absorbedCount=spec.absorbedCount||0;e.absorbedHp=spec.absorbedHp||0;
@@ -415,7 +422,8 @@ function spawnEnemy(spec){
   if((e.kind==="boss"||e.kind==="miniboss")&&!spec.bossId&&G.mode!=="pvp"&&
      e.side!=="partner"){
     showBossAnnounce({kind:e.kind,name:e.name,dex:e.dex,
-      detail:e.kind==="boss"?"Se passar, tira 2 corações!":"Se passar, tira 1 coração."});
+      detail:(e.abilityIcon?e.abilityIcon+" "+e.abilityShort+" · ":"")+
+        (e.kind==="boss"?"Se passar, tira 2 corações!":"Se passar, tira 1 coração.")});
   }
   if((e.kind==="boss"||e.kind==="miniboss")&&G.engineer&&e.side!=="partner"){
     var bossPart=engineerBossAppeared(G.engineer,G.board,
@@ -519,6 +527,7 @@ function controlResistance(e){
    herói (teto um pouco maior, mesma imunidade). */
 function applyHardControl(e,dur,now,opts){
   if(!e||e.dead||!(dur>0))return 0;
+  if(e.coopResistControl)return 0; /* Julgamento: ignora atordoamento */
   if(typeof now!=="number"||!isFinite(now))now=0;
   var rule=controlResistance(e);
   if(now<(e.controlImmuneUntil||0))return 0;
@@ -2222,8 +2231,8 @@ function notifyPlayerZapdosFusion(cell,excludeUnit,involvedZapdos){
   return ev;
 }
 /* ===== BÊNÇÃO DO TEMPO (Celebi) — fusão especial =====
-   Arrastar o Celebi para cima de outra carta aliada: ESSA carta
-   sobe +1 nível de fusão (mesmo com níveis diferentes) e o Celebi
+   Arrastar o Celebi para cima de outra carta aliada COM O MESMO
+   nível de fusão dele: ESSA carta sobe +1 nível de fusão e o Celebi
    é consumido, liberando a casa dele. Devolve +5 de mana como a
    fusão normal (+ mana extra de talento). Celebi sobre Celebi:
    o alvo sobe, o arrastado é consumido. Outra carta sobre o
@@ -2233,8 +2242,12 @@ function notifyPlayerZapdosFusion(cell,excludeUnit,involvedZapdos){
    Motor compartilhado jogador/bot; retorna o evento ou null. */
 function canBlessMerge(board,fromKey,toKey){
   var src=board[fromKey], tgt=board[toKey];
+  /* Regra do Jefferson (1.81): a Bênção só sobe carta com
+     EXATAMENTE o mesmo nível de fusão do Celebi — acima ou
+     abaixo recusa sem consumir. Vale jogador, bot e coop
+     (motor compartilhado). */
   return !!(src&&tgt&&src!==tgt&&isBlessSpecies(src.species)&&
-    tgt.stage<FUSION_MAX-1);
+    src.stage===tgt.stage&&tgt.stage<FUSION_MAX-1);
 }
 function applyBlessMerge(board,fromKey,toKey,tb,time,rng){
   if(!canBlessMerge(board,fromKey,toKey))return null;
@@ -2906,7 +2919,8 @@ function unitStats(u){
       xerneasGiftMul(G?G.xerneas:null,G?G.time:0), zapdos:zapdosInfo,
     rate: speciesRate(u.species,collectionLevel)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
       (bonus?bonus.rateMul:1)*engineerRateMul*bubbleMul.rateMul*emp.rateMul*
-      xerneasRateMul(G?G.xerneas:null,G?G.time:0),
+      xerneasRateMul(G?G.xerneas:null,G?G.time:0)*
+      ((G&&G.time<(u.slimeUntil||0))?0.5:1), /* baba do Rei Pudim */
     engineerLink:link, engineerArea:engineerArea,
     harmony:!!(bonus&&bonus.harmony),
     harmonySplash:monkSplash,
@@ -3007,6 +3021,8 @@ function enemyStatusIcons(e,time){
   if(time<(e.iceShieldUntil||0))icons+="🛡️";
   if(time<(e.iceArmorBreakUntil||0))icons+="💔";
   if(time<(e.bitttenUntil||0))icons+="🩸";
+  if(e.coopResistControl)icons+="⚖️";
+  if((e.coopSplitGen||0)>0)icons+="🍮";
   (e.dots||[]).forEach(function(d){icons+=d.kind==="fire"?"🔥":d.kind==="ghost"?"👻":"☠";});
   return icons;
 }
@@ -3017,7 +3033,8 @@ function damageEnemy(e,amount,atkType,opts){
   var vulnRule=bossResistance(e);
   if(vulnRule)vulnBonus=Math.min(vulnBonus,vulnRule.vulnCap);
   var vuln=1+vulnBonus;
-  var dealt=amount*eff*vuln*articunoDamageFactor(e,atkType,G.time,opts)*zubatEnemyDamageFactor(e,G.time);
+  var dealt=amount*eff*vuln*articunoDamageFactor(e,atkType,G.time,opts)*zubatEnemyDamageFactor(e,G.time)*
+    (e.coopDmgTakenMul||1); /* resistência do Grande Mestre */
   G.totalDamage+=Math.min(e.hp,dealt); /* dano real, sem contar excesso */
   e.hp-=dealt; e.flash=0.12;
   /* número de dano grande subindo (só visual, com respiro por
@@ -3033,6 +3050,8 @@ function damageEnemy(e,amount,atkType,opts){
 }
 function killEnemy(e){
   if(e.dead)return; e.dead=true;
+  if(G.mode==="coop"&&window.COOP&&COOP.coopBossDeath)
+    COOP.coopBossDeath(e);
   G.kills++;
   if(G.time<(e.heroFlaskMarkUntil||0)&&(e.heroFlaskManaInc||0)>0)
     e.reward=Math.round(e.reward*(1+e.heroFlaskManaInc));
@@ -3073,6 +3092,20 @@ function killEnemy(e){
 }
 function applyHit(e,proj){
   var type=proj.type, dmg=proj.dmg;
+  /* Selo Amaldiçoado (chefe do cooperativo): o dano da unidade
+     selada cura o chefe em vez de causar dano. */
+  if(proj.sourceUnit&&G.time<(proj.sourceUnit.cursedUntil||0)&&
+     proj.sourceUnit.curseBoss&&!proj.sourceUnit.curseBoss.dead){
+    var priest=proj.sourceUnit.curseBoss;
+    var healed=Math.min(priest.maxHp-priest.hp,dmg);
+    if(healed>0){
+      priest.hp+=healed;
+      addFloat(priest.x,priest.y-priest.size-20,
+        "🔮 +"+Math.round(healed)+" HP","#c9b8ff",15);
+    }
+    impactFx(G.particles,e.x,e.y-6,proj,{});
+    return;
+  }
   /* Modificador do mês do Cooperativo: +20% no tipo da temporada. */
   if(G.mode==="coop"&&G.coopModifier&&G.coopModifier.type===type)
     dmg*=1.2;
@@ -3307,6 +3340,7 @@ function addDot(e,kind,dps,dur,stacks,capMul){
    para o bot usar o relógio dele. */
 function applySlow(e,factor,dur,now){
   if(!e||e.dead)return;
+  if(e.coopResistControl)return; /* Julgamento: ignora lentidão */
   if(typeof now!=="number"||!isFinite(now))now=G?G.time:0;
   var rule=controlResistance(e);
   factor=Math.max(factor,rule.slowFloor);
@@ -3625,6 +3659,7 @@ function update(dt){
        G.time<(COOP.partnerSim.zubat.creatureUntil||0)&&
        e.side==="partner")slow*=0.80;
     if(G.time<e.stunUntil)slow=0;
+    if(e.coopResistControl)slow=1; /* Julgamento não desacelera */
     var desiredDist=e.dist+e.speed*slow*
       (e.bossId?(bossAura.bossSpeedMul||1):bossAura.enemySpeedMul)*dt;
     if(G.heroFx)
@@ -3702,6 +3737,7 @@ function update(dt){
         muzzleFx(G.particles,ctr.x+Math.cos(ang)*26,ctr.y-22+Math.sin(ang)*26,style,ang);
         var zapFactor=st.zapdos?(ti===0?1:st.zapdos.chainFactor):1;
         G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
+          sourceUnit:u,
           ability:st.zapdos?"zapdos":st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,
           dmg:st.dmg*zapFactor,speed:620,species:u.species,
           style:style,ang:ang,seed:rand(0,6.28),

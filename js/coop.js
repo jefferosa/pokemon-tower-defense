@@ -300,34 +300,44 @@ function coopGoldRepeat(floor){
   var s=coopStageOfFloor(f);
   var frac=s.floors>1?(f-s.firstFloor)/(s.floors-1):0;
   var base=s.goldFrom+(s.goldTo-s.goldFrom)*frac;
-  return Math.round(base*coopWavesForFloor(f)/15/50)*50;
+  /* 1.81: ouro sobe junto com a dificuldade nova (×1,5 no
+     Andar 1 até ×2,2 nos capítulos altos). */
+  var goldMul=1.5+0.7*Math.min(1,(f-1)/39);
+  return Math.round(base*goldMul*coopWavesForFloor(f)/15/50)*50;
 }
-/* Dificuldade reforçada (1.38): pressão combinada de HP, contagem,
-   velocidade e chefes. HP: +30% no começo do Cap. 1 subindo até
-   +100% no fim do Cap. 5; contagem: +1 monstro/onda por capítulo
-   (Cap. 1 +1 ... Cap. 5 +5); velocidade: +4% a +12%; chefes com
-   HP extra além do HP geral. Pressão total ≈ +55% nos andares
-   iniciais e ≈ 2,5× nos capítulos altos — sem exigir lendária
-   no Andar 1 (deck inicial + bot aliado continua vencendo). */
+/* Dificuldade bem maior (1.81, pedido do Jefferson: "chegando
+   fácil no andar 6 para ganhar a carta lendária, os chefes estão
+   muito fracos"): curva de HP mais inclinada desde cedo, mais
+   monstros por onda, mais rápidos, mais tanques/rápidos e chefes
+   com muito mais HP — além das habilidades dos chefes
+   (js/coop-enemies.js). Andar 1 sobe só ~12% de HP (deck inicial
+   + bot aliado continua vencendo); Andar 6 fica ~1,4× o HP geral,
+   chefão ~2,3× e mini-chefes ~2×, com habilidades atrapalhando —
+   o baú lendário vira conquista. Andares altos escalam mais
+   ainda e o ouro acompanha (coopGoldRepeat). */
 function coopDifficulty(floor){
   var f=coopIsInfinite(floor)?COOP_TOTAL_FLOORS
     :Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0||1));
   var stage=coopStageOfFloor(f);
   var frac=stage.floors>1?(f-stage.firstFloor)/(stage.floors-1):0;
   var st=stage.stage-1; /* 0..4 */
+  /* Chefes dos primeiros andares entram aos poucos (Andar 1 não
+     pode ser impossível para deck inicial); do Andar 5 em diante
+     vale o multiplicador cheio. */
+  var earlyBoss=f<5?0.55+0.09*f:1;
   return {
-    hpMul:1.30+0.15*st+0.10*frac,
-    extraCount:1+st,
-    speedMul:1.04+0.02*st,
-    minibossMul:1.10+0.05*st,
-    bossMul:1.15+0.07*st,
+    hpMul:1.45+0.22*st+0.14*frac,
+    extraCount:2+st+(f>=4?1:0),
+    speedMul:1.07+0.03*st,
+    minibossMul:(1.35+0.10*st)*earlyBoss,
+    bossMul:(1.55+0.12*st)*earlyBoss,
     /* fator extra do poder recomendado (contagem+velocidade) */
-    powerMul:1.10+0.05*st
+    powerMul:1.18+0.06*st
   };
 }
 function coopHpMul(floor){
   var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
-  return (1+0.25*(f-1))*Math.pow(1.045,f-1)*coopDifficulty(f).hpMul;
+  return (1+0.34*(f-1))*Math.pow(1.055,f-1)*coopDifficulty(f).hpMul;
 }
 function coopFloorDef(floor){
   if(coopIsInfinite(floor)){
@@ -339,9 +349,9 @@ function coopFloorDef(floor){
       name:"Andar Infinito",waves:Infinity,baseWaves:25,bossCount:5,bosses:[],
       miniWave:5,bossName:lastBoss.name,bossDex:lastBoss.dex,
       bossType:lastBoss.type,hpMul:coopHpMul(COOP_TOTAL_FLOORS),
-      goldRepeat:0,goldFirst:0,goldPerWave:1300,
+      goldRepeat:0,goldFirst:0,goldPerWave:2200,
       powerLevel:COLLECTION_MAX,
-      recommendedDps:Math.round(900*coopHpMul(COOP_TOTAL_FLOORS)*
+      recommendedDps:Math.round(5200*coopHpMul(COOP_TOTAL_FLOORS)*
         coopDifficulty(COOP_TOTAL_FLOORS).powerMul)};
   }
   var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
@@ -357,8 +367,14 @@ function coopFloorDef(floor){
     if(bosses.length&&wave<=bosses[bosses.length-1].wave)
       wave=bosses[bosses.length-1].wave+1;
     var b=fixed[i-1];
-    bosses.push({wave:wave,kind:i===fixed.length?"boss":"miniboss",
-      name:b.name,dex:b.dex,type:b.type});
+    var bkind=i===fixed.length?"boss":"miniboss";
+    var fields=coopBossSpecFields(b,bkind,f);
+    bosses.push({wave:wave,kind:bkind,
+      name:b.name,dex:b.dex,type:b.type,
+      abilityIds:fields.coopAbilityIds,
+      abilityIcon:fields.abilityIcon,
+      abilityShort:fields.abilityShort,
+      abilityDesc:fields.abilityDesc});
   }
   var finalBoss=bosses[bosses.length-1];
   var nameCycle=Math.floor((f-1)/COOP_FLOOR_NAMES.length);
@@ -375,8 +391,11 @@ function coopFloorDef(floor){
     bossName:finalBoss.name,bossDex:finalBoss.dex,bossType:finalBoss.type,
     hpMul:coopHpMul(f),
     goldRepeat:coopGoldRepeat(f),goldFirst:coopGoldRepeat(f)*2,
-    powerLevel:Math.min(COLLECTION_MAX,Math.round(3+f*0.15)),
-    recommendedDps:Math.round(900*coopHpMul(f)*coopDifficulty(f).powerMul)
+    powerLevel:Math.min(COLLECTION_MAX,Math.round(4+f*0.35)),
+    /* Poder recomendado honesto (1.81): DPS por jogador para
+       limpar a onda mais pesada no tempo dela — a fórmula antiga
+       (900×) subestimava ~6× o DPS real necessário. */
+    recommendedDps:Math.round(5200*coopHpMul(f)*coopDifficulty(f).powerMul)
   };
 }
 function coopTypes(floor){
@@ -411,8 +430,8 @@ function coopWaveSpecs(floor,wave,seed){
   };
   for(var i=0;i<count;i++){
     var roll=rng(), kind="normal";
-    var fastChance=wave>=3?Math.min(0.32,0.14+wave*0.01):0;
-    var tankChance=wave>=4?Math.min(0.28,0.08+wave*0.008):0;
+    var fastChance=wave>=3?Math.min(0.38,0.17+wave*0.01):0;
+    var tankChance=wave>=4?Math.min(0.34,0.11+wave*0.008):0;
     if(roll<fastChance)kind="fast";
     else if(roll>1-tankChance)kind="tank";
     var type=types[Math.floor(rng()*types.length)];
@@ -423,14 +442,20 @@ function coopWaveSpecs(floor,wave,seed){
     if(wave%10===0||wave%5===0){
       var ib=COOP_BOSSES[(wave/5-1)%COOP_BOSSES.length];
       var ikind=wave%10===0?"boss":"miniboss";
-      specs.push(make(ib.type,{name:ib.name,dex:ib.dex},ikind,
-        baseHp*(ikind==="boss"?20*diff.bossMul:8*diff.minibossMul)));
+      var ispec=make(ib.type,{name:ib.name,dex:ib.dex},ikind,
+        baseHp*(ikind==="boss"?32*diff.bossMul:12*diff.minibossMul));
+      Object.assign(ispec,coopBossSpecFields(ib,ikind,
+        wave>=50?COOP_INFINITE_FLOOR:10));
+      specs.push(ispec);
     }
   }else{
     def.bosses.forEach(function(b){
       if(b.wave!==wave)return;
       var spec=make(b.type,{name:b.name,dex:b.dex},b.kind,
-        baseHp*(b.kind==="boss"?20*diff.bossMul:8*diff.minibossMul));
+        baseHp*(b.kind==="boss"?32*diff.bossMul:12*diff.minibossMul));
+      Object.assign(spec,coopBossSpecFields(
+        COOP_BOSSES.filter(function(x){return x.name===b.name;})[0]||b,
+        b.kind,def.floor));
       if(b.kind==="boss")specs.push(spec);
       else specs.splice(Math.floor(specs.length/2),0,spec);
     });
@@ -1515,6 +1540,9 @@ var COOP={
           heroBubbleUntil:u.heroBubble?G.time+2:0,
         heroBubbleKind:u.heroBubble||null,
         frozenUntil:u.frozen?G.time+1:0,
+        petrifiedUntil:u.petrified?G.time+1:0,
+        cursedUntil:u.cursed?G.time+2:0,
+        slimeUntil:u.slime?G.time+2:0,
           swapCdUntil:G.time+(u.swapCdIn||0)};
         initArticunoUnit(nu,profile
           ?botTalentBonuses(profile,u.species)
@@ -1651,6 +1679,9 @@ var COOP={
             equilibriumSphereUntil:u.equilibriumSphere?G.time+5:0,
             blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,
             frozenUntil:u.frozen?G.time+1:0,
+            petrifiedUntil:u.petrified?G.time+1:0,
+            cursedUntil:u.cursed?G.time+2:0,
+            slimeUntil:u.slime?G.time+2:0,
             swapCdUntil:G.time+(u.swapCdIn||0)};
           initArticunoUnit(nu,botTalentBonuses(profile,u.species),G.time);
           nu.iceSign=!!u.iceSign; nu.iceKing=!!u.iceKing;
@@ -1763,6 +1794,7 @@ var COOP={
   onPartnerDotKill:function(e){
     if(!e||e.dead)return;
     e.dead=true;
+    this.coopBossDeath(e);
     if(this.partnerSim){
       this.partnerSim.kills++;
       this.partnerSim.gainMana(this.partnerSim.cb&&
@@ -1830,6 +1862,50 @@ var COOP={
     sfx("wave"); updateHUD(); this.updatePanel();
     this.broadcastState();
   },
+  /* Adaptador de lado para o motor de habilidades dos chefes
+     (js/coop-enemies.js): o chefe de cada fluxo ataca o lote
+     daquele fluxo — jogador e parceiro/bot sofrem igual. */
+  coopBossSide:function(name){
+    var self=this;
+    if(name==="partner"&&this.partnerSim){
+      var sim=this.partnerSim;
+      return {name:"partner",enemies:G.enemies,
+        deck:(this.partner&&this.partner.deck)||[],
+        cardLevels:sim.cardLevels,
+        getBoard:function(){return sim.board;},
+        setBoard:function(b){sim.board=b;},
+        placeUnit:function(c,r,sp,stage){return sim.place(c,r,sp,stage);},
+        spawnMinion:function(spec){spawnEnemy(spec);},
+        unitPos:function(u){
+          return cellCenterGeo(coopPartnerGeometry(),u.c,u.r);},
+        float:function(x,y,text,color,size){
+          addFloat(x,y,text,color,size);},
+        burst:function(x,y,color,n){burst(x,y,color,n);},
+        clearSelection:function(){},
+        onCardLevelsChanged:function(){updateHUD();}};
+    }
+    return {name:"player",enemies:G.enemies,deck:META.deck,
+      cardLevels:G.cardLevels,
+      getBoard:function(){return G.board;},
+      setBoard:function(b){G.board=b;},
+      placeUnit:function(c,r,sp,stage){
+        placeUnit(c,r,sp,stage);return G.board[key(c,r)];},
+      spawnMinion:function(spec){spawnEnemy(spec);},
+      unitPos:function(u){return cellCenter(u.c,u.r);},
+      float:function(x,y,text,color,size){
+        addFloat(x,y,text,color,size);},
+      burst:function(x,y,color,n){burst(x,y,color,n);},
+      clearSelection:function(u){
+        if(!u||(G.selected&&G.selected.c===u.c&&
+           G.selected.r===u.r))G.selected=null;},
+      onCardLevelsChanged:function(){updateHUD();}};
+  },
+  /* Abate de chefe do cooperativo (qualquer caminho): divisão
+     do Rei Pudim e selo duplo do Sacerdote. */
+  coopBossDeath:function(e){
+    if(!e||!e.coopAbilityIds||this.onlineGuest||!G)return;
+    coopBossOnDeath(this.coopBossSide(e.side||"player"),e,G.time);
+  },
   tick:function(dt){
     if(this.state!=="playing"||!G||G.over||this.onlineGuest)return;
     if(this.partnerSim){
@@ -1837,6 +1913,12 @@ var COOP={
       this.partnerSim.step(dt);
       if(this.state!=="playing"||!G||G.over)return;
     }
+    /* Habilidades dos chefes (1.81): cada fluxo ataca o lote dele. */
+    applyCoopBossAbilities(this.coopBossSide("player"),
+      G.enemies,G.time);
+    if(this.partnerSim)
+      applyCoopBossAbilities(this.coopBossSide("partner"),
+        G.enemies,G.time);
     this.syncSharedHearts();
     if(this.sharedHearts()<=0){this.finish(false,"hearts");return;}
     var def=coopFloorDef(this.matchFloor);
@@ -2134,6 +2216,12 @@ var COOP={
         heroBubble:time<(u.heroBubbleUntil||0)
           ?(u.heroBubbleKind||"charizard"):null,
         frozen:(u.frozenUntil||0)>time,
+        petrified:(u.petrifiedUntil||0)>time,
+        cursed:(u.cursedUntil||0)>time,
+        slime:(u.slimeUntil||0)>time,
+        meteorMark:(u.meteorMarkUntil||0)>time,
+        fusionMark:(u.fusionMarkUntil||0)>time,
+        assassinMark:(u.assassinMarkUntil||0)>time,
         swapCdIn:Math.max(0,(u.swapCdUntil||0)-time)};
     });
   },
@@ -2208,6 +2296,8 @@ var COOP={
           hp:Math.ceil(e.hp),maxHp:Math.ceil(e.maxHp),
           speed:e.speed,reward:e.reward,leak:e.leak,
           icons:enemyStatusIcons(e,G.time),wob:e.wob,
+          abilityIcon:e.abilityIcon||null,
+          abilityShort:e.abilityShort||null,
           flash:e.flash||0,
           frostStacks:frostActive(e,G.time)?(e.frostStacks||0):0,
           iceShield:G.time<(e.iceShieldUntil||0),
@@ -2285,6 +2375,12 @@ var COOP={
         pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empoweredUntil:u.empowered?G.time+5:0,empowerKind:u.empowered?"base":null,infectedUntil:u.infected?G.time+5:0,powerOrbs:u.powerOrbs||0,equilibriumSphereUntil:u.equilibriumSphere?G.time+5:0,
         blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,
         frozenUntil:u.frozen?G.time+1:0,
+        petrifiedUntil:u.petrified?G.time+1:0,
+        cursedUntil:u.cursed?G.time+1:0,
+        slimeUntil:u.slime?G.time+1:0,
+        meteorMarkUntil:u.meteorMark?G.time+1:0,
+        fusionMarkUntil:u.fusionMark?G.time+1:0,
+        assassinMarkUntil:u.assassinMark?G.time+1:0,
         swapCdUntil:G.time+(u.swapCdIn||0),
         atkAt:u.atkAgo!=null?G.time-u.atkAgo:undefined,
         atkDx:u.atkDx||0,atkDy:u.atkDy||0,atkKind:u.atkKind||"shot"};
@@ -2357,7 +2453,9 @@ var COOP={
         hp:e.hp,maxHp:e.maxHp,speed:e.speed,reward:e.reward,leak:e.leak,
         size:e.size,dist:e.dist,x:0,y:0,slowUntil:0,slowFactor:1,
         stunUntil:0,vulnUntil:0,vulnStacks:0,vulnRate:0.08,dots:[],
-        wob:e.wob||0,flash:e.flash||0,dead:false,icons:e.icons||""};
+        wob:e.wob||0,flash:e.flash||0,dead:false,icons:e.icons||"",
+        abilityIcon:e.abilityIcon||null,
+        abilityShort:e.abilityShort||null};
       initFrostEnemy(ne);
       ne.frostStacks=e.frostStacks||0;
       ne.frostUntil=ne.frostStacks?G.time+2:0;
@@ -2513,6 +2611,12 @@ var COOP={
             aura:disp.form?disp.form.fx.aura:null,
             formId:disp.form?disp.form.id:null,
             frozen:(u.frozenUntil||0)>sim.time,
+            petrified:(u.petrifiedUntil||0)>sim.time,
+            cursed:(u.cursedUntil||0)>sim.time,
+            slime:(u.slimeUntil||0)>sim.time,
+            meteorMark:(u.meteorMarkUntil||0)>sim.time,
+            fusionMark:(u.fusionMarkUntil||0)>sim.time,
+            assassinMark:(u.assassinMarkUntil||0)>sim.time,
             buffed:!!b.buffed,isSupport:!!b.isSupport,
             alignSize:b.alignSize||0,alignH:b.alignH||0,
             alignV:!!b.alignV,harmony:!!b.harmony,
@@ -2561,6 +2665,9 @@ var COOP={
       return {owner:"partner",c:u.c,r:2-u.r,species:u.species,
         stage:u.stage,pop:u.pop||0,dex:u.dex,aura:u.aura||null,
         formId:u.formId||null,frozen:!!u.frozen,
+        petrified:!!u.petrified,cursed:!!u.cursed,slime:!!u.slime,
+        meteorMark:!!u.meteorMark,fusionMark:!!u.fusionMark,
+        assassinMark:!!u.assassinMark,
         buffed:!!u.buffed,isSupport:!!u.isSupport,
         alignSize:u.alignSize||0,alignH:u.alignH||0,alignV:!!u.alignV,
         harmony:!!u.harmony,fury:!!u.fury,superior:!!u.superior,

@@ -7,7 +7,10 @@
    Snorlax e Aerodactyl) têm árvore. Todas as outras cartas e
    TODOS os heróis ficam sem talentos por enquanto.
    Fileiras: 1 no nível de coleção 9, 2 no 11, 3 no 13 e 4 no 15.
-   Liberar uma fileira consome Núcleos do elemento da carta (2/3/5/8) e
+   Liberar uma fileira consome Núcleos do elemento da carta (5/10/18/30
+   desde a 1.82 — antes 2/3/5/8; fileiras já liberadas continuam
+   liberadas e o reset devolve só o que foi pago, registrado em
+   state.talentPaid) e
    exige a fileira anterior liberada. Em cada fileira o jogador
    escolhe o talento da esquerda ou da direita e pode ALTERNAR de
    lado depois, sem pagar de novo — só o lado ativo vale. A fileira
@@ -533,13 +536,32 @@ FORM_PATHS.xerneas=[
    fx:{dmgMul:1.12, mastery:true, xerneasUnion:true, aura:"#4cc96f"}}
 ];
 /* ===== ÁRVORES NOVAS: 2 caminhos × 4 fileiras (Nv. 9/11/13/15) ===== */
+/* Custos (1.82): 5/10/18/30 núcleos do elemento por fileira
+   (total 63 por árvore; antes 2/3/5/8 = 18). Calibrado pela renda:
+   Passe completo rende ~7 núcleos/mês (2 aleatórios + 5 de escolha),
+   missão semanal ~1 aleatório/semana, loja 💎50 aleatório / 💎80
+   escolha — árvore inteira vira projeto de meses, sem travar a
+   primeira fileira. */
 var TALENT_ROWS=[
-  {row:1, reqLevel:9,  cost:2},
-  {row:2, reqLevel:11, cost:3},
-  {row:3, reqLevel:13, cost:5},
-  {row:4, reqLevel:15, cost:8}
+  {row:1, reqLevel:9,  cost:5},
+  {row:2, reqLevel:11, cost:10},
+  {row:3, reqLevel:13, cost:18},
+  {row:4, reqLevel:15, cost:30}
 ];
+/* Custo antigo (até a 1.81): fileira liberada antes da 1.82, sem
+   registro de pagamento, foi paga por estes valores — o reset
+   devolve exatamente isso, nunca o custo novo (sem núcleo grátis). */
+var OLD_TALENT_ROW_COSTS={1:2,2:3,3:5,4:8};
 function talentRowDef(row){return TALENT_ROWS[row-1]||null;}
+/* Quanto foi pago por uma fileira já liberada: o valor registrado
+   ao liberar (state.talentPaid), ou o custo antigo para fileiras
+   liberadas antes desse registro existir. */
+function talentRowPaid(state,row){
+  var paid=state&&state.talentPaid?state.talentPaid[row]:undefined;
+  if(typeof paid==="number"&&isFinite(paid))
+    return Math.max(0,Math.min(talentRowDef(row).cost,paid|0));
+  return OLD_TALENT_ROW_COSTS[row]||0;
+}
 function T(icon,name,desc,fx){return {icon:icon,name:name,desc:desc,fx:fx||{}};}
 /* Fileiras 1–3 de cada carta (esquerda/direita). A fileira 4 é a
    forma final de FORM_PATHS[formKey] (esquerda = 1ª, direita = 2ª). */
@@ -976,6 +998,10 @@ function unlockTalent(state,def,defs,displayName){
   ensureCores();
   META.cores[def.element||"normal"]-=def.cost;
   state.talents[def.row]=def.side;
+  /* Registra o pago: reset devolve exatamente este valor. */
+  if(!state.talentPaid||typeof state.talentPaid!=="object"||
+     Array.isArray(state.talentPaid))state.talentPaid={};
+  state.talentPaid[def.row]=def.cost;
   toast(def.kind==="form"
     ?"🌟 FORMA FINAL: "+def.name+"!"
     :"✦ Talento liberado: "+def.name+" ("+displayName+")!");
@@ -984,13 +1010,14 @@ function unlockTalent(state,def,defs,displayName){
 }
 function talentSpent(state,defs){
   return TALENT_ROWS.reduce(function(sum,r){
-    return sum+(talentRowUnlocked(state,r.row)?r.cost:0);
+    return sum+(talentRowUnlocked(state,r.row)?talentRowPaid(state,r.row):0);
   },0);
 }
 function resetTalents(state,defs,displayName){
   var refund=talentSpent(state,defs);
   if(!refund&&!talentUnlockedCount(state))return 0;
   state.talents={};
+  state.talentPaid={};
   var el=(defs&&defs[0]&&defs[0].element)||"normal";
   grantCore(el,refund);
   toast("↩ Talentos resetados: +"+refund+" "+coreName(el));
@@ -1186,8 +1213,11 @@ function oldTalentCostOf(id){
   if(/:form$/.test(id))return 5;
   return OLD_TALENT_COSTS[id]||0;
 }
-function convertTalents(saved,defs,level,idx){
-  var out={}, refund=0;
+function convertTalents(saved,defs,level,idx,savedPaid){
+  var out={}, paid={}, refund=0;
+  var paidOf=function(row){
+    return talentRowPaid({talentPaid:savedPaid},row);
+  };
   if(saved&&typeof saved==="object"&&!Array.isArray(saved)){
     /* Já é o formato novo: mantém fileiras válidas em sequência. */
     for(var row=1;row<=4;row++){
@@ -1197,10 +1227,13 @@ function convertTalents(saved,defs,level,idx){
       if(row===4){
         if(side!=="left"&&side!=="right"&&side!=="center")break;
       }else if(side!=="left"&&side!=="right")break;
-      if(!defs||!defs.length){refund+=talentRowDef(row).cost;continue;}
+      /* Sem árvore: devolve o que foi pago (registrado ou custo
+         antigo), nunca o custo novo. */
+      if(!defs||!defs.length){refund+=paidOf(row);continue;}
       out[row]=side;
+      paid[row]=paidOf(row);
     }
-    return {talents:out,refund:refund};
+    return {talents:out,paid:paid,refund:refund};
   }
   var list=Array.isArray(saved)?saved:[];
   var seen={}, spent=0, oldPathId=null;
@@ -1211,23 +1244,26 @@ function convertTalents(saved,defs,level,idx){
     var m=/^path:([^:]+):/.exec(id);
     if(m)oldPathId=m[1];
   });
-  if(!spent)return {talents:out,refund:0};
-  if(!defs||!defs.length)return {talents:out,refund:spent};
+  if(!spent)return {talents:out,paid:paid,refund:0};
+  if(!defs||!defs.length)return {talents:out,paid:paid,refund:spent};
   /* Lado equivalente ao caminho antigo (pela forma final). */
   var side="left";
   if(oldPathId&&idx!==undefined){
     var forms=finalFormsForSpecies(idx);
     if(forms[1]&&forms[1].id===oldPathId)side="right";
   }
+  /* Conversão do formato antigo usa os custos da época (2/3/5):
+     quem já tinha gasto não perde fileira por causa da 1.82. */
   var remaining=spent;
   for(var r=1;r<=3;r++){
-    var rd=talentRowDef(r);
-    if(remaining>=rd.cost&&(level||1)>=rd.reqLevel){
+    var rd=talentRowDef(r), oldCost=OLD_TALENT_ROW_COSTS[r];
+    if(remaining>=oldCost&&(level||1)>=rd.reqLevel){
       out[r]=side;
-      remaining-=rd.cost;
+      paid[r]=oldCost;
+      remaining-=oldCost;
     }else break;
   }
-  return {talents:out,refund:remaining};
+  return {talents:out,paid:paid,refund:remaining};
 }
 function sanitizeTalents(saved,defs){
   return convertTalents(saved,defs||[],1).talents;

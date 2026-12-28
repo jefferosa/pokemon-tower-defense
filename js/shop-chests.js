@@ -343,11 +343,11 @@ function renderShop(){
         ["fire","electric","poison"].map(function(el){
           return coreIconHTML(el,"core-lg");
         }).join("")+'</div>';
-      sub="Cai um núcleo de elemento aleatório (bola colorida do elemento) para liberar talentos. Raro e caro: o caminho principal é missão difícil, passe e subir de arena.";
+      sub="Cai um núcleo de elemento aleatório (bola colorida do elemento) para liberar talentos (fileiras custam 5/10/18/30). Raro e caro: o caminho principal é missão difícil, passe e subir de arena.";
     }else if(off.kind==="coreChoice"){
       rarity="epico"; title="🎁 Baú de escolha de núcleo";
       artHTML='<div class="chest-art">'+coreChoiceIconHTML("core-lg")+'</div>';
-      sub="Fica guardado: ao abrir (setinha verde dos recursos), você escolhe o elemento do núcleo. Ideal para o talento que você quer liberar.";
+      sub="Fica guardado: ao abrir (setinha verde dos recursos), você escolhe o elemento do núcleo. Ideal para juntar os 5/10/18/30 do talento que você quer liberar.";
     }else if(off.kind==="equipment"){
       rarity=off.item.rarity; title=off.item.icon+" "+off.item.name;
       artHTML='<div class="chest-art">'+off.item.icon+'</div>';

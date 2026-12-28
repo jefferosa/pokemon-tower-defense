@@ -45,21 +45,23 @@ function importSave(code){
     /* Lendária já adquirida nunca fica abaixo do Nv. 7 (cópias e
        talentos preservados); bloqueada continua Nv. 1 até obter. */
     if(c.unlocked&&isLegendaryCard(idx))lvl=Math.max(lvl,LEGENDARY_START_LEVEL);
-    var conv=convertTalents(c.talents,talentDefsFor(sp,idx),lvl,idx);
+    var conv=convertTalents(c.talents,talentDefsFor(sp,idx),lvl,idx,c.talentPaid);
     META.coreChoiceChests+=conv.refund;
     if(conv.refund>0)talentRefundTotal+=conv.refund;
-    return {unlocked:!!c.unlocked,level:lvl,copies:Math.max(0,c.copies|0),talents:conv.talents};
+    /* talentPaid: quanto foi pago por fileira (reset devolve só
+       isso; fileira antiga sem registro vale o custo antigo). */
+    return {unlocked:!!c.unlocked,level:lvl,copies:Math.max(0,c.copies|0),talents:conv.talents,talentPaid:conv.paid};
   });
   HEROES.forEach(function(h){
     var s=state.heroes&&state.heroes[h.id];
     if(s){
       var hlvl=Math.min(COLLECTION_MAX,Math.max(1,s.level|0||1));
-      var conv=convertTalents(s.talents,heroTalentDefs(h),hlvl);
+      var conv=convertTalents(s.talents,heroTalentDefs(h),hlvl,undefined,s.talentPaid);
       META.coreChoiceChests+=conv.refund;
       if(conv.refund>0)talentRefundTotal+=conv.refund;
       /* Habilidades do herói: save antigo (sem o campo) entra sem
          pontos investidos, com os pontos do nível livres. */
-      META.heroes[h.id]={unlocked:!!s.unlocked,level:hlvl,copies:Math.max(0,s.copies|0),talents:conv.talents,
+      META.heroes[h.id]={unlocked:!!s.unlocked,level:hlvl,copies:Math.max(0,s.copies|0),talents:conv.talents,talentPaid:conv.paid,
         skills:window.sanitizeHeroSkills?sanitizeHeroSkills(h,hlvl,s.skills):{}};
     }
   });

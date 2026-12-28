@@ -103,7 +103,7 @@ function renderInventory(){
     inventoryItemHTML("⭐","Cópias de herói",fmt(heroCopies))+
     '</div>'+
     '<h3 class="inventory-section">🔮 Núcleos de elemento</h3>'+
-    '<p class="inventory-note">Liberam os talentos das cartas — cada carta usa o núcleo do elemento dela (custo 2/3/5/8 por fileira).</p>'+
+    '<p class="inventory-note">Liberam os talentos das cartas — cada carta usa o núcleo do elemento dela (custo 5/10/18/30 por fileira).</p>'+
     '<div class="inventory-grid cores">'+
     CORE_ELEMENTS.map(function(el){
       var qty=META.cores[el]||0;

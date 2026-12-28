@@ -2198,3 +2198,136 @@ bônus. Corrigido o que não disparava ou disparava errado:
   escondido. Agora têm aviso na tela ao disparar (jogador e
   bot), igual a Professor/Eletrólise/Ataque do Raio. Splash de
   talento do Zapdos agora só no alvo principal, igual ao bot.
+
+## Giratina, Charizard Fênix e Mew Arlequim (1.92)
+
+**Giratina lendário novo (Arena 9, Fantasma, índice 39):** ataca o
+primeiro alvo a cada 0,45s. Adaptação dos números de referência às
+classes de fusão 1–7: projéteis 1/2/2/3/3/4/4 por classe, primeiro a
+100% e seguintes a 20%, cada projétil ricocheteia em até 4 inimigos a
+40%. Bônus pelo total combinado das classes dos Giratina reais:
++3,5% por ponto, +60% com total 20 e, com total 35, forma Origem e
++100% extra. Talentos 9/11/13 + 15 único, núcleos de Fantasma
+5/10/18/30: Absorção do Mal (chefe/mini-chefe marca o menor;
+fundir/absorver distribui 5 marcas entre os maiores; +6,5% por marca,
++2% após 60), Caçada ao Crepúsculo (sem Origem; 6 maiores viram
+Crepúsculo +30% velocidade; a cada 10s normais perdem 1 classe e
+marcam os do Crepúsculo; +4%/marca, +1% após 60), Manto das Sombras
+(40% limpa efeito negativo ao receber), Pacto Obscuro (1× por onda,
+no PvP 1× por chefe do minuto: destruir chefe reduz 1 classe da maior
+unidade não-Giratina e triplica a próxima distribuição), Ataque
+Furtivo (7%×classe, teto 49%, projétil extra a 300% que ricocheteia),
+Gêmeo das Sombras (chefe: até 6 maiores criam Sombra de 15s a 20% do
+dano; mini-chefe 15% cada) e Parasita Noturno único no 15 (+5 pontos
+de crítico de todos os Giratina reais contra chefes/mini-chefes, sem
+condição, +12% dano). Cópia do Mew ataca como Giratina reduzida, mas
+não conta para total/marcas/Crepúsculo/Sombras. Sprites chibi
+Alterada/Origem/Crepúsculo/Sombra, parado imóvel e ataque próprio.
+
+**Charizard Lendário refeito como Fênix (índice 33 preservado):**
+cone de fogo com queimadura; ao ser consumido/fundido volta como Ovo
+do mesmo nível de fusão na casa liberada (no máximo 1 Ovo por fusão);
+fundir dois Ovos reais invoca Charizard de nível maior e gera
+Partículas de Chama (dano e bônus em 10/25/40 partículas); subir o
+nível de mana invoca até 2 Ovos em casas livres. Destruição forçada
+por chefe do cooperativo e virar lacaio também deixam Ovo. Cópia do
+Mew não gera Ovo/partículas. Talentos 9: Marca de Fogo/Mega Charizard
+Y (sol, cone maior, queimadura forte, dobro de partículas) ou Mega
+Charizard X (permanente, chamas azuis, +12% crítico, quebra armadura
+até 5 acúmulos); 11 Cinzas Vivas/Fúria Ígnea; 13 Sol da Fênix/
+Renascimento Ígneo; 15 único Charizard Fênix Supremo. Núcleos de
+Fogo. Mapeamento sem recobrar: 9E Chama do Campeão→Mega Y, 9D Asas de
+Fogo→Mega X, 11E Coração Vulcânico→Cinzas Vivas, 11D Garra
+Draconiana→Fúria Ígnea, 13E Sol Interior→Sol da Fênix, 13D Fúria
+Lendária→Renascimento Ígneo, 15 qualquer lado→Fênix Supremo.
+
+**Mew Arlequim substitui o Mr. Mime; Mew antigo removido:** o novo
+Mew lendário (Arena 5, Psíquico, índice 36) usa Transformar: arrastar
+sobre outra unidade do mesmo nível vira cópia dela em campo com dano
+reduzido e só 🃏 pequeno no canto, rendendo cartas de baralho.
+Talentos 9 Palco Psíquico/Transformar Fugaz, 11 Arte do Transformar/
+Apresentação do Arlequim, 13 Martelo Psíquico/Armadilha do Arlequim,
+15 único Mew Arlequim Supremo (copia também nível inferior), núcleos
+Psíquicos. Mime Jr. épico continua e o Mew no deck **não bloqueia**
+mais a Mímica: Mime Jr. funde como cópia e é consumido; Mew fica em
+campo copiando. O Mew antigo (índice 31) saiu de
+elenco/coleção/decks/baús/sorteios/bot/baú lendário do cooperativo
+(índice preservado só para migração). Migração sem perda: novo Mew
+fica com o maior nível entre Mew antigo e Mr. Mime, cópias somadas
+até o teto para o Nv. 15 (excedente vira baú de escolha de núcleo),
+talentos mapeados fileira a fileira sem cobrar de novo (lado do
+índice 36 prioritário; pagamento duplicado volta como baús de
+escolha) e decks com Mew antigo passam a ter o novo Mew; se os dois
+estavam no mesmo deck, a vaga do segundo é preenchida pela carta
+desbloqueada de maior nível fora do deck. Sprites chibi Mew base,
+Transformar e ataque, parado imóvel.
+
+Vale jogador, bot, parceiro do cooperativo, PvP por tempo, espelho
+online e snapshot do cooperativo. Atualização obrigatória 1.92,
+contentVersion 93, sem APK novo e sem SQL novo.
+
+## Debuffs, auditoria de referências e otimização (1.93)
+
+**6 cartas novas (índices 40–45, sprites chibi cabeça enorme/corpo
+pequeno, parado imóvel, pose de ataque própria):** Xatu lendário
+Arena 6 Psíquico (ao fundir atordoa carta inimiga e reduz a fusão
+após atraso; campanha/coop: atordoa e enfraquece os monstros),
+Mismagius lendária Arena 8 Fantasma (ao fundir amaldiçoa carta do
+oponente no PvP; coop/campanha encanta aliado e enfraquece
+monstros), Aegislash lendário Arena 8 Aço (alterna Escudo azul =
++dano aos vizinhos e Espada vermelha = marca de dano recebido, com
+sprites das duas formas), Spiritomb épico Arena 5 Fantasma (Hex:
+vizinhos com chance de abate instantâneo; chefe/mini-chefe sofre
+dano percentual limitado, nunca abate instantâneo), Froslass épica
+Arena 4 Gelo (nevasca periódica desacelera todos) e Ariados épico
+Arena 3 Inseto (teias periódicas em pontos aleatórios: lentidão +
+dano recebido). Talentos completos 9/11/13 + 15 único, custo
+5/10/18/30 núcleos do elemento da carta. Lendárias nascem Nv. 7,
+repetida = 1 cópia; épicas pela regra vigente. Integrado a
+jogador/bot/parceiro, PvP por tempo (online por broadcast `debuff`,
+bot direto), coop, baús/sorteios e baú lendário do cooperativo.
+Cópia do Mew não dispara Xatu/Mismagius. Chefes resistem a controle.
+
+**Auditoria carta → referência (interno; nada disso aparece na
+interface).** Já era: Charmander=Fire Mage, Squirtle=Cold Mage,
+Pichu=Lightning Mage, Zubat=Vampire, Magnemite raro=Chemist,
+Abra=Portal Keeper, Weedle=Poisoner, Zapdos=Tesla, Moltres=Cultist,
+Mewtwo=Monk, Charizard Lendário=Phoenix, Celebi=Dryad,
+Mime Jr.=Mime, Mew=Harlequin, Magnemite épico=Engineer,
+Xerneas=Summoner, Giratina=Demon Hunter, Xatu=Shaman,
+Mismagius=Witch, Aegislash=Enchanted Swords, Spiritomb=Hex,
+Froslass=Frost, Ariados=Trapper. Refeita agora (mesmo Pokémon,
+raridade, arena, nível/cópias/decks; talentos comprados mantidos
+fileira a fileira, sem recobrar): Bulbasaur=Ivy (sementes no mais
+forte), Geodude=Thrower (alvo aleatório), Swinub=Cold Elemental
+(dano extra sob controle), Machop=Rogue (bônus aleatório de
+crítico), Gastly/Gengar=Crystalmancer (dano acumula no mesmo alvo),
+Dratini/Dragonite=Wind Archer (modo furacão), Pidgey=Archer
+(velocidade altíssima), Caterpie=Banner (velocidade só aos
+vizinhos), Oddish=Magic Cauldron (mana periódica), Nidoran=Hunter
+(primeiro golpe forte), Poliwag=Portal Mage (teleporta ao início),
+Bellsprout=Earth Elemental (veneno cresce por acerto),
+Tentacool=Alchemist (poça ácida periódica), Ponyta=Pyrotechnic
+(classe ímpar lenta/aleatória/área, par rápida), Rhyhorn=Catapult
+(projétil que atordoa em área), Scyther=Blade Dancer (sozinho =
+mais rápido), Eevee=Robot (ganha bônus ao participar de fusões),
+Lapras=Banshee (canto periódico nos próximos), Snorlax=Gargoyle
+(ataca em classe ímpar, dorme na par), Aerodactyl=Executioner
+(finaliza pouca vida; chefe só dano extra), Magikarp=Riding Hood
+(absorve cargas em fusões e fica mais forte), Articuno=Stasis
+(esferas de tempo congelado; Froslass fica com o Frost, sem
+duplicar referência). Nenhuma referência duplicada entre cartas.
+
+**Otimização (sem mudar regras):** folhas de sprites recomprimidas
+em WebP qualidade 80 (ataque-3 603→187 KB, sheet-3 553→160 KB,
+attack-1 1.194→994 KB, sheet-1 969→800 KB, demais idem); total
+publicado (JS+CSS+HTML+folhas) de ~7,86 MB para ~6,43 MB (−18%).
+Cache de bônus de talentos (jogador e bot) por assinatura dos
+talentos, evitando recalcular árvores a cada unidade/quadro.
+Folhas continuam carregando sob demanda por espécie em cena.
+Ficou para depois: fatiar os JS grandes (battle/pvp/coop) e
+reduzir snapshots — mexeria em rede/PvP e precisa de teste real
+em dois aparelhos antes.
+
+Atualização obrigatória 1.93, contentVersion 94, sem APK novo e
+sem SQL novo.

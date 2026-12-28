@@ -1,10 +1,10 @@
 {
   "apkUrl": "",
   "apkVersionName": "1.0",
-  "changelog": "Mime Jr. e Mr. Mime refeitos em chibi de verdade: cabeça enorme e corpinho curto, igual aos outros Pokémon.",
-  "contentVersion": 79,
-  "contentVersionName": "1.78",
+  "changelog": "Baú Lendário com 50% de lendária e Baú Mestre com 30%, outros itens bem reduzidos, e carta que já tem cópias para o nível máximo sai dos sorteios.",
+  "contentVersion": 80,
+  "contentVersionName": "1.79",
   "mandatory": true,
   "minShellVersion": 1,
-  "version": "1.78"
+  "version": "1.79"
 }

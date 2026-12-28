@@ -55,16 +55,17 @@ var PhaseModal={
           '" aria-label="Detalhes de '+dd.name+'">'+
           '<img src="'+imgSrc(dd.dex,dd.chibiKey)+'" alt="">'+
           talentStonesHTML(META.cards[idx],idx,"slot-stones")+
-          '<span class="slot-name">'+dd.name+'</span>'+
+          '<span class="slot-name'+(dd.shortName.length>8?' slot-name-long':'')+'">'+dd.shortName+'</span>'+'<span class="slot-form">'+(dd.formLabel||'&nbsp;')+'</span>'+
           '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
       }else{
-        slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
+        slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span class="slot-name">vazio</span><span class="slot-form">&nbsp;</span><span class="slot-level">&nbsp;</span></div>';
       }
     }
     return '<div class="phase-team">'+
       '<button type="button" class="phase-hero-slot r-'+hero.rarity+'" id="phaseHeroSlot" aria-label="'+heroRarityText(hero)+" "+heroDisp.name+' — toque para detalhes">'+
-        '<img src="'+imgSrc(heroDisp.dex)+'" alt=""><span class="slot-name">'+heroRarity(hero).icon+" "+heroDisp.name+'</span>'+
-        '<span class="slot-level">'+heroRarity(hero).label+" · Nv."+META.heroes[hero.id].level+
+        '<img src="'+imgSrc(heroDisp.dex)+'" alt=""><span class="slot-name'+(heroDisp.name.length>8?' slot-name-long':'')+'">'+heroDisp.name+'</span>'+
+        '<span class="slot-form slot-hero-label">'+heroRarity(hero).icon+' Herói</span>'+
+        '<span class="slot-level">Nv.'+META.heroes[hero.id].level+
         '</span></button>'+
       '<span class="vs">+</span>'+
       '<div class="phase-deck-slots">'+slots+'</div>'+

@@ -940,12 +940,31 @@ function hasTalent(state,id){
   return talentActiveSide(state,+m[1])===m[2];
 }
 /* Nome/imagem/tipo efetivos (forma final muda tudo isso). */
+/* Nome curto p/ exibição do deck: carta em 1 linha, forma vira selo
+   ("Articuno" + "Rei do Gelo"), sem quebrar palavra no meio. */
+function deckShortName(fullName,baseName){
+  var name=String(fullName||""), base=String(baseName||"");
+  if(base&&name.indexOf(base+" ")===0)
+    return {short:base,label:name.slice(base.length+1)};
+  var m=/^(Mega|Gigantamax) (.+)$/.exec(name);
+  if(m)return {short:m[2],label:m[1]};
+  var sp=name.indexOf(" ");
+  if(sp>0)return {short:name.slice(0,sp),label:name.slice(sp+1)};
+  return {short:name,label:""};
+}
+function deckFormLabel(label){
+  label=String(label||"");
+  if(label.length>13)label=label.split(" ")[0];
+  return label;
+}
 function speciesDisplay(idx){
   var sp=SPECIES[idx], st=META.cards[idx], form=speciesForm(idx);
-  if(form)return {name:form.name,dex:form.dex,type:form.type,types:form.types,
-    ability:form.ability,abilityDesc:form.desc,form:form,chibiKey:form.chibiKey||String(form.dex)};
+  if(form){var dn=deckShortName(form.name,sp.names[0]);
+    return {name:form.name,shortName:dn.short,formLabel:deckFormLabel(dn.label),
+    dex:form.dex,type:form.type,types:form.types,
+    ability:form.ability,abilityDesc:form.desc,form:form,chibiKey:form.chibiKey||String(form.dex)};}
   var dex=sp.dex[st&&st.unlocked?(st.level>=7?2:st.level>=4?1:0):0];
-  return {name:sp.names[0],dex:dex,
+  return {name:sp.names[0],shortName:sp.names[0],formLabel:"",dex:dex,
     type:sp.type,types:[sp.type],ability:sp.ability,
     abilityDesc:sp.desc,form:null,
     chibiKey:sp.engineer?dex+"-engineer":

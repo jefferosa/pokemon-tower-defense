@@ -334,10 +334,10 @@ function renderCollection(){
         (dd.form?' style="border-color:'+dd.form.fx.aura+';box-shadow:0 0 14px '+dd.form.fx.aura+'"':'')+
         ' data-deck-open="'+idx+'" aria-label="Detalhes de '+dd.name+'">'+
         '<img src="'+imgSrc(dd.dex,dd.chibiKey)+'" alt="">'+talentStonesHTML(META.cards[idx],idx,"slot-stones")+
-        '<span class="slot-name">'+dd.name+'</span>'+
+        '<span class="slot-name'+(dd.shortName.length>8?' slot-name-long':'')+'">'+dd.shortName+'</span>'+'<span class="slot-form">'+(dd.formLabel||'&nbsp;')+'</span>'+
         '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
     }else{
-      slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span>vazio</span></div>';
+      slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span class="slot-name">vazio</span><span class="slot-form">&nbsp;</span><span class="slot-level">&nbsp;</span></div>';
     }
   }
   var tabs="";

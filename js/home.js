@@ -32,12 +32,12 @@ function renderHome(){
       /* Sem estrela de forma: só a marca pequena de talento no canto. */
       slot.innerHTML='<img src="'+imgSrc(dd.dex,dd.chibiKey)+'" alt="">'+
         talentStonesHTML(META.cards[idx],idx,"slot-stones")+
-        '<span class="slot-name">'+dd.name+'</span>'+
+        '<span class="slot-name'+(dd.shortName.length>8?' slot-name-long':'')+'">'+dd.shortName+'</span>'+
         '<span class="slot-level">Nv.'+META.cards[idx].level+"</span>";
       (function(openIdx){slot.addEventListener("click",function(){CardDetail.openSpecies(openIdx);});})(idx);
     }else{
       slot.className="deck-slot empty";
-      slot.innerHTML='<img src="'+imgSrc(25)+'" alt=""><span>vazio</span>';
+      slot.innerHTML='<img src="'+imgSrc(25)+'" alt=""><span class="slot-name">vazio</span><span class="slot-level">&nbsp;</span>';
     }
     deck.appendChild(slot);
   }

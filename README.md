@@ -2331,3 +2331,39 @@ em dois aparelhos antes.
 
 Atualização obrigatória 1.93, contentVersion 94, sem APK novo e
 sem SQL novo.
+
+
+## Xatu por modo e espadas do Aegislash (1.94)
+
+Correções de Jefferson em 28/12/2026, substituindo o comportamento
+da 1.93 para Xatu/Aegislash:
+
+- **Xatu lendário ao fundir:** PvP mantém atordoar a carta de maior
+  classe do adversário e reduzir a fusão dela após o atraso.
+  **Campanha:** sobe +1 nível de fusão de uma carta aleatória do
+  próprio campo. **Cooperativo:** sobe +1 nível de fusão de uma
+  carta aleatória do parceiro (Xatu do parceiro/bot sobe carta do
+  jogador; anfitrião simula e o convidado recebe no snapshot).
+  Teto fusão 7 respeitado; Ovo não é alvo; sem carta elegível,
+  nada acontece. Talentos remapeados sem recobrar: Ritual
+  Apressado/Transe Profundo dão velocidade/dano temporário à
+  promovida fora do PvP, Queda Dupla vira 35% de valer 2 níveis,
+  Ritual em Área/Supremo sobem também uma vizinha.
+- **Aegislash:** espadas jogadas a cada período da postura (7s,
+  4s com Troca Rápida; Supremo joga as duas; Equilíbrio joga a
+  inativa com metade da força). **Azul:** buff temporário de dano
+  (e velocidade com Muralha Viva) numa carta aleatória do próprio
+  campo, sem ser só vizinho. **Vermelha no PvP:** enfraquece
+  dano/velocidade de uma carta aleatória do adversário de forma
+  permanente **até ela fundir** — fusão comum remove o debuff
+  mesmo se o resultado for a mesma carta em nível superior;
+  **Celebi subir o nível mantém**; Marca Profunda acumula até 3
+  e fundir remove tudo. **Campanha:** vermelha enfraquece o
+  monstro inimigo mais avançado (dano recebido maior) até ele
+  morrer, com teto menor em chefes. **Cooperativo:** vermelha
+  **não** debuffa parceiro nem aliado — dá o mesmo buff da azul
+  numa carta aleatória do próprio campo.
+- Ícone/anel azul ou vermelho na carta, sem texto sobre ela;
+  snapshot/espelho levam os dois estados. Cópia do Mew consumida
+  não dispara Xatu. Atualização obrigatória 1.94,
+  contentVersion 95, sem APK novo e sem SQL novo.

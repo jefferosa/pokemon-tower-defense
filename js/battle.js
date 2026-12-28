@@ -273,6 +273,8 @@ function buildBattleCards(){
         :'<span class="dm-up" aria-hidden="true">⬆</span>')+
       '<span class="dm-cost">'+(noMana?"":"🧪 "+battleCardCost(1))+'</span>';
     b.addEventListener("click",function(){upgradeBattleCard(idx);});
+    b._levelEl=b.querySelector(".dm-level");
+    b._costEl=b.querySelector(".dm-cost");
     dm.appendChild(b);
   });
   updateBattleCards();
@@ -284,7 +286,7 @@ function updateBattleCards(){
     var sp=SPECIES[idx], level=battleCardLevel(idx), maxed=level>=BATTLE_CARD_MAX;
     var noMana=hasNoManaLevel(idx);
     var cost=maxed||noMana?0:battleCardCost(level);
-    b.querySelector(".dm-level").textContent=noMana?"":"L."+level;
+    if(b._levelEl)setTextDirty(b._levelEl,noMana?"":"L."+level);
     b.classList.toggle("maxed",maxed&&!noMana);
     b.classList.toggle("no-mana-level",noMana);
     b.classList.toggle("can-up",!noMana&&!maxed&&!G.over&&G.mana>=cost);
@@ -295,7 +297,7 @@ function updateBattleCards(){
       var isSummoner=isSummonerSpecies(idx);
       var st=isSummoner?xerneasDockStatus():
         isMonk?mewtwoDockStatus():moltresDockStatus();
-      b.querySelector(".dm-cost").textContent="";
+      if(b._costEl)setTextDirty(b._costEl,"");
       b.style.setProperty("--ability-cd",
         (st.cdTotal>0?Math.round(st.cdLeft/st.cdTotal*100):0)+"%");
       b.classList.toggle("ability-ready",st.ready);
@@ -313,7 +315,7 @@ function updateBattleCards(){
           "Sacrifício Ígneo")+" ("+estado+")";
       return;
     }
-    b.querySelector(".dm-cost").textContent=maxed?"Nv. 5 MÁX":"🧪 "+cost;
+    if(b._costEl)setTextDirty(b._costEl,maxed?"Nv. 5 MÁX":"🧪 "+cost);
     b.setAttribute("aria-label",
       speciesDisplay(idx).name+" ("+targetingText(sp)+") — carta nível "+level+" de "+BATTLE_CARD_MAX+
       (maxed?". Nível máximo na partida.":
@@ -1307,7 +1309,7 @@ function boardBonusSignature(board,heroDef,opts){
     Object.keys(opts.supportMulBySpecies).forEach(function(k){
       parts.push(k+"x"+Math.round(opts.supportMulBySpecies[k]*100));
     });
-  Object.keys(board).sort().forEach(function(k){
+  Object.keys(board).forEach(function(k){
     var u=board[k];parts.push(k+":"+u.species+":"+u.stage);
   });
   return parts.join("|");
@@ -3415,7 +3417,12 @@ function receiveZubatEffect(event){
    período. As demais cartas refeitas usam refKind (alvo aleatório,
    primeiro golpe, portal, poça, furacão, sono em classe par etc.)
    sem mudar raridade/arena/save. */
-function debuffSpeciesIdx(kind){return SPECIES.findIndex(function(sp){return sp.debuffKind===kind;});}
+var DEBUFF_IDX_CACHE={};
+function debuffSpeciesIdx(kind){
+  if(kind in DEBUFF_IDX_CACHE)return DEBUFF_IDX_CACHE[kind];
+  return DEBUFF_IDX_CACHE[kind]=SPECIES.findIndex(function(sp){
+    return sp.debuffKind===kind;});
+}
 function refKindOf(idx){return SPECIES[idx]&&SPECIES[idx].refKind;}
 function createDebuffState(deck){
   return {inDeck:(deck||[]).some(function(i){return !!SPECIES[i].debuffKind;}),
@@ -4896,6 +4903,7 @@ function update(dt){
   }
   var bossAura=(G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies,G.time)
     :{enemySpeedMul:1};
+  var creatures=G.enemies.filter(function(o){return o.creature&&!o.dead;});
   for(var i=G.enemies.length-1;i>=0;i--){
     var e=G.enemies[i];
     if(e.flash>0)e.flash-=dt;
@@ -4927,8 +4935,8 @@ function update(dt){
     slow=Math.min(slow,iceSpeed.frost)*pathFactor;
     /* Criatura do Lorde: no meu campo acelera os próximos (PvP);
        em campanha/coop a minha Criatura desacelera o caminho. */
-    if(!e.creature&&G.enemies.some(function(o){
-      return o.creature&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<150;
+    if(!e.creature&&creatures.length&&creatures.some(function(o){
+      return Math.hypot(o.x-e.x,o.y-e.y)<150;
     }))slow*=1.20;
     if(G.zubat&&G.time<(G.zubat.creatureUntil||0)&&
        (G.mode!=="coop"||e.side!=="partner"))slow*=0.80;
@@ -4969,8 +4977,17 @@ function update(dt){
      cristal e só age ao ativar a habilidade única, com recarga. */
   /* Pokémon do tabuleiro */
   Object.keys(G.board).forEach(function(k){
-    var u=G.board[k], ctr=cellCenter(u.c,u.r), st=unitStats(u);
+    var u=G.board[k], ctr=cellCenter(u.c,u.r);
     if(u.pop>0)u.pop=Math.max(0,u.pop-dt*3);
+    /* unitStats é a conta mais cara do quadro: só calcula quando a
+       unidade vai atirar ou pulsar (antes: 15x por quadro, mesmo
+       em recarga). A recarga desce antes, sem precisar das stats. */
+    u.cool-=dt;
+    var pulseDue=isFurySpecies(u.species)&&!u.iceFrozen&&
+      G.time>=(u.pulseAt||0);
+    if(u.cool>0&&!pulseDue)return;
+    if(!G.enemies.length&&!pulseDue)return;
+    var st=unitStats(u);
     /* Forma final Chama Eterna: pulso de fogo periódico em área
        ao redor do Moltres em Fúria, reduzindo a defesa. */
     if(st.fury&&st.talentFx&&st.talentFx.moltresPulse&&!u.iceFrozen&&
@@ -4989,7 +5006,6 @@ function update(dt){
         damageEnemy(e,st.dmg*0.35,"fire");
       });
     }
-    u.cool-=dt;
     /* Mira só quando a unidade está pronta para atirar: escolher
        alvo (grupo maior é O(n²)) para unidade em recarga, todo
        quadro, era desperdício puro. */

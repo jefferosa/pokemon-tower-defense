@@ -18,6 +18,8 @@ function fxSetQualityLevel(n){
   return FX_QUALITY_LEVEL;
 }
 function fxReduced(){
+  if(typeof window!=="undefined"&&window.FX_REDUCED_CACHE!==undefined)
+    return window.FX_REDUCED_CACHE;
   return !!(window.Settings&&Settings.values&&!Settings.values.effects);
 }
 function fxScale(){

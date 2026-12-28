@@ -25,6 +25,7 @@ var Settings = {
   },
   apply: function(){
     soundOn = this.values.sound;
+    window.FX_REDUCED_CACHE = !this.values.effects;
     document.body.classList.toggle("reduced-effects", !this.values.effects);
     var soundBtn = $("soundBtn");
     if(soundBtn) soundBtn.textContent = soundOn ? "🔊" : "🔇";

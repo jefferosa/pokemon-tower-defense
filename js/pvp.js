@@ -1928,8 +1928,14 @@ BotSim.prototype.step=function(dt){
   stepXatuPending(this.board,this.time,null);
   /* Herói do bot não ataca constantemente: só a habilidade. */
   Object.keys(this.board).forEach(function(k){
-    var u=self.board[k], st=self.unitDps(u);
+    var u=self.board[k];
     u.cool-=dt;
+    /* unitDps só quando vai atirar/pulsar (antes: 15x por quadro). */
+    var pulseDue=isFurySpecies(u.species)&&!u.iceFrozen&&
+      self.time>=(u.pulseAt||0);
+    if(u.cool>0&&!pulseDue)return;
+    if(!self.enemies.length&&!pulseDue)return;
+    var st=self.unitDps(u);
     if(st.fury&&st.tb&&st.tb.moltresPulse&&!u.iceFrozen&&self.time>=(u.pulseAt||0)){
       u.pulseAt=self.time+4;
       var pctr=cellCenterGeo(self.geo(),u.c,u.r);

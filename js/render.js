@@ -141,18 +141,20 @@ function fitCanvas(cnv,c,logicalH,bg){
      pixels que 2), 1,5 com efeitos reduzidos/qualidade média e
      1,25 se o aparelho estiver sofrendo. A proporção das casas
      não muda; só a resolução interna. */
-  var now=Date.now(), cached=canvasRectCache[cnv.id];
-  var rect;
-  if(cached&&now-cached.at<500&&cached.w>0)rect=cached;
-  else{
+  /* Medir força layout: cache até resize/layout da arena limpar
+     (antes expirava a cada 500ms e forçava layout no meio da luta). */
+  var rect=canvasRectCache[cnv.id];
+  if(!rect||!rect.width){
     var r=cnv.getBoundingClientRect();
-    rect={width:r.width,height:r.height,at:now};
+    rect={width:r.width,height:r.height};
     canvasRectCache[cnv.id]=rect;
   }
   if(!rect.width||!rect.height)return null;
   var q=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
   var reduced=(typeof fxReduced==="function")&&fxReduced();
-  var dprCap=q>=2?1.25:(q===1||reduced)?1.5:2;
+  /* Teto de DPR: 1,5 no normal já é nítido no celular e corta
+     ~44% dos pixels vs 2; sofrendo, cai para 1,25 e 1. */
+  var dprCap=q>=2?1:(q===1||reduced)?1.25:1.5;
   var dpr=Math.max(1,Math.min(dprCap,window.devicePixelRatio||1));
   var bw=Math.max(1,Math.round(rect.width*dpr));
   var bh=Math.max(1,Math.round(rect.height*dpr));
@@ -181,6 +183,7 @@ function fitCanvas(cnv,c,logicalH,bg){
    (celular em pé ganha cenário acima/abaixo do tabuleiro), sem
    distorcer. No PvP dividido a arena do jogador é mais baixa. */
 function layoutBattleArena(){
+  canvasRectCache={};
   var wrap=$("arenaWrap");
   if(!wrap||!wrap.clientWidth||!wrap.clientHeight)return;
   if(G&&G.mode==="coop"){
@@ -1334,9 +1337,9 @@ function drawBoard(c,geo,view){
       }
     }else{
       var bw2=e.size*1.8, barY2=Math.max(12,pos.y-e.size-24);
-      c.fillStyle="rgba(0,0,0,.45)";roundRectOn(c,pos.x-bw2/2,barY2,bw2,8,4);c.fill();
+      c.fillStyle="rgba(0,0,0,.45)";c.fillRect(pos.x-bw2/2,barY2,bw2,8);
       c.fillStyle=pct>.5?"#43d17c":pct>.25?"#ffc93c":"#ff5d73";
-      if(pct>0){roundRectOn(c,pos.x-bw2/2+1,barY2+1,(bw2-2)*pct,6,3);c.fill();}
+      if(pct>0)c.fillRect(pos.x-bw2/2+1,barY2+1,(bw2-2)*pct,6);
     }
     var icons=e.icons!==undefined?e.icons:enemyStatusIcons(e,time);
     if(icons){
@@ -1353,7 +1356,10 @@ function drawBoard(c,geo,view){
     c.font="900 "+Math.round(fl.size*1.18)+"px Nunito,sans-serif";
     c.textAlign="center";
     c.lineWidth=5;c.strokeStyle="rgba(43,32,24,.72)";
-    var flHalf=Math.min(340,c.measureText(fl.text).width/2);
+    if(fl._w===undefined||fl._ws!==fl.size){
+      fl._ws=fl.size;fl._w=c.measureText(fl.text).width;
+    }
+    var flHalf=Math.min(340,fl._w/2);
     var flX=Math.max(flHalf+8,Math.min(720-flHalf-8,fl.x));
     var flY=Math.max(22,Math.min(geo.H-12,fl.y));
     c.strokeText(fl.text,flX,flY);c.fillStyle=fl.color;c.fillText(fl.text,flX,flY);

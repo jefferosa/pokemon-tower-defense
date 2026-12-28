@@ -97,13 +97,21 @@ function bossCountdownInfo(){
     bossImminent:!bossInField2&&bossSeconds<=12
   };
 }
+/* Escrita no DOM só quando muda: textContent/innerHTML iguais
+   ainda invalidam layout/paint no celular. */
+function setTextDirty(el,txt){
+  if(el&&el._lastText!==txt){el._lastText=txt;el.textContent=txt;}
+}
+function setHtmlDirty(el,html){
+  if(el&&el._lastHtml!==html){el._lastHtml=html;el.innerHTML=html;}
+}
 function updateBossCountdown(){
   if(!G)return;
   var info=bossCountdownInfo();
   var mini=$("miniBossCountdown"), boss=$("bossCountdownText");
-  mini.textContent=info.mini;
+  setTextDirty(mini,info.mini);
   mini.classList.toggle("hidden",!info.mini);
-  boss.textContent=info.boss;
+  setTextDirty(boss,info.boss);
   boss.classList.toggle("hidden",!info.boss);
   mini.classList.toggle("boss-imminent",info.miniImminent);
   boss.classList.toggle("boss-imminent",info.bossImminent);
@@ -113,25 +121,25 @@ function updateHUD(){
   var phase=PHASES[G.phase], pvp=G.mode==="pvp",
       coop=G.mode==="coop";
   /* Corações sempre visíveis, em todos os modos (campanha incluída). */
-  $("hudLivesPill").innerHTML="<b>"+("❤️".repeat(Math.max(0,G.lives))+
-    "🖤".repeat(Math.max(0,G.maxLives-G.lives)))+"</b>";
+  setHtmlDirty($("hudLivesPill"),"<b>"+("❤️".repeat(Math.max(0,G.lives))+
+    "🖤".repeat(Math.max(0,G.maxLives-G.lives)))+"</b>");
   $("hudLivesPill").title="Corações restantes: "+Math.max(0,G.lives)+" de "+G.maxLives;
-  $("hudMana").textContent=Math.floor(G.mana);
-  $("hudWave").textContent=pvp
+  setTextDirty($("hudMana"),String(Math.floor(G.mana)));
+  setTextDirty($("hudWave"),pvp
     ?("⏱ "+formatCountdown(window.PVP?PVP.timeline:G.time))
     :coop
     ?(coopIsInfinite(COOP.matchFloor)
       ?"♾️ Infinito · Onda "+Math.max(1,G.wave)
       :"🏰 "+COOP.matchFloor+" · Onda "+Math.max(1,G.wave)+"/"+coopFloorDef(COOP.matchFloor).waves)
-    :("🌊 "+G.wave+"/"+phase.waves);
+    :("🌊 "+G.wave+"/"+phase.waves));
   $("hudWave").title=pvp?"Relógio da partida (monstros ficam mais fortes pelo tempo, igual dos dois lados)":
     coop?"Andar e onda do cooperativo — mapa único, 3 corações da dupla e mana dividida":
     "Onda atual da fase";
   var cost=summonCost(), empties=emptyCells().length;
   var summonLocked=pvp&&G.time<(G.summonLockUntil||0);
-  $("summonBtn").innerHTML=summonLocked
+  setHtmlDirty($("summonBtn"),summonLocked
     ?"🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s"
-    :"🎴 Invocar · 🧪 "+cost;
+    :"🎴 Invocar · 🧪 "+cost);
   $("summonBtn").disabled=G.over||summonLocked||G.mana<cost||empties===0;
   $("summonBtn").title=summonLocked
     ?"Alakazam bloqueou Invocar — derrote o chefe ou espere passar"
@@ -145,17 +153,17 @@ function updateHUD(){
   if(coop&&!G.over){
     var cdef=coopFloorDef(COOP.matchFloor);
     if(G.waveActive){
-      banner.textContent="🌊 Onda "+Math.max(1,G.wave)+
-        (cdef.infinite?"":"/"+cdef.waves)+" · "+COOP.bossCountdownText();
+      setTextDirty(banner,"🌊 Onda "+Math.max(1,G.wave)+
+        (cdef.infinite?"":"/"+cdef.waves)+" · "+COOP.bossCountdownText());
     }else{
       var nextCoop=G.wave+1, secsCoop=Math.max(1,Math.ceil(G.nextWaveTimer));
       var bossNextCoop=cdef.infinite
         ?(nextCoop%10===0?"boss":nextCoop%5===0?"miniboss":null)
         :(cdef.bosses.filter(function(x){return x.wave===nextCoop;})[0]||{}).kind;
-      banner.textContent=(bossNextCoop==="boss"?"👑 Onda do chefão "
+      setTextDirty(banner,(bossNextCoop==="boss"?"👑 Onda do chefão "
         :bossNextCoop==="miniboss"?"⭐ Onda do chefe ":"🌊 Onda ")+
         nextCoop+(cdef.infinite?"":"/"+cdef.waves)+" em "+secsCoop+"s · "+
-        COOP.bossCountdownText();
+        COOP.bossCountdownText());
     }
     banner.classList.remove("hidden");
   }else if(pvp||G.over||G.waveActive||(G.mode==="campaign"&&G.wave>=phase.waves)){
@@ -164,7 +172,7 @@ function updateHUD(){
     var next=G.wave+1, secs=Math.max(1,Math.ceil(G.nextWaveTimer));
     var label=G.mode==="campaign"&&next===phase.waves
       ?"👑 Onda do chefão":"🌊 Onda";
-    banner.textContent=label+" "+next+" em "+secs+"s";
+    setTextDirty(banner,label+" "+next+" em "+secs+"s");
     banner.classList.remove("hidden");
   }
   /* Banner é faixa própria: ao aparecer/sumir, a arena muda de altura. */
@@ -182,11 +190,15 @@ function updateBossBar(){
   var bar=$("bossBar");
   if(boss){
     bar.classList.add("show");
-    $("bossName").textContent=(boss.kind==="boss"?"👑 Chefão ":"⭐ Mini-chefe ")+
+    setTextDirty($("bossName"),(boss.kind==="boss"?"👑 Chefão ":"⭐ Mini-chefe ")+
       (G.mode==="coop"&&boss.side==="partner"?"🤝 ":"")+boss.name+
-      (boss.abilityIcon?" "+boss.abilityIcon+" "+boss.abilityShort:"");
-    $("bossHpText").textContent=Math.ceil(boss.hp)+" / "+Math.ceil(boss.maxHp);
-    $("bossFill").style.width=Math.max(0,boss.hp/boss.maxHp*100)+"%";
+      (boss.abilityIcon?" "+boss.abilityIcon+" "+boss.abilityShort:""));
+    setTextDirty($("bossHpText"),Math.ceil(boss.hp)+" / "+Math.ceil(boss.maxHp));
+    var fillW=Math.round(Math.max(0,boss.hp/boss.maxHp*100)*2)/2;
+    if($("bossFill")._lastW!==fillW){
+      $("bossFill")._lastW=fillW;
+      $("bossFill").style.width=fillW+"%";
+    }
   }else bar.classList.remove("show");
 }
 /* ===== FUNDIR / TROCAR SÓ ARRASTANDO =====
@@ -693,12 +705,13 @@ function loop(ts){
      para não ficar oscilando. Efeitos reduzidos manuais já
      aliviam por cima disso. */
   if(rawDt>0&&rawDt<0.25){
-    frameMsEma=frameMsEma*0.92+rawDt*1000*0.08;
+    frameMsEma=frameMsEma*0.88+rawDt*1000*0.12;
     if(ts>qualityCheckAt&&typeof fxSetQualityLevel==="function"){
-      qualityCheckAt=ts+2500;
+      qualityCheckAt=ts+800;
       var q=fxQualityLevel();
-      if(frameMsEma>24&&q<2)fxSetQualityLevel(q+1);
-      else if(frameMsEma<13&&q>0)fxSetQualityLevel(q-1);
+      if(frameMsEma>34&&q<2)fxSetQualityLevel(2);
+      else if(frameMsEma>21&&q<2)fxSetQualityLevel(q+1);
+      else if(frameMsEma<12.5&&q>0)fxSetQualityLevel(q-1);
     }
   }
   if(G.active&&!G.paused&&!G.over){
@@ -707,7 +720,10 @@ function loop(ts){
     if(frameCount%10===0){updateAbilityBtn();updateHUD();}
   }
   draw();
-  if(G.mode==="pvp")drawOpponentBoard(); /* coop: mapa único */
+  /* Espelho do oponente em quadros alternados: é só apresentação
+     e corta metade do custo do segundo tabuleiro no PvP. */
+  if(G.mode==="pvp"&&(frameCount%2===0||!G.active||G.over))
+    drawOpponentBoard(); /* coop: mapa único */
 }
 requestAnimationFrame(loop);
 

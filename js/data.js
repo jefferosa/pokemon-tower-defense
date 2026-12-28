@@ -250,10 +250,14 @@ var ALIGNMENT_V_RATE=1.00;
 var HARMONY_EXTRA_DMG=1.50;
 var HARMONY_SPLASH={radius:96,factor:0.25};
 function isAlignmentSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].alignment);}
-function alignmentSpeciesIdx(){
-  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].alignment)return i;
-  return -1;
+var SPECIES_IDX_CACHE={};
+function speciesIdxByFlag(flag){
+  if(flag in SPECIES_IDX_CACHE)return SPECIES_IDX_CACHE[flag];
+  var found=-1;
+  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i][flag]){found=i;break;}
+  return SPECIES_IDX_CACHE[flag]=found;
 }
+function alignmentSpeciesIdx(){return speciesIdxByFlag("alignment");}
 function alignmentText(){
   return "🧠 <b>Harmonia (só do Mewtwo):</b> nenhuma outra carta ganha bônus por alinhar. "+
     "<b>3/4/5 Mewtwo consecutivos na horizontal</b> ganham <b>+200% de dano</b> cada um; "+
@@ -281,10 +285,7 @@ var FURY_DMG_BONUS=3.50; /* +350% de dano na forma cercada */
 var FURY_SPLASH={radius:88,factor:0.45};
 var FURY_CRIT_BONUS=0.15;
 function isFurySpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].fury);}
-function furySpeciesIdx(){
-  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].fury)return i;
-  return -1;
-}
+function furySpeciesIdx(){return speciesIdxByFlag("fury");}
 var MOLTRES_CORNERS=[[0,0],[4,0],[0,2],[4,2]];
 var MOLTRES_SACRIFICE_CD=15;
 var MOLTRES_SACRIFICE_BUFF=0.20;
@@ -329,10 +330,7 @@ function furyText(){
    ele está em campo; o silêncio do Snorlax apaga a aura, mas NÃO
    bloqueia a fusão da Bênção. */
 function isBlessSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].bless);}
-function blessSpeciesIdx(){
-  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].bless)return i;
-  return -1;
-}
+function blessSpeciesIdx(){return speciesIdxByFlag("bless");}
 function blessText(){
   return "⏰ <b>Bênção do Tempo (só do Celebi):</b> o <b>Celebi</b> (carta lendária de suporte, Arena 7) "+
     "sobe o nível das outras cartas <b>fundindo com elas</b>: <b>arraste o Celebi para cima de outra "+
@@ -360,8 +358,8 @@ function blessText(){
    assume o nível da copiada. */
 function isMimicSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].mimic);}
 function isHarlequinSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].harlequin);}
-function mimicSpeciesIdx(){for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].mimic)return i;return -1;}
-function harlequinSpeciesIdx(){for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].harlequin)return i;return -1;}
+function mimicSpeciesIdx(){return speciesIdxByFlag("mimic");}
+function harlequinSpeciesIdx(){return speciesIdxByFlag("harlequin");}
 function mimeJrStats(level){
   level=Math.max(1,Math.min(15,level||1));
   var dmg=81+15*(level-1);
@@ -410,7 +408,7 @@ function harlequinText(){
    (talento) atinge o máximo já com 10 vinculados; Falange com
    13+ aumenta o bônus de conexões em 30% e o dano crítico em 5%. */
 function isEngineerSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].engineer);}
-function engineerSpeciesIdx(){for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].engineer)return i;return -1;}
+function engineerSpeciesIdx(){return speciesIdxByFlag("engineer");}
 function magnemiteStats(level){
   level=Math.max(1,Math.min(15,level||1));
   var dmg=145+11*(level-1);
@@ -455,10 +453,7 @@ var FROST_SLOW_DURATION=4;
 var FROST_MAX_STACKS=12;
 var FROST_ARMOR_PER_STACK=0.04;
 function isBlizzardSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].blizzard);}
-function blizzardSpeciesIdx(){
-  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].blizzard)return i;
-  return -1;
-}
+function blizzardSpeciesIdx(){return speciesIdxByFlag("blizzard");}
 function articunoStats(level){
   level=Math.max(1,Math.min(15,level||7));
   var dmg=160*Math.pow(1.2,level-7);
@@ -488,10 +483,7 @@ var ZAPDOS_ALTA_TENSAO_CAP=0.60;
 var ZAPDOS_CADEIA_BONUS_CAP=0.60;
 var ZAPDOS_MEGAWATT_EXTRA_CHANCE=0.35;
 function isZapdosSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].zapdos);}
-function zapdosSpeciesIdx(){
-  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].zapdos)return i;
-  return -1;
-}
+function zapdosSpeciesIdx(){return speciesIdxByFlag("zapdos");}
 function zapdosStats(level){
   level=Math.max(1,Math.min(15,level||7));
   var dmg=311+32*(level-7);
@@ -521,10 +513,7 @@ function zapdosText(){
    de 5% (+0,5% por nível). DPS de suporte lendário bem abaixo
    das lendárias de dano — a força dele é invocar unidades. */
 function isSummonerSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].summoner);}
-function summonerSpeciesIdx(){
-  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].summoner)return i;
-  return -1;
-}
+function summonerSpeciesIdx(){return speciesIdxByFlag("summoner");}
 function xerneasStats(level){
   level=Math.max(1,Math.min(15,level||7));
   var up=Math.max(0,level-7);
@@ -563,10 +552,7 @@ function xerneasText(){
    Bônus por total: +3,5% por ponto, +60% com total 20 e +100%
    extra com total 35 (forma Origem). */
 function isGiratinaSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].giratina);}
-function giratinaSpeciesIdx(){
-  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].giratina)return i;
-  return -1;
-}
+function giratinaSpeciesIdx(){return speciesIdxByFlag("giratina");}
 function giratinaStats(level){
   level=Math.max(1,Math.min(15,level||7));
   var up=Math.max(0,level-7);
@@ -596,10 +582,7 @@ function giratinaText(){
    nível) a cada 1s, cone em área, queimadura, Ovo e Partículas.
    Continua masterOnly/Arena 10 e no mesmo índice do save. */
 function isPhoenixSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].phoenix);}
-function phoenixSpeciesIdx(){
-  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].phoenix)return i;
-  return -1;
-}
+function phoenixSpeciesIdx(){return speciesIdxByFlag("phoenix");}
 function phoenixStats(level){
   level=Math.max(1,Math.min(15,level||7));
   var up=Math.max(0,level-7);
@@ -685,10 +668,7 @@ function speciesRate(idx,level){
    1.018). Incremento 27,5% +2,5%/nível, recarga do herói
    5,5% +0,5%/nível. */
 function isMonkSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].monk);}
-function monkSpeciesIdx(){
-  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].monk)return i;
-  return -1;
-}
+function monkSpeciesIdx(){return speciesIdxByFlag("monk");}
 function mewtwoStats(level){
   level=Math.max(1,Math.min(15,level||7));
   var up=level-7;
@@ -713,10 +693,7 @@ function mewtwoText(){
    Dano 133 +20/nível, ataque a cada 1,4s, mordida a cada
    7,3s −0,1s/nível, recarga do herói 6,5% +0,5%/nível. */
 function isVampireSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].vampire);}
-function vampireSpeciesIdx(){
-  for(var i=0;i<SPECIES.length;i++)if(SPECIES[i].vampire)return i;
-  return -1;
-}
+function vampireSpeciesIdx(){return speciesIdxByFlag("vampire");}
 function zubatStats(level){
   level=Math.max(1,Math.min(15,level||1));
   return {dmg:133+20*(level-1), bonusDmg:40+6*(level-1),

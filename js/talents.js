@@ -1279,9 +1279,13 @@ function bonusesFromTalentState(state,idx){
   return b;
 }
 var TALENT_BONUS_CACHE={};
+function talentSig(t){
+  t=t||{};
+  return (t[1]||"-")+(t[2]||"-")+(t[3]||"-")+(t[4]||"-");
+}
 function talentBonuses(idx){
   var card=META.cards[idx];
-  var sig=idx+"|"+JSON.stringify(card&&card.talents||{});
+  var sig=idx+"|"+talentSig(card&&card.talents);
   if(TALENT_BONUS_CACHE[sig])return TALENT_BONUS_CACHE[sig];
   if(Object.keys(TALENT_BONUS_CACHE).length>300)TALENT_BONUS_CACHE={};
   return TALENT_BONUS_CACHE[sig]=bonusesFromTalentState(card,idx);
@@ -1298,7 +1302,7 @@ function botTalentStateFor(profile,idx){
 }
 function botTalentBonuses(profile,idx){
   var st=botTalentStateFor(profile,idx);
-  var sig="bot|"+idx+"|"+JSON.stringify(st||{});
+  var sig="bot|"+idx+"|"+talentSig(st);
   if(TALENT_BONUS_CACHE[sig])return TALENT_BONUS_CACHE[sig];
   if(Object.keys(TALENT_BONUS_CACHE).length>300)TALENT_BONUS_CACHE={};
   return TALENT_BONUS_CACHE[sig]=bonusesFromTalentState({talents:st},idx);

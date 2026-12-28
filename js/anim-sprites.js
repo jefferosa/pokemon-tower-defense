@@ -251,7 +251,39 @@ function saturateColor(hex,boost){
     return ("0"+Math.round((v+m)*255).toString(16)).slice(-2);
   }).join("");
 }
+/* Plataforma pré-renderizada: gradiente + forma + contornos eram
+   redesenhados para cada unidade a cada quadro (o item mais caro
+   do desenho). A forma é estática por cor/nível/tamanho: vira um
+   canvas em cache e o quadro só copia. */
+var PLATFORM_CACHE={},PLATFORM_CACHE_N=0;
 function drawUnitPlatform(c,cx,cy,cw,ch,rarity,stage,time,opts){
+  opts=opts||{};
+  if(typeof document==="undefined"){
+    drawUnitPlatformFresh(c,cx,cy,cw,ch,rarity,stage,time,opts);return;
+  }
+  var q=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
+  var red=(typeof fxReduced==="function"&&fxReduced())?1:0;
+  var key=(opts.colorKey||"")+"|"+rarity+"|"+stage+"|"+Math.round(cw)+"x"+
+    Math.round(ch)+"|"+Math.round((opts.scale||1)*100)+"|"+
+    (opts.noSeal?1:0)+"|"+q+"|"+red;
+  var hit=PLATFORM_CACHE[key];
+  if(!hit){
+    var padX=26,padY=34,ss=2;
+    var cv=document.createElement("canvas");
+    cv.width=Math.ceil((cw+padX*2)*ss);
+    cv.height=Math.ceil((ch+padY*2)*ss);
+    var cc=cv.getContext("2d");
+    cc.scale(ss,ss);
+    drawUnitPlatformFresh(cc,cw/2+padX,ch/2+padY,cw,ch,rarity,stage,
+      time,opts);
+    if(PLATFORM_CACHE_N>120){PLATFORM_CACHE={};PLATFORM_CACHE_N=0;}
+    hit=PLATFORM_CACHE[key]={cv:cv,padX:padX,padY:padY};
+    PLATFORM_CACHE_N++;
+  }
+  c.drawImage(hit.cv,cx-cw/2-hit.padX,cy-ch/2-hit.padY,
+    cw+hit.padX*2,ch+hit.padY*2);
+}
+function drawUnitPlatformFresh(c,cx,cy,cw,ch,rarity,stage,time,opts){
   opts=opts||{};
   var pal=rarityPlatform(rarity);
   /* Cor do Pokémon manda no preenchimento, bem saturada para a

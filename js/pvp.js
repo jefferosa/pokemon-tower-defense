@@ -187,7 +187,7 @@ function botProfileFor(playerTrophies){
     .filter(function(idx){return speciesArena(idx)<=power;});
   var deck=[], guard=0;
   while(deck.length<5&&guard++<200){
-    var rarity=rollRarity({lendarioW:0.10,epicoW:0.38,raroW:0.34},power);
+    var rarity=rollRarity({lendarioW:0.24,epicoW:0.46,raroW:0.30},power);
     var cand=pool.filter(function(idx){
       return SPECIES[idx].rarity===rarity&&deck.indexOf(idx)<0;
     });
@@ -218,16 +218,56 @@ function botProfileFor(playerTrophies){
     var chosen=matching.length?pick(matching):(supports.length?pick(supports):null);
     if(chosen!==null&&deck.length>=5)deck[deck.length-1]=chosen;
   }
+  /* Deck montado, não sorteado no escuro (1.85): garante o
+     mínimo de lendárias/épicos da arena e pelo menos duas cartas
+     de dano, trocando a carta mais fraca fora do suporte. */
+  var wantLegend=power>=10?3:power>=7?2:power>=4?2:power>=2?1:0;
+  var wantEpic=power>=7?2:power>=2?1:0;
+  var rarityRank={comum:0,raro:1,epico:2,lendario:3};
+  var ensureRarity=function(rarity,want){
+    var guard2=0;
+    while(deck.filter(function(i){return SPECIES[i].rarity===rarity;}).length<want&&guard2++<10){
+      var cand=pool.filter(function(i){
+        return SPECIES[i].rarity===rarity&&deck.indexOf(i)<0;});
+      if(!cand.length)break;
+      var replaceAt=-1,worst=99;
+      deck.forEach(function(i,pos){
+        if(SPECIES[i].support)return;
+        var r=rarityRank[SPECIES[i].rarity]||0;
+        if(r<worst){worst=r;replaceAt=pos;}
+      });
+      if(replaceAt<0)break;
+      deck[replaceAt]=pick(cand);
+    }
+  };
+  ensureRarity("lendario",wantLegend);
+  ensureRarity("epico",wantEpic);
+  if(deck.filter(function(i){return SPECIES[i].cat==="dano";}).length<2){
+    var dmgCand=pool.filter(function(i){
+      return SPECIES[i].cat==="dano"&&deck.indexOf(i)<0;});
+    if(dmgCand.length){
+      var weakAt=deck.length-1;
+      deck.forEach(function(i,pos){
+        if(!SPECIES[i].support&&SPECIES[i].cat!=="dano"&&
+           (rarityRank[SPECIES[i].rarity]||0)<=
+           (rarityRank[SPECIES[deck[weakAt]].rarity]||0))weakAt=pos;
+      });
+      deck[weakAt]=pick(dmgCand);
+    }
+  }
   var levels={}, talents={};
   deck.forEach(function(idx){
-    var lvl=power<=1?1
-      :Math.max(1,Math.min(COLLECTION_MAX,power+Math.round(rand(-1,1))));
+    /* Nível coerente com quem joga na arena (1.85): Arena 1 ~2,
+       5 ~7, 10 ~13 — desafiador, sem passar do jogador típico. */
+    var lvl=Math.max(1,Math.min(COLLECTION_MAX,
+      Math.round(1+power*1.25)+Math.round(rand(-1,1))));
     /* Carta com talentos em arena alta: nível coerente com as
        fileiras (9/11/13/15) — na Arena 10 o bot pode ter forma final. */
-    if(speciesHasTalents(idx)&&power>=9){
+    if(speciesHasTalents(idx)&&power>=7){
       var roll=Math.random();
-      lvl=power>=10?(roll<0.30?15:roll<0.65?13:roll<0.90?11:9)
-                     :(roll<0.25?13:roll<0.65?11:9);
+      lvl=power>=10?(roll<0.35?15:roll<0.70?13:roll<0.92?11:9)
+        :power>=9?(roll<0.30?13:roll<0.70?11:9)
+                     :(roll<0.45?11:9);
     }
     /* Lendária do bot também já nasce no Nv. 7, como a do jogador. */
     if(isLegendaryCard(idx))lvl=Math.max(lvl,LEGENDARY_START_LEVEL);
@@ -267,16 +307,16 @@ function botProfileFor(playerTrophies){
         talentRows:speciesHasTalents(idx)?talentUnlockedCount({talents:talents[idx]||{}}):null};
     }),
     heroId:hero.id, heroDex:hero.dex, heroRarity:hero.rarity,
-    heroLevel:Math.max(1,Math.min(COLLECTION_MAX,power+(power>=10?5:0))),
+    heroLevel:Math.max(1,Math.min(COLLECTION_MAX,Math.round(1+power*1.25))),
     heroSkills:botHeroSkills(hero,
-      Math.max(1,Math.min(COLLECTION_MAX,power+(power>=10?5:0)))),
+      Math.max(1,Math.min(COLLECTION_MAX,Math.round(1+power*1.25)))),
     /* Equipamentos do bot conforme a arena (sem inventário real):
        bônus modestos, como um jogador daquela arena teria. */
-    equip:{abilityDmg:Math.min(0.30,(power-1)*0.035),
-      cd:Math.min(0.18,(power-1)*0.02),crit:Math.min(0.18,(power-1)*0.02),
-      teamDmg:Math.min(0.12,(power-1)*0.014),
-      teamRate:Math.min(0.08,(power-1)*0.01),
-      startMana:Math.min(24,(power-1)*3)}
+    equip:{abilityDmg:Math.min(0.36,(power-1)*0.04),
+      cd:Math.min(0.22,(power-1)*0.025),crit:Math.min(0.22,(power-1)*0.025),
+      teamDmg:Math.min(0.16,(power-1)*0.018),
+      teamRate:Math.min(0.10,(power-1)*0.012),
+      startMana:Math.min(30,(power-1)*3)}
   };
 }
 
@@ -289,7 +329,7 @@ function BotSim(profile,seed,callbacks){
      80 de mana e nenhuma unidade): menos mana inicial e só uma
      unidade em campo até a Arena 3 — sem vantagem escondida. */
   this.hearts=3;
-  this.mana=50+Math.min(30,(this.arena-1)*4)+
+  this.mana=58+Math.min(30,(this.arena-1)*4)+
     ((profile.equip&&profile.equip.startMana)||0);
   this.summons=0;
   this.board={}; this.enemies=[]; this.spawnQueue=[]; this.spawnTimer=0;
@@ -328,7 +368,8 @@ function BotSim(profile,seed,callbacks){
   this.bossGate=false; this.bossResolved=false; this.pendingPressure=[];
   this.lastAbsorption=null;
   this.place(1,1,pick(profile.deck),0);
-  if(this.arena>=4)this.place(3,1,pick(profile.deck),0);
+  if(this.arena>=3)this.place(3,1,pick(profile.deck),0);
+  if(this.arena>=8)this.place(2,1,pick(profile.deck),0);
 }
 BotSim.prototype.place=function(c,r,species,stage){
   var u={c:c,r:r,species:species,stage:stage,cool:rand(0,0.3),pop:1};
@@ -810,9 +851,13 @@ BotSim.prototype.useHeroAbility=function(force){
   var alive=this.enemies.filter(function(e){
     return !e.dead&&coopCanTarget(heroOwner,e);
   });
-  var heroUseChance=this.arena<=1?0.5:this.arena<=3?0.75:1;
+  var heroUseChance=this.arena<=1?0.65:this.arena<=3?0.85:1;
+  var leakDanger=alive.some(function(e){
+    return (e.dist||0)>pathLen*0.68;});
+  var crowdAt=this.arena>=4?4:5;
   if(this.hero.abilityCd<=0&&alive.length&&
-     (force||((alive.length>=6||boss)&&Math.random()<heroUseChance))){
+     (force||((alive.length>=crowdAt||boss||leakDanger)&&
+       Math.random()<heroUseChance))){
     var equip=this.hero.equip||{};
     this.hero.abilityCd=this.hero.def.cd*(1-(equip.cd||0))*deckHeroCdMul(this.profile.deck,this.profile.levels); this.hero.pop=1;
     var s=levelMul(this.hero.level)*(this.coopUnified
@@ -839,6 +884,17 @@ BotSim.prototype.useHeroAbility=function(force){
 BotSim.prototype.think=function(){
   var empties=this.emptyCells(), cost=this.summonCost();
   var units=Object.keys(this.board).map(function(k){return this.board[k];},this);
+  /* Leitura da partida (1.85): chefe vivo, chefe do minuto
+     chegando (só PvP) e campo sob pressão mudam as prioridades —
+     fundir/subir carta antes do chefe, guardar habilidade para
+     ele e não desperdiçar recarga em campo vazio. */
+  var aliveEnemies=this.enemies.filter(function(e){return !e.dead&&e.hp>0;});
+  var bossAlive=aliveEnemies.some(function(e){
+    return e.kind==="boss"||e.kind==="miniboss";});
+  var bossSoon=!this.coopUnified&&!this.bossGate&&
+    (this.timeline%60)>=50;
+  var underPressure=bossAlive||bossSoon||aliveEnemies.length>=8;
+  var skill=Math.min(1,0.68+this.arena*0.035); /* Arena 1 hesita, 10 não */
   /* Habilidade única do herói do bot (ele também não ataca
      constantemente): ativa quando o campo enche ou vem chefão. */
   if(this.useHeroAbility(false))return;
@@ -847,7 +903,7 @@ BotSim.prototype.think=function(){
   if(this.mewtwo&&this.mewtwo.inDeck&&
      this.time>=(this.mewtwo.cdUntil||0)&&
      mewtwoUnits(this.board).length&&
-     this.enemies.some(function(e){return !e.dead;})){
+     (bossAlive||aliveEnemies.length>=3)){
     if(activateMewtwoIncrement(this.mewtwoSide()).ok)return;
   }
   /* Substituição do Xerneas do bot: só com alvo válido e
@@ -857,15 +913,17 @@ BotSim.prototype.think=function(){
      this.time>=(this.xerneas.cdUntil||0)){
     var xStatus=xerneasSubstitutionStatus(this.xerneasSide());
     var xAlive=this.enemies.some(function(e){return !e.dead&&e.hp>0;});
-    if(xStatus.target&&(xAlive||empties.length<=2)&&Math.random()<0.8){
+    if(xStatus.target&&(xAlive||empties.length<=2)&&Math.random()<skill){
       if(xerneasUseSubstitution(this.xerneasSide()).ok)return;
     }
   }
   /* Sacrifício Ígneo do bot: usa quando tem Moltres nos cantos e
      a recarga está pronta (mesmas regras do jogador). */
+  var moltresCorners=this.moltres?moltresCornerUnits(this.board).length:0;
   if(this.moltres&&this.moltres.inDeck&&
      this.time>=(this.moltres.cdUntil||0)&&
-     moltresCornerUnits(this.board).length){
+     (moltresCorners>=2||(moltresCorners>=1&&
+       (underPressure||empties.length<=2)))){
     var botMoltresIdx=furySpeciesIdx();
     var botMoltresTb=botTalentBonuses(this.profile,botMoltresIdx);
     var sev=applyMoltresSacrifice(this.board,this.moltres,botMoltresTb,
@@ -901,7 +959,22 @@ BotSim.prototype.think=function(){
         return n+(l.dir==="h"?l.size*2:6);
       },0);
       Object.keys(board).forEach(function(k){
+        var u=board[k];
         if(bonuses[k]&&bonuses[k].harmony)score+=10;
+        if(bonuses[k]&&bonuses[k].fury)score+=10;
+        if(isFurySpecies(u.species)&&isMoltresCorner(u.c,u.r))score+=4;
+        if(isEngineerSpecies(u.species)){
+          [[1,0],[0,1]].forEach(function(dir){
+            var nb=board[(u.c+dir[0])+","+(u.r+dir[1])];
+            if(nb&&isEngineerSpecies(nb.species))score+=3;
+          });
+        }
+        if(isZapdosSpecies(u.species)){
+          for(var dc=-1;dc<=1;dc++)for(var dr=-1;dr<=1;dr++){
+            var zn=board[(u.c+dc)+","+(u.r+dr)];
+            if(zn&&zn!==u)score+=0.4;
+          }
+        }
       });
       return score;
     };
@@ -945,9 +1018,10 @@ BotSim.prototype.think=function(){
     }).sort(function(x,y){
       var sign=function(u){return isBlizzardSpecies(u.species)&&u.iceSign?1:0;};
       return sign(y)-sign(x)||y.stage-x.stage;
-    });
+    },this);
     var bt=blessTargets[0];
-    if(bt&&(empties.length<=3||bt.stage>=2)&&Math.random()<0.55){
+    if(bt&&(empties.length<=4||bt.stage>=2||underPressure)&&
+       Math.random()<skill){
       var bev=applyBlessMerge(this.board,botCelebi.c+","+botCelebi.r,
         bt.c+","+bt.r,botTalentBonuses(this.profile,botCelebi.species),this.time);
       if(bev){this.gainMana(bev.mana);
@@ -982,7 +1056,8 @@ BotSim.prototype.think=function(){
     var copyTargets=units.filter(function(u){
       return canMimeCopy(botMime,u,mimeTb);})
       .sort(function(x,y){return y.stage-x.stage;});
-    if(copyTargets.length&&(empties.length<=6||Math.random()<0.5)){
+    if(copyTargets.length&&(empties.length<=8||underPressure)&&
+       Math.random()<skill){
       var ct=copyTargets[0];
       var cev=applyMimeCopy(this.board,botMime.c+","+botMime.r,
         ct.c+","+ct.r,{tb:mimeTb,time:this.time,
@@ -1014,9 +1089,9 @@ BotSim.prototype.think=function(){
      trazer o par), subindo cartas de mana e usando Celebi/Abra —
      tabuleiro cheio sem par não trava a partida, as unidades
      seguem atacando e o bot investe a mana em subir cartas.
-     Teto de fusão do bot por arena: 3 na Arena 1, 4 nas 2–3, 5
-     nas 4–6, 6 nas 7–9 e 7 (coroa) na Arena 10. */
-  var botFusionCap=this.arena>=10?7:this.arena>=7?6:this.arena>=4?5:this.arena>=2?4:3;
+     Teto de fusão do bot por arena (1.85): 4 na Arena 1, 5 nas
+     2–3, 6 nas 4–6 e 7 (coroa) da Arena 7 em diante. */
+  var botFusionCap=this.arena>=7?7:this.arena>=4?6:this.arena>=2?5:4;
   var pairsByKey={};
   units.forEach(function(u){
     var pk=u.species+":"+u.stage;
@@ -1047,15 +1122,16 @@ BotSim.prototype.think=function(){
       var signPair=function(list){
         return list.some(function(u){return isBlizzardSpecies(u.species)&&u.iceSign;})?1:0;
       };
-      return signPair(y)-signPair(x)||pen(x[0])-pen(y[0])||x[0].stage-y[0].stage;
+      return signPair(y)-signPair(x)||pen(x[0])-pen(y[0])||
+        (underPressure?y[0].stage-x[0].stage:x[0].stage-y[0].stage);
     });
   if(mergePairs.length){
     var pair=mergePairs[0], pstage=pair[0].stage;
-    var mergeChance=(pstage<2?0.3:pstage<4?0.2:0.12)*
-      Math.min(1,0.45+this.arena*0.06);
+    var mergeChance=(pstage<2?0.9:pstage<4?0.72:0.55)*skill;
     var signFusion=pair.some(function(u){
       return isBlizzardSpecies(u.species)&&u.iceSign;});
-    if(signFusion||empties.length<=3||Math.random()<mergeChance){
+    if(signFusion||empties.length<=4||underPressure||
+       Math.random()<mergeChance){
       var a=pair[0], b=pair[1];
       var newSpecies=pick(this.profile.deck);
       if((isFurySpecies(a.species)||isFurySpecies(b.species))&&this.moltres)
@@ -1085,16 +1161,31 @@ BotSim.prototype.think=function(){
       return;
     }
   }
-  /* Subir carta na partida quando sobra mana. */
+  /* Subir carta na partida (1.85): investe na carta que mais
+     está em campo (peso por fusão), não numa sorteada. Reserva a
+     próxima invocação só enquanto ainda há muito espaço; com o
+     tabuleiro cheio ou chefe chegando, subir vem primeiro. */
   var locked=this.time<this.summonLockUntil;
+  var reserve=empties.length>5&&!underPressure?cost:0;
   var upgradable=locked?[]:this.profile.deck.filter(function(idx){
     return !isFurySpecies(idx)&&!isMonkSpecies(idx)&&
       !isSummonerSpecies(idx)&&
       this.cardLevels[idx]<BATTLE_CARD_MAX&&
-      this.mana>=battleCardCost(this.cardLevels[idx])+cost;
+      this.mana>=battleCardCost(this.cardLevels[idx])+reserve;
   },this);
-  if(upgradable.length&&(empties.length===0||Math.random()<0.25)){
-    var idx=pick(upgradable);
+  var wantUpgrade=upgradable.length&&(empties.length<=5||
+    underPressure||this.mana>=cost*2+50||Math.random()<0.45*skill);
+  if(wantUpgrade){
+    var selfUp=this;
+    var idx=upgradable.slice().sort(function(x,y){
+      var weight=function(i){
+        return units.filter(function(u){return u.species===i;})
+          .reduce(function(sum,u){return sum+1+u.stage;},0)+
+          (SPECIES[i].cat==="dano"?1.5:0)-
+          (selfUp.cardLevels[i]||1)*0.4;
+      };
+      return weight(y)-weight(x);
+    })[0];
     var upCost=battleCardCost(this.cardLevels[idx]);
     this.mana-=upCost;
     if(this.heroFx)heroFxManaSpent(this.heroSide(),upCost);
@@ -1140,6 +1231,7 @@ BotSim.prototype.think=function(){
           score+=isZapdosSpecies(species)?3:1.2;
       }
       if(isFurySpecies(species)){
+        if(isMoltresCorner(cell[0],cell[1]))score+=7;
         var trial2=Object.assign({},self2.board);
         trial2[cell[0]+","+cell[1]]={c:cell[0],r:cell[1],species:species,stage:0};
         var fb=computeBoardBonuses(trial2,null,{});
@@ -1150,6 +1242,7 @@ BotSim.prototype.think=function(){
           if(fk!==cell[0]+","+cell[1]&&fb[fk]&&fb[fk].fury)score+=14;
         });
       }
+      if(SPECIES[species].support&&cell[0]>=1&&cell[0]<=3)score+=1.2;
       if(score>bestScore){bestScore=score;bestCell=cell;}
     });
     var placedBotUnit=this.place(bestCell[0],bestCell[1],species,0);
@@ -1236,9 +1329,12 @@ BotSim.prototype.step=function(dt){
   }
   this.thinkTimer-=dt;
   if(this.thinkTimer<=0&&!this.manual){
-    this.think();
-    /* Ritmo de decisão sobe com a arena (sem trapaça de mana). */
-    this.thinkTimer=Math.max(0.65,2.35-arenaPowerLevel(this.arena)*0.17)*rand(0.8,1.25);
+    /* Bot pensa mais rápido e, nas arenas altas, faz mais de uma
+       ação por decisão (fundir + invocar, como um jogador rápido)
+       — a mana continua sendo o limite, sem trapaça. */
+    var actions=this.arena>=7?3:this.arena>=4?2:1;
+    for(var ai=0;ai<actions;ai++)this.think();
+    this.thinkTimer=Math.max(0.45,1.95-arenaPowerLevel(this.arena)*0.15)*rand(0.8,1.2);
   }
   if(!this.coopUnified&&this.spawnQueue.length&&!this.bossGate&&
      !(this.heroFx&&this.time<(this.heroFx.holdUntil||0))){

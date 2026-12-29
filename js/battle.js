@@ -663,8 +663,9 @@ var FREE_RANGE_DMG_MUL=1;
    Alinhamento: SÓ o Mewtwo (carta lendária com Sincronia Mental)
    ganha bônus por alinhar — nenhuma outra carta ganha nada em linha.
    Horizontal 3+: +200% de dano. Vertical (coluna de 3):
-   +100% de velocidade. Cruzamento: HARMONIA (+150% de dano
-   adicional e ataque em área de 25%). Talentos ampliam. */
+   +100% de velocidade. HARMONIA só no cruzamento de linha
+   cheia (5 Mewtwo) com coluna cheia (3 Mewtwo): +150% de dano
+   adicional e ataque em área de 25%. Talentos ampliam. */
 function alignmentLines(board){
   var lines=[];
   var at=function(c,r){return board[key(c,r)];};
@@ -1433,7 +1434,10 @@ function computeBoardBonusesFresh(board,heroDef,opts){
       }
       alignSize=Math.max(alignSize,line.size);
     });
-    var harmony=alignH>=3&&alignV;
+    /* Harmonia (regra de Jefferson, 2.04): só com a linha cheia
+       (5 Mewtwo) cruzando a coluna cheia (3 Mewtwo). Com 3–4 na
+       linha + coluna, valem só os bônus horizontal/vertical. */
+    var harmony=alignH>=5&&alignV;
     if(harmony)alignDmg+=HARMONY_EXTRA_DMG*alignMul;
     var fury=!!furyCenters[k];
     var superior=fury&&superiorReady;

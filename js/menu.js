@@ -267,7 +267,7 @@ function deckSynergyHints(deck){
   var legendary=deck.filter(function(idx){return SPECIES[idx].rarity==="lendario";}).length;
   if(legendary)hints.push("👑 "+legendary+" lendário"+(legendary>1?"s":"")+" no deck");
   if(deck.some(function(idx){return isAlignmentSpecies(idx);}))
-    hints.push("🧘 Mewtwo no deck: horizontal +200% de dano, vertical +100% de velocidade, cruzamento = Harmonia; toque na foto p/ Incremento de Mana");
+    hints.push("🧘 Mewtwo no deck: horizontal +200% de dano, vertical +100% de velocidade, Harmonia só com 5 na linha + 3 na coluna; toque na foto p/ Incremento de Mana");
   if(deck.some(function(idx){return isFurySpecies(idx);}))
     hints.push("🔥 Moltres no deck: toque na foto dele na batalha p/ Sacrifício Ígneo (15s), almas ao fundir/sacrificar e Fúria cercado (+350% de dano, área e crítico p/ os vizinhos)");
   if(deck.some(function(idx){return isBlessSpecies(idx);}))

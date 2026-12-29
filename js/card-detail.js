@@ -80,9 +80,9 @@ function abilityDetailText(idx){
   if(isMonkSpecies(idx)){
     var mw=mewtwoStats(META.cards[idx].level);
     return "Primeiro da fila a cada 0,7s. Horizontal +200% de dano, "+
-      "vertical +100% de velocidade, interseção Harmonia +150% de dano "+
+      "vertical +100% de velocidade; Harmonia só com 5 na linha + 3 na coluna: +150% de dano "+
       "e área de 25%. Incremento de Mana sem custo: +"+
-      fmt1(mw.incrementPct*100)+"% de dano dos Mewtwo por 10s (forma dourada de meditação; no cruzamento, forma da Harmonia com cruz de luz), "+
+      fmt1(mw.incrementPct*100)+"% de dano dos Mewtwo por 10s (forma dourada de meditação; na Harmonia 5+3, forma com cruz de luz), "+
       "recarga de 7s depois. Recarga do herói −"+
       fmt1(mw.heroCd).replace(",0","")+"%."+
       (form?" Forma ativa: "+form.name+" — "+form.desc:"");

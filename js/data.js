@@ -131,7 +131,7 @@ var SPECIES = [
      difíceis). Épicos liberam aos poucos a partir da Arena 2. */
   {arena:4, refKind:"tesla", type:"electric", rarity:"lendario", cat:"dano", target:"first", zapdos:true, dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:311, rate:1/0.6, crit:0.06, bonusDmg:109, heroCd:4,  ability:"Cadeia de Cargas",desc:"Ataca o primeiro da fila e 4 alvos adicionais com metade do dano. Fusões e subidas de fusão em casas ao redor dão 1 carga a cada Zapdos vizinho; cada carga aumenta o ataque. Com cargas iguais ao nível de fusão, fica carregado: dano total nos alvos adicionais e +25% de dano."},
   {arena:6, refKind:"cultist", type:"fire",     rarity:"lendario", cat:"dano", target:"first", fury:true, dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:304, rate:1.25, crit:0.05, bonusDmg:122, heroCd:5, ability:"Sacrifício Ígneo + Fúria Ígnea", desc:"Queima os inimigos ao longo do tempo e ataca o primeiro da fila, com +1 alvo adicional para cada outro Moltres ao lado. Não sobe de nível de mana na partida: em vez disso, os quatro cantos do tabuleiro ficam marcados para o Sacrifício Ígneo. Cercado pelos quatro lados, MUDA DE FORMA e entra em Fúria com +350% de dano, área e crítico para os vizinhos."},
-  {arena:9, refKind:"monk",type:"psychic",  rarity:"lendario", cat:"dano", target:"first", alignment:true, monk:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:626, rate:1/0.7, crit:0.07, bonusDmg:219, heroCd:5.5,  ability:"Incremento de Mana + Harmonia", desc:"Lendário de dano que ataca o primeiro da fila a cada 0,7s. Linha horizontal de Mewtwo aumenta o dano de cada um em 200%; coluna vertical aumenta a velocidade de ataque em 100%. No cruzamento das duas linhas, o Mewtwo entra em Harmonia: recebe os dois bônus, +150% de dano adicional e ataques em área (25% nos vizinhos). Não tem nível de mana: tocar na foto dele ativa o Incremento de Mana, sem custo, aumentando o dano dos Mewtwo por 10s (recarga de 7s depois)."},
+  {arena:9, refKind:"monk",type:"psychic",  rarity:"lendario", cat:"dano", target:"first", alignment:true, monk:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:626, rate:1/0.7, crit:0.07, bonusDmg:219, heroCd:5.5,  ability:"Incremento de Mana + Harmonia", desc:"Lendário de dano que ataca o primeiro da fila a cada 0,7s. 3 ou mais Mewtwo consecutivos na horizontal aumentam o dano de cada um em 200%; coluna vertical de 3 aumenta a velocidade de ataque em 100%. A Harmonia só ativa no cruzamento da linha cheia (5 Mewtwo) com a coluna cheia (3 Mewtwo): esse Mewtwo recebe os dois bônus, +150% de dano adicional e ataques em área (25% nos vizinhos). Não tem nível de mana: tocar na foto dele ativa o Incremento de Mana, sem custo, aumentando o dano dos Mewtwo por 10s (recarga de 7s depois)."},
   /* Índice 31 preservado só para migração do save: a carta antiga
      foi removida do elenco/coleção/decks/baús/sorteios e o progresso
      dela migra para o Mew Arlequim (índice 36) ao carregar. */
@@ -240,8 +240,8 @@ function swapAbilityText(){
      +35%/+55%/+85% de dano;
    - coluna VERTICAL inteira (3 Mewtwo): cada um ganha +35% de
      velocidade de ataque;
-   - Mewtwo no CRUZAMENTO de linha horizontal e vertical entra em
-     HARMONIA: recebe os dois bônus, +50% de dano adicional e os
+   - Mewtwo no CRUZAMENTO da linha cheia (5) com a coluna cheia
+     (3) entra em HARMONIA: recebe os dois bônus, +50% de dano adicional e os
      ataques explodem em área (vizinhos do alvo recebem 55% do dano
      numa área de raio 96).
    Vale qualquer nível de fusão; quebrou a linha, o bônus some. */
@@ -262,7 +262,7 @@ function alignmentText(){
   return "🧠 <b>Harmonia (só do Mewtwo):</b> nenhuma outra carta ganha bônus por alinhar. "+
     "<b>3/4/5 Mewtwo consecutivos na horizontal</b> ganham <b>+200% de dano</b> cada um; "+
     "a <b>coluna vertical inteira (3 Mewtwo)</b> ganha <b>+100% de velocidade de ataque</b> cada um. "+
-    "O Mewtwo no <b>cruzamento</b> da linha horizontal com a vertical entra em <b>✦ Harmonia</b>: "+
+    "A <b>✦ Harmonia</b> só ativa no <b>cruzamento da linha cheia (5 Mewtwo) com a coluna cheia (3 Mewtwo)</b> — com 3–4 na linha e a coluna cheia valem só os bônus horizontal/vertical, sem Harmonia. O Mewtwo desse cruzamento "+
     "recebe os dois bônus, <b>+150% de dano adicional</b> e os ataques dele causam <b>dano em área</b> "+
     "(vizinhos do alvo recebem 25% do dano). <b>Incremento de Mana:</b> o Mewtwo não tem nível de mana; "+
     "toque na foto dele no dock para ativar, sem custo, <b>+27,5% de dano dos Mewtwo por 10s</b> "+
@@ -430,7 +430,7 @@ function engineerText(){
 }
 function alignmentShortText(){
   return "🧘 Harmonia: só Mewtwo alinhado ganha bônus — horizontal +200% de dano, "+
-    "vertical +100% de velocidade, cruzamento = Harmonia (+150% de dano e área de 25%). "+
+    "vertical +100% de velocidade; Harmonia só no cruzamento de 5 na linha + 3 na coluna (+150% de dano e área de 25%). "+
     "Incremento de Mana na foto: +27,5% de dano por 10s, sem custo.";
 }
 
@@ -669,7 +669,8 @@ function speciesRate(idx,level){
    +47 de dano por nível (Nv. 15 = 1.002, DPS ≈ 1.431; Moltres
    ≈ 1.018). Formação já valia nos números da referência:
    horizontal +200% de dano, vertical +100% de velocidade,
-   interseção +150% e área de 25%. Incremento 27,5%
+   Harmonia (só 5 na linha + 3 na coluna, desde a 2.04) +150%
+   e área de 25%. Incremento 27,5%
    +2,5%/nível, recarga do herói
    5,5% +0,5%/nível. */
 function isMonkSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].monk);}
@@ -688,12 +689,12 @@ function mewtwoText(){
     "<b>dano</b> da Arena 9, alvo <b>primeiro da fila</b>, ataque a cada "+
     "<b>0,7s</b> com <b>626 de dano no Nv. 7 (+47 por nível)</b>. <b>3+ Mewtwo na horizontal</b>: +200% de dano cada um. "+
     "<b>Coluna vertical de 3</b>: +100% de velocidade de ataque cada um. "+
-    "No <b>cruzamento</b>, Harmonia: os dois bônus, <b>+150% de dano "+
+    "A <b>Harmonia só ativa no cruzamento de 5 Mewtwo na linha com 3 na coluna</b>: os dois bônus, <b>+150% de dano "+
     "adicional</b> e <b>dano em área de 25%</b> nos vizinhos do alvo. "+
     "Sem nível de mana: toque na foto dele para ativar o <b>Incremento "+
     "de Mana</b> sem custo — <b>+27,5% de dano dos Mewtwo por 10s</b> "+
     "(+2,5% por nível de coleção), recarga de <b>7s</b> depois do bônus."+
-    "Com o Incremento ativo ele assume a forma dourada de meditação; no cruzamento, a forma da Harmonia com a cruz de luz (se os dois coincidirem, vale a Harmonia e o anel dourado mostra o Incremento).";
+    "Com o Incremento ativo ele assume a forma dourada de meditação; na Harmonia (5 na linha + 3 na coluna), a forma com a cruz de luz (se os dois coincidirem, vale a Harmonia e o anel dourado mostra o Incremento).";
 }
 /* ===== ZUBAT ÉPICO (Vampiro) =====
    Dano 133 +20/nível, ataque a cada 1,4s, mordida a cada

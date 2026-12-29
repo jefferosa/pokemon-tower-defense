@@ -13,9 +13,10 @@ js/
   config.js           Configuração pública (Supabase, chaves do autosave)
   data.js             Dados: tipos, espécies, heróis, inimigos, fases
   utils.js            Utilidades (caminho, DOM, imagens)
-  state.js            Estado global (META), regras de nível, som, toast
+  state.js            Estado global (META), regras de nível, toast
   settings.js         Configurações do aparelho (⚙️): som, música/volume, vibração, efeitos
   music.js            Música de fundo gerada (WebAudio): loop do menu e loop de batalha
+  sfx.js              Efeitos sonoros gerados (WebAudio): ataques por tipo, fusão, chefe, crítico, recompensas
   arenas.js           Arenas/troféus do PvP e desbloqueio de cartas por arena
   menu.js             Abas, campanha, coleção/deck, heróis
   talents.js          Talentos: fileiras 9/11/13 com escolha + talento único no Nv. 15, só lendários + alguns épicos
@@ -2819,3 +2820,35 @@ e sem SQL novo. Som no aparelho só confirma após publicar.
 Atualização obrigatória 2.08, contentVersion 109, sem APK novo
 e sem SQL novo. Layout e som no aparelho só confirmam após
 publicar.
+
+## Sons de ataque e batalha (2.09)
+
+Pedido de Jefferson: sons de ataque/batalha no espírito da
+referência. Conjunto equivalente **gerado via WebAudio no
+próprio jogo** (`js/sfx.js`, sem arquivo de áudio, sem download
+e sem copiar gravação de outro jogo):
+
+- **Ataque por tipo/efeito**: projétil ("pew" curto), fogo
+  (ruído de chama), gelo (brilho cristalino), elétrico (estalo
+  de raio), físico (pancada), suporte (sino subindo) e mágico
+  (psíquico/fantasma/veneno); lendária ganha brilho extra por
+  cima. Uma vez por salva da unidade, com variação de altura.
+- **Impacto, crítico e morte**: impacto baixinho, crítico com
+  estalo + sino, monstro caindo com pop descendente e
+  chefe/mini-chefe derrotado com explosão + arpejo.
+- **Ações**: invocar, fundir (arpejo sobe com o nível de
+  fusão), subir mana, pegar/soltar arrastando, erro/sem mana.
+- **Eventos**: chefe entrando (fanfarra grave de alerta +
+  vibração), mini-chefe, onda nova, coração perdido,
+  habilidade, baú/recompensa, moedas, vitória, derrota e
+  clique de menu/botões.
+- **Mixagem**: compressor no master, teto de 20 vozes
+  simultâneas (ataque/impacto/morte com teto próprio) e
+  respiro por categoria — campo cheio não vira ruído nem
+  custa FPS. Controlado pela configuração de **Som**
+  existente (o liga/desliga da música não silencia os
+  efeitos; o mudo geral silencia os dois) e nada dispara com
+  o app em segundo plano.
+
+Atualização obrigatória 2.09, contentVersion 110, sem APK novo
+e sem SQL novo. Som no aparelho só confirma após publicar.

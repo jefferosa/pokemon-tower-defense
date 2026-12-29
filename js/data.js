@@ -198,7 +198,7 @@ var SPECIES = [
    dex:[487,487,487], names:["Giratina","Giratina Alfa","Giratina Supremo"],
    dmg:340, rate:1/0.45, crit:0.06, bonusDmg:119, heroCd:5.5,
    ability:"Projéteis do Mundo Distorcido",
-   desc:"Lendário de dano da Arena 9: ataca o primeiro da fila a cada 0,45s com projéteis que ricocheteiam. O contador 👻 Fusão mostra o total combinado das classes de fusão dos Giratina em campo; quanto maior o total, maior o dano. Com total 20 ganha +60% extra e com total 35 vira Giratina forma Origem, com +100% extra."}  ,
+   desc:"Lendário de dano da Arena 9: ataca o primeiro da fila a cada 0,45s com projéteis que ricocheteiam. O número pequeno na foto dele no dock mostra o total combinado das classes de fusão dos Giratina em campo; quanto maior o total, maior o dano. Com total 20 ganha +60% extra e com total 35 vira Giratina forma Origem, com +100% extra."}  ,
   /* Debuffs (índices 40–45): lendários Xatu/Mismagius/Aegislash e
      épicos Spiritomb/Froslass/Ariados, anexados no fim do save. */
   {arena:6, refKind:"shaman", type:"psychic", rarity:"lendario", cat:"controle", target:"first",
@@ -305,7 +305,7 @@ function furyText(){
     "devolve <b>100% do custo atual de Invocar por Moltres sacrificado</b>, os Moltres restantes ganham "+
     "<b>+20% de dano por 10s</b> e cada <b>2 sacrificados</b> invocam um <b>Guardião Ígneo</b> — no PvP ele nasce "+
     "no campo do oponente; nos outros modos, luta ao seu lado por 12s. Sem Moltres nos cantos, o toque avisa e a recarga não é consumida. "+
-    "Fundir ou sacrificar Moltres gera <b>almas</b>: cada alma dá <b>+2,5% de dano</b> para todos os Moltres da partida "+
+    "Fundir ou sacrificar Moltres gera <b>almas</b> (o número pequeno na foto dele no dock mostra quantas você tem): cada alma dá <b>+2,5% de dano</b> para todos os Moltres da partida "+
     "(até 40 almas). Com <b>20 almas</b>, a forma cercada vira a <b>forma superior demoníaca</b> — chamas roxas/escuras, chifres e asas maiores — com "+
     "<b>+30% de dano e +30% de velocidade</b> além da Fúria. "+
     "Cada Moltres ataca o <b>primeiro da fila</b> e ganha <b>+1 alvo adicional</b> para cada outro Moltres ao lado "+

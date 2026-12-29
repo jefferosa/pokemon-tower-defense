@@ -2260,10 +2260,7 @@ var COOP={
         if(sev.ok){
           sim.gainMana(sev.mana);
           if(molTb.sacrificeCleanse)
-            Object.keys(sim.board).forEach(function(k){
-              if(isFurySpecies(sim.board[k].species))
-                sim.board[k].frozenUntil=0;
-            });
+            moltresSacrificeCleanse(sim.board);
           for(var gi=0;gi<sev.guardians;gi++)
             sim.summonGuardian(!!molTb.guardianSwift);
           ok=true;

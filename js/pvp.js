@@ -1101,10 +1101,7 @@ BotSim.prototype.think=function(){
         burstFx(this.fxParticles,ctr.x,ctr.y,"moltres",14,{speed:190});
       },this);
       if(botMoltresTb.sacrificeCleanse)
-        Object.keys(this.board).forEach(function(k){
-          if(isFurySpecies(this.board[k].species))
-            this.board[k].frozenUntil=0;
-        },this);
+        moltresSacrificeCleanse(this.board);
       for(var gi=0;gi<sev.guardians;gi++)
         this.summonGuardian(!!botMoltresTb.guardianSwift);
       return;

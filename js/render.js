@@ -673,42 +673,6 @@ function drawGiratinaShadowsOn(c,state,time){
     c.restore();
   });
 }
-function giratinaCounterTotal(view,owner){
-  var state=owner==="partner"?view.partnerGiratina:view.giratina;
-  if(state&&typeof state.total==="number"&&state.total>0)
-    return state.total;
-  var total=0;
-  (view.units||[]).forEach(function(u){
-    if(owner==="partner"?(u.owner!=="partner"):(u.owner==="partner"))
-      return;
-    if(u.species!==undefined&&typeof isGiratinaSpecies==="function"&&
-       isGiratinaSpecies(u.species)&&!u.mimeCopy)
-      total+=fusionLevel(u.stage);
-    else if(u.giratinaTotal>total&&owner!=="partner")
-      total=u.giratinaTotal;
-  });
-  return total;
-}
-var GIRATINA_COUNTER_W={};
-function drawGiratinaCounterOn(c,view,owner,x,y){
-  var state=owner==="partner"?view.partnerGiratina:view.giratina;
-  var total=giratinaCounterTotal(view,owner);
-  if(!total&&!(state&&state.inDeck))return;
-  var txt="👻 Fusão "+total;
-  c.save();
-  c.font="900 15px Nunito,sans-serif";c.textAlign="center";
-  var w=GIRATINA_COUNTER_W[txt];
-  if(!w)w=GIRATINA_COUNTER_W[txt]=c.measureText(txt).width+22;
-  var cx=Math.max(w/2+6,Math.min(720-w/2-6,x));
-  var cy=Math.max(24,y);
-  c.fillStyle=total>=35?"rgba(127,29,29,.94)":
-    total>=20?"rgba(120,53,15,.94)":"rgba(46,16,101,.92)";
-  roundRectOn(c,cx-w/2,cy-15,w,30,15);c.fill();
-  c.strokeStyle=total>=35?"#fca5a5":total>=20?"#fbbf24":"#c4b5fd";
-  c.lineWidth=2.2;roundRectOn(c,cx-w/2,cy-15,w,30,15);c.stroke();
-  c.fillStyle="#ffffff";c.fillText(txt,cx,cy+5.5);
-  c.restore();
-}
 function drawPhoenixParticlesOn(c,state,x,y){
   if(!state||!state.inDeck||!(state.particles>0))return;
   var txt="🔥 "+state.particles;
@@ -1434,10 +1398,8 @@ function drawBoard(c,geo,view){
     c.strokeText(fl.text,flX,flY);c.fillStyle=fl.color;c.fillText(fl.text,flX,flY);
   });
   c.globalAlpha=1;
-  drawGiratinaCounterOn(c,view,"player",geo.heroX+36,geo.heroY-122);
-  if(geo.coop)
-    drawGiratinaCounterOn(c,view,"partner",
-      geo.partnerHeroX+36,geo.partnerHeroY-28);
+  /* Contadores de almas/fusão vivem no dock (2.11): só o número
+     sobre a foto da carta embaixo, sem placa no tabuleiro. */
   if(view.paused&&!view.over){
     c.fillStyle="rgba(10,10,35,.55)";c.fillRect(0,0,720,geo.H);
     c.fillStyle="#fff";c.font="800 54px 'Baloo 2',sans-serif";c.textAlign="center";

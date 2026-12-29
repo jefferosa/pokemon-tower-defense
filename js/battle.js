@@ -267,8 +267,12 @@ function buildBattleCards(){
     b.className="dm r-"+sp.rarity;
     b.id="battleCard-"+idx;
     var noMana=hasNoManaLevel(idx);
+    var counterKind=isFurySpecies(idx)?"moltres":
+      isGiratinaSpecies(idx)?"giratina":null;
     b.innerHTML='<span class="dm-level">'+(noMana?"":"L.1")+'</span>'+
       '<img src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt="">'+
+      (counterKind?'<span class="dm-counter dm-counter-'+counterKind+
+        '" aria-hidden="true">0</span>':"")+
       (noMana?'<span class="dm-ability-seal" aria-hidden="true">'+
         (isSummonerSpecies(idx)?"🦌":isMonkSpecies(idx)?"🧘":"🔥")+'</span>'
         :'<span class="dm-up" aria-hidden="true">⬆</span>')+
@@ -276,9 +280,28 @@ function buildBattleCards(){
     b.addEventListener("click",function(){upgradeBattleCard(idx);});
     b._levelEl=b.querySelector(".dm-level");
     b._costEl=b.querySelector(".dm-cost");
+    b._counterEl=b.querySelector(".dm-counter");
     dm.appendChild(b);
   });
   updateBattleCards();
+}
+/* Contadores do dock (2.11): só o número pequeno sobre a foto
+   da carta embaixo — almas do Moltres e total de fusão do
+   Giratina, sem texto. Cor muda nos marcos (20/35 do Giratina;
+   limiar da forma demoníaca do Moltres). */
+function dockCounterState(idx){
+  if(isFurySpecies(idx)){
+    var souls=G&&G.moltres?(G.moltres.souls||0):0;
+    var threshold=moltresSoulsThreshold(talentBonuses(idx));
+    return {value:souls,hot:souls>=threshold,mid:false,
+      label:souls+" almas"};
+  }
+  if(isGiratinaSpecies(idx)){
+    var total=giratinaTotal(G?G.board:{});
+    return {value:total,hot:total>=35,mid:total>=20&&total<35,
+      label:"total de fusão "+total};
+  }
+  return null;
 }
 function updateBattleCards(){
   if(!G)return;
@@ -288,6 +311,12 @@ function updateBattleCards(){
     var noMana=hasNoManaLevel(idx);
     var cost=maxed||noMana?0:battleCardCost(level);
     if(b._levelEl)setTextDirty(b._levelEl,noMana?"":"L."+level);
+    var counter=dockCounterState(idx);
+    if(b._counterEl&&counter){
+      setTextDirty(b._counterEl,String(counter.value));
+      b._counterEl.classList.toggle("counter-hot",counter.hot);
+      b._counterEl.classList.toggle("counter-mid",counter.mid);
+    }
     b.classList.toggle("maxed",maxed&&!noMana);
     b.classList.toggle("no-mana-level",noMana);
     b.classList.toggle("can-up",!noMana&&!maxed&&!G.over&&G.mana>=cost);
@@ -310,7 +339,8 @@ function updateBattleCards(){
       var abilityName=isSummoner?"a Substituição":
         isMonk?"o Incremento de Mana":"o Sacrifício Ígneo";
       b.setAttribute("aria-label",speciesDisplay(idx).name+
-        " — toque na foto para ativar "+abilityName+" ("+estado+").");
+        " — toque na foto para ativar "+abilityName+" ("+estado+")"+
+        (counter?". "+counter.label+".":"."));
       b.title=speciesDisplay(idx).name+" · "+
         (isSummoner?"Substituição":isMonk?"Incremento de Mana":
           "Sacrifício Ígneo")+" ("+estado+")";
@@ -319,6 +349,7 @@ function updateBattleCards(){
     if(b._costEl)setTextDirty(b._costEl,maxed?"Nv. 5 MÁX":"🧪 "+cost);
     b.setAttribute("aria-label",
       speciesDisplay(idx).name+" ("+targetingText(sp)+") — carta nível "+level+" de "+BATTLE_CARD_MAX+
+      (counter?", "+counter.label:"")+
       (maxed?". Nível máximo na partida.":
        ". Toque para subir ao nível "+(level+1)+" por "+cost+" de mana: +38% de dano e +12% de velocidade de ataque."));
     b.title=speciesDisplay(idx).name+" · "+targetingText(sp)+" · L."+level+(maxed?" (Nv. 5 MÁX)":" · ⬆ 🧪"+cost+" → +38% dano, +12% velocidade");
@@ -806,6 +837,20 @@ function applyMoltresSacrifice(board,state,tb,time,summonCostValue){
     mana:Math.round((summonCostValue||0)*corners.length),
     soulsGained:gained,souls:state.souls,guardians:guardians,
     buff:state.buff,buffUntil:state.buffUntil,cdUntil:state.cdUntil};
+}
+/* Cinzas que Curam (talento): ao sacrificar, os Moltres
+   restantes acordam de sono E de congelamento — incluindo a
+   pedra de gelo do chefe (iceFrozen), não só o frozenUntil. */
+function moltresSacrificeCleanse(board){
+  var woke=0;
+  Object.keys(board||{}).forEach(function(k){
+    var u=board[k];
+    if(!isFurySpecies(u.species))return;
+    if((u.frozenUntil||0)>0||(u.sleepUntil||0)>0||u.iceFrozen)woke++;
+    u.frozenUntil=0;u.sleepUntil=0;
+    u.iceFrozen=false;u.iceFrozenBoss=null;
+  });
+  return woke;
 }
 /* Almas ao fundir dois Moltres (resultado aleatório do deck). */
 function moltresMergeSouls(stage,tb){
@@ -4876,12 +4921,7 @@ function useSacrifice(){
     addFloat(ctr.x,ctr.y-58,"🔥 +"+Math.round(ev.mana/ev.count)+" 🧪","#ffb03c",15);
   });
   if(G.selected&&!G.board[key(G.selected.c,G.selected.r)])G.selected=null;
-  if(tb.sacrificeCleanse){
-    Object.keys(G.board).forEach(function(k){
-      var u=G.board[k];
-      if(isFurySpecies(u.species))u.frozenUntil=0;
-    });
-  }
+  if(tb.sacrificeCleanse)moltresSacrificeCleanse(G.board);
   for(var i=0;i<ev.guardians;i++)
     summonGuardianFromMoltres(!!tb.guardianSwift);
   addFloat(360,BY+120,"🔥 Sacrifício ×"+ev.count+" · almas "+ev.souls+

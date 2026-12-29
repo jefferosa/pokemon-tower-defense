@@ -432,7 +432,7 @@ FORM_PATHS.zapdos=[
 FORM_PATHS.moltres=[
   {id:"chama", name:"Moltres Chama Eterna", dex:146, types:["fire","flying"], type:"fire",
    ability:"Pulso da Chama Eterna", abilityKind:"fire",
-   desc:"Forma final do caminho das brasas: o Moltres em Fúria solta um pulso de fogo em área a cada 4s (35% do dano dele nos monstros perto dele) e reduz a defesa de quem for atingido, fazendo o alvo receber mais dano. Queimadura suprema e área nos ataques continuam valendo.",
+   desc:"Talento único do Nv. 15: o Moltres em Fúria solta um pulso de fogo em área a cada 4s (35% do dano dele nos monstros perto dele) e reduz a defesa de quem for atingido, fazendo o alvo receber mais dano. Queimadura suprema e área nos ataques valendo, +22% de dano e +12% de crítico. O Guardião Ígneo fica mais forte e veloz e, ao morrer no campo do oponente, reduz em 1 o nível de fusão de uma unidade aleatória dele.",
    specName:"Plumas Incandescentes", specDesc:"Queimadura +60% de dano e dura +1s (maestria).",
    specFx:{},
    fx:{dmgMul:1.18, mastery:true, splash:{radius:96,factor:0.5}, aura:"#ff7b3c",

@@ -1,1 +1,1 @@
-{"changelog": "Loja corrigida: cartões inteiros, com nome e botão de comprar visíveis.", "contentVersion": 114, "mandatory": true, "version": "2.13"}
+{"changelog":"Loja enxuta: só imagem, nome, quantidade e preço; sem cópia nem item de herói.","contentVersion":115,"mandatory":true,"version":"2.14"}

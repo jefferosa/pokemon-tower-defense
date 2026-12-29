@@ -2918,3 +2918,27 @@ texto; e verificar se os talentos do Moltres estão funcionando.
 
 Atualização obrigatória 2.11, contentVersion 112, sem APK novo
 e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+## Loja reorganizada (2.12)
+
+Relato de Jefferson com print: "Loja está ruim a visualização" —
+cartões espremidos em 3 colunas, descrição longa sobrepondo o
+ícone (núcleo de elemento) e informação demais por cartão.
+
+- **Vitrine agrupada por tipo**: 🎴 Cartas, ⭐ Herói,
+  🪙 Moedas e núcleos e 🎒 Equipamento, com cabeçalho de seção.
+- **Cartão limpo**: imagem em área fixa de 86px, quantidade em
+  selo sobre a imagem (×25, 10.000), nome, uma linha curta
+  (raridade/categoria e o essencial: "você tem 2.517",
+  "Elemento aleatório · p/ talentos", "Você escolhe o
+  elemento") e botão de compra com o preço. Saíram as
+  descrições longas que vazavam; os três núcleos viraram
+  ícones médios lado a lado, sem estourar o cartão.
+- **Grade legível**: 2 colunas no celular (~166px por cartão
+  em 390px) e 3 em tela larga/PC (~164px nos 560px do app),
+  rolagem suave por dentro da grade, vendido esmaecido com
+  selo. Preços, ofertas e regras de compra não mudaram —
+  economia intacta.
+
+Atualização obrigatória 2.12, contentVersion 113, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.

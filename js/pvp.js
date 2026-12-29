@@ -3188,7 +3188,7 @@ var PVP={
       addFloat(PORTAL_X+90,PORTAL_Y-38,"🌀 absorveu "+absorption.count+
         " · +"+Math.round(absorption.extraHp)+" HP","#c4b5fd",15);
     G.shake=Math.max(G.shake,5);
-    sfx("wave"); updateHUD(); this.updateOppPanel();
+    sfx("boss"); updateHUD(); this.updateOppPanel();
     this.broadcastState();
     return boss;
   },

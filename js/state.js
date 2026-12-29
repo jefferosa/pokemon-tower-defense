@@ -140,36 +140,9 @@ function heroUpgradeCost(hero,level){
 }
 function levelMul(level){return 1+0.12*(level-1);}
 
-function beep(freq, dur, type, vol, delay){
-  if(!soundOn) return;
-  try{
-    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state==="suspended") audioCtx.resume();
-    var t = audioCtx.currentTime + (delay||0);
-    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = type||"sine"; o.frequency.setValueAtTime(freq,t);
-    g.gain.setValueAtTime(vol||0.12,t);
-    g.gain.exponentialRampToValueAtTime(0.001,t+(dur||0.15));
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(t); o.stop(t+(dur||0.15)+0.02);
-  }catch(e){}
-}
+/* Som: motor de efeitos em js/sfx.js (beep/sfx/sfxAttack). */
 function vibrate(pattern){
   if(window.Settings)Settings.vibrate(pattern);
-}
-function sfx(name){
-  if(name==="leak")vibrate(60);
-  else if(name==="win")vibrate([40,60,40]);
-  else if(name==="lose")vibrate(140);
-  if(name==="summon"){beep(660,.12,"sine",.12);beep(990,.16,"sine",.1,.07);}
-  else if(name==="merge"){beep(523,.12,"triangle",.14);beep(784,.12,"triangle",.14,.09);beep(1046,.22,"triangle",.14,.18);}
-  else if(name==="wave"){beep(392,.15,"square",.06);beep(392,.15,"square",.06,.18);}
-  else if(name==="leak"){beep(196,.3,"sawtooth",.12);beep(147,.35,"sawtooth",.12,.1);}
-  else if(name==="win"){var n=[523,659,784,1046];for(var i=0;i<n.length;i++)beep(n[i],.25,"triangle",.14,i*.14);}
-  else if(name==="lose"){var m=[392,330,262,196];for(var j=0;j<m.length;j++)beep(m[j],.3,"triangle",.13,j*.17);}
-  else if(name==="coin"){beep(1320,.08,"sine",.06);beep(1760,.12,"sine",.05,.06);}
-  else if(name==="chest"){var c=[659,784,988,1319];for(var k=0;k<c.length;k++)beep(c[k],.2,"triangle",.13,k*.1);}
-  else if(name==="ability"){beep(440,.2,"sawtooth",.08);beep(880,.3,"sawtooth",.07,.08);beep(1320,.35,"triangle",.1,.16);}
 }
 var toastTimer=null;
 function toast(msg){

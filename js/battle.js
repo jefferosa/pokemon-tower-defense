@@ -109,12 +109,12 @@ function summon(){
     COOP.sendAction({kind:"summon"});return;
   }
   if(G.mode==="pvp"&&G.time<(G.summonLockUntil||0)){
-    toast("🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s");
+    toast("🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s");sfx("error");
     return;
   }
   var empties=emptyCells(), cost=summonCost();
-  if(!empties.length){toast("Tabuleiro cheio! Funda cartas iguais.");return;}
-  if(G.mana<cost){toast("🧪 Mana insuficiente");return;}
+  if(!empties.length){toast("Tabuleiro cheio! Funda cartas iguais.");sfx("error");return;}
+  if(G.mana<cost){toast("🧪 Mana insuficiente");sfx("error");return;}
   G.mana-=cost; G.summons++;
   xerneasConsumeSummonCost(G.xerneas);
   var cell=pick(empties), sp=pick(META.deck);
@@ -332,13 +332,13 @@ function upgradeBattleCard(idx){
     COOP.sendAction({kind:"upgrade",idx:idx});return;
   }
   if(G.mode==="pvp"&&G.time<(G.summonLockUntil||0)){
-    toast("🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s");
+    toast("🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s");sfx("error");
     return;
   }
   var level=battleCardLevel(idx);
-  if(level>=BATTLE_CARD_MAX){toast("⭐ "+speciesDisplay(idx).name+" já está Nv. 5");return;}
+  if(level>=BATTLE_CARD_MAX){toast("⭐ "+speciesDisplay(idx).name+" já está Nv. 5");sfx("error");return;}
   var cost=battleCardCost(level);
-  if(G.mana<cost){toast("🧪 Faltam "+cost+" de mana");return;}
+  if(G.mana<cost){toast("🧪 Faltam "+cost+" de mana");sfx("error");return;}
   G.mana-=cost;
   if(G.heroFx)heroFxManaSpent(playerHeroSide(),cost);
   G.cardLevels[idx]=level+1;
@@ -365,7 +365,7 @@ function upgradeBattleCard(idx){
       addFloat(ctr.x,ctr.y-56,"⬆ L."+(level+1),"#ffc93c",16);
     }
   });
-  sfx("merge");
+  sfx("manaUp");
   updateHUD();
   if(window.PVP)PVP.notifyLocalChange();
   if(window.COOP)COOP.notifyLocalChange();
@@ -459,7 +459,9 @@ function spawnEnemy(spec){
     showBossAnnounce({kind:e.kind,name:e.name,dex:e.dex,
       detail:(e.abilityIcon?e.abilityIcon+" "+e.abilityShort+" · ":"")+
         (e.kind==="boss"?"Se passar, tira 2 corações!":"Se passar, tira 1 coração.")});
+    sfx("boss");
   }
+  if(e.kind==="miniboss"&&e.side!=="partner")sfx("miniboss");
   if((e.kind==="boss"||e.kind==="miniboss")&&G.engineer&&e.side!=="partner"){
     var bossPart=engineerBossAppeared(G.engineer,G.board,
       talentBonuses(engineerSpeciesIdx()),G.time,Math.random,
@@ -4460,6 +4462,7 @@ function killEnemy(e){
   if(e.kind==="miniboss")G.minibossesKilled++;
   if(e.kind==="boss")G.bossesKilled++;
   if(e.kind==="boss"||e.kind==="miniboss")trackMission("bossKill",1);
+  sfx(e.kind==="boss"||e.kind==="miniboss"?"bossDeath":"death");
   if(e.kind==="boss"||e.kind==="miniboss"){
     if(e.side==="partner"&&G.mode==="coop"&&window.COOP&&COOP.partnerSim){
       var psim2=COOP.partnerSim;
@@ -4544,6 +4547,7 @@ function applyHit(e,proj){
   /* Impacto com a forma do tipo/lendária (só visual). */
   impactFx(G.particles,e.x,e.y-6,proj,{crit:critHit,
     splash:!!(proj.harmonySplash||proj.furySplash||proj.zubatSplash||tb.splash)});
+  sfx(critHit?"crit":"hit");
   if(proj.species!==undefined&&isVampireSpecies(proj.species)){
     if(tb.zubatSaturation&&proj.zubatEmpowered&&
        G.time<(e.bitttenUntil||0))
@@ -5227,6 +5231,8 @@ function update(dt){
       var kind=st.fury?"fury":style==="celebi"?"celebi":style==="melee"?"melee"
         :(SPECIES[u.species].cat==="suporte"?"support":"shot");
       markAttackAnim(u,ctr.x,ctr.y,targets[0].x,targets[0].y,kind,G.time);
+      sfxAttack(style,{legendary:SPECIES[u.species].rarity==="lendario",
+        support:SPECIES[u.species].cat==="suporte"});
       if(st.fury){
         /* Cercado em Fúria: ele se ergue e dispara para todos os
            lados ao mesmo tempo, com clarão de chamas ao redor. */

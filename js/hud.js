@@ -351,7 +351,7 @@ function mergeUnits(fromC,fromR,toC,toR){
   triggerDebuffFusionPlayer([sel.species,clicked.species,newSpecies],
     G.board[key(toC,toR)],[sel,clicked]);
   G.selected={c:toC,r:toR};
-  sfx("merge");updateHUD();trackMission("merge",1);
+  sfx("merge",{stage:newStage});updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
   if(window.COOP)COOP.notifyLocalChange();
   return true;
@@ -615,8 +615,9 @@ canvas.addEventListener("pointermove",function(ev){
   if(!G||G.over||G.paused){BoardDrag=null;return;}
   var pt=canvasPoint(ev);
   BoardDrag.x=pt.x; BoardDrag.y=pt.y;
-  if(!BoardDrag.active&&Math.hypot(pt.x-BoardDrag.startX,pt.y-BoardDrag.startY)>18)
-    BoardDrag.active=true;
+  if(!BoardDrag.active&&Math.hypot(pt.x-BoardDrag.startX,pt.y-BoardDrag.startY)>18){
+    BoardDrag.active=true;sfx("drag");
+  }
   if(BoardDrag.active&&ev.preventDefault)ev.preventDefault();
 });
 function endBoardDrag(ev,cancelled){
@@ -669,8 +670,8 @@ function endBoardDrag(ev,cancelled){
         hover.label.indexOf("RECARGA")===0?"Teletransporte em recarga!":
         hover.label.indexOf("SEM MANA")===0?"Faltam "+SWAP_MANA_COST+" de mana p/ trocar!":
         "Não fundiu — arraste p/ cima de outra!";
-      addFloat(ctr.x,ctr.y-62,msg,"#fda4af",15);
-    }
+      addFloat(ctr.x,ctr.y-62,msg,"#fda4af",15);sfx("error");
+    }else sfx("drop");
   }
   /* Alvo válido no destaque, mas a ação não executou (ex.: envio
      ao anfitrião do cooperativo falhou): avisa em vez de parecer

@@ -2942,3 +2942,26 @@ cartões espremidos em 3 colunas, descrição longa sobrepondo o
 
 Atualização obrigatória 2.12, contentVersion 113, sem APK novo
 e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+
+## Loja: cartões inteiros (2.13)
+
+Relato urgente de Jefferson com print: "Agora não da nem para
+comprar" — só imagem e selo de quantidade apareciam, nome
+cortado na borda e botão de comprar fora do cartão.
+
+- **Causa**: `height:100%` no cartão dentro de linha
+  automática da grade gerava altura circular curta e o
+  `overflow:hidden` cortava nome, linha curta e botão.
+- **Correção**: linha da grade acompanha o conteúdo
+  (`grid-auto-rows:min-content`), cartão com altura natural
+  e mínimo de 248px (232px em telas ≤380px) — comporta
+  imagem (86/74px) + nome (até 2 linhas) + linha curta
+  (até 2 linhas) + botão (46/44px) + respiros, sem corte e
+  clicável. Filhos do cartão não encolhem; botão preso em
+  baixo com `margin-top:auto`. Grade com respiro inferior
+  maior para o dock não cobrir o último cartão.
+- Agrupamento por tipo e economia intactos.
+
+Atualização obrigatória 2.13, contentVersion 114, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.

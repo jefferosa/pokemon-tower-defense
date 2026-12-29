@@ -2883,3 +2883,38 @@ capuz; com 20 almas vira demônio).
 
 Atualização obrigatória 2.10, contentVersion 111, sem APK novo
 e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+## Contadores no dock + talentos do Moltres (2.11)
+
+Pedidos de Jefferson: contador de almas do Moltres e contador
+de fusão do Giratina na própria imagem do deck/dock inferior
+(onde clica para ativar), só o número pequeno e legível, sem
+texto; e verificar se os talentos do Moltres estão funcionando.
+
+- **Contadores no dock**: selo só com o número no canto inferior
+  esquerdo da foto da carta embaixo — almas do Moltres e total
+  combinado de classes de fusão dos Giratina em campo (cópia do
+  Mew fora, mesmo total do motor de dano). Atualiza ao vivo via
+  `updateBattleCards`/`dockCounterState` (`js/battle.js`), que já
+  roda no HUD dos três modos; no cooperativo online o convidado
+  lê as próprias almas/tabuleiro sincronizados. Cor muda nos
+  marcos: Giratina âmbar no 20 e vermelho no 35; Moltres roxo
+  ao atingir o limiar da forma demoníaca (20, ou 15 com
+  talento). A placa "👻 Fusão N" do tabuleiro foi removida
+  (`drawGiratinaCounterOn` saiu de `js/render.js`), sem duplicar.
+- **Auditoria dos talentos do Moltres** (simulação com os
+  scripts reais, jogador/bot/parceiro pelo mesmo motor):
+  Cruz de Brasas, Almas Ancestrais, Ritual Acelerado, Sol
+  Interior, Guardião Vingativo e o único do Nv. 15 já
+  funcionavam como descrito. **Cinzas que Curam foi corrigido**:
+  só limpava `frozenUntil`; agora `moltresSacrificeCleanse`
+  acorda também do sono (`sleepUntil`) e da pedra de gelo do
+  chefe (`iceFrozen`), nos três lados (jogador, bot e parceiro
+  do cooperativo). A descrição do talento do Nv. 15 foi
+  alinhada à união de efeitos (pulso, quebra de defesa,
+  queimadura/área, +22% de dano, +12% de crítico e Guardião
+  mais forte/veloz que rebaixa ao morrer no campo do oponente).
+- Info/ajuda atualizados com o contador no dock.
+
+Atualização obrigatória 2.11, contentVersion 112, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.

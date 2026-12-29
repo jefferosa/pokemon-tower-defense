@@ -2798,3 +2798,24 @@ inicial/coleção e afins — no menu em clima de tema de aventura
 
 Atualização obrigatória 2.07, contentVersion 108, sem APK novo
 e sem SQL novo. Som no aparelho só confirma após publicar.
+
+## Configurações e música do menu (2.08)
+
+- **Configurações reorganizadas**: a linha Qualidade estava
+  quebrada (o botão herdava largura total e espremia a
+  descrição palavra por palavra). Agora cada opção é uma grade
+  texto|controle, com controle de largura própria; no celular
+  (≤420px) volume e qualidade empilham em largura cheia, sem
+  sobreposição nem texto espremido. Todas as opções mantidas.
+- **Música do menu refeita**: marcha heroica de aventura a
+  132 BPM em Sol maior, melodia principal forte e cantável em
+  chamada e resposta com respiros, fanfarras de acorde nos
+  tempos fortes, baixo marchando raiz/quinta e bateria animada
+  com virada no último compasso. Melodia original gerada via
+  WebAudio, só playback, sem baixar áudio de terceiros.
+  Batalha, fade de troca, volume/mudo e pausa em segundo
+  plano mantidos.
+
+Atualização obrigatória 2.08, contentVersion 109, sem APK novo
+e sem SQL novo. Layout e som no aparelho só confirmam após
+publicar.

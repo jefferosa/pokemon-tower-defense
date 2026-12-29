@@ -4896,3 +4896,47 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 @media (max-width:380px){
   .shop-grid .shop-card{min-height:188px}
 }
+
+/* ===== 2.15: Itens do herói (grade no molde do print) ===== */
+.hero-items-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:10px 12px;border-radius:14px;color:#fff;font-weight:900;
+  background:linear-gradient(90deg,#c026d3,#7c3aed)}
+.hero-items-top b{font-size:17px}.hero-items-top span{white-space:nowrap}
+.hero-items-top .btn{margin-left:auto;width:auto}
+.hero-items-filters{display:flex;gap:7px;margin:10px 0}
+.hero-items-filter{flex:1;min-height:38px;border-radius:11px;border:2px solid #35507a;
+  background:#16294d;color:#dbeafe;font:inherit;font-weight:900;cursor:pointer}
+.hero-items-filter.on{background:#2563eb;border-color:#93c5fd;color:#fff}
+.hero-items-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding-bottom:24px}
+.hero-item-card{position:relative;min-width:0;padding:7px 5px 6px;border-radius:15px;
+  border:3px solid #64748b;background:linear-gradient(180deg,#334155,#111827);
+  color:#fff;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.hero-item-card.r-raro{border-color:#38bdf8;background:linear-gradient(180deg,#075985,#082f49)}
+.hero-item-card.r-epico{border-color:#c084fc;background:linear-gradient(180deg,#7e22ce,#3b0764)}
+.hero-item-card.r-lendario{border-color:#facc15;background:linear-gradient(180deg,#854d0e,#422006);
+  box-shadow:0 0 14px rgba(250,204,21,.45)}
+.hero-item-card.selected{outline:3px solid #fff;outline-offset:1px}
+.hero-item-gem{font-size:13px;line-height:1;color:#e2e8f0}
+.r-raro .hero-item-gem{color:#7dd3fc}.r-epico .hero-item-gem{color:#e9d5ff}.r-lendario .hero-item-gem{color:#fde68a}
+.hero-item-icon{font-size:42px;line-height:1.15;filter:drop-shadow(0 4px 4px rgba(0,0,0,.45))}
+.hero-item-equipped{position:absolute;left:7px;bottom:48px;color:#a3e635;font-size:22px;font-weight:1000}
+.hero-item-level{width:100%;padding:3px 2px;border-radius:7px;background:#cbd5e1;color:#172554;
+  font-size:13px;font-weight:1000;white-space:nowrap}
+.hero-item-progress{width:100%;padding:3px 2px;border-radius:7px;background:#020617;color:#fff;
+  font-size:12.5px;font-weight:1000;white-space:nowrap}
+.hero-item-progress.ready{background:#65a30d}
+.hero-item-detail{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px;
+  padding:10px;border:2px solid #64748b;border-radius:15px;background:#13233f;color:#fff}
+.hero-item-detail.r-raro{border-color:#38bdf8}.hero-item-detail.r-epico{border-color:#c084fc}
+.hero-item-detail.r-lendario{border-color:#facc15}
+.hero-item-detail-icon{font-size:44px}
+.hero-item-detail-main{flex:1;min-width:170px;display:flex;flex-direction:column;gap:2px}
+.hero-item-detail-main span{color:#bfdbfe;font-size:13px;font-weight:800}
+.hero-item-actions{display:flex;gap:7px;flex-wrap:wrap}
+.hero-item-actions .btn{width:auto}
+.inventory-items-btn{width:100%;margin:8px 0}
+@media (max-width:380px){
+  .hero-items-grid{gap:6px}.hero-item-icon{font-size:34px}
+  .hero-item-level{font-size:11.5px}.hero-item-progress{font-size:11px}
+  .hero-items-top .btn{margin-left:0;width:100%}
+}

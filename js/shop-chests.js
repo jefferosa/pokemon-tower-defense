@@ -316,59 +316,88 @@ function genShop(){
     currency:"coins",price:equipRarity==="raro"?15000:8000,sold:false});
   META.shop=offers;
 }
+/* 2.12: vitrine reorganizada a pedido de Jefferson ("Loja está
+   ruim a visualização") — ofertas agrupadas por tipo, cartão com
+   imagem em área fixa, nome, quantidade em selo, uma linha curta
+   e botão de preço. Preços/ofertas/regras não mudam. */
+var SHOP_GROUPS=[
+  {id:"cards", label:"🎴 Cartas", kinds:["card"]},
+  {id:"hero", label:"⭐ Herói", kinds:["hero","herocopies"]},
+  {id:"resources", label:"🪙 Moedas e núcleos", kinds:["coins","gems","core","coreChoice"]},
+  {id:"equipment", label:"🎒 Equipamento", kinds:["equipment"]}
+];
 function renderShop(){
   var grid=$("shopGrid"); grid.innerHTML="";
-  META.shop.forEach(function(off){
+  SHOP_GROUPS.forEach(function(group){
+    var offers=META.shop.filter(function(off){
+      return group.kinds.indexOf(off.kind)>=0;
+    });
+    if(!offers.length)return;
+    var head=document.createElement("h2");
+    head.className="shop-group-head";
+    head.textContent=group.label;
+    grid.appendChild(head);
+    offers.forEach(function(off){grid.appendChild(shopCard(off));});
+  });
+}
+function shopCard(off){
     var afford=off.currency==="coins"?META.coins>=off.price:META.gems>=off.price;
     var card=document.createElement("div");
-    var rarity="comum", title="", artHTML="", sub="";
+    var rarity="comum", title="", qty="", artHTML="", sub="";
     if(off.kind==="card"){
-      var sp=SPECIES[off.idx]; rarity=sp.rarity; title=sp.names[0]+" ×"+formatNumber(off.qty);
-      artHTML='<div class="art"><img src="'+imgSrc(sp.dex[0],sp.masterOnly?"6-legendary":null)+'" alt="'+sp.names[0]+'"></div>';
-      sub=(rarity==="lendario"?"👑 ":"")+RARITY_LABEL[rarity]+" · "+categoryText(sp)+" · "+
-        targetingText(sp)+(META.cards[off.idx].unlocked
-          ?" · você tem "+formatNumber(META.cards[off.idx].copies)+" cópias"
-          :" · 🔓 DESBLOQUEIA este Pokémon!"+(rarity==="lendario"?" Já vem no Nv. "+LEGENDARY_START_LEVEL+".":""));
+      var sp=SPECIES[off.idx]; rarity=sp.rarity; title=sp.names[0];
+      qty="×"+formatNumber(off.qty);
+      artHTML='<img src="'+imgSrc(sp.dex[0],sp.masterOnly?"6-legendary":null)+'" alt="'+sp.names[0]+'">';
+      sub=(rarity==="lendario"?"👑 ":"")+RARITY_LABEL[rarity]+" · "+categoryText(sp)+
+        (META.cards[off.idx].unlocked
+          ?" · você tem "+formatNumber(META.cards[off.idx].copies)
+          :" · 🔓 desbloqueia!"+(rarity==="lendario"?" Nv. "+LEGENDARY_START_LEVEL:""));
     }else if(off.kind==="hero"){
-      rarity=off.hero.rarity; title=heroRarity(off.hero).icon+" Herói "+off.hero.name;
-      artHTML='<div class="art"><img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'"></div>';
-      sub=heroRarityText(off.hero)+" · "+off.hero.ability+": "+off.hero.desc+" Onde conseguir: "+heroObtainText(off.hero);
+      rarity=off.hero.rarity; title=off.hero.name; qty="Herói";
+      artHTML='<img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'">';
+      sub=heroRarityText(off.hero)+" · 🔓 desbloqueia";
     }else if(off.kind==="herocopies"){
-      rarity=off.hero.rarity; title=heroRarity(off.hero).icon+" "+off.hero.name+" ×"+formatNumber(off.qty)+" cópias";
-      artHTML='<div class="art"><img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'"></div>';
-      sub=heroRarityText(off.hero)+" · cópias para subir o nível do herói.";
+      rarity=off.hero.rarity; title=off.hero.name;
+      qty="×"+formatNumber(off.qty);
+      artHTML='<img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'">';
+      sub=heroRarityText(off.hero)+" · cópias p/ nível";
     }else if(off.kind==="core"){
-      rarity="epico"; title="🔮 Núcleo de elemento aleatório";
-      artHTML='<div class="chest-art core-shop-art">'+
+      rarity="epico"; title="Núcleo de elemento"; qty="×"+formatNumber(off.qty||1);
+      artHTML='<span class="shop-core-row">'+
         ["fire","electric","poison"].map(function(el){
-          return coreIconHTML(el,"core-lg");
-        }).join("")+'</div>';
-      sub="Cai um núcleo de elemento aleatório (bola colorida do elemento) para liberar talentos (fileiras custam 5/10/18/30). Raro e caro: o caminho principal é missão difícil, passe e subir de arena.";
+          return coreIconHTML(el,"core-md");
+        }).join("")+'</span>';
+      sub="Elemento aleatório · p/ talentos";
     }else if(off.kind==="coreChoice"){
-      rarity="epico"; title="🎁 Baú de escolha de núcleo";
-      artHTML='<div class="chest-art">'+coreChoiceIconHTML("core-lg")+'</div>';
-      sub="Fica guardado: ao abrir (setinha verde dos recursos), você escolhe o elemento do núcleo. Ideal para juntar os 5/10/18/30 do talento que você quer liberar.";
+      rarity="epico"; title="Baú de escolha de núcleo"; qty="×"+formatNumber(off.qty||1);
+      artHTML=coreChoiceIconHTML("core-lg");
+      sub="Você escolhe o elemento";
     }else if(off.kind==="equipment"){
-      rarity=off.item.rarity; title=off.item.icon+" "+off.item.name;
-      artHTML='<div class="chest-art">'+off.item.icon+'</div>';
-      sub=EQUIP_RARITIES[off.item.rarity].label+" · "+EQUIP_SLOTS[off.item.slot].label+" do herói · "+equipmentBonusText(off.item);
+      rarity=off.item.rarity; title=off.item.name;
+      artHTML='<span class="shop-emoji">'+off.item.icon+'</span>';
+      sub=EQUIP_RARITIES[off.item.rarity].label+" · "+EQUIP_SLOTS[off.item.slot].label+
+        " · "+equipmentBonusText(off.item);
     }else if(off.kind==="coins"){
-      rarity="raro"; title="🪙 "+formatNumber(off.qty)+" moedas";
-      artHTML='<div class="chest-art">🪙</div>'; sub="Para baús, cartas e melhorias.";
+      rarity="raro"; title="Moedas"; qty=formatNumber(off.qty);
+      artHTML='<span class="shop-emoji">🪙</span>';
+      sub="Para baús, cartas e melhorias";
     }else{
-      rarity="raro"; title="💎 "+off.qty+" gemas";
-      artHTML='<div class="chest-art">💎</div>'; sub="Para heróis e baús especiais.";
+      rarity="raro"; title="Gemas"; qty=formatNumber(off.qty);
+      artHTML='<span class="shop-emoji">💎</span>';
+      sub="Para heróis e baús especiais";
     }
-    card.className="card r-"+rarity;
-    card.innerHTML=(off.sold?'<span class="sold-tag">VENDIDO</span>':"")+artHTML+
-      '<h3>'+title+'</h3><div class="ability"><span>'+sub+'</span></div><div class="spacer"></div>';
+    card.className="card shop-card r-"+rarity+(off.sold?" sold":"");
+    card.innerHTML=(off.sold?'<span class="sold-tag">VENDIDO</span>':"")+
+      '<div class="shop-art">'+artHTML+
+        (qty?'<span class="shop-qty">'+qty+'</span>':"")+'</div>'+
+      '<h3>'+title+'</h3>'+
+      '<div class="shop-sub">'+sub+'</div>';
     var btn=document.createElement("button");
-    btn.className="btn small"; btn.disabled=off.sold||!afford;
+    btn.className="btn small shop-buy"; btn.disabled=off.sold||!afford;
     btn.textContent=off.sold?"Comprado ✓":("Comprar · "+(off.currency==="coins"?"🪙 ":"💎 ")+formatNumber(off.price));
     btn.addEventListener("click",function(){buyOffer(off);});
     card.appendChild(btn);
-    grid.appendChild(card);
-  });
+    return card;
 }
 function buyOffer(off){
   if(off.sold)return;

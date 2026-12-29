@@ -3080,3 +3080,57 @@ Painel do item mostra só o bônus dele, enxuto.
 
 Atualização obrigatória 2.16, contentVersion 117, sem APK novo
 e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+## Economia de mana sem teto (2.17)
+
+Pedido de Jefferson: rever o teto de 60 como na referência —
+lá não há teto e monstros/chefes dão mais mana. Pesquisa em
+`~/workspace/research_notes/rush-royale-economia-mana-20261229-2311/`
+(sem teto de mana acumulada; invocar +10 para sempre a partir
+de 10; inicial 100; comum ~10×onda; nível de mana
+100/200/400/800), adaptada à nossa densidade de monstros, bem
+maior que a da referência:
+
+- **Mana inicial 100** para jogador, bot e parceiro (o handicap
+  do bot de arena baixa fica só nas unidades iniciais).
+- **Invocar: 10, 20, 30, 40...** (+10 por invocação, **sem
+  teto**; fundir/destruir não reseta nem desconta). HUD mostra
+  o custo atual formatado. Capa (−% custo) e Bênção/Maldição
+  do Xerneas continuam valendo sobre ele.
+- **Nível de mana da carta: 100/200/400/800** (total 1.500 por
+  carta, níveis 1→5; Moltres/Mewtwo/Xerneas continuam sem
+  nível de mana).
+- **Abate comum = 4 + progresso**: minuto do relógio no PvP
+  (minuto 0 = 4, minuto 9 = 13); no cooperativo
+  `ceil(onda/3) + ceil(√andar/2)` (+ onda/10 no Infinito); na
+  campanha `ceil(onda/2) + fase`. Rápido paga igual ao comum,
+  **tanque ×3, mini-chefe ×15, chefe ×60** (chefe do PvP no
+  minuto 1 ≈ 300, no minuto 10 ≈ 840; no cooperativo a
+  recompensa continua dividida entre a dupla). Bônus de onda:
+  campanha 40+10×onda+5×fase; cooperativo 80+20×onda no total
+  da dupla. Modificador Fonte de Mana: +50 inicial.
+- **Geradores reescalados**: fundir devolve 5 + 5% do custo
+  atual de Invocar (+ talento/orbe); Celebi e Renascimento do
+  Charizard devolvem o mesmo; suporte de mana, mordida do
+  Zubat, roubo de mana e bônus de Xatu/Mismagius/Spiritomb
+  sobem com o progresso; Sacrifício do Moltres e cartas do Mew
+  reembolsam até 200 por unidade/conjunto (sem explodir com o
+  custo sem teto); itens de mana: manto +15 inicial (teto 80),
+  anel +0,25/s (teto 1,60/s), orbe +3 ao fundir (teto 18) —
+  cajado e capa são % e acompanham sozinhos. Herói: gatilhos
+  de mana gasta 750/540 (Pikachu) e 900 (frascos), mana fixa
+  das habilidades ×3, Pikachu ganha 15% da recompensa do chefe.
+  Drenos dos chefes do PvP viraram % da mana guardada.
+- **Simulação com o código real** (gasto guloso, fusões em
+  cadência realista): PvP 10 min gera ~27,9 mil de mana,
+  66 invocações, próxima a 670, cartas quase todas no Nv. 5 e
+  sobra pequena; com 70% de abates, tabuleiro com 12 e sem
+  travar. Cooperativo: Andar 1 ~6,3 mil (próxima invocação
+  320), Andar 9 ~15,3 mil (410), Andar 40 ~29,4 mil (540),
+  Andar 100 ~32,5 mil (560), Infinito até a onda 50 ~106 mil
+  (próxima ~1.440) — custo e renda inflam juntos, campo enche
+  no ritmo das fusões e não trava sem mana. Campanha: fase 1
+  ~2,7 mil, fase final ~9,2 mil.
+
+Atualização obrigatória 2.17, contentVersion 118, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.

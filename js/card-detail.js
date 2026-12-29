@@ -82,7 +82,7 @@ function abilityDetailText(idx){
     return "Primeiro da fila a cada 0,7s. Horizontal +200% de dano, "+
       "vertical +100% de velocidade; Harmonia só com 5 na linha + 3 na coluna: +150% de dano "+
       "e área de 25%. Incremento de Mana sem custo: +"+
-      fmt1(mw.incrementPct*100)+"% de dano dos Mewtwo por 10s (forma dourada de meditação; na Harmonia 5+3, forma com cruz de luz), "+
+      fmt1(mw.incrementPct*100)+"% de dano dos Mewtwo por 10s (só Incremento: forma dourada de meditação; só Harmonia 5+3: cruz de luz rosa-violeta; os dois juntos: a mesma cruz amarela/dourada), "+
       "recarga de 7s depois. Recarga do herói −"+
       fmt1(mw.heroCd).replace(",0","")+"%."+
       (form?" Forma ativa: "+form.name+" — "+form.desc:"");

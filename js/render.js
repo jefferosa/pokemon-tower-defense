@@ -608,19 +608,21 @@ function xerneasChibiKey(u){
   if(u.chibiKey==="716-union")return null; /* União tem prioridade */
   return "716-oracle";
 }
-/* Sprites de estado do Mewtwo (2.02): Incremento ativo = forma
-   dourada de meditação (halo + orbes); interseção/Harmonia =
-   forma da cruz de luz rosa-violeta. Se os dois coincidirem,
-   vence a Harmonia e o Incremento continua sinalizado pelo
-   anel dourado. O estado vence temporariamente a forma de
-   talento (Nirvana/Mega Y), que volta ao expirar/sair da cruz.
-   Os campos increment/harmony já vêm em todas as visões:
-   jogador, bot, espelho online e parceiro do cooperativo. */
+/* Sprites de estado do Mewtwo: só Incremento = forma dourada
+   de meditação (halo + orbes); só interseção/Harmonia = forma
+   da cruz de luz rosa-violeta; os dois juntos = a mesma forma
+   da cruz, mas amarela/dourada (2.06, pedido de Jefferson).
+   Ao expirar o Incremento, volta a cruz normal se ainda
+   estiver no cruzamento 5+3. O estado vence temporariamente a
+   forma de talento (Nirvana/Mega Y), que volta ao expirar/sair
+   da cruz. Os campos increment/harmony já vêm em todas as
+   visões: jogador, bot, espelho online e parceiro do coop. */
 function mewtwoStateChibiKey(u){
   if(!u||u.species===undefined||typeof isMonkSpecies!=="function"||
      !isMonkSpecies(u.species))return null;
-  if(u.harmony)return "150-harmony";
+  if(u.increment&&u.harmony)return "150-harmony-gold";
   if(u.increment)return "150-increment";
+  if(u.harmony)return "150-harmony";
   return null;
 }
 function drawXerneasSpiritsOn(c,state,x,y){
@@ -1230,14 +1232,6 @@ function drawBoard(c,geo,view){
     }
     if(u.powerOrbs>0||u.equilibriumSphere||u.increment){
       c.save();
-      if(u.increment&&u.harmony&&isMonkSpecies(u.species)){
-        /* Os dois estados juntos: sprite da Harmonia + anel
-           dourado do Incremento. Só Incremento: a sprite
-           dourada já mostra, sem anel nem selo. */
-        c.strokeStyle="rgba(246,201,69,"+(0.65+Math.sin(time*7)*0.3)+")";
-        c.lineWidth=3.5;
-        c.beginPath();c.ellipse(ctr.x,ctr.y-2,53,48,0,0,6.29);c.stroke();
-      }
       c.font="900 12px Nunito,sans-serif";c.textAlign="center";
       var monkParts=[];
       if(u.powerOrbs>0)monkParts.push("🔮×"+u.powerOrbs);

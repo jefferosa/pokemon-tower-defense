@@ -232,8 +232,10 @@ http://localhost:8000.
   ganha bônus por alinhar — nenhuma outra carta ganha nada em linha.
   Mewtwo consecutivos na **horizontal** ganham **+200% de dano**;
   **coluna vertical** de 3 ganha **+100% de velocidade de ataque**.
-  O Mewtwo no **cruzamento** entra em **✦ Harmonia**: recebe os
-  dois bônus, **+150% de dano adicional** e ataques **em área**
+  A **✦ Harmonia** só ativa no cruzamento da **linha cheia
+  (5 Mewtwo) com a coluna cheia (3 Mewtwo)** (regra da 2.04):
+  esse Mewtwo recebe os dois bônus, **+150% de dano adicional**
+  e ataques **em área**
   (raio 96, vizinhos com 25% do dano), com anel
   e selo próprios; linhas horizontal (rosa) e vertical (violeta) são
   desenhadas no tabuleiro e no espelho. Talentos do Mewtwo ampliam os
@@ -1703,9 +1705,11 @@ Snorlax 620→470, Machop 390→275, Aerodactyl 390→285, Magikarp
   no Nv. 7** (+32/nível, 686 no Nv. 15), DPS ≈614/980 contra
   ≈654/1.018 do Moltres; Zapdos sem carga ≈518/945.
 - **Alinhamento/Harmonia:** horizontal de 3+ Mewtwo = **+200% de
-  dano**; vertical de 3 = **+100% de velocidade**; interseção =
-  Harmonia com os dois bônus, **+150% de dano adicional** e **dano em
-  área de 25%** nos vizinhos do alvo.
+  dano**; vertical de 3 = **+100% de velocidade**; Harmonia só no
+  cruzamento de **5 na linha + 3 na coluna** (2.04), com os dois
+  bônus, **+150% de dano adicional** e **dano em área de 25%** nos
+  vizinhos do alvo. Com 3–4 na linha + coluna cheia valem só os
+  bônus horizontal/vertical, sem Harmonia nem sprite de Harmonia.
 - **Incremento de Mana:** sem nível de mana; tocar na foto no dock
   ativa sem custo: **+27,5% de dano dos Mewtwo por 10s** (+2,5%/nível
   de coleção), **recarga de 7s** depois. Recarga do herói −5,5%
@@ -2637,7 +2641,8 @@ fileira 1 das folhas `sheet-3.webp`/`attack-3.webp`
   dourados e olhos violeta-dourados; ataque com palma
   empurrando orbe dourado-violeta. Volta à sprite normal ao
   expirar os 10s.
-- **Interseção/Harmonia**: braços abertos em equilíbrio com
+- **Interseção/Harmonia** (desde a 2.04, só com 5 Mewtwo na
+  linha + 3 na coluna): braços abertos em equilíbrio com
   cruz de luz rosa-violeta (feixe vertical + horizontal) atrás
   do corpo e olhos rosa; ataque com as duas mãos disparando a
   cruz de energia. Volta ao normal ao sair do cruzamento ou
@@ -2693,3 +2698,28 @@ e sem SQL novo. Visual no aparelho só confirma após publicar.
   tornado, escudo, investida e Rei Macaco são exceções nomeadas.
   Descrições/Info/ajuda atualizados com as chances.
 
+
+## Harmonia do Mewtwo só com 5+3 (2.04)
+
+Regra confirmada por Jefferson com print: "a interseção só pode
+ser ativada quando tiver 5 na mesma linha e 3 [na mesma
+coluna]". Antes, a Harmonia ativava com 3+ na linha cruzando a
+coluna de 3.
+
+- **Harmonia** (bônus extra de +150% de dano, área de 25% e
+  sprite `150-harmony`) só no Mewtwo do cruzamento da **linha
+  cheia (5 Mewtwo)** com a **coluna cheia (3 Mewtwo)**.
+- **Bônus só horizontal/vertical inalterados**: 3–5 Mewtwo
+  consecutivos na horizontal = +200% de dano cada um; coluna
+  vertical de 3 = +100% de velocidade cada um. Com 3–4 na linha
+  cruzando a coluna cheia, o Mewtwo do cruzamento recebe os dois
+  bônus de linha/coluna, mas **sem** o extra da Harmonia, sem
+  área e sem a sprite da Harmonia.
+- Vale jogador, bot, espelho online e parceiro do cooperativo
+  (a regra vive em `computeBoardBonusesFresh`, fonte única dos
+  bônus; snapshots já carregam `harmony`). Talentos que miram a
+  interseção (Bênção/Equilíbrio/Serenidade) seguem a Harmonia 5+3.
+- Info/descrição/ajuda/dica de deck atualizados com a exigência.
+
+Atualização obrigatória 2.04, contentVersion 105, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.

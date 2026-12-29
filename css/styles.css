@@ -4886,3 +4886,13 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 @media (max-width:380px){
   .shop-grid .shop-card{min-height:232px}
 }
+
+/* ===== 2.14: Loja sem texto redundante (pedido de Jefferson:
+   raridade a cor já indica, quantidade já diz que é cópia).
+   Cartão = imagem + nome + selo de quantidade + preço (selo
+   "Herói" só no herói; cópia/item de herói fora da loja).
+   Sem a linha curta, o mínimo cai para imagem+nome+botão. */
+.shop-grid .shop-card{min-height:204px}
+@media (max-width:380px){
+  .shop-grid .shop-card{min-height:188px}
+}

@@ -3045,3 +3045,38 @@ material + ouro fabricam uma arma/item aleatório.
 
 Atualização obrigatória 2.15, contentVersion 116, sem APK novo
 e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+## Bônus próprios dos itens do herói (2.16)
+
+Pedido de Jefferson: cada item dá um bônus diferente — espada
++ataque, arco +velocidade de ataque, cajado +mana ao matar etc.
+Agora cada um dos 13 tipos tem **um bônus principal exclusivo**
+(sem dois tipos com o mesmo), escalando com raridade
+(comum ×1, raro ×1,7, épico ×2,6, lendário ×3,8) e nível
+(+8% por nível), com tetos de segurança por bônus:
+
+| Item | Bônus (comum Nv. 1) | Teto |
+|---|---|---|
+| ⚔️ Espada | +8% ataque do herói | +60% |
+| 🏹 Arco | +3,5% velocidade de ataque do time | +25% |
+| 🔱 Lança | +10% dano do time em chefes/mini-chefes | +75% |
+| 🪄 Cajado | +12% mana ao matar (sobre a recompensa) | +90% |
+| ✨ Varinha | −4% recarga do herói | −30% |
+| 🥋 Armadura | +4% dano do time | +30% |
+| 🧥 Manto | +8 mana inicial | +60 |
+| 🌫️ Capa | −4% custo de invocação | −30% |
+| 🛡️ Escudo | 4% de bloquear vazamento (sem perder coração) | 30% |
+| 🍀 Amuleto | +4% crítico do time | +30% |
+| 💍 Anel | +0,12 mana/s | +0,80/s |
+| 🏅 Medalhão | +12% dano crítico do time | +90% |
+| 🔮 Orbe | +2 mana ao fundir (arredondado) | +8 |
+
+Vale em batalha para jogador, bot e parceiro: perfis online
+(PvP/cooperativo) transmitem os bônus normalizados com teto, e o
+bot equipa um item por slot conforme a arena. No cooperativo, o
+bônus do cajado entra depois da divisão normal de mana, para o
+dono do cajado; o escudo vale pelo dono do fluxo que vazou.
+Painel do item mostra só o bônus dele, enxuto.
+
+Atualização obrigatória 2.16, contentVersion 117, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.

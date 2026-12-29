@@ -1,7 +1,7 @@
 /* Menu: abas, campanha, coleção/deck e heróis. */
 /* ================= ABAS / CARTEIRA ================= */
 function showTab(tab){
-  ["home","campaign","collection","heroes","chests","shop","missions","pass","trophies","career","friends"].forEach(function(t){
+  ["home","campaign","collection","heroes","chests","shop","missions","pass","trophies","career","items","friends"].forEach(function(t){
     $("tab-"+t).classList.toggle("hidden",t!==tab);
   });
   var btns=$("tabNav").querySelectorAll(".tab-btn");
@@ -120,23 +120,27 @@ function renderInventory(){
       ?'<button type="button" class="btn green" id="openCoreChoiceBtn">Abrir e escolher o elemento</button>'
       :'<p class="inventory-note">Nenhum guardado. Eles vêm de subir de arena, Passe, Trilha, Carreira e da loja.</p>')+
     '</div>'+
-    '<h3 class="inventory-section">🎒 Equipamentos do herói ('+equipItems.length+')</h3>'+
+    '<h3 class="inventory-section">🎒 Itens do herói ('+equipItems.length+'/300)</h3>'+
+    '<div class="inventory-grid">'+inventoryItemHTML("🔨","Material de forja",fmt(forgeMaterial()),forgeMaterial()>0?"has":"empty")+'</div>'+
+    '<button type="button" class="btn green inventory-items-btn" id="openHeroItemsBtn">🎒 Abrir itens do herói</button>'+
     (equipItems.length
       ?'<div class="inventory-grid">'+
         Object.keys(EQUIP_RARITIES).filter(function(r){
           return equipByRarity[r];
         }).map(function(r){
-          return inventoryItemHTML("🎒","Equipamento "+EQUIP_RARITIES[r].label,
+          return inventoryItemHTML("🎒","Itens",
             equipByRarity[r],"has");
         }).join("")+'</div>'+
         '<div class="inventory-equip-list">'+equipItems.map(function(it){
           return '<div class="inventory-equip r-'+it.rarity+'"><span>'+it.icon+
             '</span><span><b>'+it.name+'</b><small>'+
-            EQUIP_RARITIES[it.rarity].label+" · "+EQUIP_SLOTS[it.slot].label+
+            "Nv. "+it.level+" · "+EQUIP_SLOTS[it.slot].label+
             " · "+equipmentBonusText(it)+'</small></span></div>';
         }).join("")+'</div>'
-      :'<p class="inventory-note">Nenhum equipamento ainda — eles vêm de baús, missões e passe.</p>');
+      :'<p class="inventory-note">Nenhum item ainda — fabrique com 🔨 ou ganhe em baús e recompensas.</p>');
   $("inventoryBody").innerHTML=html;
+  var itemsBtn=$("openHeroItemsBtn");
+  if(itemsBtn)itemsBtn.addEventListener("click",function(){closeInventory();showTab("items");});
   var openBtn=$("openCoreChoiceBtn");
   if(openBtn)openBtn.addEventListener("click",function(){
     openCoreChoiceModal();
@@ -214,7 +218,7 @@ function openCoreChoiceModal(){
 })();
 
 function renderMeta(){
-  ensureProgression(); renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop(); renderMissions(); renderPass(); renderTrophyRoad(); if(window.renderCareer)renderCareer();
+  ensureProgression(); renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop(); renderMissions(); renderPass(); renderTrophyRoad(); if(window.renderHeroItems)renderHeroItems(); if(window.renderCareer)renderCareer();
 }
 
 /* ================= CAMPANHA ================= */

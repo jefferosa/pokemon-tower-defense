@@ -165,7 +165,7 @@ function importSave(code){
   /* Progressão nova: save antigo entra com inventário vazio,
      missões/passe do zero e arenas já alcançadas como premiadas —
      recursos, cartas, talentos, troféus e recorde preservados. */
-  META.equipment=state.equipment||{items:[],equipped:{},nextUid:1};
+  META.equipment=state.equipment||{items:[],equipped:{},nextUid:1,forge:0};
   META.missions=state.missions||null;
   META.battlePass=state.battlePass||null;
   META.arenaRewardsClaimed=Array.isArray(state.arenaRewardsClaimed)
@@ -237,7 +237,7 @@ function progressScore(state){
   });
   score+=Math.min(state.coreChoiceChests||0,100)*20;
   if(state.equipment&&Array.isArray(state.equipment.items))
-    score+=state.equipment.items.length*150;
+    score+=state.equipment.items.length*150+Math.min(state.equipment.forge||0,5000);
   if(state.battlePass)score+=Math.min(state.battlePass.xp||0,6000)/10;
   if(Array.isArray(state.decks))score+=state.decks.filter(function(d){return Array.isArray(d)&&d.length>=5;}).length*10;
   var eb=state.endlessBest||{};

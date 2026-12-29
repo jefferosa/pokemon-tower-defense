@@ -18,7 +18,7 @@ var META = {
   pvp: {trophies:0, wins:0, losses:0, best:0},
   /* Progressão: equipamentos do herói, missões, passe mensal e
      prêmios de arena já pagos (js/progression.js). */
-  equipment: {items:[], equipped:{}, nextUid:1},
+  equipment: {items:[], equipped:{}, nextUid:1, forge:0},
   missions: null,
   battlePass: null,
   arenaRewardsClaimed: [1],

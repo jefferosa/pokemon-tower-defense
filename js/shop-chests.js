@@ -226,8 +226,8 @@ function openChest(ch){
     }else if(rw.kind==="equipment"){
       d.innerHTML='<div class="reveal-emoji">'+rw.item.icon+'</div>'+
         '<div class="rname">'+rw.item.name+'</div>'+
-        '<div class="rqty">'+EQUIP_RARITIES[rw.item.rarity].label+' · '+EQUIP_SLOTS[rw.item.slot].label+'</div>'+
-        '<div class="stats">'+equipmentBonusText(rw.item)+' — equipe no detalhe do herói</div>';
+        '<div class="rqty">'+'Nv. '+rw.item.level+' · '+EQUIP_SLOTS[rw.item.slot].label+'</div>'+
+        '<div class="stats">'+equipmentBonusText(rw.item)+' — Menu → Itens do herói</div>';
     }else{
       if(rw.kind==="core"){
         d.innerHTML='<div class="reveal-cores">'+

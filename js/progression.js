@@ -4,40 +4,98 @@
    Gemas são os "cristais" do jogo: moeda única, prêmio de subir de
    arena, missões e passe; não caem mais com facilidade. */
 
-/* ================= EQUIPAMENTOS DO HERÓI =================
-   3 slots (arma, armadura/capa, acessório/amuleto), 4 raridades.
-   Bônus reais: dano da habilidade, recarga, crítico da habilidade,
-   dano/velocidade do time e mana inicial. Vêm de baús, missões e
-   passe — não de compra infinita. */
+/* ================= ITENS DE HERÓI (2.15) =================
+   Inventário próprio no molde pedido por Jefferson: item nasce
+   normalmente comum, sobe de nível com cópias iguais + material
+   de forja e, no nível máximo, sobe de raridade consumindo uma
+   cópia igual. 100 materiais + ouro fabricam um item aleatório.
+   Material vem de passe, trilha, carreira, missões e arenas.
+   Item de herói continua fora da loja. Tudo no save existente. */
 var EQUIP_SLOTS={
   weapon:{label:"Arma",icon:"🗡️"},
-  armor:{label:"Armadura / Capa",icon:"🛡️"},
-  accessory:{label:"Acessório / Amuleto",icon:"🔮"}
+  armor:{label:"Armadura",icon:"🛡️"},
+  accessory:{label:"Acessório",icon:"🔮"}
 };
 var EQUIP_RARITIES={
-  comum:{label:"Comum",mul:1},
-  raro:{label:"Raro",mul:1.8},
-  epico:{label:"Épico",mul:3},
-  lendario:{label:"Lendário",mul:4.6}
+  comum:{label:"Comum",mul:1,maxLevel:5,next:"raro"},
+  raro:{label:"Raro",mul:1.7,maxLevel:7,next:"epico"},
+  epico:{label:"Épico",mul:2.6,maxLevel:9,next:"lendario"},
+  lendario:{label:"Lendário",mul:3.8,maxLevel:10,next:null}
 };
-var EQUIP_NAMES={
-  weapon:["Espada do Treinador","Arco da Floresta","Cajado Elemental","Lança do Amanhecer","Varinha do Cristal"],
-  armor:["Capa do Cristal","Armadura de Kanto","Manto do Guardião","Escudo da Arena","Capa de Névoa"],
-  accessory:["Amuleto da Sorte","Pingente do Trovão","Anel do Alinhamento","Orbe do Herói","Medalhão da Liga"]
+var EQUIP_TYPES={
+  sword:{slot:"weapon",name:"Espada do Treinador",icon:"⚔️",bonuses:{abilityDmg:.07,crit:.03}},
+  bow:{slot:"weapon",name:"Arco da Floresta",icon:"🏹",bonuses:{abilityDmg:.055,crit:.05}},
+  spear:{slot:"weapon",name:"Lança do Amanhecer",icon:"🔱",bonuses:{abilityDmg:.065,teamRate:.012}},
+  staff:{slot:"weapon",name:"Cajado Elemental",icon:"🪄",bonuses:{abilityDmg:.06,cd:.025}},
+  wand:{slot:"weapon",name:"Varinha do Cristal",icon:"✨",bonuses:{abilityDmg:.045,cd:.035,crit:.02}},
+  warriorArmor:{slot:"armor",name:"Armadura de Kanto",icon:"🥋",bonuses:{cd:.035,teamDmg:.03,startMana:4}},
+  mageRobe:{slot:"armor",name:"Manto do Mago",icon:"🧥",bonuses:{cd:.05,teamRate:.015,startMana:6}},
+  cape:{slot:"armor",name:"Capa do Cristal",icon:"🌫️",bonuses:{teamDmg:.025,teamRate:.02,startMana:3}},
+  shield:{slot:"armor",name:"Escudo da Arena",icon:"🛡️",bonuses:{cd:.03,teamDmg:.035,startMana:5}},
+  amulet:{slot:"accessory",name:"Amuleto da Sorte",icon:"🍀",bonuses:{crit:.035,teamRate:.015}},
+  ring:{slot:"accessory",name:"Anel do Alinhamento",icon:"💍",bonuses:{cd:.03,crit:.02}},
+  medal:{slot:"accessory",name:"Medalhão da Liga",icon:"🏅",bonuses:{teamDmg:.03,teamRate:.015}},
+  orb:{slot:"accessory",name:"Orbe do Herói",icon:"🔮",bonuses:{abilityDmg:.035,startMana:6}}
 };
-var EQUIP_ICONS={
-  weapon:["⚔️","🏹","🪄","🔱","✨"],
-  armor:["🧥","🛡️","🥋","🪖","🌫️"],
-  accessory:["🍀","⚡","💍","🔮","🏅"]
+/* Compatibilidade com nomes do sistema antigo. */
+var EQUIP_LEGACY_TYPES={
+  "Espada do Treinador":"sword","Arco da Floresta":"bow",
+  "Cajado Elemental":"staff","Lança do Amanhecer":"spear",
+  "Varinha do Cristal":"wand","Capa do Cristal":"cape",
+  "Armadura de Kanto":"warriorArmor","Manto do Guardião":"mageRobe",
+  "Escudo da Arena":"shield","Capa de Névoa":"cape",
+  "Amuleto da Sorte":"amulet","Pingente do Trovão":"amulet",
+  "Anel do Alinhamento":"ring","Orbe do Herói":"orb",
+  "Medalhão da Liga":"medal"
 };
-function emptyEquipment(){return {items:[],equipped:{},nextUid:1};}
+var EQUIP_FORGE_CRAFT={material:100,gold:5000};
+/* Custos por raridade: nível = cópias iguais + material;
+   raridade = nível máximo + 1 cópia igual + material + ouro. */
+var EQUIP_UPGRADE_COSTS={
+  comum:{copies:[1,1,2,2],forge:[10,15,25,40],rarityForge:50,rarityGold:5000},
+  raro:{copies:[1,1,2,2,3,3],forge:[20,30,45,65,90,120],rarityForge:100,rarityGold:15000},
+  epico:{copies:[1,2,2,3,3,4,4,5],forge:[40,60,85,115,150,190,240,300],rarityForge:200,rarityGold:40000},
+  lendario:{copies:[1,1,2,2,3,3,4,4,5],forge:[60,90,130,180,240,310,390,480,580]}
+};
+function emptyEquipment(){return {items:[],equipped:{},nextUid:1,forge:0};}
+function equipmentType(it){return it&&EQUIP_TYPES[it.type]?EQUIP_TYPES[it.type]:null;}
+function equipmentBonusesFor(type,rarity,level){
+  var def=EQUIP_TYPES[type], out={abilityDmg:0,cd:0,crit:0,teamDmg:0,teamRate:0,startMana:0};
+  if(!def)return out;
+  var mul=(EQUIP_RARITIES[rarity]||EQUIP_RARITIES.comum).mul*
+    (1+0.08*(Math.max(1,level|0||1)-1));
+  Object.keys(def.bonuses).forEach(function(k){
+    out[k]=k==="startMana"?Math.round(def.bonuses[k]*mul):
+      +(def.bonuses[k]*mul).toFixed(4);
+  });
+  return out;
+}
+function syncEquipmentItem(it){
+  var def=equipmentType(it); if(!def)return null;
+  it.slot=def.slot; it.name=def.name; it.icon=def.icon;
+  it.level=Math.min(EQUIP_RARITIES[it.rarity].maxLevel,Math.max(1,it.level|0||1));
+  it.bonuses=equipmentBonusesFor(it.type,it.rarity,it.level);
+  return it;
+}
 function ensureEquipment(){
   if(!META.equipment||typeof META.equipment!=="object")META.equipment=emptyEquipment();
   var eq=META.equipment;
   if(!Array.isArray(eq.items))eq.items=[];
   if(!eq.equipped||typeof eq.equipped!=="object")eq.equipped={};
+  eq.forge=Math.max(0,eq.forge|0);
+  /* Migração sem perda: item antigo vira o tipo equivalente, na
+     mesma raridade e num nível inicial que preserva/aprimora o
+     bônus antigo; equipado continua equipado. */
   eq.items=eq.items.filter(function(it){
-    return it&&it.uid&&EQUIP_SLOTS[it.slot]&&EQUIP_RARITIES[it.rarity]&&it.bonuses;
+    if(!it||!it.uid||!EQUIP_RARITIES[it.rarity])return false;
+    if(!EQUIP_TYPES[it.type]){
+      it.type=EQUIP_LEGACY_TYPES[it.name]||
+        Object.keys(EQUIP_TYPES).filter(function(t){
+          return EQUIP_TYPES[t].slot===it.slot;
+        })[0];
+      it.level={comum:1,raro:2,epico:3,lendario:4}[it.rarity]||1;
+    }
+    return !!syncEquipmentItem(it);
   });
   eq.nextUid=Math.max(1,eq.nextUid|0||1);
   eq.items.forEach(function(it){eq.nextUid=Math.max(eq.nextUid,(it.uid|0)+1);});
@@ -57,50 +115,58 @@ function equipmentByUid(uid){
   return META.equipment.items.filter(function(it){return it.uid===uid;})[0]||null;
 }
 function rollEquipmentRarity(boost){
-  var r=Math.random(), b=boost||0;
-  if(r<0.02+b*0.03)return "lendario";
-  if(r<0.14+b*0.12)return "epico";
-  if(r<0.48+b*0.10)return "raro";
+  /* Normalmente comum; baú melhor só aumenta um pouco a chance. */
+  var r=Math.random(), b=Math.max(0,boost||0);
+  if(r<0.002+b*0.004)return "lendario";
+  if(r<0.020+b*0.025)return "epico";
+  if(r<0.100+b*0.070)return "raro";
   return "comum";
 }
-function makeEquipment(slot,rarity,seedHint){
-  slot=EQUIP_SLOTS[slot]?slot:pick(Object.keys(EQUIP_SLOTS));
-  rarity=EQUIP_RARITIES[rarity]?rarity:rollEquipmentRarity(0);
-  var mul=EQUIP_RARITIES[rarity].mul;
-  var names=EQUIP_NAMES[slot], icons=EQUIP_ICONS[slot];
-  var idx=Math.abs((seedHint||0)+Math.floor(Math.random()*names.length))%names.length;
-  var bonuses={abilityDmg:0,cd:0,crit:0,teamDmg:0,teamRate:0,startMana:0};
-  if(slot==="weapon"){
-    bonuses.abilityDmg=+(0.07*mul).toFixed(3);
-    bonuses.crit=+(0.03*mul).toFixed(3);
-  }else if(slot==="armor"){
-    bonuses.cd=+(0.04*mul).toFixed(3);
-    bonuses.teamDmg=+(0.025*mul).toFixed(3);
-    bonuses.startMana=Math.round(4*mul);
-  }else{
-    bonuses.crit=+(0.025*mul).toFixed(3);
-    bonuses.teamRate=+(0.02*mul).toFixed(3);
-    bonuses.cd=+(0.02*mul).toFixed(3);
+function makeEquipment(slot,rarity,seedHint,type){
+  var types=Object.keys(EQUIP_TYPES).filter(function(t){
+    return !slot||EQUIP_TYPES[t].slot===slot;
+  });
+  if(!EQUIP_TYPES[type]){
+    var idx=seedHint==null?Math.floor(Math.random()*types.length):
+      Math.abs(seedHint+Math.floor(Math.random()*types.length))%types.length;
+    type=types[idx];
   }
-  return {slot:slot,rarity:rarity,name:names[idx],icon:icons[idx],bonuses:bonuses};
+  rarity=EQUIP_RARITIES[rarity]?rarity:"comum";
+  return syncEquipmentItem({type:type,slot:EQUIP_TYPES[type].slot,
+    rarity:rarity,level:1,name:EQUIP_TYPES[type].name,
+    icon:EQUIP_TYPES[type].icon,bonuses:{}});
 }
 function grantEquipment(item){
   ensureEquipment();
   var it=item||makeEquipment();
+  if(!EQUIP_TYPES[it.type])it=makeEquipment(it.slot,it.rarity);
+  syncEquipmentItem(it);
   it.uid=META.equipment.nextUid++;
   META.equipment.items.push(it);
   return it;
 }
+function grantForgeMaterial(qty){
+  ensureEquipment();
+  META.equipment.forge+=Math.max(0,qty|0);
+  return META.equipment.forge;
+}
+function forgeMaterial(){ensureEquipment();return META.equipment.forge;}
 function equippedItem(heroId,slot){
   ensureEquipment();
   var load=META.equipment.equipped[heroId]||{};
   return load[slot]?equipmentByUid(load[slot]):null;
 }
+function equipmentOwner(uid){
+  ensureEquipment();
+  return HEROES.filter(function(h){
+    var load=META.equipment.equipped[h.id]||{};
+    return Object.keys(load).some(function(slot){return load[slot]===uid;});
+  })[0]||null;
+}
 function equipItem(heroId,uid){
   ensureEquipment();
   var it=equipmentByUid(uid);
   if(!it)return false;
-  /* Um item só fica equipado num herói por vez. */
   HEROES.forEach(function(h){
     var load=META.equipment.equipped[h.id]||{};
     if(load[it.slot]===uid)delete load[it.slot];
@@ -113,6 +179,69 @@ function unequipItem(heroId,slot){
   ensureEquipment();
   if(META.equipment.equipped[heroId])delete META.equipment.equipped[heroId][slot];
 }
+function equipmentCopies(it){
+  ensureEquipment();
+  if(!it)return [];
+  return META.equipment.items.filter(function(x){
+    return x.uid!==it.uid&&x.type===it.type&&x.rarity===it.rarity&&
+      !equipmentOwner(x.uid);
+  }).sort(function(a,b){return a.level-b.level||a.uid-b.uid;});
+}
+function equipmentLevelCost(it){
+  if(!it||it.level>=EQUIP_RARITIES[it.rarity].maxLevel)return null;
+  var table=EQUIP_UPGRADE_COSTS[it.rarity], i=it.level-1;
+  return {copies:table.copies[i],forge:table.forge[i]};
+}
+function equipmentRarityCost(it){
+  if(!it||!EQUIP_RARITIES[it.rarity].next)return null;
+  var table=EQUIP_UPGRADE_COSTS[it.rarity];
+  return {copies:1,forge:table.rarityForge,gold:table.rarityGold,
+    next:EQUIP_RARITIES[it.rarity].next};
+}
+function consumeEquipmentCopies(it,qty){
+  var copies=equipmentCopies(it).slice(0,qty);
+  if(copies.length<qty)return false;
+  var remove={}; copies.forEach(function(x){remove[x.uid]=true;});
+  META.equipment.items=META.equipment.items.filter(function(x){return !remove[x.uid];});
+  return true;
+}
+function upgradeEquipmentLevel(uid){
+  var it=equipmentByUid(uid), cost=equipmentLevelCost(it);
+  if(!it||!cost)return {ok:false,reason:"Nível máximo desta raridade."};
+  if(equipmentCopies(it).length<cost.copies)
+    return {ok:false,reason:"Faltam cópias iguais."};
+  if(forgeMaterial()<cost.forge)return {ok:false,reason:"Falta material de forja."};
+  consumeEquipmentCopies(it,cost.copies);
+  META.equipment.forge-=cost.forge;
+  it.level++; syncEquipmentItem(it);
+  return {ok:true,item:it,cost:cost};
+}
+function upgradeEquipmentRarity(uid){
+  var it=equipmentByUid(uid), cost=equipmentRarityCost(it);
+  if(!it||!cost)return {ok:false,reason:"Já é lendário."};
+  if(it.level<EQUIP_RARITIES[it.rarity].maxLevel)
+    return {ok:false,reason:"Deixe no nível máximo primeiro."};
+  if(equipmentCopies(it).length<cost.copies)
+    return {ok:false,reason:"Precisa de outra cópia igual."};
+  if(forgeMaterial()<cost.forge)return {ok:false,reason:"Falta material de forja."};
+  if(META.coins<cost.gold)return {ok:false,reason:"Falta ouro."};
+  consumeEquipmentCopies(it,cost.copies);
+  META.equipment.forge-=cost.forge; META.coins-=cost.gold;
+  it.rarity=cost.next; it.level=1; syncEquipmentItem(it);
+  return {ok:true,item:it,cost:cost};
+}
+function craftEquipment(){
+  ensureEquipment();
+  if(META.equipment.forge<EQUIP_FORGE_CRAFT.material)
+    return {ok:false,reason:"Precisa de 100 materiais de forja."};
+  if(META.coins<EQUIP_FORGE_CRAFT.gold)return {ok:false,reason:"Falta ouro."};
+  META.equipment.forge-=EQUIP_FORGE_CRAFT.material;
+  META.coins-=EQUIP_FORGE_CRAFT.gold;
+  var r=Math.random();
+  var rarity=r<0.002?"lendario":r<0.020?"epico":r<0.100?"raro":"comum";
+  var it=grantEquipment(makeEquipment(null,rarity));
+  return {ok:true,item:it};
+}
 function heroEquipmentBonuses(heroId){
   ensureEquipment();
   var out={abilityDmg:0,cd:0,crit:0,teamDmg:0,teamRate:0,startMana:0,items:[]};
@@ -124,6 +253,7 @@ function heroEquipmentBonuses(heroId){
       if(k!=="items"&&it.bonuses[k])out[k]+=it.bonuses[k];
     });
   });
+  out.abilityDmg=Math.min(0.75,out.abilityDmg);
   out.cd=Math.min(0.35,out.cd);
   out.crit=Math.min(0.45,out.crit);
   out.teamDmg=Math.min(0.25,out.teamDmg);
@@ -142,11 +272,11 @@ function equipmentBonusText(it){
   return parts.join(" · ");
 }
 function equipmentLabel(it){
-  return it?it.icon+" "+it.name+" ("+EQUIP_RARITIES[it.rarity].label+")":"—";
+  return it?it.icon+" "+it.name+" Nv. "+it.level:"—";
 }
 
 /* ================= RECOMPENSAS GENÉRICAS =================
-   kind: coins|gems|core|coreChoice|card|heroCopies|equipment|chest
+   kind: coins|gems|core|coreChoice|card|heroCopies|equipment|forge|chest
    Retorna texto curto do que foi entregue. */
 function rewardText(rw){
   if(!rw)return "";
@@ -159,8 +289,9 @@ function rewardText(rw){
     case "card":return "🎴 "+formatNumber(rw.qty)+" cópias ("+RARITY_LABEL[rw.rarity||"comum"]+")";
     case "cardSpecific":return "👑 "+SPECIES[rw.idx].names[0]+" ×"+rw.qty+" (carta lendária — já vem no Nv. "+LEGENDARY_START_LEVEL+"!)";
     case "heroCopies":return (rw.rarity?heroRarity({rarity:rw.rarity}).icon+" ":"⭐ ")+rw.qty+" cópias de herói"+(rw.rarity?" "+RARITY_LABEL[rw.rarity].toLowerCase():"");
-    case "equipment":return "🎒 Equipamento "+EQUIP_RARITIES[rw.rarity||"comum"].label+
+    case "equipment":return "🎒 Item de herói"+
       (rw.slot?" · "+EQUIP_SLOTS[rw.slot].label:"");
+    case "forge":return "🔨 "+rw.qty+" material de forja";
     case "chest":return "🧰 "+(rw.name||"Baú");
     case "legendaryChest":return "👑 Baú de carta lendária (Arena "+rw.arenaN+")";
     default:return rw.label||"Recompensa";
@@ -231,6 +362,10 @@ function grantReward(rw){
     var st=META.heroes[h.id];
     if(!st.unlocked){st.unlocked=true;return heroRarity(h).icon+" "+heroRarityText(h)+" "+h.name+" desbloqueado!";}
     st.copies+=rw.qty;return heroRarity(h).icon+" "+h.name+" ×"+rw.qty+" cópias";
+  }
+  if(rw.kind==="forge"){
+    grantForgeMaterial(rw.qty);
+    return "🔨 +"+rw.qty+" material de forja (você tem "+forgeMaterial()+")";
   }
   if(rw.kind==="equipment"){
     var it=grantEquipment(makeEquipment(rw.slot,rw.rarity,rw.seedHint));
@@ -307,6 +442,7 @@ function rewardIcon(rw){
     case "legendaryChest":return "👑";
     case "cardSpecific":return "👑";
     case "equipment":return "🎒";
+    case "forge":return "🔨";
     case "chest":return rw.chestId==="mestre"?"👑":rw.chestId==="grande"?"🎁":"🧰";
     case "heroCopies":return rw.rarity?heroRarity({rarity:rw.rarity}).icon:"⭐";
     case "card":return rw.rarity==="lendario"?"👑":rw.rarity==="epico"?"🔮":
@@ -319,7 +455,7 @@ function rewardRarityClass(rw){
   if(rw.kind==="legendaryChest"||rw.kind==="cardSpecific")return "lendario";
   if(rw.kind==="chest")return rw.chestId==="mestre"?"lendario":
     rw.chestId==="grande"?"epico":"raro";
-  if(rw.kind==="gems")return "raro";
+  if(rw.kind==="gems"||rw.kind==="forge")return "raro";
   if(rw.kind==="core"||rw.kind==="coreChoice"||rw.kind==="shards")return "epico";
   return rw.rarity||"comum";
 }
@@ -337,9 +473,9 @@ function rewardDescription(rw){
       LEGENDARY_START_LEVEL+" ao ser adquirida.";
     case "heroCopies":return "Cópias de herói"+(rw.rarity?" "+RARITY_LABEL[rw.rarity].toLowerCase():"")+
       " para desbloquear ou subir o nível do herói.";
-    case "equipment":return "Equipamento "+EQUIP_RARITIES[rw.rarity||"comum"].label+
-      " do herói"+(rw.slot?" ("+EQUIP_SLOTS[rw.slot].label+")":"")+
-      ", com bônus reais na habilidade e no time. Equipe no detalhe do herói.";
+    case "equipment":return "Item de herói"+(rw.slot?" ("+EQUIP_SLOTS[rw.slot].label+")":"")+
+      ". Equipe e melhore em Menu → Itens do herói.";
+    case "forge":return "Material para fabricar item aleatório (100 + ouro) e subir nível/raridade dos itens do herói.";
     case "chest":return (rw.name||"Baú")+" aberto na hora do resgate, com cartas"+
       (rw.chestId==="poke"?" e chance de equipamento.":" , equipamento provável e chances melhores de raridade.");
     case "legendaryChest":return "Uma carta lendária aleatória entre as liberadas na Arena "+
@@ -349,7 +485,7 @@ function rewardDescription(rw){
   }
 }
 function rewardIsBig(rw){
-  return !!rw&&(["legendaryChest","cardSpecific","equipment","core","coreChoice","shards"].indexOf(rw.kind)>=0||
+  return !!rw&&(["legendaryChest","cardSpecific","equipment","forge","core","coreChoice","shards"].indexOf(rw.kind)>=0||
     (rw.kind==="chest"&&rw.chestId!=="poke")||
     (rw.kind==="heroCopies"&&(rw.rarity==="epico"||rw.rarity==="lendario"))||
     (rw.kind==="gems"&&rw.qty>=15));
@@ -436,7 +572,7 @@ var MISSION_POOL=[
   {id:"summon25",event:"summon",target:25,icon:"🎴",label:"Invoque 25 Pokémon",xp:25,reward:{kind:"coins",qty:800}},
   {id:"merge8",event:"merge",target:8,icon:"🔀",label:"Funda 8 vezes (arrastando)",xp:35,reward:{kind:"card",rarity:"comum",qty:300}},
   {id:"hero3",event:"heroAbility",target:3,icon:"⭐",label:"Ative a habilidade do herói 3 vezes",xp:30,reward:{kind:"coins",qty:900}},
-  {id:"waves15",event:"coopWaves",target:15,icon:"🤝",label:"Sobreviva a 15 ondas no Cooperativo",xp:40,reward:{kind:"equipment",rarity:"comum"}},
+  {id:"waves15",event:"coopWaves",target:15,icon:"🤝",label:"Sobreviva a 15 ondas no Cooperativo",xp:40,reward:{kind:"forge",qty:25}},
   {id:"coop1",event:"coopFloor",target:1,icon:"🏰",label:"Vença 1 andar do Cooperativo",xp:40,reward:{kind:"coins",qty:2000}},
   {id:"chest1",event:"chestOpened",target:1,icon:"🧰",label:"Abra 1 baú",xp:20,reward:{kind:"coins",qty:700}},
   {id:"upgrade2",event:"cardUpgrade",target:2,icon:"⬆️",label:"Atualize cartas/herói 2 vezes",xp:30,reward:{kind:"card",rarity:"raro",qty:100}},
@@ -445,7 +581,7 @@ var MISSION_POOL=[
 var WEEKLY_MISSIONS=[
   {id:"w-play15",event:"battlePlayed",target:15,icon:"⚔️",label:"Jogue 15 batalhas na semana",xp:120,reward:{kind:"coins",qty:6000}},
   {id:"w-pvp5",event:"pvpWon",target:5,icon:"👑",label:"Vença 5 PvP ranqueados",xp:160,reward:{kind:"gems",qty:18}},
-  {id:"w-merge40",event:"merge",target:40,icon:"🔀",label:"Funda 40 vezes na semana",xp:120,reward:{kind:"equipment",rarity:"raro"}},
+  {id:"w-merge40",event:"merge",target:40,icon:"🔀",label:"Funda 40 vezes na semana",xp:120,reward:{kind:"forge",qty:60}},
   {id:"w-hero15",event:"heroAbility",target:15,icon:"⭐",label:"Ative a habilidade do herói 15 vezes",xp:110,reward:{kind:"card",rarity:"epico",qty:40}},
   {id:"w-waves60",event:"coopWaves",target:60,icon:"🤝",label:"Sobreviva a 60 ondas no Cooperativo",xp:150,reward:{kind:"core",qty:1}},
   {id:"w-coop5",event:"coopFloor",target:5,icon:"🏰",label:"Vença 5 andares do Cooperativo",xp:140,reward:{kind:"coins",qty:9000}},
@@ -570,6 +706,7 @@ function passRewardsForMonth(monthKey){
       qty:level>=18?30+Math.floor(rng()*3)*10:120+Math.floor(rng()*5)*20}];
     else if(level%7===0)rw=[{kind:"heroCopies",rarity:"raro",qty:2}];
     else rw=[{kind:"coins",qty:1000+level*250+Math.floor(rng()*10)*100}];
+    if(level%3===0)rw.push({kind:"forge",qty:20+level*2});
     out.push({level:level,rewards:rw});
   }
   return out;
@@ -632,14 +769,16 @@ function arenaReward(arenaN){
     {kind:"coins",qty:20000},
     {kind:"gems",qty:20},
     {kind:"core",qty:1},
-    {kind:"equipment",rarity:"epico",seedHint:arenaN}
+    {kind:"equipment",rarity:"epico",seedHint:arenaN},
+    {kind:"forge",qty:80}
   ];
   var rw=[
     {kind:"coins",qty:arenaN*2500},
     {kind:"gems",qty:10+arenaN*5},
     {kind:"coreChoice",qty:Math.max(1,Math.floor(arenaN/2))},
     {kind:"equipment",rarity:arenaN>=9?"epico":arenaN>=6?"raro":"comum",
-     seedHint:arenaN}
+     seedHint:arenaN},
+    {kind:"forge",qty:25+arenaN*10}
   ];
   /* Herói por arena: raro na 3, épico na 6 e lendário só na 10. */
   if(arenaN===3)rw.push({kind:"heroCopies",rarity:"raro",qty:1});
@@ -837,6 +976,113 @@ function scrollPassToCurrent(){
   if(!el||!cur)return;
   var delta=cur.getBoundingClientRect().top-el.getBoundingClientRect().top;
   el.scrollTop=Math.max(0,el.scrollTop+delta-Math.round(el.clientHeight*0.35));
+}
+
+/* ================= TELA: ITENS DO HERÓI ================= */
+var heroItemsFilter="all", heroItemsSelected=null;
+function heroItemProgress(it){
+  var copies=equipmentCopies(it).length, cost=equipmentLevelCost(it);
+  if(cost)return {have:copies,need:cost.copies,label:copies+"/"+cost.copies,
+    ready:copies>=cost.copies&&forgeMaterial()>=cost.forge};
+  var rc=equipmentRarityCost(it);
+  if(rc)return {have:copies,need:1,label:copies+"/1",
+    ready:copies>=1&&forgeMaterial()>=rc.forge&&META.coins>=rc.gold};
+  return {have:copies,need:0,label:"MAX",ready:false};
+}
+function renderHeroItems(){
+  var el=$("heroItemsBody"); if(!el)return;
+  ensureEquipment();
+  var items=META.equipment.items.slice().sort(function(a,b){
+    var order={lendario:0,epico:1,raro:2,comum:3};
+    return (equipmentOwner(b.uid)?1:0)-(equipmentOwner(a.uid)?1:0)||
+      order[a.rarity]-order[b.rarity]||b.level-a.level||a.name.localeCompare(b.name);
+  }).filter(function(it){return heroItemsFilter==="all"||it.slot===heroItemsFilter;});
+  if(!items.some(function(it){return it.uid===heroItemsSelected;}))
+    heroItemsSelected=items.length?items[0].uid:null;
+  var sel=heroItemsSelected?equipmentByUid(heroItemsSelected):null;
+  var hero=heroById(META.heroId), owner=sel?equipmentOwner(sel.uid):null;
+  var levelCost=sel?equipmentLevelCost(sel):null;
+  var rarityCost=sel?equipmentRarityCost(sel):null;
+  var detail="";
+  if(sel){
+    detail='<div class="hero-item-detail r-'+sel.rarity+'">'+
+      '<span class="hero-item-detail-icon">'+sel.icon+'</span><div class="hero-item-detail-main">'+
+      '<b>'+sel.name+' · Nv. '+sel.level+'</b>'+
+      '<span>'+equipmentBonusText(sel)+'</span>'+
+      '<span>'+(owner?"✓ "+owner.name:"Não equipado")+'</span></div>'+
+      '<div class="hero-item-actions">'+
+      (owner&&owner.id===hero.id
+        ?'<button type="button" class="btn small secondary" data-item-unequip="1">Tirar</button>'
+        :'<button type="button" class="btn small green" data-item-equip="1">Equipar em '+hero.name+'</button>')+
+      (levelCost?'<button type="button" class="btn small" data-item-level="1"'+
+        (heroItemProgress(sel).ready?"":" disabled")+'>⬆ Nv. '+(sel.level+1)+
+        ' · ×'+levelCost.copies+' · 🔨'+levelCost.forge+'</button>':"")+
+      (!levelCost&&rarityCost?'<button type="button" class="btn small gold" data-item-rarity="1"'+
+        (heroItemProgress(sel).ready?"":" disabled")+'>⬆ Raridade · ×1 · 🔨'+
+        rarityCost.forge+' · 🪙'+formatNumber(rarityCost.gold)+'</button>':"")+
+      '</div></div>';
+  }
+  el.innerHTML=
+    '<div class="hero-items-top"><b>Itens: '+META.equipment.items.length+'/300</b>'+
+    '<span>🔨 '+formatNumber(forgeMaterial())+'</span><span>🪙 '+formatNumber(META.coins)+'</span>'+
+    '<button type="button" class="btn small green" id="craftEquipmentBtn"'+
+    (forgeMaterial()>=EQUIP_FORGE_CRAFT.material&&META.coins>=EQUIP_FORGE_CRAFT.gold?"":" disabled")+
+    '>🔨 Fabricar · 100 + 🪙'+formatNumber(EQUIP_FORGE_CRAFT.gold)+'</button></div>'+
+    '<div class="hero-items-filters">'+
+    [["all","Todos"],["weapon","🗡️"],["armor","🛡️"],["accessory","🔮"]].map(function(f){
+      return '<button type="button" class="hero-items-filter'+(heroItemsFilter===f[0]?" on":"")+
+        '" data-item-filter="'+f[0]+'">'+f[1]+'</button>';
+    }).join("")+'</div>'+detail+
+    (items.length?'<div class="hero-items-grid">'+items.map(function(it){
+      var pr=heroItemProgress(it), eq=!!equipmentOwner(it.uid);
+      var max=it.level>=EQUIP_RARITIES[it.rarity].maxLevel;
+      return '<button type="button" class="hero-item-card r-'+it.rarity+
+        (it.uid===heroItemsSelected?" selected":"")+'" data-item-uid="'+it.uid+'"'+
+        ' aria-label="'+it.name+' nível '+it.level+'">'+
+        '<span class="hero-item-gem">◆</span>'+
+        '<span class="hero-item-icon">'+it.icon+'</span>'+
+        (eq?'<span class="hero-item-equipped">✓</span>':"")+
+        '<span class="hero-item-level">'+(max&&!EQUIP_RARITIES[it.rarity].next?"MAX":"Nv. "+it.level)+'</span>'+
+        '<span class="hero-item-progress'+(pr.ready?" ready":"")+'">⬆ '+pr.label+'</span></button>';
+    }).join("")+'</div>'
+    :'<p class="prog-note">Nenhum item ainda. Fabrique com 🔨 ou ganhe em baús e recompensas.</p>');
+  el.querySelectorAll("[data-item-filter]").forEach(function(b){
+    b.addEventListener("click",function(){heroItemsFilter=b.getAttribute("data-item-filter");renderHeroItems();});
+  });
+  el.querySelectorAll("[data-item-uid]").forEach(function(b){
+    b.addEventListener("click",function(){heroItemsSelected=+b.getAttribute("data-item-uid");renderHeroItems();});
+  });
+  var craft=$("craftEquipmentBtn");
+  if(craft)craft.addEventListener("click",function(){
+    var res=craftEquipment();
+    if(res.ok){heroItemsSelected=res.item.uid;toast("🔨 "+equipmentLabel(res.item));sfx("chest");}
+    else toast("🔨 "+res.reason);
+    renderMeta();SaveManager.persistLocal();
+  });
+  var eqBtn=el.querySelector("[data-item-equip]");
+  if(eqBtn)eqBtn.addEventListener("click",function(){
+    if(sel&&equipItem(hero.id,sel.uid)){toast("🎒 Equipado em "+hero.name);sfx("coin");}
+    renderMeta();SaveManager.persistLocal();
+  });
+  var unBtn=el.querySelector("[data-item-unequip]");
+  if(unBtn)unBtn.addEventListener("click",function(){
+    if(sel)unequipItem(hero.id,sel.slot);
+    renderMeta();SaveManager.persistLocal();
+  });
+  var lvBtn=el.querySelector("[data-item-level]");
+  if(lvBtn)lvBtn.addEventListener("click",function(){
+    var res=upgradeEquipmentLevel(sel.uid);
+    toast(res.ok?"⬆ "+equipmentLabel(res.item):"⬆ "+res.reason);
+    if(res.ok)sfx("chest");
+    renderMeta();SaveManager.persistLocal();
+  });
+  var raBtn=el.querySelector("[data-item-rarity]");
+  if(raBtn)raBtn.addEventListener("click",function(){
+    var res=upgradeEquipmentRarity(sel.uid);
+    toast(res.ok?"⬆ "+equipmentLabel(res.item):"⬆ "+res.reason);
+    if(res.ok)sfx("chest");
+    renderMeta();SaveManager.persistLocal();
+  });
 }
 function progressionBadges(){
   ensureProgression();

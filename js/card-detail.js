@@ -515,8 +515,8 @@ var CardDetail={
           'A força sobe com a raridade: comum &lt; raro &lt; épico &lt; lendário.</p>'+
           '<p>'+heroObtainText(d.hero)+'</p>'+
           (d.hero.weapon?'<p>Arma do herói: <b>'+d.hero.weapon+'</b>.</p>':""),true)+
-         expandBoxHTML("🎒 Equipamentos do herói",
-          '<p>Arma, armadura/capa e acessório/amuleto fortalecem a habilidade (dano, crítico, recarga) e o time. Veja, compare e equipe na aba <b>🎒 Equip.</b> — itens vêm de baús, missões e passe.</p>',true)
+         expandBoxHTML("🎒 Itens do herói",
+          '<p>Equipe e melhore em <b>Menu → Itens do herói</b>. Nível usa cópias iguais + 🔨; raridade exige nível máximo + outra cópia igual.</p>',true)
         :expandBoxHTML("🔀 Evolução / papel e fusão",
           '<p>'+d.evo+'</p>'+
           '<p>'+fusionText()+'</p>'+
@@ -778,37 +778,12 @@ var CardDetail={
         (it?'<button type="button" class="btn small secondary equip-btn" data-unequip="'+slot+'">Tirar</button>':"")+
         '</div>';
     }).join("");
-    var items=META.equipment.items.slice().sort(function(a,b){
-      var order={lendario:0,epico:1,raro:2,comum:3};
-      return order[a.rarity]-order[b.rarity]||a.slot.localeCompare(b.slot);
-    });
-    var inventory=items.length?items.map(function(it){
-      var current=equippedItem(hero.id,it.slot);
-      var isOn=current&&current.uid===it.uid;
-      var owner=HEROES.filter(function(h){
-        var e=equippedItem(h.id,it.slot);return e&&e.uid===it.uid;
-      })[0];
-      var compare=current&&!isOn
-        ?"Trocar por: "+equipmentLabel(current)+" ("+equipmentBonusText(current)+")"
-        :owner&&owner.id!==hero.id?"Equipado em "+owner.name+" — equipar aqui move o item":"";
-      return '<div class="equip-item r-'+it.rarity+(isOn?" on":"")+'">'+
-        '<span class="equip-slot-icon">'+it.icon+'</span>'+
-        '<div class="equip-slot-main"><b>'+it.name+'</b>'+
-        '<span>'+EQUIP_RARITIES[it.rarity].label+' · '+EQUIP_SLOTS[it.slot].label+'</span>'+
-        '<span class="equip-bonus">'+equipmentBonusText(it)+'</span>'+
-        (compare?'<span class="equip-compare">'+compare+'</span>':"")+'</div>'+
-        (isOn?'<span class="mission-state">✓ Equipado</span>'
-          :'<button type="button" class="btn small green equip-btn" data-equip="'+it.uid+'">Equipar</button>')+
-        '</div>';
-    }).join("")
-      :'<p class="detail-up-note">Inventário vazio. Equipamentos vêm de <b>baús</b>, <b>missões</b> e do <b>Passe de Batalha</b> — não de compra infinita.</p>';
     return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
-        '<h2>🎒 Equipamentos</h2><p>'+d.name+' · arma, capa e amuleto</p></div></div>'+
+        '<h2>🎒 Itens</h2><p>'+d.name+'</p></div></div>'+
       '<p class="path-note">Bônus atuais: <b>'+
       (eq.items.length?equipmentBonusText({bonuses:eq}):"nenhum")+
-      '</b>. Equipamentos fortalecem a habilidade e o time na batalha.</p>'+
-      slots+
-      '<h3 class="prog-head">Inventário ('+items.length+')</h3>'+inventory+
+      '</b></p>'+slots+
+      '<button type="button" class="btn green" data-open-hero-items="1">🎒 Abrir itens do herói</button>'+
       this.actionsHTML(d);
   },
   render:function(){
@@ -930,6 +905,9 @@ var CardDetail={
       });
     });
 
+    $("cardDetailBody").querySelectorAll("[data-open-hero-items]").forEach(function(b){
+      b.addEventListener("click",function(){self.close();showTab("items");});
+    });
     $("cardDetailBody").querySelectorAll("[data-hero-skill]").forEach(function(b){
       b.addEventListener("click",function(){
         self.selectedHeroSkill=+b.getAttribute("data-hero-skill")||0;

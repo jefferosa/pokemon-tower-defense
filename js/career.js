@@ -48,7 +48,7 @@ function careerMissionReward(chapter,index){
     case 1:return [{kind:"card",rarity:c>=5?"epico":"raro",qty:c>=5?30:120+Math.floor(c/2)*20}];
     case 2:return [{kind:"gems",qty:4+Math.floor(c/2)}];
     case 3:return [{kind:"coins",qty:2000+c*500},{kind:"card",rarity:"comum",qty:250+c*50}];
-    case 4:return [{kind:"equipment",rarity:c>=7?"epico":c>=3?"raro":"comum",seedHint:c*10+i}];
+    case 4:return [{kind:"forge",qty:35+c*10+i*3}];
     default:return c>=4&&i>=6
       ?[{kind:"core",qty:1},{kind:"coins",qty:2000+c*500}]
       :[{kind:"chest",chestId:c>=6?"grande":"poke",name:c>=6?"Grande Baú":"Poké Baú"}];
@@ -63,11 +63,11 @@ function careerFinalReward(chapter){
   }
   switch(chapter%5){
     case 1:return [{kind:"chest",chestId:"grande",name:"Grande Baú"},{kind:"gems",qty:8+chapter}];
-    case 2:return [{kind:"equipment",rarity:chapter>=7?"epico":"raro",seedHint:chapter*31},
+    case 2:return [{kind:"forge",qty:80+chapter*15},
       {kind:"gems",qty:10+chapter}];
     case 3:return [{kind:"coreChoice",qty:2+Math.floor(chapter/4)},{kind:"coins",qty:10000+chapter*1000}];
     case 4:return [{kind:"chest",chestId:"mestre",name:"Baú Mestre"}];
-    default:return [{kind:"equipment",rarity:"epico",seedHint:chapter*47},
+    default:return [{kind:"forge",qty:120+chapter*20},
       {kind:"core",qty:2},{kind:"gems",qty:15+chapter}];
   }
 }

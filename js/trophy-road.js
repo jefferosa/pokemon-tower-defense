@@ -45,10 +45,9 @@ function trophyRoadReward(trophies){
     case 2:return {kind:"card",rarity:"comum",qty:200+tier*100};
     case 3:return {kind:"coins",qty:1500+tier*1000};
     case 4:return {kind:"card",rarity:"raro",qty:80+tier*40};
-    case 5:return {kind:"gems",qty:2+Math.floor(tier/2)};
+    case 5:return {kind:"forge",qty:30+tier*10};
     case 6:return {kind:"coins",qty:2000+tier*1200};
-    case 7:return {kind:"equipment",
-      rarity:tier>=6?"epico":tier>=3?"raro":"comum",seedHint:trophies};
+    case 7:return {kind:"forge",qty:50+tier*15};
     case 8:return {kind:"card",rarity:"epico",qty:20+tier*10};
     case 9:return {kind:"coins",qty:2500+tier*1500};
     default:

@@ -85,7 +85,7 @@ $("homeMenuOverlay").addEventListener("click",function(ev){
   if(ev.target===$("homeMenuOverlay"))closeHomeMenu();
 });
 [["modeMissionsBtn","missions"],["modePassBtn","pass"],
- ["modeTrophyBtn","trophies"],["modeCareerBtn","career"],
+ ["modeTrophyBtn","trophies"],["modeCareerBtn","career"],["modeItemsBtn","items"],
  ["modeFriendsBtn","friends"]].forEach(function(pair){
   $(pair[0]).addEventListener("click",function(){
     beep(880,.08,"sine",.05);closeHomeMenu();showTab(pair[1]);

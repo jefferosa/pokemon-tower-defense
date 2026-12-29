@@ -319,12 +319,21 @@ function botProfileFor(playerTrophies){
     heroSkills:botHeroSkills(hero,
       Math.max(1,Math.min(COLLECTION_MAX,Math.round(1+power*1.25)))),
     /* Equipamentos do bot conforme a arena (sem inventário real):
-       bônus modestos, como um jogador daquela arena teria. */
-    equip:{abilityDmg:Math.min(0.36,(power-1)*0.04),
-      cd:Math.min(0.22,(power-1)*0.025),crit:Math.min(0.22,(power-1)*0.025),
-      teamDmg:Math.min(0.16,(power-1)*0.018),
-      teamRate:Math.min(0.10,(power-1)*0.012),
-      startMana:Math.min(30,(power-1)*3)}
+       um item por slot, cada um com seu bônus próprio (2.16),
+       raridade/nível modestos como um jogador daquela arena. */
+    equip:(function(){
+      var rarity=power>=9?"epico":power>=6?"raro":"comum";
+      var lvl=Math.max(1,Math.min(EQUIP_RARITIES[rarity].maxLevel,
+        Math.round(power*0.8)));
+      var out=emptyEquipmentBonuses(); delete out.items;
+      ["weapon","armor","accessory"].forEach(function(slot){
+        var types=Object.keys(EQUIP_TYPES).filter(function(t){
+          return EQUIP_TYPES[t].slot===slot;});
+        var b=equipmentBonusesFor(pick(types),rarity,lvl);
+        Object.keys(b).forEach(function(k){out[k]+=b[k]||0;});
+      });
+      return normalizeEquipmentBonuses(out);
+    })()
   };
 }
 
@@ -352,7 +361,7 @@ function BotSim(profile,seed,callbacks){
   profile.deck.forEach(function(idx){self.cardLevels[idx]=1;});
   this.hero={def:heroById(profile.heroId),level:profile.heroLevel||1,cool:0,
     abilityCd:Math.min(12,heroById(profile.heroId).cd*0.45),pop:0,
-    equip:profile.equip||{abilityDmg:0,cd:0,crit:0,teamDmg:0,teamRate:0,startMana:0}};
+    equip:normalizeEquipmentBonuses(profile.equip)};
   this.heroBuffUntil=0; this.heroBuffDmg=0;
   this.supportManaTimer=0;
   this.moltres=createMoltresState(profile.deck);
@@ -692,7 +701,9 @@ BotSim.prototype.emptyCells=function(){
 };
 BotSim.prototype.baseSummonCost=function(){return Math.min(60,10+this.summons*4);};
 BotSim.prototype.summonCost=function(){
-  return xerneasSummonCost(this.baseSummonCost(),this.xerneas);
+  var cost=xerneasSummonCost(this.baseSummonCost(),this.xerneas);
+  var disc=(this.hero.equip&&this.hero.equip.summonDiscount)||0;
+  return Math.max(1,Math.round(cost*(1-disc)));
 };
 
 BotSim.prototype.triggerDebuffFusion=function(involved,result,involvedUnits){
@@ -862,7 +873,7 @@ BotSim.prototype.unitDps=function(u){
     fury:!!(bonus&&bonus.fury),superior:!!(bonus&&bonus.superior),
     extraTargets:bonus?bonus.extraTargets||0:0,
     furyCritChance:bonus?bonus.furyCritChance||0:0,
-    critChance:Math.max(0,Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
+    critChance:Math.max(0,Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+((this.hero.equip&&this.hero.equip.teamCrit)||0)+
       xerneasCritBonus(this.xerneas,this.time)+
       heroTeam.crit+bubbleMul.crit+
       (bonus?bonus.furyCritChance||0:0)+
@@ -870,7 +881,7 @@ BotSim.prototype.unitDps=function(u){
       (phoenixInf?phoenixInf.critBonus:0)+debuffMul.crit+
       (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0))),
     bonusDmg:bonusDmg*giratinaMul*phoenixMul*xerneasGiftMul(this.xerneas,this.time), heroBubble:bubbleMul.bubble,
-    critDmgMul:((tb.critDmgMul||2)+heroTeam.critDmg+bubbleMul.critDmg)*
+    critDmgMul:((tb.critDmgMul||2)+heroTeam.critDmg+bubbleMul.critDmg+((this.hero.equip&&this.hero.equip.teamCritDmg)||0))*
       mimeCritDmgMul(this.board,botTalentBonuses(this.profile,harlequinSpeciesIdx()))*link.critDmgMul,
     engineerLink:link,
     engineerArea:this.time<(u.engineerAreaUntil||0)?{radius:92,factor:0.40}:null,
@@ -1029,7 +1040,6 @@ BotSim.prototype.useHeroAbility=function(force){
     var s=levelMul(this.hero.level)*(this.coopUnified
       ?(1+0.05*((window.COOP&&COOP.wave)||0))
       :(1+0.16*this.timeline/60))*heroPowerMul(this.hero.def)*(1+(equip.abilityDmg||0));
-    if((equip.crit||0)>0&&Math.random()<equip.crit)s*=1.8;
     var self=this, hid=this.hero.def.id, type=this.hero.def.type;
     markAttackAnim(this.hero,this.geo().heroX,this.geo().heroY,
       this.geo().heroX-120,this.geo().heroY-160,"hero",this.time);
@@ -1336,7 +1346,8 @@ BotSim.prototype.think=function(){
         {c:b.c,r:b.r},this.board[b.c+","+b.r],pairBubble);
       this.gainMana(5+Math.max(
         botTalentBonuses(this.profile,a.species).mergeMana||0,
-        botTalentBonuses(this.profile,b.species).mergeMana||0));
+        botTalentBonuses(this.profile,b.species).mergeMana||0)+
+        ((this.hero.equip&&this.hero.equip.mergeMana)||0));
       if(signFusion)this.triggerArticunoFusion(pstage+1);
       this.notifyZapdosFusion({c:b.c,r:b.r},this.board[b.c+","+b.r],
         isZapdosSpecies(a.species)||isZapdosSpecies(b.species)||
@@ -1491,6 +1502,9 @@ BotSim.prototype.damage=function(e,amount,atkType,opts){
       e.reward=Math.round(e.reward*(1+e.heroFlaskManaInc));
     this.gainMana(this.cb&&this.cb.onKillReward
       ?this.cb.onKillReward(e.reward):e.reward);
+    /* Cajado do bot/parceiro: +mana ao matar. */
+    if(this.hero.equip&&this.hero.equip.killMana>0)
+      this.gainMana(Math.round(e.reward*this.hero.equip.killMana));
     if(this.zubat&&this.time<(this.zubat.infectedAllyUntil||0)&&e.reward>0)
       this.gainMana(Math.max(1,Math.round(e.reward*0.30)));
     if(this.zubat&&this.time<(this.zubat.infectedStealUntil||0)&&
@@ -1563,6 +1577,13 @@ BotSim.prototype.step=function(dt){
     fl.life-=dt; fl.y-=34*dt; return fl.life>0;
   });
   this.supportManaTimer+=dt;
+  if(this.hero.equip&&this.hero.equip.manaRegen>0){
+    this.equipManaAcc=(this.equipManaAcc||0)+this.hero.equip.manaRegen*dt;
+    if(this.equipManaAcc>=1){
+      var regenWholeBot=Math.floor(this.equipManaAcc);
+      this.equipManaAcc-=regenWholeBot; this.gainMana(regenWholeBot);
+    }
+  }
   if(this.supportManaTimer>=5){
     this.supportManaTimer=0;
     var botSupportMana=supportManaPerTick(this.board);
@@ -1662,7 +1683,9 @@ BotSim.prototype.step=function(dt){
         articunoDamageFactor(e,e.dots[d].kind,this.time);
       this.totalDamage+=Math.min(Math.max(e.hp,0),dotDmg);
       e.hp-=dotDmg;
-      if(e.hp<=0){e.dead=true;this.kills++;this.gainMana(e.reward);break;}
+      if(e.hp<=0){e.dead=true;this.kills++;
+        this.gainMana(e.reward+Math.round(e.reward*
+          ((this.hero.equip&&this.hero.equip.killMana)||0)));break;}
     }
     if(e.dead){this.enemies.splice(i,1);continue;}
     var slow=this.time<e.slowUntil?e.slowFactor:1;
@@ -1687,6 +1710,8 @@ BotSim.prototype.step=function(dt){
     if(e.flash>0)e.flash-=dt;
     if(e.dist>=pathLen-4){
       this.enemies.splice(i,1);
+      if(this.hero.equip&&this.hero.equip.leakBlock>0&&
+         Math.random()<this.hero.equip.leakBlock)continue; /* escudo */
       this.hearts-=e.leak; this.leaked+=e.leak;
       if(this.cb.onLeak)this.cb.onLeak(e);
       if(this.hearts<=0){
@@ -1775,6 +1800,9 @@ BotSim.prototype.step=function(dt){
     var killsBefore=self.kills;
     if((target.kind==="boss"||target.kind==="miniboss")&&st.bonusDmg)
       dmg+=st.bonusDmg*zapFactor*shotFactor;
+    if((target.kind==="boss"||target.kind==="miniboss")&&
+       self.hero.equip&&self.hero.equip.bossDmg)
+      dmg*=1+self.hero.equip.bossDmg; /* lança */
     /* Procs de habilidade espelhados do jogador (applyHit em
        battle.js), com maestria e abilityMul dos talentos — antes o
        bot e o parceiro do cooperativo ignoravam os dois, e aço/
@@ -2092,7 +2120,8 @@ var PVP={
       }),
       heroId:META.heroId, heroDex:heroDisp.dex, heroRarity:heroById(META.heroId).rarity,
       heroLevel:META.heroes[META.heroId].level,
-      heroSkills:META.heroes[META.heroId].skills||{}
+      heroSkills:META.heroes[META.heroId].skills||{},
+      equip:normalizeEquipmentBonuses(heroEquipmentBonuses(META.heroId))
     };
   },
 

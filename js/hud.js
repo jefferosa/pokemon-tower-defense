@@ -338,7 +338,8 @@ function mergeUnits(fromC,fromR,toC,toR){
     (evolved?"EVOLUIU! ":"")+"Fusão "+fusionLevel(newStage)+" · "+
     fusionShape(newStage).name+" ✨","#ffc93c",18);
   gainMana(5+Math.max(talentBonuses(sel.species).mergeMana||0,
-    talentBonuses(clicked.species).mergeMana||0));
+    talentBonuses(clicked.species).mergeMana||0)+
+    ((G.hero.equip&&G.hero.equip.mergeMana)||0)); /* orbe */
   if(mimeTrapFusion&&G.mime)addMimeTrap(G.mime,G.time,G.mode==="coop"?COOP_LEAK_DIST:pathLen);
   if(articunoSignFusion)triggerPlayerArticunoFusion(newStage);
   notifyPlayerZapdosFusion({c:toC,r:toR},G.board[key(toC,toR)],zapdosInvolved);

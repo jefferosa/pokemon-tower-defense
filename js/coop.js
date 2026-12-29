@@ -582,9 +582,7 @@ var COOP={
       heroRarity:heroById(META.heroId).rarity,
       heroLevel:META.heroes[META.heroId].level,
       heroSkills:META.heroes[META.heroId].skills||{},
-      equip:{abilityDmg:equip.abilityDmg,cd:equip.cd,crit:equip.crit,
-        teamDmg:equip.teamDmg,teamRate:equip.teamRate,
-        startMana:equip.startMana}
+      equip:normalizeEquipmentBonuses(equip)
     };
   },
 
@@ -1689,8 +1687,7 @@ var COOP={
       var snap=this.lastSnapshot;
       var profile=this.partner||coopBotProfile(this.matchFloor);
       if(!profile.talents)profile.talents={};
-      if(!profile.equip)profile.equip={abilityDmg:0,cd:0,crit:0,
-        teamDmg:0,teamRate:0,startMana:0};
+      if(!profile.equip)profile.equip=normalizeEquipmentBonuses(null);
       profile.arena=coopIsInfinite(this.matchFloor)?10
         :coopStageOfFloor(this.matchFloor).stage*2;
       profile.name=profile.name+" (Bot aliado)";
@@ -1832,6 +1829,9 @@ var COOP={
       this.partnerSim.gainMana(this.partnerSim.cb&&
         this.partnerSim.cb.onKillReward
         ?this.partnerSim.cb.onKillReward(e.reward):e.reward);
+      if(this.partnerSim.hero.equip&&this.partnerSim.hero.equip.killMana>0)
+        this.partnerSim.gainMana(Math.round(e.reward*
+          this.partnerSim.hero.equip.killMana));
       if(e.guardian&&e.guardianDemote)
         demoteRandomUnit(this.partnerSim.board);
     }
@@ -2165,7 +2165,8 @@ var COOP={
             {c:toC,r:toR},sim.board[toC+","+toR],pairBubble);
           sim.gainMana(5+Math.max(
             botTalentBonuses(profile,from.species).mergeMana||0,
-            botTalentBonuses(profile,to.species).mergeMana||0));
+            botTalentBonuses(profile,to.species).mergeMana||0)+
+            ((sim.hero.equip&&sim.hero.equip.mergeMana)||0));
           if(signFusion)sim.triggerArticunoFusion(newStage);
           sim.notifyZapdosFusion({c:toC,r:toR},sim.board[toC+","+toR],
             isZapdosSpecies(from.species)||isZapdosSpecies(to.species)||

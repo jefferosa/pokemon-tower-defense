@@ -101,7 +101,9 @@ function emptyCells(){
 }
 function baseSummonCost(){return Math.min(60, 10 + G.summons*4);}
 function summonCost(){
-  return xerneasSummonCost(baseSummonCost(),G?G.xerneas:null);
+  var cost=xerneasSummonCost(baseSummonCost(),G?G.xerneas:null);
+  var disc=(G&&G.hero&&G.hero.equip&&G.hero.equip.summonDiscount)||0;
+  return Math.max(1,Math.round(cost*(1-disc)));
 }
 function summon(){
   if(!G||G.over)return;
@@ -4332,7 +4334,7 @@ function unitStats(u){
     furyCritChance:bonus?bonus.furyCritChance||0:0,
     critChance:Math.max(0,Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
       xerneasCritBonus(G?G.xerneas:null,G?G.time:0)+
-      heroTeam.crit+bubbleMul.crit+
+      heroTeam.crit+bubbleMul.crit+((equip&&equip.teamCrit)||0)+
       (bonus?bonus.furyCritChance||0:0)+
       (tb.mewtwoNirvana&&mewtwoIncrementActive(G?G.mewtwo:null,G?G.time:0)?0.05:0)+
       (phoenixInf?phoenixInf.critBonus:0)+
@@ -4341,7 +4343,7 @@ function unitStats(u){
     bonusDmg:finalBonusDmg*giratinaMul*phoenixMul*
       xerneasGiftMul(G?G.xerneas:null,G?G.time:0),
     heroBubble:bubbleMul.bubble,
-    critDmgMul:((tb.critDmgMul||2)+heroTeam.critDmg+bubbleMul.critDmg)*
+    critDmgMul:((tb.critDmgMul||2)+heroTeam.critDmg+bubbleMul.critDmg+((equip&&equip.teamCritDmg)||0))*
       mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul,
     furySplash:bonus?bonus.furySplash:null,
     target: debuffTargetMode(u,sp.target||"first"),
@@ -4485,9 +4487,19 @@ function killEnemy(e){
   if(G.time<(e.heroFlaskMarkUntil||0)&&(e.heroFlaskManaInc||0)>0)
     e.reward=Math.round(e.reward*(1+e.heroFlaskManaInc));
   var manaSplit=null;
-  if(G.mode==="coop"&&window.COOP&&COOP.state==="playing")
+  /* Cajado: +mana ao matar sobre a recompensa do abate. No coop
+     o bônus é do dono do cajado (fluxo do monstro) e entra depois
+     da divisão normal, sem tirar a metade do parceiro. */
+  var killEquip=(G.mode==="coop"&&e.side==="partner"&&window.COOP&&
+      COOP.partnerSim)?COOP.partnerSim.hero.equip:G.hero.equip;
+  var killBonus=Math.round(e.reward*((killEquip&&killEquip.killMana)||0));
+  if(G.mode==="coop"&&window.COOP&&COOP.state==="playing"){
     manaSplit=COOP.onLocalKill(e.reward); /* mana dividida com o parceiro */
-  else gainMana(e.reward);
+    if(killBonus>0){
+      if(e.side==="partner"&&COOP.partnerSim)COOP.partnerSim.gainMana(killBonus);
+      else gainMana(killBonus);
+    }
+  }else gainMana(e.reward+killBonus);
   /* Sede Insaciável: aliado infectado copia mana; unidade minha
      infectada pelo oponente rouba 30% para ele. */
   if(G.zubat&&G.time<(G.zubat.infectedAllyUntil||0)&&e.reward>0)
@@ -4537,7 +4549,7 @@ function killEnemy(e){
   if(e.kind==="boss"||e.kind==="miniboss")ringFx(G.particles,e.x,e.y,attackStyleFor(null,e.type,e.type),58);
   addFloat(e.x,e.y-10,manaSplit
     ?"+✨"+manaSplit.killer+" (🤝 +"+manaSplit.partner+" parceiro)"
-    :"+✨"+e.reward,"#ffe082",15);
+    :"+✨"+(e.reward+killBonus),"#ffe082",15);
   if(e.kind==="boss"||e.kind==="miniboss"){
     addFloat(e.x,e.y-34,(e.kind==="boss"?"👑 ":"⭐ ")+e.name+" derrotado!","#ffc93c",17);
     G.shake=e.kind==="boss"?8:5;
@@ -4546,6 +4558,9 @@ function killEnemy(e){
 }
 function applyHit(e,proj){
   var type=proj.type, dmg=proj.dmg;
+  /* Lança: dano extra do time só em chefe/mini-chefe. */
+  if((e.kind==="boss"||e.kind==="miniboss")&&G.hero.equip&&
+     G.hero.equip.bossDmg)dmg*=1+G.hero.equip.bossDmg;
   /* Selo Amaldiçoado (chefe do cooperativo): o dano da unidade
      selada cura o chefe em vez de causar dano. */
   if(proj.sourceUnit&&G.time<(proj.sourceUnit.cursedUntil||0)&&
@@ -4970,9 +4985,7 @@ function useAbility(){
   });
   var hType=h.type;
   if(!alive.length){toast("Sem inimigo em campo!");return;}
-  var equip=G.hero.equip||heroEquipmentBonuses(h.id);
-  var crit=(equip.crit||0)>0&&Math.random()<equip.crit;
-  if(crit)s*=1.8;
+  var crit=false; /* crítico de equipamento é do time (amuleto) */
   G.hero.abilityCd=heroAbilityCdTotal(); G.hero.pop=1; G.shake=Math.max(G.shake,5);
   markAttackAnim(G.hero,G.hero.x,G.hero.y,G.hero.x-120,G.hero.y-160,"hero",G.time);
   ringFx(G.particles,G.hero.x,G.hero.y-10,attackStyleFor(null,hType,hType),64);
@@ -5016,6 +5029,14 @@ function update(dt){
   if(G.shake>0)G.shake=Math.max(0,G.shake-dt*22);
   if(G.hero.abilityCd>0)G.hero.abilityCd=Math.max(0,G.hero.abilityCd-dt);
   if(G.hero.pop>0)G.hero.pop=Math.max(0,G.hero.pop-dt*2.2);
+  /* Anel: mana por segundo (acumulador fracionário). */
+  if(G.hero.equip&&G.hero.equip.manaRegen>0){
+    G.equipManaAcc=(G.equipManaAcc||0)+G.hero.equip.manaRegen*dt;
+    if(G.equipManaAcc>=1){
+      var regenWhole=Math.floor(G.equipManaAcc);
+      G.equipManaAcc-=regenWhole; gainMana(regenWhole); updateHUD();
+    }
+  }
   /* Guardiões aliados temporários (fora do PvP). */
   if(G.guardians&&G.guardians.length){
     G.guardians=G.guardians.filter(function(g){return G.time<g.until;});
@@ -5212,6 +5233,16 @@ function update(dt){
     var leakAt=G.mode==="coop"?COOP_LEAK_DIST:pathLen-4;
     if(e.dist>=leakAt){
       G.enemies.splice(i,1);
+      /* Escudo: chance de bloquear o vazamento (sem perder
+         coração). No coop vale o escudo do dono do fluxo. */
+      var leakEquip=(G.mode==="coop"&&e.side==="partner"&&window.COOP&&
+          COOP.partnerSim)?COOP.partnerSim.hero.equip:G.hero.equip;
+      if(leakEquip&&leakEquip.leakBlock>0&&
+         Math.random()<leakEquip.leakBlock){
+        addFloat(CRYSTAL_X-16,CRYSTAL_Y-52,"🛡️ Bloqueado!","#7bf0a8",18);
+        burst(CRYSTAL_X-30,CRYSTAL_Y-30,"#7bf0a8",14);
+        sfx("coin"); updateHUD(); continue;
+      }
       G.lives-=e.leak;
       if(G.mode==="coop"&&e.side==="partner"&&window.COOP)
         COOP.partnerLeaked+=e.leak;

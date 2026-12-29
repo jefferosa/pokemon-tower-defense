@@ -60,7 +60,7 @@ function heroDisplayStats(hero,level){
     targeting: "⭐ Só habilidade",
     cd: hero.cd*tb.cdMul*(1-(equip.cd||0)),
     abilityMul: tb.abilityMul,
-    critChance: (tb.critChance||0)+(equip.crit||0),
+    critChance: (tb.critChance||0)+(equip.teamCrit||0),
     equip: equip
   };
 }
@@ -240,7 +240,7 @@ var CardDetail={
           '<b>'+fmt1(d.stats.dmg)+gainH(d.stats.dmg,d.next&&d.next.dmg)+'</b></div>'+
         '<div class="detail-stat"><span class="ds-icon">⏱️</span><span class="ds-label">Recarga</span>'+
           '<b>'+fmt1(d.stats.cd)+'s</b></div>'+
-        '<div class="detail-stat"><span class="ds-icon">🎯</span><span class="ds-label">Crítico (equip.)</span>'+
+        '<div class="detail-stat"><span class="ds-icon">🎯</span><span class="ds-label">Crítico do time (amuleto)</span>'+
           '<b>'+Math.round((d.stats.critChance||0)*100)+'%</b></div>'+
         '<div class="detail-stat"><span class="ds-icon">🎒</span><span class="ds-label">Equipamentos</span>'+
           '<b class="ds-ability">'+(d.stats.equip.items.length?d.stats.equip.items.map(function(it){return it.icon;}).join(" "):"nenhum")+'</b></div>'+

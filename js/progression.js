@@ -22,21 +22,42 @@ var EQUIP_RARITIES={
   epico:{label:"Épico",mul:2.6,maxLevel:9,next:"lendario"},
   lendario:{label:"Lendário",mul:3.8,maxLevel:10,next:null}
 };
+/* 2.16 (Jefferson): cada item tem UM bônus principal próprio —
+   espada +ataque do herói, arco +velocidade de ataque do time,
+   cajado +mana ao matar etc. Sem dois tipos com o mesmo bônus. */
 var EQUIP_TYPES={
-  sword:{slot:"weapon",name:"Espada do Treinador",icon:"⚔️",bonuses:{abilityDmg:.07,crit:.03}},
-  bow:{slot:"weapon",name:"Arco da Floresta",icon:"🏹",bonuses:{abilityDmg:.055,crit:.05}},
-  spear:{slot:"weapon",name:"Lança do Amanhecer",icon:"🔱",bonuses:{abilityDmg:.065,teamRate:.012}},
-  staff:{slot:"weapon",name:"Cajado Elemental",icon:"🪄",bonuses:{abilityDmg:.06,cd:.025}},
-  wand:{slot:"weapon",name:"Varinha do Cristal",icon:"✨",bonuses:{abilityDmg:.045,cd:.035,crit:.02}},
-  warriorArmor:{slot:"armor",name:"Armadura de Kanto",icon:"🥋",bonuses:{cd:.035,teamDmg:.03,startMana:4}},
-  mageRobe:{slot:"armor",name:"Manto do Mago",icon:"🧥",bonuses:{cd:.05,teamRate:.015,startMana:6}},
-  cape:{slot:"armor",name:"Capa do Cristal",icon:"🌫️",bonuses:{teamDmg:.025,teamRate:.02,startMana:3}},
-  shield:{slot:"armor",name:"Escudo da Arena",icon:"🛡️",bonuses:{cd:.03,teamDmg:.035,startMana:5}},
-  amulet:{slot:"accessory",name:"Amuleto da Sorte",icon:"🍀",bonuses:{crit:.035,teamRate:.015}},
-  ring:{slot:"accessory",name:"Anel do Alinhamento",icon:"💍",bonuses:{cd:.03,crit:.02}},
-  medal:{slot:"accessory",name:"Medalhão da Liga",icon:"🏅",bonuses:{teamDmg:.03,teamRate:.015}},
-  orb:{slot:"accessory",name:"Orbe do Herói",icon:"🔮",bonuses:{abilityDmg:.035,startMana:6}}
+  sword:{slot:"weapon",name:"Espada do Treinador",icon:"⚔️",bonuses:{abilityDmg:.08}},
+  bow:{slot:"weapon",name:"Arco da Floresta",icon:"🏹",bonuses:{teamRate:.035}},
+  spear:{slot:"weapon",name:"Lança do Amanhecer",icon:"🔱",bonuses:{bossDmg:.10}},
+  staff:{slot:"weapon",name:"Cajado Elemental",icon:"🪄",bonuses:{killMana:.12}},
+  wand:{slot:"weapon",name:"Varinha do Cristal",icon:"✨",bonuses:{cd:.04}},
+  warriorArmor:{slot:"armor",name:"Armadura de Kanto",icon:"🥋",bonuses:{teamDmg:.04}},
+  mageRobe:{slot:"armor",name:"Manto do Mago",icon:"🧥",bonuses:{startMana:8}},
+  cape:{slot:"armor",name:"Capa do Cristal",icon:"🌫️",bonuses:{summonDiscount:.04}},
+  shield:{slot:"armor",name:"Escudo da Arena",icon:"🛡️",bonuses:{leakBlock:.04}},
+  amulet:{slot:"accessory",name:"Amuleto da Sorte",icon:"🍀",bonuses:{teamCrit:.04}},
+  ring:{slot:"accessory",name:"Anel do Alinhamento",icon:"💍",bonuses:{manaRegen:.12}},
+  medal:{slot:"accessory",name:"Medalhão da Liga",icon:"🏅",bonuses:{teamCritDmg:.12}},
+  orb:{slot:"accessory",name:"Orbe do Herói",icon:"🔮",bonuses:{mergeMana:1.5}}
 };
+var EQUIP_BONUS_CAPS={abilityDmg:.60,teamRate:.25,bossDmg:.75,
+  killMana:.90,cd:.30,teamDmg:.30,startMana:60,summonDiscount:.30,
+  leakBlock:.30,teamCrit:.30,manaRegen:.80,teamCritDmg:.90,mergeMana:8};
+function emptyEquipmentBonuses(){
+  var out={items:[]};
+  Object.keys(EQUIP_BONUS_CAPS).forEach(function(k){out[k]=0;});
+  return out;
+}
+function normalizeEquipmentBonuses(raw){
+  var out=emptyEquipmentBonuses();
+  if(!raw||typeof raw!=="object")return out;
+  Object.keys(EQUIP_BONUS_CAPS).forEach(function(k){
+    var v=+raw[k];
+    out[k]=isFinite(v)?Math.max(0,Math.min(EQUIP_BONUS_CAPS[k],v)):0;
+  });
+  if(Array.isArray(raw.items))out.items=raw.items;
+  return out;
+}
 /* Compatibilidade com nomes do sistema antigo. */
 var EQUIP_LEGACY_TYPES={
   "Espada do Treinador":"sword","Arco da Floresta":"bow",
@@ -60,15 +81,17 @@ var EQUIP_UPGRADE_COSTS={
 function emptyEquipment(){return {items:[],equipped:{},nextUid:1,forge:0};}
 function equipmentType(it){return it&&EQUIP_TYPES[it.type]?EQUIP_TYPES[it.type]:null;}
 function equipmentBonusesFor(type,rarity,level){
-  var def=EQUIP_TYPES[type], out={abilityDmg:0,cd:0,crit:0,teamDmg:0,teamRate:0,startMana:0};
+  var def=EQUIP_TYPES[type], out=emptyEquipmentBonuses();
+  delete out.items;
   if(!def)return out;
   var mul=(EQUIP_RARITIES[rarity]||EQUIP_RARITIES.comum).mul*
     (1+0.08*(Math.max(1,level|0||1)-1));
   Object.keys(def.bonuses).forEach(function(k){
     out[k]=k==="startMana"?Math.round(def.bonuses[k]*mul):
+      k==="mergeMana"?Math.round(def.bonuses[k]*mul):
       +(def.bonuses[k]*mul).toFixed(4);
   });
-  return out;
+  return normalizeEquipmentBonuses(out);
 }
 function syncEquipmentItem(it){
   var def=equipmentType(it); if(!def)return null;
@@ -244,31 +267,36 @@ function craftEquipment(){
 }
 function heroEquipmentBonuses(heroId){
   ensureEquipment();
-  var out={abilityDmg:0,cd:0,crit:0,teamDmg:0,teamRate:0,startMana:0,items:[]};
+  var out=emptyEquipmentBonuses();
   Object.keys(EQUIP_SLOTS).forEach(function(slot){
     var it=equippedItem(heroId,slot);
     if(!it)return;
     out.items.push(it);
-    Object.keys(out).forEach(function(k){
-      if(k!=="items"&&it.bonuses[k])out[k]+=it.bonuses[k];
+    Object.keys(EQUIP_BONUS_CAPS).forEach(function(k){
+      if(it.bonuses[k])out[k]+=it.bonuses[k];
     });
   });
-  out.abilityDmg=Math.min(0.75,out.abilityDmg);
-  out.cd=Math.min(0.35,out.cd);
-  out.crit=Math.min(0.45,out.crit);
-  out.teamDmg=Math.min(0.25,out.teamDmg);
-  out.teamRate=Math.min(0.18,out.teamRate);
+  var items=out.items;
+  out=normalizeEquipmentBonuses(out); out.items=items;
   return out;
 }
 function equipmentBonusText(it){
   if(!it)return "Slot vazio";
-  var b=it.bonuses, parts=[];
-  if(b.abilityDmg)parts.push("+"+Math.round(b.abilityDmg*100)+"% dano da habilidade");
-  if(b.cd)parts.push("−"+Math.round(b.cd*100)+"% recarga");
-  if(b.crit)parts.push("+"+Math.round(b.crit*100)+"% crítico da habilidade");
-  if(b.teamDmg)parts.push("+"+Math.round(b.teamDmg*100)+"% dano do time");
-  if(b.teamRate)parts.push("+"+Math.round(b.teamRate*100)+"% velocidade do time");
+  var b=it.bonuses||{}, parts=[];
+  function pct(v){return Math.round(v*100)+"%";}
+  if(b.abilityDmg)parts.push("+"+pct(b.abilityDmg)+" ataque do herói");
+  if(b.teamRate)parts.push("+"+pct(b.teamRate)+" velocidade de ataque do time");
+  if(b.bossDmg)parts.push("+"+pct(b.bossDmg)+" dano do time em chefes");
+  if(b.killMana)parts.push("+"+pct(b.killMana)+" mana ao matar");
+  if(b.cd)parts.push("−"+pct(b.cd)+" recarga do herói");
+  if(b.teamDmg)parts.push("+"+pct(b.teamDmg)+" dano do time");
   if(b.startMana)parts.push("+"+b.startMana+" mana inicial");
+  if(b.summonDiscount)parts.push("−"+pct(b.summonDiscount)+" custo de invocação");
+  if(b.leakBlock)parts.push(pct(b.leakBlock)+" de bloquear vazamento");
+  if(b.teamCrit)parts.push("+"+pct(b.teamCrit)+" crítico do time");
+  if(b.manaRegen)parts.push("+"+String(Math.round(b.manaRegen*100)/100).replace(".",",")+" mana/s");
+  if(b.teamCritDmg)parts.push("+"+pct(b.teamCritDmg)+" dano crítico do time");
+  if(b.mergeMana)parts.push("+"+b.mergeMana+" mana ao fundir");
   return parts.join(" · ");
 }
 function equipmentLabel(it){

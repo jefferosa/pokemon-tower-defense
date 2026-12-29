@@ -79,6 +79,7 @@ function startBattle(phaseIdx,mode){
   $("heroOrbImg").src=imgSrc(heroDisp.dex); $("heroOrbImg").alt=heroDisp.name;
   buildBattleCards();
   updateHUD(); updateAbilityBtn();
+  if(window.Music)Music.setMode("battle");
   window.scrollTo(0,0);
 }
 function key(c,r){return c+","+r;}

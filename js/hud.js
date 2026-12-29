@@ -769,6 +769,7 @@ function backToMenu(tab){
   if(window.PhaseModal)PhaseModal.close();
   $("battleScreen").classList.add("hidden");
   $("menuScreen").classList.remove("hidden");
+  if(window.Music)Music.setMode("menu");
   showTab(tab||"home");
   window.scrollTo(0,0);
 }

@@ -2965,3 +2965,38 @@ cortado na borda e botão de comprar fora do cartão.
 
 Atualização obrigatória 2.13, contentVersion 114, sem APK novo
 e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+
+## Loja enxuta, sem cópia/item de herói (2.14)
+
+Pedidos de Jefferson: "É só reduzir o texto das coisas tem
+muita informação desnecessária, por exemplo o poliwag, que por
+ser uma carta azul já está subentendido que é raro, e por ter
+quantidade sabemos que é cópia, então não precisa dizer que é
+uma carta rara e que serve pra subir nível da carta" e "Só
+quando for herói avisa que é herói, mas herói não deve ser
+comprado pela loja ali, nem os itens de herói".
+
+- **Cartão mínimo**: imagem, nome, selo de quantidade e preço
+  no botão. Saíram raridade escrita (a cor já indica),
+  categoria, "você tem N", "desbloqueia", "cópias p/ nível",
+  "elemento aleatório", "você escolhe o elemento" e as
+  descrições de moedas/gemas. Só o herói mantém aviso: selo
+  "Herói" sobre a imagem.
+- **Fora da loja**: oferta de cópias de herói e de
+  item/equipamento de herói removidas da geração de ofertas
+  (e o grupo 🎒 Equipamento da vitrine). Sem herói
+  bloqueado, simplesmente não há oferta de herói — nada
+  quebra em saves antigos, pois as ofertas são regeradas.
+- **De onde continuam vindo**: cópias de herói de baús,
+  passe, trilha de troféus e arena; equipamento de baús,
+  missões, passe, trilha e carreira. Nessas telas o aviso
+  de herói continua ("Herói épico", "cópias de herói",
+  "equipe no detalhe do herói"). Ajuda atualizada.
+- Agrupamento restante (Cartas, Herói, Moedas e núcleos),
+  preços e regras de compra intactos; altura mínima do
+  cartão caiu para 204px (188px em telas ≤380px) sem a
+  linha de texto.
+
+Atualização obrigatória 2.14, contentVersion 115, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.

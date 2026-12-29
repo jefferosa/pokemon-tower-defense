@@ -1,9 +1,11 @@
 /* Música de fundo gerada no próprio jogo (WebAudio, sem arquivo de
-   áudio): um loop instrumental animado de aventura para o menu
-   (tela inicial, coleção, heróis, baús, loja e afins) e um loop
-   mais tenso/rápido para a batalha (campanha, PvP e cooperativo).
-   Melodias originais em clima de tema de aventura/batalha de RPG,
-   só playback, sem voz. Troca automática com fade ao entrar/sair
+   áudio): no menu (tela inicial, coleção, heróis, baús, loja e
+   afins) uma marcha heroica de aventura, com melodia principal
+   forte e cantável em chamada e resposta, fanfarras de acorde,
+   baixo marchando e bateria animada — clima de tema de aventura,
+   só playback, sem voz, melodia original. Na batalha (campanha,
+   PvP e cooperativo) um loop mais tenso/rápido. Troca automática
+   com fade ao entrar/sair
    da batalha, começa só após a primeira interação do jogador e
    pausa com a aba/app em segundo plano. Agendamento leve: um
    timer de 90ms agenda as notas com ~0,22s de antecedência. */
@@ -20,17 +22,19 @@ var Music = {
 
   tracks: {
     menu: {
-      bpm: 112,
-      /* Acordes por compasso (raiz MIDI + tipo): C G Am F C G F G */
-      chords: [[48,"maj"],[43,"maj"],[45,"min"],[41,"maj"],
-               [48,"maj"],[43,"maj"],[41,"maj"],[43,"maj"]],
-      leadType: "triangle", leadVol: 0.055, bassVol: 0.05,
-      arpVol: 0.02, drumVol: 0.5,
+      bpm: 132,
+      /* Marcha heroica em Sol maior: G C G D Em C G D.
+         Frases de chamada (compassos 1-2, 5-6) e resposta
+         (3-4, 7-8), com respiros (0) para a melodia cantar. */
+      chords: [[43,"maj"],[48,"maj"],[43,"maj"],[50,"maj"],
+               [40,"min"],[48,"maj"],[43,"maj"],[50,"maj"]],
+      leadType: "square", leadVol: 0.045, bassVol: 0.06,
+      arpVol: 0.016, drumVol: 0.85,
       lead: [
-        76,79,84,79,81,79,76,74, 74,79,83,79,81,83,86,83,
-        84,83,81,76,81,84,83,81, 81,77,81,84,86,84,81,77,
-        76,79,84,79,81,79,76,79, 74,79,83,86,84,83,81,83,
-        81,84,89,88,86,84,81,77, 79,83,86,83,81,79,76,74]
+        74,0,79,0,83,81,79,0,  84,0,83,81,79,76,74,0,
+        74,0,79,0,83,86,83,81, 81,0,78,81,86,0,0,0,
+        76,79,83,79,81,83,86,83, 84,83,81,79,76,79,81,0,
+        83,81,79,76,74,76,79,0,  78,81,86,81,83,81,79,74]
     },
     battle: {
       bpm: 152,
@@ -195,14 +199,29 @@ var Music = {
     /* Melodia principal (+ oitava suave no menu, brilho na batalha) */
     var lead = track.lead[step % track.lead.length];
     if(lead){
-      this.note(lead, at, stepDur * 1.7, track.leadType, track.leadVol);
-      if(this.mode === "menu")
-        this.note(lead + 12, at, stepDur * 1.2, "sine", track.leadVol * 0.35);
+      this.note(lead, at, stepDur * 1.9, track.leadType, track.leadVol);
+      if(this.mode === "menu"){
+        /* Brilho de trompete + quinta abaixo: melodia cheia. */
+        this.note(lead, at, stepDur * 1.6, "sawtooth", track.leadVol * 0.32);
+        this.note(lead - 7, at, stepDur * 1.7, "triangle", track.leadVol * 0.55);
+        this.note(lead + 12, at, stepDur * 1.1, "sine", track.leadVol * 0.22);
+      }
     }
-    /* Baixo: raiz/oitava/quinta andando */
-    var bassNotes = [0, 0, 12, 0, 7, 0, 12, 7];
+    if(this.mode === "menu" && (beat === 0 || beat === 4)){
+      /* Fanfarra: acorde curto nos tempos fortes do compasso. */
+      this.note(root + 24, at, stepDur * 1.3, "sawtooth", 0.018);
+      this.note(root + 24 + third, at, stepDur * 1.3, "sawtooth", 0.014);
+      this.note(root + 31, at, stepDur * 1.3, "sawtooth", 0.014);
+    }
+    /* Baixo: no menu marcha raiz/quinta; na batalha oitavado. */
+    var bassNotes = this.mode === "menu"
+      ? [0, 7, 12, 7, 0, 7, 12, 7]
+      : [0, 0, 12, 0, 7, 0, 12, 7];
     this.note(root + bassNotes[beat], at, stepDur * 1.5,
       "triangle", track.bassVol);
+    if(this.mode === "menu" && beat % 2 === 0)
+      this.note(root + bassNotes[beat], at, stepDur * 1.2,
+        "square", track.bassVol * 0.35);
     /* Arpejo do acorde */
     var arpNotes = [12, 12 + third, 19, 12 + third];
     if(beat % 2 === 0)
@@ -218,11 +237,15 @@ var Music = {
       this.noise(at, beat % 2 ? 0.05 : 0.03,
         (beat % 2 ? 0.028 : 0.014) * dv, "highpass", 7000);
     }else{
-      if(beat === 0 || beat === 4) this.kick(at, 0.1 * dv);
+      /* Marcha: bumbo nos tempos, caixa no 2 e 4, chimbal
+         nas contratempos e virada no último compasso. */
+      if(beat % 2 === 0) this.kick(at, 0.13 * dv);
       if(beat === 2 || beat === 6)
-        this.noise(at, 0.07, 0.035 * dv, "bandpass", 1800);
+        this.noise(at, 0.08, 0.05 * dv, "bandpass", 1800);
       if(beat % 2 === 1)
-        this.noise(at, 0.04, 0.016 * dv, "highpass", 7000);
+        this.noise(at, 0.04, 0.02 * dv, "highpass", 7000);
+      if(bar === 7 && beat >= 5)
+        this.noise(at, 0.06, 0.04 * dv, "bandpass", 1500);
     }
   },
   schedule: function(){

@@ -4799,3 +4799,67 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 #battleScreen.pvp-split .deck-mini .dm-counter{
   min-width:21px;height:21px;font-size:12.5px;bottom:16px;left:2px}
 #battleScreen.pvp-split .deck-mini .dm.no-mana-level .dm-counter{bottom:2px}
+
+/* ===== 2.12: Loja reorganizada (print de Jefferson: cartões
+   espremidos em 3 colunas, descrição longa sobrepondo o ícone
+   do núcleo). Agora: ofertas agrupadas por tipo, 2 colunas no
+   celular (3 em tela larga), imagem em área fixa, quantidade
+   em selo, uma linha curta e botão de preço — nada sobrepõe. */
+#tab-shop .panel{display:flex;flex-direction:column;min-height:0}
+.menu-scroll .shop-grid{
+  flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:none;grid-auto-rows:auto;align-content:start;
+  gap:12px 10px;padding:2px 2px 16px;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;
+}
+@media (min-width:520px){
+  .menu-scroll .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.shop-group-head{
+  grid-column:1/-1;margin:8px 2px 0;font-size:17px;line-height:1.2;
+  color:#dbeafe;text-shadow:0 2px 0 rgba(0,0,0,.35);
+}
+.shop-group-head:first-child{margin-top:2px}
+.shop-grid .shop-card{
+  padding:12px 10px 10px;gap:5px;min-height:0;height:100%;
+  overflow:hidden;text-align:center;
+}
+.shop-grid .shop-card.sold{opacity:.62}
+.shop-art{
+  position:relative;flex:0 0 auto;height:86px;width:100%;
+  display:grid;place-items:center;overflow:hidden;
+}
+.shop-art img{
+  max-height:86px;max-width:92%;object-fit:contain;
+  filter:drop-shadow(0 8px 10px rgba(0,0,0,.45));
+}
+.shop-emoji{font-size:56px;line-height:1.1}
+.shop-core-row{display:flex;gap:6px;align-items:center;justify-content:center;max-width:100%}
+.shop-qty{
+  position:absolute;right:2px;bottom:2px;z-index:2;
+  padding:2px 8px;border-radius:999px;
+  background:rgba(0,0,0,.62);border:1.5px solid rgba(255,255,255,.75);
+  color:#fff;font-size:13px;font-weight:1000;line-height:1.25;white-space:nowrap;
+}
+.shop-grid .shop-card h3{
+  font-size:16.5px;line-height:1.18;overflow-wrap:break-word;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.shop-sub{
+  color:var(--muted);font-size:12.5px;font-weight:800;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  overflow-wrap:break-word;
+}
+.shop-grid .shop-buy{
+  margin-top:auto;width:100%;min-height:46px;padding:9px 6px;
+  font-size:15px;line-height:1.2;border-radius:13px;white-space:normal;
+}
+@media (max-width:380px){
+  .shop-art{height:74px}
+  .shop-art img{max-height:74px}
+  .shop-emoji{font-size:48px}
+  .shop-grid .shop-card h3{font-size:15.5px}
+  .shop-grid .shop-buy{font-size:14px;min-height:44px}
+}

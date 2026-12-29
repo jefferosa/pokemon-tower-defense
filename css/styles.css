@@ -4728,3 +4728,43 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .deck-slot .slot-name,.phase-hero-slot .slot-name{font-size:9px}
   .deck-slot .slot-name-long,.phase-hero-slot .slot-name-long{font-size:8px}
 }
+
+/* ===== 2.08: Configurações legíveis no celular e no PC =====
+   O botão de qualidade herdava width:100% de .btn e espremia a
+   descrição numa coluna de uma palavra. Agora cada linha é uma
+   grade texto|controle, com controle de largura própria. */
+.settings-modal{width:min(94vw,560px);max-width:min(94vw,560px);box-sizing:border-box}
+.settings-modal .setting-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;column-gap:14px;row-gap:6px;
+  padding:12px 2px;box-sizing:border-box;
+}
+.settings-modal .setting-text{min-width:0}
+.settings-modal .setting-text b{line-height:1.25;overflow-wrap:break-word}
+.settings-modal .setting-text span{
+  display:block;margin-top:2px;line-height:1.4;overflow-wrap:break-word;
+}
+.settings-modal .switch{justify-self:end}
+.settings-modal .music-volume{
+  width:clamp(120px,34vw,190px);max-width:100%;justify-self:end;margin:0;
+}
+.settings-modal .setting-quality-btn{
+  width:auto;min-width:132px;max-width:100%;flex:none;justify-self:end;
+  padding:11px 16px;font-size:16px;white-space:nowrap;
+}
+.settings-modal .setting-row-name{grid-template-columns:minmax(0,1fr)}
+.settings-modal .settings-name-row{width:100%;box-sizing:border-box}
+.settings-modal .settings-name-row .account-input{min-width:0}
+.settings-modal .settings-name-row .btn{width:auto;white-space:nowrap}
+.settings-modal #activateUsernameBtn{width:auto;justify-self:end;white-space:nowrap}
+.settings-modal .settings-actions .btn{width:100%}
+@media (max-width:420px){
+  .settings-modal{padding:16px 14px}
+  .settings-modal .setting-row{column-gap:10px}
+  .settings-modal .setting-row-volume{grid-template-columns:minmax(0,1fr)}
+  .settings-modal .music-volume{width:100%;justify-self:stretch}
+  .settings-modal .setting-row-quality{grid-template-columns:minmax(0,1fr)}
+  .settings-modal .setting-quality-btn{width:100%;justify-self:stretch}
+  .settings-modal .setting-text b{font-size:15px}
+  .settings-modal .setting-text span{font-size:12.5px}
+}

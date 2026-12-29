@@ -284,7 +284,11 @@ function genShop(){
       currency:rarity==="lendario"?"gems":"coins",price:price,sold:false});
   }
   /* Herói na loja segue a raridade: raro aparece por gemas, épico é
-     oferta rara e cara, e lendário NÃO é vendido diretamente. */
+     oferta rara e cara, e lendário NÃO é vendido diretamente.
+     2.14 (Jefferson): cópia de herói e item/equipamento de herói
+     NÃO são vendidos na loja — cópias vêm de baús, passe, trilha
+     de troféus e arena; equipamento, de baús, missões, passe,
+     trilha e carreira. Sem herói bloqueado, sem oferta de herói. */
   var lockedRare=HEROES.filter(function(h){return h.rarity==="raro"&&!META.heroes[h.id].unlocked;});
   var lockedEpic=HEROES.filter(function(h){return h.rarity==="epico"&&!META.heroes[h.id].unlocked;});
   var heroRoll=Math.random();
@@ -294,16 +298,6 @@ function genShop(){
   }else if(lockedRare.length){
     var hr=pick(lockedRare);
     offers.push({kind:"hero",hero:hr,qty:1,currency:"gems",price:120,sold:false});
-  }else{
-    var copyPool=[];
-    HEROES.forEach(function(h){
-      var w=h.rarity==="comum"?50:h.rarity==="raro"?35:h.rarity==="epico"?12:3;
-      for(var i=0;i<w;i++)copyPool.push(h);
-    });
-    var hc=pick(copyPool);
-    var copyPrice=hc.rarity==="lendario"?250:hc.rarity==="epico"?90:hc.rarity==="raro"?40:20;
-    offers.push({kind:"herocopies",hero:hc,qty:heroCopiesQty(hc.rarity),
-      currency:"gems",price:copyPrice,sold:false});
   }
   offers.push({kind:"coins",qty:10000,currency:"gems",price:20,sold:false});
   /* Sem gemas por moedas: 💎 é prêmio de arena/missão/passe.
@@ -311,20 +305,20 @@ function genShop(){
      em que você escolhe o elemento, custa 💎 80. */
   offers.push({kind:"core",qty:1,currency:"gems",price:50,sold:false});
   offers.push({kind:"coreChoice",qty:1,currency:"gems",price:80,sold:false});
-  var equipRarity=Math.random()<0.25?"raro":"comum";
-  offers.push({kind:"equipment",item:makeEquipment(null,equipRarity),
-    currency:"coins",price:equipRarity==="raro"?15000:8000,sold:false});
   META.shop=offers;
 }
 /* 2.12: vitrine reorganizada a pedido de Jefferson ("Loja está
    ruim a visualização") — ofertas agrupadas por tipo, cartão com
-   imagem em área fixa, nome, quantidade em selo, uma linha curta
-   e botão de preço. Preços/ofertas/regras não mudam. */
+   imagem em área fixa, nome, quantidade em selo e botão de
+   preço. 2.14: texto enxugado ao mínimo a pedido dele — sem
+   raridade escrita (a cor do cartão já indica), sem "cópias",
+   sem "serve para subir nível" nem descrição redundante; só
+   quando é herói o selo avisa "Herói". Cópia e item de herói
+   saíram da loja. Preços das ofertas restantes não mudam. */
 var SHOP_GROUPS=[
   {id:"cards", label:"🎴 Cartas", kinds:["card"]},
-  {id:"hero", label:"⭐ Herói", kinds:["hero","herocopies"]},
-  {id:"resources", label:"🪙 Moedas e núcleos", kinds:["coins","gems","core","coreChoice"]},
-  {id:"equipment", label:"🎒 Equipamento", kinds:["equipment"]}
+  {id:"hero", label:"⭐ Herói", kinds:["hero"]},
+  {id:"resources", label:"🪙 Moedas e núcleos", kinds:["coins","gems","core","coreChoice"]}
 ];
 function renderShop(){
   var grid=$("shopGrid"); grid.innerHTML="";
@@ -343,55 +337,36 @@ function renderShop(){
 function shopCard(off){
     var afford=off.currency==="coins"?META.coins>=off.price:META.gems>=off.price;
     var card=document.createElement("div");
-    var rarity="comum", title="", qty="", artHTML="", sub="";
+    var rarity="comum", title="", qty="", artHTML="";
     if(off.kind==="card"){
       var sp=SPECIES[off.idx]; rarity=sp.rarity; title=sp.names[0];
       qty="×"+formatNumber(off.qty);
       artHTML='<img src="'+imgSrc(sp.dex[0],sp.masterOnly?"6-legendary":null)+'" alt="'+sp.names[0]+'">';
-      sub=(rarity==="lendario"?"👑 ":"")+RARITY_LABEL[rarity]+" · "+categoryText(sp)+
-        (META.cards[off.idx].unlocked
-          ?" · você tem "+formatNumber(META.cards[off.idx].copies)
-          :" · 🔓 desbloqueia!"+(rarity==="lendario"?" Nv. "+LEGENDARY_START_LEVEL:""));
     }else if(off.kind==="hero"){
+      /* Só quando é herói o cartão avisa: selo "Herói". */
       rarity=off.hero.rarity; title=off.hero.name; qty="Herói";
       artHTML='<img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'">';
-      sub=heroRarityText(off.hero)+" · 🔓 desbloqueia";
-    }else if(off.kind==="herocopies"){
-      rarity=off.hero.rarity; title=off.hero.name;
-      qty="×"+formatNumber(off.qty);
-      artHTML='<img src="'+imgSrc(off.hero.dex)+'" alt="'+off.hero.name+'">';
-      sub=heroRarityText(off.hero)+" · cópias p/ nível";
     }else if(off.kind==="core"){
       rarity="epico"; title="Núcleo de elemento"; qty="×"+formatNumber(off.qty||1);
       artHTML='<span class="shop-core-row">'+
         ["fire","electric","poison"].map(function(el){
           return coreIconHTML(el,"core-md");
         }).join("")+'</span>';
-      sub="Elemento aleatório · p/ talentos";
     }else if(off.kind==="coreChoice"){
       rarity="epico"; title="Baú de escolha de núcleo"; qty="×"+formatNumber(off.qty||1);
       artHTML=coreChoiceIconHTML("core-lg");
-      sub="Você escolhe o elemento";
-    }else if(off.kind==="equipment"){
-      rarity=off.item.rarity; title=off.item.name;
-      artHTML='<span class="shop-emoji">'+off.item.icon+'</span>';
-      sub=EQUIP_RARITIES[off.item.rarity].label+" · "+EQUIP_SLOTS[off.item.slot].label+
-        " · "+equipmentBonusText(off.item);
     }else if(off.kind==="coins"){
       rarity="raro"; title="Moedas"; qty=formatNumber(off.qty);
       artHTML='<span class="shop-emoji">🪙</span>';
-      sub="Para baús, cartas e melhorias";
     }else{
       rarity="raro"; title="Gemas"; qty=formatNumber(off.qty);
       artHTML='<span class="shop-emoji">💎</span>';
-      sub="Para heróis e baús especiais";
     }
     card.className="card shop-card r-"+rarity+(off.sold?" sold":"");
     card.innerHTML=(off.sold?'<span class="sold-tag">VENDIDO</span>':"")+
       '<div class="shop-art">'+artHTML+
         (qty?'<span class="shop-qty">'+qty+'</span>':"")+'</div>'+
-      '<h3>'+title+'</h3>'+
-      '<div class="shop-sub">'+sub+'</div>';
+      '<h3>'+title+'</h3>';
     var btn=document.createElement("button");
     btn.className="btn small shop-buy"; btn.disabled=off.sold||!afford;
     btn.textContent=off.sold?"Comprado ✓":("Comprar · "+(off.currency==="coins"?"🪙 ":"💎 ")+formatNumber(off.price));

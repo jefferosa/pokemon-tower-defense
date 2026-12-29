@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=107">
+<link rel="stylesheet" href="css/styles.css?v=108">
 </head>
 <body>
 
@@ -442,6 +442,14 @@
       <button class="switch on" id="settingSound" type="button" role="switch" aria-checked="true" aria-label="Som ligado ou desligado"></button>
     </div>
     <div class="setting-row">
+      <div class="setting-text"><b>🎵 Música</b><span>Tema do menu e música de batalha</span></div>
+      <button class="switch on" id="settingMusic" type="button" role="switch" aria-checked="true" aria-label="Música ligada ou desligada"></button>
+    </div>
+    <div class="setting-row">
+      <div class="setting-text"><b>🎚️ Volume da música</b><span id="settingMusicVolumeLabel">50%</span></div>
+      <input class="music-volume" id="settingMusicVolume" type="range" min="0" max="100" step="1" value="50" aria-label="Volume da música">
+    </div>
+    <div class="setting-row">
       <div class="setting-text"><b>📳 Vibração</b><span>Vibrar ao perder coração, vencer ou perder</span></div>
       <button class="switch on" id="settingVibration" type="button" role="switch" aria-checked="true" aria-label="Vibração ligada ou desligada"></button>
     </div>
@@ -511,38 +519,39 @@
 
 <div class="toast" id="toast"></div>
 
-<script>window.GAME_CONTENT_VERSION=107;</script>
+<script>window.GAME_CONTENT_VERSION=108;</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=107"></script>
-<script src="js/data.js?v=107"></script>
-<script src="js/utils.js?v=107"></script>
-<script src="js/state.js?v=107"></script>
-<script src="js/settings.js?v=107"></script>
-<script src="js/arenas.js?v=107"></script>
-<script src="js/talents.js?v=107"></script>
-<script src="js/hero-skills.js?v=107"></script>
-<script src="js/progression.js?v=107"></script>
-<script src="js/trophy-road.js?v=107"></script>
-<script src="js/career.js?v=107"></script>
-<script src="js/menu.js?v=107"></script>
-<script src="js/home.js?v=107"></script>
-<script src="js/shop-chests.js?v=107"></script>
-<script src="js/card-detail.js?v=107"></script>
-<script src="js/phase-modal.js?v=107"></script>
-<script src="js/admin.js?v=107"></script>
-<script src="js/attack-fx.js?v=107"></script>
-<script src="js/battle.js?v=107"></script>
-<script src="js/coop-enemies.js?v=107"></script>
-<script src="js/pvp-bosses.js?v=107"></script>
-<script src="js/pvp.js?v=107"></script>
-<script src="js/coop.js?v=107"></script>
-<script src="js/friends.js?v=107"></script>
-<script src="js/anim-sprites.js?v=107"></script>
-<script src="js/render.js?v=107"></script>
-<script src="js/hud.js?v=107"></script>
-<script src="js/save.js?v=107"></script>
-<script src="js/auth.js?v=107"></script>
-<script src="js/main.js?v=107"></script>
-<script src="js/update-check.js?v=107"></script>
+<script src="js/config.js?v=108"></script>
+<script src="js/data.js?v=108"></script>
+<script src="js/utils.js?v=108"></script>
+<script src="js/state.js?v=108"></script>
+<script src="js/settings.js?v=108"></script>
+<script src="js/music.js?v=108"></script>
+<script src="js/arenas.js?v=108"></script>
+<script src="js/talents.js?v=108"></script>
+<script src="js/hero-skills.js?v=108"></script>
+<script src="js/progression.js?v=108"></script>
+<script src="js/trophy-road.js?v=108"></script>
+<script src="js/career.js?v=108"></script>
+<script src="js/menu.js?v=108"></script>
+<script src="js/home.js?v=108"></script>
+<script src="js/shop-chests.js?v=108"></script>
+<script src="js/card-detail.js?v=108"></script>
+<script src="js/phase-modal.js?v=108"></script>
+<script src="js/admin.js?v=108"></script>
+<script src="js/attack-fx.js?v=108"></script>
+<script src="js/battle.js?v=108"></script>
+<script src="js/coop-enemies.js?v=108"></script>
+<script src="js/pvp-bosses.js?v=108"></script>
+<script src="js/pvp.js?v=108"></script>
+<script src="js/coop.js?v=108"></script>
+<script src="js/friends.js?v=108"></script>
+<script src="js/anim-sprites.js?v=108"></script>
+<script src="js/render.js?v=108"></script>
+<script src="js/hud.js?v=108"></script>
+<script src="js/save.js?v=108"></script>
+<script src="js/auth.js?v=108"></script>
+<script src="js/main.js?v=108"></script>
+<script src="js/update-check.js?v=108"></script>
 </body>
 </html>

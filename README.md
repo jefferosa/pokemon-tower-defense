@@ -14,7 +14,8 @@ js/
   data.js             Dados: tipos, espécies, heróis, inimigos, fases
   utils.js            Utilidades (caminho, DOM, imagens)
   state.js            Estado global (META), regras de nível, som, toast
-  settings.js         Configurações do aparelho (⚙️): som, vibração, efeitos
+  settings.js         Configurações do aparelho (⚙️): som, música/volume, vibração, efeitos
+  music.js            Música de fundo gerada (WebAudio): loop do menu e loop de batalha
   arenas.js           Arenas/troféus do PvP e desbloqueio de cartas por arena
   menu.js             Abas, campanha, coleção/deck, heróis
   talents.js          Talentos: fileiras 9/11/13 com escolha + talento único no Nv. 15, só lendários + alguns épicos
@@ -2772,3 +2773,28 @@ mais amarela".
 
 Atualização obrigatória 2.06, contentVersion 107, sem APK novo
 e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+## Música de fundo (2.07)
+
+Pedido de Jefferson: musiquinha de batalha e outra na tela
+inicial/coleção e afins — no menu em clima de tema de aventura
+(só playback) e na batalha inspirada nas batalhas dos jogos.
+
+- **Gerada no próprio jogo** (`js/music.js`, WebAudio, sem
+  arquivo de áudio nem download): melodias originais em loop,
+  menu animado a 112 BPM (melodia, baixo, arpejo e bateria
+  sintetizada) e batalha mais tensa/rápida a 152 BPM. Não é a
+  gravação nem a melodia oficial de nenhum tema.
+- **Troca automática com fade** ao entrar na batalha
+  (campanha/PvP/cooperativo, em `startBattle`) e ao voltar ao
+  menu (`backToMenu`), sem sobrepor as duas.
+- Começa só após a **primeira interação** do jogador (regra
+  dos navegadores), pausa com a aba/app em segundo plano e
+  retoma ao voltar. Agendamento leve (timer de 90ms, notas com
+  ~0,22s de antecedência), sem custo por quadro.
+- **Configurações**: ligar/desligar a música e volume (0–100%,
+  padrão 50%), salvos no aparelho junto das demais opções; o
+  mudo geral de som também silencia a música.
+
+Atualização obrigatória 2.07, contentVersion 108, sem APK novo
+e sem SQL novo. Som no aparelho só confirma após publicar.

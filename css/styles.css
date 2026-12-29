@@ -4768,3 +4768,34 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .settings-modal .setting-text b{font-size:15px}
   .settings-modal .setting-text span{font-size:12.5px}
 }
+
+/* ===== 2.11: contadores no dock (almas do Moltres e total de
+   fusão do Giratina) — só o número pequeno sobre a foto da
+   carta embaixo, sem texto, legível no celular. ===== */
+.deck-mini .dm-counter{
+  position:absolute;left:3px;bottom:19px;z-index:4;
+  min-width:23px;height:23px;padding:0 5px;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13.5px;font-weight:1000;line-height:1;color:#fff;
+  border-radius:999px;pointer-events:none;
+  border:2px solid rgba(255,255,255,.9);
+  box-shadow:0 3px 8px rgba(0,0,0,.55);
+  text-shadow:0 1px 2px rgba(0,0,0,.8);
+}
+.deck-mini .dm-counter-moltres{background:rgba(124,45,18,.94)}
+.deck-mini .dm-counter-moltres.counter-hot{background:rgba(88,28,135,.96);
+  border-color:#e9d5ff}
+.deck-mini .dm-counter-giratina{background:rgba(46,16,101,.94)}
+.deck-mini .dm-counter-giratina.counter-mid{background:rgba(120,53,15,.96);
+  border-color:#fbbf24}
+.deck-mini .dm-counter-giratina.counter-hot{background:rgba(127,29,29,.96);
+  border-color:#fca5a5}
+/* Moltres não tem custo embaixo: o número desce para o canto. */
+.deck-mini .dm.no-mana-level .dm-counter{bottom:3px}
+@media (max-height:700px){
+  .deck-mini .dm-counter{min-width:21px;height:21px;font-size:12.5px;bottom:17px}
+  .deck-mini .dm.no-mana-level .dm-counter{bottom:3px}
+}
+#battleScreen.pvp-split .deck-mini .dm-counter{
+  min-width:21px;height:21px;font-size:12.5px;bottom:16px;left:2px}
+#battleScreen.pvp-split .deck-mini .dm.no-mana-level .dm-counter{bottom:2px}

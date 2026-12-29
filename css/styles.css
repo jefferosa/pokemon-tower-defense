@@ -1704,6 +1704,7 @@ body{position:relative}
 }
 .switch.on{background:#159947;border-color:#7bf0a8}
 .switch.on::after{transform:translateX(24px);background:#fff}
+.music-volume{flex:0 0 130px;accent-color:#22c55e;height:32px}
 .settings-name-row{display:flex;gap:8px;margin-top:6px}
 .settings-name-row .account-input{flex:1;min-width:0;margin:0}
 .settings-name-row .btn{width:auto;flex:0 0 auto;padding:10px 14px;font-size:15px}

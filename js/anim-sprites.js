@@ -953,9 +953,15 @@ function drawFuryForm(c,ctr,u,time,amount){
     var bx=ctr.x+side*30,by=ctr.y+26;
     var fh=(64+Math.sin(time*9+side*2)*7)*amount;
     var g=c.createLinearGradient(bx,by,bx+side*26,by-fh);
-    g.addColorStop(0,"rgba(194,65,12,.85)");
-    g.addColorStop(0.6,"rgba(255,123,60,.85)");
-    g.addColorStop(1,"rgba(255,217,60,.9)");
+    if(u.superior){
+      g.addColorStop(0,"rgba(76,29,149,.9)");
+      g.addColorStop(0.6,"rgba(168,85,247,.9)");
+      g.addColorStop(1,"rgba(232,121,249,.95)");
+    }else{
+      g.addColorStop(0,"rgba(194,65,12,.85)");
+      g.addColorStop(0.6,"rgba(255,123,60,.85)");
+      g.addColorStop(1,"rgba(255,217,60,.9)");
+    }
     c.fillStyle=g;c.beginPath();
     c.moveTo(bx,by);
     c.quadraticCurveTo(bx+side*34,by-fh*0.35,bx+side*22,by-fh);

@@ -625,6 +625,21 @@ function mewtwoStateChibiKey(u){
   if(u.harmony)return "150-harmony";
   return null;
 }
+/* Sprites de estado do Moltres (2.10, pedido de Jefferson):
+   cercado pelos quatro lados (Fúria) = forma de ritual, crista
+   erguida e chamas branco-quentes; cercado com 20 almas (15 com
+   talento) = forma demoníaca de chamas roxas/escuras e chifres,
+   que vence a forma cercada. Perdeu um vizinho, a Fúria apaga e
+   ele volta à forma normal mesmo com as almas guardadas. Os
+   campos fury/superior já vêm em todas as visões: jogador, bot,
+   espelho online e parceiro do cooperativo. */
+function moltresStateChibiKey(u){
+  if(!u||u.species===undefined||typeof isFurySpecies!=="function"||
+     !isFurySpecies(u.species))return null;
+  if(u.superior)return "146-demon";
+  if(u.fury)return "146-fury";
+  return null;
+}
 function drawXerneasSpiritsOn(c,state,x,y){
   if(!state||!state.inDeck)return;
   var parts=[];
@@ -881,7 +896,7 @@ function drawBoard(c,geo,view){
         ?SPECIES[u.species].rarity:"comum",u.stage,time,
       {scale:(u.owner!=="partner"&&view.selected&&
           view.selected.c===u.c&&view.selected.r===u.r)?1.02:1,
-       colorKey:mewtwoStateChibiKey(u)||xerneasChibiKey(u)||zapdosChargedChibiKey(u)||
+       colorKey:moltresStateChibiKey(u)||mewtwoStateChibiKey(u)||xerneasChibiKey(u)||zapdosChargedChibiKey(u)||
         (u.chibiKey&&u.chibiKey!=="122"&&u.chibiKey!=="81"?u.chibiKey:
         (u.species!==undefined&&SPECIES[u.species]&&
         SPECIES[u.species].masterOnly)?"6-legendary"
@@ -908,7 +923,7 @@ function drawBoard(c,geo,view){
     drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-10-7*furyAnim.amount+uAnim.y,
       w*uAnim.scale,u.dex,
       {front:true,state:"idle",time:time,seed:u.c+u.r*2,
-       chibiKey:u.lord?"169-lord":mewtwoStateChibiKey(u)||xerneasChibiKey(u)||zapdosChargedChibiKey(u)||
+       chibiKey:u.lord?"169-lord":moltresStateChibiKey(u)||mewtwoStateChibiKey(u)||xerneasChibiKey(u)||zapdosChargedChibiKey(u)||
          (u.chibiKey&&u.chibiKey!=="122"?u.chibiKey:
          (u.species!==undefined&&SPECIES[u.species]&&
          SPECIES[u.species].masterOnly)?"6-legendary"
@@ -922,10 +937,12 @@ function drawBoard(c,geo,view){
           atacar, parceiro do coop olha para baixo */
        facing:u.atk?Math.atan2(u.atk.dy||0,u.atk.dx||0)
          :(u.owner==="partner"?Math.PI/2:-Math.PI/2),
-       filter:(furyAnim.amount>0.35&&
+       filter:u.superior?"saturate(1.25) brightness(1.05) contrast(1.08)":
+         (furyAnim.amount>0.35&&
          (typeof fxQualityLevel!=="function"||fxQualityLevel()===0))?
          "saturate(1.75) brightness(1.14) contrast(1.08) hue-rotate(-8deg)":null,
-       glow:furyAnim.amount>0.1?"rgba(255,170,40,.95)":null});
+       glow:u.superior?"rgba(168,85,247,.95)":
+         furyAnim.amount>0.1?"rgba(255,170,40,.95)":null});
     if(furyAnim.amount>0.5&&(u.formId==="chama"||u.formId==="fenix")){
       /* Forma de talento continua reconhecível DENTRO da Fúria:
          anel da cor da aura na base + selo próprio no canto —
@@ -1272,10 +1289,10 @@ function drawBoard(c,geo,view){
     drawUnitPlatform(c,du.x,du.y,112,100,
       (du.species!==undefined&&SPECIES[du.species])
         ?SPECIES[du.species].rarity:"comum",du.stage,time,
-      {scale:1,colorKey:mewtwoStateChibiKey(du)||xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||String(du.dex)});
+      {scale:1,colorKey:moltresStateChibiKey(du)||mewtwoStateChibiKey(du)||xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||String(du.dex)});
     drawPokemonOn(c,du.x,du.y-8,(du.aura?92:84)+du.stage*2.5,du.dex,
       {front:true,state:"idle",time:time,seed:5,fallback:du.fallback||"❓",
-       chibiKey:mewtwoStateChibiKey(du)||xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||null,
+       chibiKey:moltresStateChibiKey(du)||mewtwoStateChibiKey(du)||xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||null,
        facing:-Math.PI/2});
     if(du.iceKing||du.iceSign){
       c.font="22px Nunito,sans-serif";c.textAlign="center";
@@ -1517,6 +1534,8 @@ function draw(){
         equilibriumSphere:G.time<(du2.equilibriumSphereUntil||0),
         increment:mewtwoIncrementActive(G.mewtwo,G.time),
         harmony:!!(bonuses[key(du2.c,du2.r)]||{}).harmony,
+        fury:!!(bonuses[key(du2.c,du2.r)]||{}).fury,
+        superior:!!(bonuses[key(du2.c,du2.r)]||{}).superior,
         zapdosCharges:du2.zapdosCharges||0,
         zapdosMaxCharges:fusionLevel(du2.stage),
         zapdosCharged:zapdosIsCharged(du2),

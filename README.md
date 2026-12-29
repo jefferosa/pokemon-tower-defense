@@ -3000,3 +3000,48 @@ comprado pela loja ali, nem os itens de herói".
 
 Atualização obrigatória 2.14, contentVersion 115, sem APK novo
 e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+## Itens do herói e forja (2.15)
+
+Pedido de Jefferson com print da tela de itens da referência:
+melhorar o sistema de itens de herói — item normalmente comum,
+subindo de raridade até lendário, nível com cópias iguais,
+raridade consumindo outra cópia igual no nível máximo e material
+de fabricação ganho em passe, trilha, carreira etc.; 100 desse
+material + ouro fabricam uma arma/item aleatório.
+
+- **Tela própria** em Menu → 🎒 Itens do herói: contador
+  Itens N/300, grade 4 por linha com imagem, cor da raridade,
+  ✓ equipado, Nv. e progresso de cópias (ex.: 1/2), filtros por
+  slot e painel do item selecionado com bônus e botões.
+  Texto enxuto: cor indica raridade.
+- **13 tipos**: espada, arco, lança, cajado e varinha; armadura
+  de guerreiro, manto de mago, capa e escudo; amuleto, anel,
+  medalhão e orbe. Bônus por tipo × raridade × nível valem em
+  batalha (habilidade/time/mana; tetos de segurança mantidos),
+  para jogador, bot e parceiro pelos perfis existentes.
+- **Nível máximo**: comum 5, raro 7, épico 9, lendário 10.
+  Subir nível consome cópias iguais (mesmo tipo e raridade,
+  não equipadas) + 🔨 material de forja:
+
+  | Raridade | Cópias por nível | 🔨 por nível | Raridade seguinte |
+  |---|---|---|---|
+  | Comum | 1, 1, 2, 2 | 10, 15, 25, 40 | 1 cópia + 🔨50 + 🪙5.000 |
+  | Raro | 1, 1, 2, 2, 3, 3 | 20, 30, 45, 65, 90, 120 | 1 cópia + 🔨100 + 🪙15.000 |
+  | Épico | 1, 2, 2, 3, 3, 4, 4, 5 | 40, 60, 85, 115, 150, 190, 240, 300 | 1 cópia + 🔨200 + 🪙40.000 |
+  | Lendário | 1, 1, 2, 2, 3, 3, 4, 4, 5 | 60, 90, 130, 180, 240, 310, 390, 480, 580 | — |
+
+- **Fabricação**: 100 🔨 + 5.000 🪙 = item aleatório
+  (88% comum, 10% raro, 1,8% épico, 0,2% lendário). Baús também
+  passam a entregar normalmente item comum.
+- **Material 🔨** entra no passe (a cada 3 níveis), trilha de
+  troféus, carreira, missões diária/semanal de cooperativo/fusão
+  e prêmio de arena/prestígio.
+- **Migração sem perda**: item antigo vira o tipo equivalente na
+  mesma raridade (nível inicial 1/2/3/4 por raridade, bônus
+  preservado/aprimorado) e continua equipado no mesmo herói.
+  Material fica em `equipment.forge` no save existente.
+- Item de herói continua **fora da loja** (regra da 2.14).
+
+Atualização obrigatória 2.15, contentVersion 116, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.

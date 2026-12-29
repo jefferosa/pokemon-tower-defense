@@ -2852,3 +2852,34 @@ e sem copiar gravação de outro jogo):
 
 Atualização obrigatória 2.09, contentVersion 110, sem APK novo
 e sem SQL novo. Som no aparelho só confirma após publicar.
+
+## Formas do Moltres (2.10)
+
+Pedido de Jefferson: o Moltres cercado não mudava de forma de
+verdade (a sprite de Fúria era quase igual à normal) e faltava a
+forma das 20 almas, no espírito da referência (cercado tira o
+capuz; com 20 almas vira demônio).
+
+- **Cercado pelos quatro lados (Fúria)**: sprite nova de ritual
+  (`146-fury` refeita, parado + ataque) — crista de chamas
+  erguida como capuz tirado, chamas branco-quentes, olhos
+  acesos, asas abertas e brasas orbitando.
+- **Cercado com 20 almas (15 com talento)**: forma superior
+  demoníaca (`146-demon`, parado + ataque) — chamas
+  roxas/escuras, chifres curvos, asas maiores e serrilhadas,
+  olhos violeta e almas roxas ao redor; brilho e asas de chama
+  do campo acompanham em roxo. A forma demoníaca vence a
+  cercada; perdeu um vizinho, a Fúria apaga e ele volta à forma
+  normal mesmo com as almas guardadas (a mecânica de almas/
+  cercado já contava certo: `superior` só com Fúria ativa e
+  almas no limiar).
+- Vale jogador, bot, espelho online, parceiro do cooperativo e
+  arrasto: a escolha vive em `moltresStateChibiKey`
+  (`js/render.js`) e os campos `fury`/`superior` já viajavam em
+  todas as visões/snapshots. Sem texto sobre a carta. Artes
+  geradas em `assets/sprites-chibi/moltres-src/`, recortadas nas
+  células livres da folha 3 (`sheet-3.webp`/`attack-3.webp`).
+- Info/descrição/ajuda atualizados com as duas formas.
+
+Atualização obrigatória 2.10, contentVersion 111, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.

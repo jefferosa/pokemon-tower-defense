@@ -4863,3 +4863,26 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .shop-grid .shop-card h3{font-size:15.5px}
   .shop-grid .shop-buy{font-size:14px;min-height:44px}
 }
+
+/* ===== 2.13: cartões da Loja inteiros (print de Jefferson:
+   só imagem+selo apareciam, nome cortado e Comprar fora).
+   Causa: height:100% no cartão dentro de linha automática da
+   grade criava altura circular curta e overflow:hidden cortava
+   nome/linha/botão. Agora a linha acompanha o conteúdo, o
+   cartão tem altura natural com mínimo que comporta
+   imagem+nome+linha+botão, e nada é cortado. ===== */
+.menu-scroll .shop-grid{
+  grid-auto-rows:min-content;align-items:stretch;
+  padding-bottom:28px;
+}
+.shop-grid .shop-card{
+  height:auto;min-height:248px;overflow:visible;
+  display:flex;flex-direction:column;
+}
+.shop-grid .shop-card>*{flex:0 0 auto;min-width:0;max-width:100%}
+.shop-grid .shop-card h3{flex:0 0 auto}
+.shop-grid .shop-sub{flex:0 0 auto}
+.shop-grid .shop-buy{flex:0 0 auto;margin-top:auto}
+@media (max-width:380px){
+  .shop-grid .shop-card{min-height:232px}
+}

@@ -709,12 +709,22 @@ function qualityNextLevel(q,floor,ema,now,goodSince){
   return [q,0];
 }
 var lastDrawAt=0,lastOppDrawAt=0,goodFramesSince=0;
-function loop(ts){
+/* 2.18: o loop de batalha não fica acordando 60x/s nos menus.
+   Ele para quando a batalha está escondida e startBattle chama
+   startBattleLoop() para religar. */
+var battleLoopRunning=false;
+function startBattleLoop(){
+  if(battleLoopRunning)return;
+  battleLoopRunning=true; lastTs=0;
   requestAnimationFrame(loop);
-  if(!G)return;
-  /* Batalha escondida (menu/loja/etc.): não desenha nada. */
+}
+function loop(ts){
+  /* Batalha escondida (menu/loja/etc.): para o loop de vez. */
   var screen=$("battleScreen");
-  if(screen&&screen.classList.contains("hidden")){lastTs=ts;return;}
+  if(!G||(screen&&screen.classList.contains("hidden"))){
+    battleLoopRunning=false; lastTs=ts; return;
+  }
+  requestAnimationFrame(loop);
   var rawDt=lastTs?(ts-lastTs)/1000:0.016;
   /* Tempo real com recuperação: antes dt era cortado em 0,05s.
      A 15fps a simulação andava a 0,75x e a 10fps a 0,5x — era
@@ -760,7 +770,7 @@ function loop(ts){
     }
   } /* coop: mapa único */
 }
-requestAnimationFrame(loop);
+startBattleLoop(); /* para sozinho se não houver batalha */
 
 function backToMenu(tab){
   BoardDrag=null;

@@ -96,16 +96,37 @@ function equipmentBonusesFor(type,rarity,level){
   });
   return normalizeEquipmentBonuses(out);
 }
+/* 2.18 (Jefferson: menus travando no PC após os itens): a
+   validação completa do inventário rodava a CADA consulta
+   (forgeMaterial, equipmentOwner, equipmentByUid...) e a grade
+   de itens fazia milhares de consultas por desenho — com o
+   inventário cheio, uma passagem passava de 16s em simulação.
+   Agora a validação é cacheada: só revalida quando a estrutura
+   muda (array de itens trocado, quantidade muda, objeto novo
+   vindo do save). Equipar/tirar/subir nível mantêm o estado
+   válido por conta própria e não precisam revalidar. */
+var EQUIP_VALIDATED=(typeof WeakMap!=="undefined")?new WeakMap():null;
+var EQUIP_SYNC_KEY=(typeof WeakMap!=="undefined")?new WeakMap():null;
 function syncEquipmentItem(it){
   var def=equipmentType(it); if(!def)return null;
   it.slot=def.slot; it.name=def.name; it.icon=def.icon;
   it.level=Math.min(EQUIP_RARITIES[it.rarity].maxLevel,Math.max(1,it.level|0||1));
-  it.bonuses=equipmentBonusesFor(it.type,it.rarity,it.level);
+  var key=it.type+"|"+it.rarity+"|"+it.level;
+  if(!it.bonuses||!EQUIP_SYNC_KEY||EQUIP_SYNC_KEY.get(it)!==key){
+    it.bonuses=equipmentBonusesFor(it.type,it.rarity,it.level);
+    if(EQUIP_SYNC_KEY)EQUIP_SYNC_KEY.set(it,key);
+  }
   return it;
 }
 function ensureEquipment(){
   if(!META.equipment||typeof META.equipment!=="object")META.equipment=emptyEquipment();
   var eq=META.equipment;
+  if(EQUIP_VALIDATED){
+    var cached=EQUIP_VALIDATED.get(eq);
+    if(cached&&cached.items===eq.items&&cached.len===eq.items.length&&
+       cached.equipped===eq.equipped)
+      return eq;
+  }
   if(!Array.isArray(eq.items))eq.items=[];
   if(!eq.equipped||typeof eq.equipped!=="object")eq.equipped={};
   eq.forge=Math.max(0,eq.forge|0);
@@ -134,6 +155,9 @@ function ensureEquipment(){
     });
     eq.equipped[h.id]=load;
   });
+  if(EQUIP_VALIDATED)
+    EQUIP_VALIDATED.set(eq,{items:eq.items,len:eq.items.length,
+      equipped:eq.equipped});
   return eq;
 }
 function equipmentByUid(uid){
@@ -205,12 +229,26 @@ function unequipItem(heroId,slot){
   ensureEquipment();
   if(META.equipment.equipped[heroId])delete META.equipment.equipped[heroId][slot];
 }
+/* Mapa uid -> herói dono, montado uma vez por desenho/consulta
+   em lote (antes cada item consultava todos os heróis). */
+function equipmentOwnerMap(){
+  ensureEquipment();
+  var map={};
+  HEROES.forEach(function(h){
+    var load=META.equipment.equipped[h.id]||{};
+    Object.keys(load).forEach(function(slot){
+      if(load[slot])map[load[slot]]=h;
+    });
+  });
+  return map;
+}
 function equipmentCopies(it){
   ensureEquipment();
   if(!it)return [];
+  var owners=equipmentOwnerMap();
   return META.equipment.items.filter(function(x){
     return x.uid!==it.uid&&x.type===it.type&&x.rarity===it.rarity&&
-      !equipmentOwner(x.uid);
+      !owners[x.uid];
   }).sort(function(a,b){return a.level-b.level||a.uid-b.uid;});
 }
 function equipmentLevelCost(it){
@@ -1011,27 +1049,45 @@ function scrollPassToCurrent(){
 
 /* ================= TELA: ITENS DO HERÓI ================= */
 var heroItemsFilter="all", heroItemsSelected=null;
-function heroItemProgress(it){
-  var copies=equipmentCopies(it).length, cost=equipmentLevelCost(it);
+/* ctx (opcional): contagens pré-computadas do desenho da grade
+   — cópias livres por tipo|raridade e material — para não
+   varrer o inventário inteiro para cada cartão. */
+function heroItemProgress(it,ctx){
+  var copies;
+  if(ctx){
+    copies=(ctx.freeCopies[it.type+"|"+it.rarity]||0)-
+      (ctx.owners[it.uid]?0:1);
+    if(copies<0)copies=0;
+  }else copies=equipmentCopies(it).length;
+  var forge=ctx?ctx.forge:forgeMaterial();
+  var cost=equipmentLevelCost(it);
   if(cost)return {have:copies,need:cost.copies,label:copies+"/"+cost.copies,
-    ready:copies>=cost.copies&&forgeMaterial()>=cost.forge};
+    ready:copies>=cost.copies&&forge>=cost.forge};
   var rc=equipmentRarityCost(it);
   if(rc)return {have:copies,need:1,label:copies+"/1",
-    ready:copies>=1&&forgeMaterial()>=rc.forge&&META.coins>=rc.gold};
+    ready:copies>=1&&forge>=rc.forge&&META.coins>=rc.gold};
   return {have:copies,need:0,label:"MAX",ready:false};
 }
 function renderHeroItems(){
   var el=$("heroItemsBody"); if(!el)return;
   ensureEquipment();
+  var owners=equipmentOwnerMap();
+  var freeCopies={};
+  META.equipment.items.forEach(function(it){
+    if(owners[it.uid])return;
+    var k=it.type+"|"+it.rarity;
+    freeCopies[k]=(freeCopies[k]||0)+1;
+  });
+  var ctx={owners:owners,freeCopies:freeCopies,forge:forgeMaterial()};
   var items=META.equipment.items.slice().sort(function(a,b){
     var order={lendario:0,epico:1,raro:2,comum:3};
-    return (equipmentOwner(b.uid)?1:0)-(equipmentOwner(a.uid)?1:0)||
+    return (owners[b.uid]?1:0)-(owners[a.uid]?1:0)||
       order[a.rarity]-order[b.rarity]||b.level-a.level||a.name.localeCompare(b.name);
   }).filter(function(it){return heroItemsFilter==="all"||it.slot===heroItemsFilter;});
   if(!items.some(function(it){return it.uid===heroItemsSelected;}))
     heroItemsSelected=items.length?items[0].uid:null;
   var sel=heroItemsSelected?equipmentByUid(heroItemsSelected):null;
-  var hero=heroById(META.heroId), owner=sel?equipmentOwner(sel.uid):null;
+  var hero=heroById(META.heroId), owner=sel?owners[sel.uid]||null:null;
   var levelCost=sel?equipmentLevelCost(sel):null;
   var rarityCost=sel?equipmentRarityCost(sel):null;
   var detail="";
@@ -1046,18 +1102,18 @@ function renderHeroItems(){
         ?'<button type="button" class="btn small secondary" data-item-unequip="1">Tirar</button>'
         :'<button type="button" class="btn small green" data-item-equip="1">Equipar em '+hero.name+'</button>')+
       (levelCost?'<button type="button" class="btn small" data-item-level="1"'+
-        (heroItemProgress(sel).ready?"":" disabled")+'>⬆ Nv. '+(sel.level+1)+
+        (heroItemProgress(sel,ctx).ready?"":" disabled")+'>⬆ Nv. '+(sel.level+1)+
         ' · ×'+levelCost.copies+' · 🔨'+levelCost.forge+'</button>':"")+
       (!levelCost&&rarityCost?'<button type="button" class="btn small gold" data-item-rarity="1"'+
-        (heroItemProgress(sel).ready?"":" disabled")+'>⬆ Raridade · ×1 · 🔨'+
+        (heroItemProgress(sel,ctx).ready?"":" disabled")+'>⬆ Raridade · ×1 · 🔨'+
         rarityCost.forge+' · 🪙'+formatNumber(rarityCost.gold)+'</button>':"")+
       '</div></div>';
   }
   el.innerHTML=
     '<div class="hero-items-top"><b>Itens: '+META.equipment.items.length+'/300</b>'+
-    '<span>🔨 '+formatNumber(forgeMaterial())+'</span><span>🪙 '+formatNumber(META.coins)+'</span>'+
+    '<span>🔨 '+formatNumber(ctx.forge)+'</span><span>🪙 '+formatNumber(META.coins)+'</span>'+
     '<button type="button" class="btn small green" id="craftEquipmentBtn"'+
-    (forgeMaterial()>=EQUIP_FORGE_CRAFT.material&&META.coins>=EQUIP_FORGE_CRAFT.gold?"":" disabled")+
+    (ctx.forge>=EQUIP_FORGE_CRAFT.material&&META.coins>=EQUIP_FORGE_CRAFT.gold?"":" disabled")+
     '>🔨 Fabricar · 100 + 🪙'+formatNumber(EQUIP_FORGE_CRAFT.gold)+'</button></div>'+
     '<div class="hero-items-filters">'+
     [["all","Todos"],["weapon","🗡️"],["armor","🛡️"],["accessory","🔮"]].map(function(f){
@@ -1065,7 +1121,7 @@ function renderHeroItems(){
         '" data-item-filter="'+f[0]+'">'+f[1]+'</button>';
     }).join("")+'</div>'+detail+
     (items.length?'<div class="hero-items-grid">'+items.map(function(it){
-      var pr=heroItemProgress(it), eq=!!equipmentOwner(it.uid);
+      var pr=heroItemProgress(it,ctx), eq=!!owners[it.uid];
       var max=it.level>=EQUIP_RARITIES[it.rarity].maxLevel;
       return '<button type="button" class="hero-item-card r-'+it.rarity+
         (it.uid===heroItemsSelected?" selected":"")+'" data-item-uid="'+it.uid+'"'+

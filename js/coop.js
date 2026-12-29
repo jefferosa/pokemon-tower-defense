@@ -246,7 +246,8 @@ function claimCoopMilestoneChest(floor){
     text=grantReward({kind:"chest",chestId:chest.kind,name:chest.name});
   }
   if(window.SaveManager)SaveManager.persistLocal();
-  if(window.renderHome)renderHome();
+  if(window.updateHomeBadges)updateHomeBadges();
+  if(window.renderHome&&$("tab-home")&&!$("tab-home").classList.contains("hidden"))renderHome();
   return text;
 }
 function claimCoopChapterChest(chapter){

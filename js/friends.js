@@ -219,7 +219,7 @@ var Friends={
       badge.classList.toggle("hidden",!incoming);
     }
     /* Selo do botão Menu do hub soma pedidos de amizade pendentes. */
-    if(window.renderHome)renderHome();
+    if(window.updateHomeBadges)updateHomeBadges();
   },
 
   /* ----- convite para o Cooperativo ----- */

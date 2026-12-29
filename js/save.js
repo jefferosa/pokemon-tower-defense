@@ -1,13 +1,30 @@
 /* Progresso automático: serialização interna do save + autosave local.
    Não há salvar/carregar manual na interface; exportSave/importSave são
    usados pela sincronização com a conta e pela reserva neste aparelho. */
+/* 2.18: item de herói no save vai enxuto (uid/tipo/raridade/
+   nível) — nome, ícone, slot e bônus são recalculados na carga
+   (ensureEquipment/syncEquipmentItem). Antes cada item levava
+   o objeto de bônus inteiro, inchando o autosave de 3 em 3s e
+   o envio para a conta. Item legado sem tipo válido mantém
+   nome/slot para a migração continuar funcionando. */
+function slimEquipmentForSave(){
+  var eq=META.equipment||{items:[],equipped:{},nextUid:1,forge:0};
+  return {items:(eq.items||[]).map(function(it){
+      var out={uid:it.uid,type:it.type,rarity:it.rarity,level:it.level};
+      if(!window.EQUIP_TYPES||!EQUIP_TYPES[it.type]){
+        out.name=it.name; out.slot=it.slot;
+      }
+      return out;
+    }),
+    equipped:eq.equipped||{},nextUid:eq.nextUid||1,forge:eq.forge||0};
+}
 function exportSave(){
   ensureCores();
   var state={v:1,coins:META.coins,gems:META.gems,cores:META.cores,coreChoiceChests:META.coreChoiceChests||0,cards:META.cards,heroes:META.heroes,
     deck:META.deck,decks:META.decks,activeDeck:META.activeDeck,
     heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
     endlessBest:META.endlessBest,pvp:META.pvp,
-    equipment:META.equipment,missions:META.missions,
+    equipment:slimEquipmentForSave(),missions:META.missions,
     battlePass:META.battlePass,arenaRewardsClaimed:META.arenaRewardsClaimed,
     trophyRoad:META.trophyRoad,career:META.career,coop:META.coop};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));

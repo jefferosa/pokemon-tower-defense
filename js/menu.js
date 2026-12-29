@@ -217,8 +217,33 @@ function openCoreChoiceModal(){
   if(coresBtn)coresBtn.addEventListener("click",openInventory);
 })();
 
+/* 2.18: renderMeta desenhava TODAS as telas a cada troca de aba
+   e a cada ação (coleção com 45 imagens, passe, trilha, grade
+   de itens...) — era o travamento dos menus no PC. Agora só a
+   aba visível é desenhada; as outras se desenham ao abrir
+   (showTab chama renderMeta). Carteira e selos de resgate
+   atualizam sempre, pois aparecem em qualquer tela do menu. */
 function renderMeta(){
-  ensureProgression(); renderWallet(); renderHome(); renderMenu(); renderCollection(); renderHeroes(); renderChests(); renderShop(); renderMissions(); renderPass(); renderTrophyRoad(); if(window.renderHeroItems)renderHeroItems(); if(window.renderCareer)renderCareer();
+  ensureProgression(); renderWallet();
+  if(window.updateHomeBadges)updateHomeBadges();
+  var menu=$("menuScreen");
+  if(menu&&menu.classList.contains("hidden"))return; /* batalha */
+  function visible(tab){
+    var el=$("tab-"+tab);
+    return !!el&&!el.classList.contains("hidden");
+  }
+  if(visible("home"))renderHome();
+  else if(visible("campaign"))renderMenu();
+  else if(visible("collection"))renderCollection();
+  else if(visible("heroes"))renderHeroes();
+  else if(visible("chests"))renderChests();
+  else if(visible("shop"))renderShop();
+  else if(visible("missions"))renderMissions();
+  else if(visible("pass"))renderPass();
+  else if(visible("trophies"))renderTrophyRoad();
+  else if(visible("items")&&window.renderHeroItems)renderHeroItems();
+  else if(visible("career")&&window.renderCareer)renderCareer();
+  /* friends se desenha no showTab (Friends.refresh/render) */
 }
 
 /* ================= CAMPANHA ================= */

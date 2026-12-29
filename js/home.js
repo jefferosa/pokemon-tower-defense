@@ -96,11 +96,10 @@ $("menuSettingsBtn").addEventListener("click",function(){
   if(window.Account&&Account.openModal)Account.openModal();
 });
 $("homeArenaBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);showTab("trophies");});
-/* Selos de resgate pendente nos botões do hub. */
-(function(){
-  var origRenderHome=renderHome;
-  renderHome=function(){
-    origRenderHome();
+/* Selos de resgate pendente nos botões do hub. Separado do
+   renderHome (2.18) para o renderMeta atualizar os selos sem
+   redesenhar a tela inicial inteira fora dela. */
+function updateHomeBadges(){
     var badges=progressionBadges();
     var mb=$("missionsBadge"), pb=$("passBadge"), tb=$("trophyBadge"), cb=$("careerBadge");
     if(mb){mb.textContent=badges.missions;mb.classList.toggle("hidden",!badges.missions);}
@@ -111,7 +110,6 @@ $("homeArenaBtn").addEventListener("click",function(){beep(880,.08,"sine",.05);s
     var pending=(badges.missions||0)+(badges.pass||0)+(badges.trophies||0)+
       (badges.career||0)+((fb&&!fb.classList.contains("hidden"))?(parseInt(fb.textContent,10)||0):0);
     if(menuBadge){menuBadge.textContent=pending;menuBadge.classList.toggle("hidden",!pending);}
-  };
-})();
+}
 $("homeHeroInfo").addEventListener("click",function(){CardDetail.openHero(META.heroId);});
 $("homeHeroImg").addEventListener("click",function(){CardDetail.openHero(META.heroId);});

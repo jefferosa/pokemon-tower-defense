@@ -3134,3 +3134,47 @@ maior que a da referência:
 
 Atualização obrigatória 2.17, contentVersion 118, sem APK novo
 e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+## Menus leves: fim do travamento fora de partida (2.18)
+
+Jefferson relatou em 29/12/2026 que no Chrome do PC o jogo
+parava de responder depois das atualizações de itens
+(2.15–2.17), inclusive mexendo entre os menus fora de partida.
+Causa medida em simulação com o código real e inventário
+cheio (300 itens): **uma passagem da grade de itens levava
+16,8s**, porque (1) a validação completa do inventário
+(`ensureEquipment`: re-sincronizar todos os itens e conferir
+todos os slots) rodava a cada consulta miúda
+(`forgeMaterial`, `equipmentOwner`, `equipmentByUid`) e a
+grade fazia milhares de consultas por desenho — cópias e dono
+varridos item a item; e (2) `renderMeta` desenhava **todas**
+as telas (coleção, heróis, baús, loja, missões, passe, trilha,
+itens, carreira) a cada troca de aba e a cada ação, mesmo com
+a tela escondida.
+
+Correções, sem mudar regra nenhuma:
+
+- **Validação do inventário cacheada** (WeakMap): só revalida
+  quando a estrutura muda (save carregado, item ganho/consumido);
+  equipar, tirar e subir nível/raridade mantêm o estado válido.
+  Bônus do item só recalcula se tipo/raridade/nível mudarem.
+- **Grade de itens com contagens pré-computadas** (donos e
+  cópias livres por tipo|raridade montados uma vez por desenho).
+  Medição depois: passagem da grade **0,29ms** (antes 16.778ms);
+  mesmo o caminho antigo de consultas caiu para ~5ms.
+- **`renderMeta` só desenha a aba visível** (+ carteira e selos
+  de resgate, que aparecem em qualquer tela); as outras telas
+  se desenham ao abrir. Em batalha, nenhuma tela de menu desenha.
+- **Loop de batalha para nos menus**: o `requestAnimationFrame`
+  não acorda mais 60×/s fora de partida; `startBattle` religa.
+- **Save enxuto nos itens**: uid/tipo/raridade/nível (nome,
+  ícone, slot e bônus recalculados na carga; item legado sem
+  tipo mantém nome/slot p/ migração) — autosave e envio à
+  conta bem mais leves com inventário cheio.
+
+Verificação em simulação: fabricar, subir nível até o máximo,
+subir raridade consumindo cópia, equipar e bônus do herói,
+ida e volta do save enxuto e migração de item legado — tudo
+ok; troca de aba desenha só a tela aberta. Atualização
+obrigatória 2.18, contentVersion 119, sem APK novo e sem SQL
+novo. Sensação no PC só confirma após publicar.

@@ -76,7 +76,7 @@ function supportText(card){
   return card.support.map(function(b){
     var stageNote=" (cresce com o nível de fusão, até ×3,1 no nível 7)";
     if(b.kind==="mana")
-      return "✨ Economia: gera +"+b.value+" de mana a cada 5s em campo"+stageNote+".";
+      return "✨ Economia: gera mana a cada 5s em campo (sobe com a fusão e com o tempo de partida).";
     var what=b.kind==="rate"?"velocidade de ataque":"dano";
     var who=b.types?b.types.map(function(t){return TYPES[t].icon+" "+TYPES[t].label;}).join("/")
       :"todas as cartas";
@@ -100,7 +100,7 @@ var SPECIES = [
   /* Zubat ÉPICO estilo Vampiro (índice 7 preservado; quem já tinha
      mantém a carta e o deck). Libera na Arena 4 para quem ainda não
      tem. Suporte de mordida: morde aliado e empodera. */
-  {arena:4, refKind:"vampire", type:"poison",   rarity:"epico", cat:"suporte", target:"first", vampire:true, dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:133, rate:1/1.4, crit:0.05, bonusDmg:40, heroCd:6.5,  ability:"Mordida Vampírica",   desc:"Suporte épico: ataca o primeiro da fila a cada 1,4s e, no intervalo de ativação, morde uma unidade aliada da mesma classe de fusão ou menor. A mordida gera 2 de mana, empodera o Zubat (+30% de dano por 10s) e a unidade mordida (+15% de dano por 10s); monstros mortos pelo Zubat empoderado geram +5% de mana. Os talentos mudam a mordida: Saturação, Ira, enxame de morcegos, infecção, veneno, laço de sangue e o Lorde."},
+  {arena:4, refKind:"vampire", type:"poison",   rarity:"epico", cat:"suporte", target:"first", vampire:true, dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:133, rate:1/1.4, crit:0.05, bonusDmg:40, heroCd:6.5,  ability:"Mordida Vampírica",   desc:"Suporte épico: ataca o primeiro da fila a cada 1,4s e, no intervalo de ativação, morde uma unidade aliada da mesma classe de fusão ou menor. A mordida gera mana (sobe com o tempo de partida), empodera o Zubat (+30% de dano por 10s) e a unidade mordida (+15% de dano por 10s); monstros mortos pelo Zubat empoderado geram +5% de mana. Os talentos mudam a mordida: Saturação, Ira, enxame de morcegos, infecção, veneno, laço de sangue e o Lorde."},
   {arena:4, refKind:"chemist", type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:181, rate:1.25, crit:0.05, bonusDmg:54, heroCd:6,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano. Controle tem retorno decrescente; chefes resistem ainda mais."},
   {arena:3, refKind:"crystalmancer", type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:255, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:300, rate:1.05, crit:0.08, bonusDmg:120, heroCd:5, ability:"Cristal Amaldiçoado", desc:"Cada acerto no mesmo alvo aumenta o dano de todos os Gengar contra ele; trocar de alvo reinicia o acúmulo. A maldição também drena vida e espalha para os vizinhos. Alcance médio-curto."},
   {arena:2, refKind:"portalKeeper", type:"psychic",  rarity:"epico", cat:"suporte", target:"first", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:113, rate:1.7241, crit:0.05, bonusDmg:34, heroCd:6, ability:"Teletransporte Purificador", desc:"Suporte de reposicionamento, de dano baixo: ataca o primeiro da fila a cada 0,58s (no nível máximo de coleção chega a ~302 de dano). É a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, folha com folha, até heptágono com heptágono) e as duas trocam de posição, sem custo de mana e com recarga de 7s, purificando a carta trocada de efeitos negativos temporários (as bolinhas azul/vermelha do Aegislash só saem fundindo). Depois da troca ele dorme por 2,5s: protegido de efeitos negativos, mas sem atacar, trocar ou fundir. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente (resultado aleatório do deck)."},
@@ -302,7 +302,7 @@ function furyText(){
     "ele não aparece para subir com mana e não recebe esse bônus; as outras cartas do deck continuam até o nível 5. "+
     "Com Moltres no deck, os <b>quatro cantos do tabuleiro</b> ficam marcados com chamas. "+
     "<b>Tocar na foto do Moltres embaixo</b> (recarga de <b>15s</b>, mostrada sobre a foto) ativa o <b>🔥 Sacrifício Ígneo</b> e absorve todos os Moltres nesses cantos — sem Moltres nos cantos, ele entra em recarga e nada acontece: "+
-    "devolve <b>100% do custo atual de Invocar por Moltres sacrificado</b>, os Moltres restantes ganham "+
+    "devolve <b>100% do custo atual de Invocar por Moltres sacrificado (até 200 por Moltres)</b>, os Moltres restantes ganham "+
     "<b>+20% de dano por 10s</b> e cada <b>2 sacrificados</b> invocam um <b>Guardião Ígneo</b> — no PvP ele nasce "+
     "no campo do oponente; nos outros modos, luta ao seu lado por 12s. Sem Moltres nos cantos, o toque avisa e a recarga não é consumida. "+
     "Fundir ou sacrificar Moltres gera <b>almas</b> (o número pequeno na foto dele no dock mostra quantas você tem): cada alma dá <b>+2,5% de dano</b> para todos os Moltres da partida "+
@@ -319,7 +319,7 @@ function furyText(){
    Fusão especial: ARRASTAR o Celebi para cima de outra carta
    aliada em campo faz ESSA carta subir +1 nível de fusão na hora
    (forma atualiza até a coroa), mesmo com níveis diferentes, e o
-   Celebi é CONSUMIDO, liberando a casa dele. Devolve +5 de mana,
+   Celebi é CONSUMIDO, liberando a casa dele. Devolve mana,
    como a fusão normal. Celebi sobre Celebi: o alvo sobe +1 e o
    arrastado é consumido. Carta arrastada SOBRE o Celebi segue a
    fusão normal (só com outro Celebi igual, resultado aleatório
@@ -337,7 +337,7 @@ function blessText(){
     "carta aliada em campo</b> e solte — ela <b>sobe +1 nível de fusão na hora</b> "+
     "(círculo → triângulo → quadrado → pentágono → hexágono → estrela → <b>coroa</b>), "+
     "<b>somente se os dois estiverem no mesmo nível de fusão</b> (acima ou abaixo recusa, sem consumir), e o <b>Celebi é consumido</b> "+
-    "na fusão, liberando a casa dele. Devolve <b>+5 de mana</b>, como a fusão normal. "+
+    "na fusão, liberando a casa dele. Devolve <b>mana como a fusão normal</b>. "+
     "Os alvos que podem receber o Celebi acendem em <b>verde</b> ao arrastar, com <b>“+1 NÍVEL”</b>. "+
     "<b>Carta já na coroa (nível 7) não pode subir</b>: arrastar o Celebi para cima dela cancela "+
     "e nada é consumido. <b>Celebi sobre Celebi</b> funciona igual: o Celebi alvo sobe +1 e o "+

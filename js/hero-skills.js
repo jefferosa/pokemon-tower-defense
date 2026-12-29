@@ -43,13 +43,13 @@ pikachu:[
     HP("crit","🎯","Chance de crítico do time",1,0.4,10,"pct"),
     HP("critDmg","💥","Dano crítico do time",5,1,10,"pct")]),
  HS("secret","🤫","Técnica Secreta",
-   "A cada 250 de mana gasta, o próximo barril fica mais forte (HP e explosão maiores) e, ao explodir, devolve mana e parte da recarga do herói.",
-   "O gatilho cai para 180 de mana gasta.",
+   "A cada 750 de mana gasta, o próximo barril fica mais forte (HP e explosão maiores) e, ao explodir, devolve mana e parte da recarga do herói.",
+   "O gatilho cai para 540 de mana gasta.",
    [HP("power","🛢️","Força do barril reforçado",10,2,10,"pct"),
-    HP("manaRefund","🧪","Mana devolvida na explosão",10,2,10),
+    HP("manaRefund","🧪","Mana devolvida na explosão",30,6,10),
     HP("cdRefund","⭐","Recarga devolvida na explosão",6,1,10,"pct")]),
  HS("fury","🔥","Fúria do Capitão",
-   "Quando um mini-chefe ou chefão entra em campo, seu time ganha dano e velocidade de ataque por alguns segundos. Ao derrotar um chefe, você recebe +25 de mana.",
+   "Quando um mini-chefe ou chefão entra em campo, seu time ganha dano e velocidade de ataque por alguns segundos. Ao derrotar um chefe, você recebe mana extra (15% da recompensa dele).",
    "O bônus contra chefes também vale por 5s depois que o chefe cai.",
    [HP("bossDmg","⚔️","Dano do time contra chefes",6,1,15,"pct"),
     HP("bossRate","💨","Velocidade do time contra chefes",4,0.7,10,"pct"),
@@ -63,11 +63,11 @@ venusaur:[
     HP("bonusDur","⏱️","Duração do bônus",6,0.5,10,"sec"),
     HP("rootDur","🌿","Tempo preso nas raízes",0.6,0.06,10,"sec")]),
  HS("flask","🧪","Frasco de Esporos",
-   "A cada 300 de mana gasta, ou quando um mini-chefe surge, um frasco cai no caminho: causa dano em área, respinga nos monstros e gera uma poça que desacelera por 5s. Monstros atingidos concedem mais mana ao morrer.",
+   "A cada 900 de mana gasta, ou quando um mini-chefe surge, um frasco cai no caminho: causa dano em área, respinga nos monstros e gera uma poça que desacelera por 5s. Monstros atingidos concedem mais mana ao morrer.",
    "O frasco também prende monstros pequenos por 0,5s (chefes resistem).",
    [HP("dmg","💥","Dano do frasco",600,100,10),
     HP("slow","🐌","Desaceleração da poça",12,1.5,5,"pct"),
-    HP("mana","🧪","Mana gerada pelo frasco",12,2,10),
+    HP("mana","🧪","Mana gerada pelo frasco",36,6,10),
     HP("manaInc","✨","Mana extra dos atingidos",10,2,5,"pct")]),
  HS("mutual","🤝","Benefício Mútuo",
    "Quando uma unidade é invocada, ela tem chance de devolver parte da mana gasta para invocá-la.",
@@ -79,7 +79,7 @@ venusaur:[
    "O bônus também dá metade do valor em velocidade de ataque.",
    [HP("dmgBuff","⚔️","Dano do time ao ativar",8,1,15,"pct"),
     HP("duration","⏱️","Duração do bônus",6,0.5,10,"sec"),
-    HP("manaGain","🧪","Mana ao ativar",20,4,10)])
+    HP("manaGain","🧪","Mana ao ativar",60,12,10)])
 ],
 blastoise:[
  HS("steal","💧","Roubo de Corrente",
@@ -89,11 +89,11 @@ blastoise:[
     HP("bonusDur","⏱️","Duração do bônus",5,0.5,10,"sec"),
     HP("push","💦","Empurrão do jato",60,8,10)]),
  HS("flask","🫧","Frasco de Maré",
-   "A cada 300 de mana gasta, ou quando um mini-chefe surge, um frasco cai no caminho: causa dano em área, respinga nos monstros e gera uma poça que desacelera por 5s. Monstros atingidos concedem mais mana ao morrer.",
+   "A cada 900 de mana gasta, ou quando um mini-chefe surge, um frasco cai no caminho: causa dano em área, respinga nos monstros e gera uma poça que desacelera por 5s. Monstros atingidos concedem mais mana ao morrer.",
    "O frasco também empurra os monstros atingidos para trás.",
    [HP("dmg","💥","Dano do frasco",750,110,10),
     HP("slow","🐌","Desaceleração da poça",16,2,5,"pct"),
-    HP("mana","🧪","Mana gerada pelo frasco",10,2,10),
+    HP("mana","🧪","Mana gerada pelo frasco",30,6,10),
     HP("manaInc","✨","Mana extra dos atingidos",8,2,5,"pct")]),
  HS("mutual","🤝","Benefício Mútuo",
    "Quando uma unidade é invocada, ela tem chance de devolver parte da mana gasta para invocá-la.",
@@ -105,14 +105,14 @@ blastoise:[
    "O empurrão do jato dobra.",
    [HP("dmgBuff","⚔️","Dano do time ao ativar",6,0.8,15,"pct"),
     HP("duration","⏱️","Duração do bônus",5,0.5,10,"sec"),
-    HP("manaGain","🧪","Mana ao ativar",16,3,10)])
+    HP("manaGain","🧪","Mana ao ativar",48,9,10)])
 ],
 charizard:[
  HS("bubble","🔥","Bolha de Brasas",
    "Ao ativar, uma explosão de fogo atinge todos os monstros e unidades suas recebem uma bolha mágica temporária: ela protege contra um efeito negativo, aumenta o dano da unidade, passa para unidades vizinhas quando ela se funde e gera mana ao estourar.",
    "Ao estourar, a bolha explode causando dano nos monstros ao redor da unidade.",
    [HP("units","🫧","Unidades com bolha",2,0.2,15),
-    HP("mana","🧪","Mana ao estourar",20,3,10),
+    HP("mana","🧪","Mana ao estourar",60,9,10),
     HP("duration","⏱️","Duração da bolha",18,1.5,10,"sec"),
     HP("dmgBuff","⚔️","Dano da unidade na bolha",10,1.2,15,"pct")]),
  HS("defense","🛡️","Defesa Oculta",
@@ -136,7 +136,7 @@ gengar:[
    "Ao ativar, um pesadelo atinge todos os monstros e unidades suas recebem uma bolha mágica temporária: ela protege contra um efeito negativo, aumenta o dano da unidade, passa para unidades vizinhas quando ela se funde e gera mana ao estourar.",
    "Ao estourar, a bolha assombra os monstros ao redor: lentidão forte por 2s (chefes resistem).",
    [HP("units","🫧","Unidades com bolha",2,0.2,15),
-    HP("mana","🧪","Mana ao estourar",24,3,10),
+    HP("mana","🧪","Mana ao estourar",72,9,10),
     HP("duration","⏱️","Duração da bolha",22,1.5,10,"sec"),
     HP("dmgBuff","⚔️","Dano da unidade na bolha",8,1.2,15,"pct")]),
  HS("defense","🛡️","Defesa Oculta",
@@ -351,7 +351,7 @@ function createHeroFx(hero,level,skillsState){
   return {heroId:hero.id,level:level,skills:clean,invested:invested,
     extra80:invested>=80,values:heroSkillValues(hero,clean),
     barrel:null,traps:[],lich:null,lacaio:null,souls:0,
-    manaSpent:0,secretReady:false,flaskAt:300,
+    manaSpent:0,secretReady:false,flaskAt:900,
     stealUntil:0,stealPct:0,copyUntil:0,copyPct:0,
     stolenUntil:0,stolenPct:0,
     manaBonusUntil:0,manaBonusPct:0,
@@ -478,7 +478,7 @@ function heroFxManaSpent(side,cost){
   if(!fx||!(cost>0))return;
   fx.manaSpent=(fx.manaSpent||0)+cost;
   if(fx.heroId==="pikachu"){
-    var goal=fx.extra80?180:250;
+    var goal=fx.extra80?540:750;
     if(fx.manaSpent>=goal){fx.manaSpent-=goal;fx.secretReady=true;}
   }
   if(fx.heroId==="venusaur"||fx.heroId==="blastoise"){
@@ -897,7 +897,7 @@ function heroFxStep(side,dt){
     if(e.dead&&fx.heroId==="pikachu"&&fx.invested>=60&&
        !fx.bossManaPaid[id]){
       fx.bossManaPaid[id]=true;
-      side.gainManaRaw(25);
+      side.gainManaRaw(Math.max(25,Math.round((e.reward||0)*0.15)));
       if(fx.extra80)
         fx.bossBuffUntil=Math.max(fx.bossBuffUntil,
           time+heroFxVal(fx,"fury","duration",5));

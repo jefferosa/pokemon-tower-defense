@@ -29,7 +29,7 @@ var PVP_BOSSES=[
    desc:"A cada 10s, embaralha as posições dos seus Pokémon no tabuleiro."},
   {id:"mewtwo", name:"Mewtwo", dex:150, type:"psychic", icon:"🧠",
    ability:"Dreno Psíquico", short:"Baixa nível", cooldown:12, firstDelay:3.5,
-   desc:"A cada 12s, abaixa 1 nível de mana (1 a 5) da sua carta mais alta na partida — não mexe no nível de fusão das unidades em campo. Se todas estiverem no L.1, rouba 25 de mana."},
+   desc:"A cada 12s, abaixa 1 nível de mana (1 a 5) da sua carta mais alta na partida — não mexe no nível de fusão das unidades em campo. Se todas estiverem no L.1, rouba parte da sua mana."},
   {id:"gengar", name:"Gengar", dex:94, type:"ghost", icon:"💤",
    ability:"Pesadelo", short:"Dorme Pokémon", cooldown:11, firstDelay:3,
    desc:"A cada 11s, faz 3 dos seus Pokémon dormirem por 3,5s (não atacam)."},
@@ -38,7 +38,7 @@ var PVP_BOSSES=[
    desc:"A cada 13s, bloqueia Invocar e subir cartas por 7s."},
   {id:"electrode", name:"Electrode", dex:101, type:"electric", icon:"🔋",
    ability:"Curto-Circuito", short:"Rouba mana", cooldown:8, firstDelay:2.5,
-   desc:"A cada 8s, rouba 25 da sua mana."},
+   desc:"A cada 8s, rouba parte da sua mana."},
   {id:"chansey", name:"Chansey", dex:113, type:"normal", icon:"💗",
    ability:"Cura em Massa", short:"Cura a si mesma", cooldown:7, firstDelay:3,
    desc:"A cada 7s, cura a si mesma em 4% da vida máxima (não há outros monstros em campo durante o chefe)."},
@@ -140,7 +140,8 @@ function pvpBossSpec(n,seed,arenaN,timeline,absorption){
   return {
     type:def.type,name:def.name,dex:def.dex,kind:tier,
     hp:hp,speed:tier==="boss"?39:45,
-    reward:tier==="boss"?100:45,leak:tier==="boss"?2:1,
+    reward:manaRewardForKind(tier,pvpManaProgress(timeline)),
+    leak:tier==="boss"?2:1,
     size:tier==="boss"?46:38,
     bossId:def.id,bossN:n,baseHp:baseHp,
     absorbedCount:absorption?absorption.count||0:0,absorbedHp:extraHp,
@@ -234,7 +235,8 @@ function castPvpBossAbility(side,boss,def){
       text=def.icon+" Mewtwo baixou o nível de mana de "+SPECIES[best].names[0]+
         " para o L."+(bestLevel-1)+"!";
     }else{
-      var stolen=Math.min(25,Math.floor(side.getMana()));
+      var stolen=Math.min(Math.floor(side.getMana()),
+        Math.max(40,Math.round(side.getMana()*0.12)));
       side.setMana(side.getMana()-stolen);
       text=def.icon+" Mewtwo drenou "+stolen+" da sua mana!";
     }
@@ -260,7 +262,8 @@ function castPvpBossAbility(side,boss,def){
     text=def.icon+" Alakazam bloqueou Invocar/subir cartas por "+
       (strong?8:7)+"s!";
   }else if(def.id==="electrode"){
-    var amount=Math.min(strong?35:25,Math.floor(side.getMana()));
+    var amount=Math.min(Math.floor(side.getMana()),
+      Math.max(strong?60:40,Math.round(side.getMana()*(strong?0.14:0.10))));
     side.setMana(side.getMana()-amount);
     text=def.icon+" Electrode roubou "+amount+" da sua mana!";
   }else if(def.id==="chansey"){

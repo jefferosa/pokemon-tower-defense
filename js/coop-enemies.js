@@ -116,11 +116,12 @@ function coopMinibossById(id){
 }
 /* Spec de mini-chefe para uma onda/leva: HP bem acima do monstro
    comum da mesma onda (hpMul sobre o HP base da onda). */
-function coopMinibossSpec(index,hpMul,baseHp,speedMul){
+function coopMinibossSpec(index,hpMul,baseHp,speedMul,progress){
   var def=COOP_MINIBOSSES[((index|0)%COOP_MINIBOSSES.length+
     COOP_MINIBOSSES.length)%COOP_MINIBOSSES.length];
   return {type:def.type,name:def.name,dex:def.dex,kind:"miniboss",
-    hp:baseHp*(hpMul||9),speed:34*(speedMul||1),reward:40,leak:1,
+    hp:baseHp*(hpMul||9),speed:34*(speedMul||1),
+    reward:manaRewardForKind("miniboss",progress||0),leak:1,
     size:38,miniKind:def.id,abilityIcon:def.icon,
     abilityLabel:def.ability,abilityShort:def.short,
     abilityDesc:def.desc};
@@ -325,7 +326,8 @@ function coopSpawnMinions(side,boss,count,hpFrac,speedMul,dex,name){
       type:boss.type,name:name||"Filhote Selvagem",
       dex:dex||boss.dex,kind:"normal",
       hp:Math.max(60,boss.maxHp*(hpFrac||0.016)),
-      speed:boss.speed*(speedMul||1.45),reward:4,leak:1,size:19,
+      speed:boss.speed*(speedMul||1.45),
+      reward:Math.max(2,Math.round((boss.reward||60)*0.02)),leak:1,size:19,
       side:boss.side,dist:Math.max(0,boss.dist-30-i*36),
       coopMinionOf:boss});
     spawned++;
@@ -658,7 +660,8 @@ function coopCastBossAbility(side,boss,id,time,rng){
     side.spawnMinion(Object.assign({
       type:summoned.type,name:summoned.name+" Ilusório",
       dex:summoned.dex,kind:"boss",
-      hp:boss.maxHp*0.38,speed:boss.speed*1.05,reward:60,leak:2,
+      hp:boss.maxHp*0.38,speed:boss.speed*1.05,
+      reward:Math.round((boss.reward||120)*0.5),leak:2,
       size:44,side:boss.side,dist:Math.max(0,boss.dist-60),
       coopMinionOf:boss},fields));
     coopBossFloat(side,boss,def.icon+" "+boss.name+
@@ -718,7 +721,8 @@ function coopBossOnDeath(side,boss,time,rng){
       side.spawnMinion({type:boss.type,name:boss.name+" Menor",
         dex:boss.dex,kind:"miniboss",
         hp:boss.maxHp*0.55,speed:boss.speed*1.12,
-        reward:25,leak:1,size:Math.max(30,boss.size-7),
+        reward:Math.round((boss.reward||100)*0.25),leak:1,
+        size:Math.max(30,boss.size-7),
         side:boss.side,dist:Math.max(0,boss.dist-i*44),
         coopBoss:true,coopAbilityIds:["pudim"],
         coopFloor:boss.coopFloor||1,coopSplitGen:gen,

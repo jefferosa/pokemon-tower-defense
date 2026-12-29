@@ -264,7 +264,7 @@ function coopSplitMana(reward){
 /* ===== Modificador do mês (rotativo, simples) ===== */
 var COOP_MODIFIERS=[
   {key:"mana",icon:"🧪",title:"Fonte de Mana",
-   desc:"+30 de mana inicial para a dupla em todos os andares.",startMana:30},
+   desc:"+50 de mana inicial para a dupla em todos os andares.",startMana:50},
   {key:"fire",icon:"🔥",title:"Chamas Fortes",
    desc:"Ataques de Fogo causam +20% de dano no Cooperativo.",type:"fire"},
   {key:"water",icon:"💧",title:"Maré Alta",
@@ -427,11 +427,12 @@ function coopWaveSpecs(floor,wave,seed){
   var speedMul=(1+Math.min(0.6,(Math.min(floor,COOP_TOTAL_FLOORS)-1)*0.01+
     (def.infinite?Math.min(0.3,wave*0.01):0)))*diff.speedMul;
   var make=function(type,mon,kind,hp){
-    var speed=(42+rng()*7)*speedMul, reward=3, leak=1, size=21;
+    var speed=(42+rng()*7)*speedMul, leak=1, size=21;
+    var reward=manaRewardForKind(kind,coopManaProgress(floor,wave));
     if(kind==="fast"){hp*=0.6;speed*=1.5;size=18;}
-    if(kind==="tank"){hp*=3.1;speed*=0.62;reward=7;size=28;}
-    if(kind==="miniboss"){speed=35*speedMul;reward=45;size=38;}
-    if(kind==="boss"){speed=29*speedMul;reward=80;leak=2;size=46;}
+    if(kind==="tank"){hp*=3.1;speed*=0.62;size=28;}
+    if(kind==="miniboss"){speed=35*speedMul;size=38;}
+    if(kind==="boss"){speed=29*speedMul;leak=2;size=46;}
     return {type:type,name:mon.name,dex:mon.dex,kind:kind,
       hp:hp*(0.9+rng()*0.2),speed:speed,reward:reward,leak:leak,size:size};
   };
@@ -459,7 +460,7 @@ function coopWaveSpecs(floor,wave,seed){
     var miniSpec=coopMinibossSpec(
       floorN*3+wave+mi*3,
       Math.min(12,6.5+floorN*0.12)*diff.minibossMul,
-      baseHp,speedMul);
+      baseHp,speedMul,coopManaProgress(floor,wave));
     miniSpec.hp*=0.9+rng()*0.2;
     specs.splice(Math.floor(specs.length*(mi+1)/(miniCount+1)),
       0,miniSpec);
@@ -1530,7 +1531,7 @@ var COOP={
     }
     if(!ai){
       /* Parceiro humano: mesma mana inicial de um jogador. */
-      sim.mana=80+((profile.equip&&profile.equip.startMana)||0);
+      sim.mana=MANA_START+((profile.equip&&profile.equip.startMana)||0);
     }
     if(modifier&&modifier.startMana)sim.mana+=modifier.startMana;
     this.lastPartnerLeakedSync=0;
@@ -1723,7 +1724,7 @@ var COOP={
           nu._xerneasAppeared=true;
           sim.board[nu.c+","+nu.r]=nu;
         });
-        sim.mana=(host.mana||0)+150;
+        sim.mana=(host.mana||0)+300;
         sim.summons=host.summons||0;
         sim.totalDamage=host.damage||0;
         sim.kills=host.kills||0;
@@ -1756,7 +1757,7 @@ var COOP={
           });
           G.spawnQueue=queue.slice(-snap.spawnQueueCount);
         }
-      }else sim.mana+=150;
+      }else sim.mana+=300;
       sim.enemies=G.enemies;
       this.leaveMatchChannel();
       toast("🤝 Parceiro saiu — bot aliado assumiu o lote dele");
@@ -1768,7 +1769,7 @@ var COOP={
     this.isBot=true;
     if(this.partnerSim){
       this.partnerSim.manual=false;
-      this.partnerSim.mana+=150;
+      this.partnerSim.mana+=300;
     }
     if(this.partner&&this.partner.name.indexOf("(Bot aliado)")<0)
       this.partner.name=this.partner.name+" (Bot aliado)";
@@ -2017,7 +2018,7 @@ var COOP={
       if(!def.infinite&&this.wave>=def.waves){
         this.finish(true,"cleared");return;
       }
-      var bonus=14+this.wave*2;
+      var bonus=80+this.wave*20; /* total da dupla, metade p/ cada */
       /* Bônus de onda também é da dupla: metade para cada um. */
       gainMana(Math.ceil(bonus/2));
       if(this.partnerSim)this.partnerSim.gainMana(Math.floor(bonus/2));
@@ -2163,10 +2164,10 @@ var COOP={
             sim.board[toC+","+toR]);
           if(sim.heroFx)heroFxOnFusion(sim.heroSide(),
             {c:toC,r:toR},sim.board[toC+","+toR],pairBubble);
-          sim.gainMana(5+Math.max(
+          sim.gainMana(mergeManaReward(sim.baseSummonCost(),Math.max(
             botTalentBonuses(profile,from.species).mergeMana||0,
-            botTalentBonuses(profile,to.species).mergeMana||0)+
-            ((sim.hero.equip&&sim.hero.equip.mergeMana)||0));
+            botTalentBonuses(profile,to.species).mergeMana||0),
+            (sim.hero.equip&&sim.hero.equip.mergeMana)||0));
           if(signFusion)sim.triggerArticunoFusion(newStage);
           sim.notifyZapdosFusion({c:toC,r:toR},sim.board[toC+","+toR],
             isZapdosSpecies(from.species)||isZapdosSpecies(to.species)||

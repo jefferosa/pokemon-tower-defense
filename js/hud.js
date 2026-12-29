@@ -124,7 +124,7 @@ function updateHUD(){
   setHtmlDirty($("hudLivesPill"),"<b>"+("❤️".repeat(Math.max(0,G.lives))+
     "🖤".repeat(Math.max(0,G.maxLives-G.lives)))+"</b>");
   $("hudLivesPill").title="Corações restantes: "+Math.max(0,G.lives)+" de "+G.maxLives;
-  setTextDirty($("hudMana"),String(Math.floor(G.mana)));
+  setTextDirty($("hudMana"),formatNumber(Math.floor(G.mana)));
   setTextDirty($("hudWave"),pvp
     ?("⏱ "+formatCountdown(window.PVP?PVP.timeline:G.time))
     :coop
@@ -139,7 +139,7 @@ function updateHUD(){
   var summonLocked=pvp&&G.time<(G.summonLockUntil||0);
   setHtmlDirty($("summonBtn"),summonLocked
     ?"🚫 Bloqueado "+Math.ceil(G.summonLockUntil-G.time)+"s"
-    :"🎴 Invocar · 🧪 "+cost);
+    :"🎴 Invocar · 🧪 "+formatNumber(cost));
   $("summonBtn").disabled=G.over||summonLocked||G.mana<cost||empties===0;
   $("summonBtn").title=summonLocked
     ?"Alakazam bloqueou Invocar — derrote o chefe ou espere passar"
@@ -208,7 +208,7 @@ function updateBossBar(){
      nível de fusão/forma (círculo com círculo ... estrela com
      estrela), arrastando uma sobre a outra. O resultado é uma
      carta ALEATÓRIA do deck no nível seguinte, na casa do alvo
-     (+5 de mana), alvo válido em dourado ("SOLTE P/ FUNDIR").
+     (devolve mana), alvo válido em dourado ("SOLTE P/ FUNDIR").
      Carta diferente ou nível diferente não funde. Coroa (7) é o
      máximo. Exceções só por habilidade: Celebi e Abra (abaixo).
    - Exceção única: arrastar Abra/Kadabra/Alakazam (épica) para
@@ -337,9 +337,10 @@ function mergeUnits(fromC,fromR,toC,toR){
   addFloat(ctr.x,ctr.y-62,
     (evolved?"EVOLUIU! ":"")+"Fusão "+fusionLevel(newStage)+" · "+
     fusionShape(newStage).name+" ✨","#ffc93c",18);
-  gainMana(5+Math.max(talentBonuses(sel.species).mergeMana||0,
-    talentBonuses(clicked.species).mergeMana||0)+
-    ((G.hero.equip&&G.hero.equip.mergeMana)||0)); /* orbe */
+  gainMana(mergeManaReward(baseSummonCost(),Math.max(
+    talentBonuses(sel.species).mergeMana||0,
+    talentBonuses(clicked.species).mergeMana||0),
+    (G.hero.equip&&G.hero.equip.mergeMana)||0)); /* orbe */
   if(mimeTrapFusion&&G.mime)addMimeTrap(G.mime,G.time,G.mode==="coop"?COOP_LEAK_DIST:pathLen);
   if(articunoSignFusion)triggerPlayerArticunoFusion(newStage);
   notifyPlayerZapdosFusion({c:toC,r:toR},G.board[key(toC,toR)],zapdosInvolved);
@@ -359,7 +360,7 @@ function mergeUnits(fromC,fromR,toC,toR){
 }
 /* Bênção do Tempo: arrastar o Celebi sobre outra carta aliada do
    MESMO nível de fusão faz ELA subir +1 nível de fusão e consome
-   o Celebi, liberando a casa dele. +5 de mana como a fusão normal
+   o Celebi, liberando a casa dele. mana de volta como na fusão normal
    (talentos podem dar +2 níveis, mana extra ou não consumir). */
 function blessMergeUnits(fromC,fromR,toC,toR){
   if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest)

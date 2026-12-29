@@ -32,17 +32,20 @@ var EQUIP_TYPES={
   staff:{slot:"weapon",name:"Cajado Elemental",icon:"🪄",bonuses:{killMana:.12}},
   wand:{slot:"weapon",name:"Varinha do Cristal",icon:"✨",bonuses:{cd:.04}},
   warriorArmor:{slot:"armor",name:"Armadura de Kanto",icon:"🥋",bonuses:{teamDmg:.04}},
-  mageRobe:{slot:"armor",name:"Manto do Mago",icon:"🧥",bonuses:{startMana:8}},
+  mageRobe:{slot:"armor",name:"Manto do Mago",icon:"🧥",bonuses:{startMana:15}},
   cape:{slot:"armor",name:"Capa do Cristal",icon:"🌫️",bonuses:{summonDiscount:.04}},
   shield:{slot:"armor",name:"Escudo da Arena",icon:"🛡️",bonuses:{leakBlock:.04}},
   amulet:{slot:"accessory",name:"Amuleto da Sorte",icon:"🍀",bonuses:{teamCrit:.04}},
-  ring:{slot:"accessory",name:"Anel do Alinhamento",icon:"💍",bonuses:{manaRegen:.12}},
+  ring:{slot:"accessory",name:"Anel do Alinhamento",icon:"💍",bonuses:{manaRegen:.25}},
   medal:{slot:"accessory",name:"Medalhão da Liga",icon:"🏅",bonuses:{teamCritDmg:.12}},
-  orb:{slot:"accessory",name:"Orbe do Herói",icon:"🔮",bonuses:{mergeMana:1.5}}
+  orb:{slot:"accessory",name:"Orbe do Herói",icon:"🔮",bonuses:{mergeMana:3}}
 };
+/* 2.17: itens de mana reescalados p/ a economia sem teto —
+   manto/anel/orbe valem mais em número absoluto; cajado e capa
+   são % e acompanham sozinhos. */
 var EQUIP_BONUS_CAPS={abilityDmg:.60,teamRate:.25,bossDmg:.75,
-  killMana:.90,cd:.30,teamDmg:.30,startMana:60,summonDiscount:.30,
-  leakBlock:.30,teamCrit:.30,manaRegen:.80,teamCritDmg:.90,mergeMana:8};
+  killMana:.90,cd:.30,teamDmg:.30,startMana:80,summonDiscount:.30,
+  leakBlock:.30,teamCrit:.30,manaRegen:1.60,teamCritDmg:.90,mergeMana:18};
 function emptyEquipmentBonuses(){
   var out={items:[]};
   Object.keys(EQUIP_BONUS_CAPS).forEach(function(k){out[k]=0;});

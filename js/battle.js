@@ -1,4 +1,55 @@
 /* Batalha: invocação, ondas, combate e habilidade do herói. */
+/* ===== ECONOMIA DE MANA (2.17, pedido de Jefferson) =====
+   Sem teto, no molde da referência adaptado à nossa densidade
+   de monstros (bem maior que a dela, por isso o abate comum
+   vale menos que os ~10×onda de lá):
+   - mana inicial 100 para todos (jogador, bot e parceiro);
+   - invocar custa 10, 20, 30, 40... (+10 por invocação, SEM
+     teto — fundir/destruir não reseta nem desconta);
+   - nível de mana da carta: 100/200/400/800 (total 1.500);
+   - abate comum = 4 + progresso (minuto do PvP; onda/andar no
+     cooperativo; onda/fase na campanha), rápido igual, tanque
+     ×3, mini-chefe ×15, chefe ×60 — custo e renda inflam
+     juntos e o freio é o tabuleiro 5×3, não um teto. */
+var MANA_START=100;
+function summonBaseCostFor(summons){
+  return 10+10*Math.max(0,summons|0);
+}
+function manaCommonReward(progress){
+  return 4+Math.max(0,Math.floor(progress||0));
+}
+function manaRewardForKind(kind,progress){
+  var c=manaCommonReward(progress);
+  return kind==="boss"?c*60:kind==="miniboss"?c*15:
+    kind==="tank"?c*3:c;
+}
+function pvpManaProgress(timeline){
+  return Math.floor(Math.max(0,timeline||0)/60);
+}
+function coopManaProgress(floor,wave){
+  var infinite=floor>100;
+  return Math.ceil(Math.max(1,wave||1)/3)+
+    Math.ceil(Math.sqrt(Math.min(100,Math.max(1,floor||1)))/2)+
+    (infinite?Math.floor((wave||0)/10):0);
+}
+function campaignManaProgress(phase,wave){
+  return Math.ceil(Math.max(1,wave||1)/2)+Math.max(0,phase|0);
+}
+/* Progresso do jogador agora (para geradores que escalam). */
+function playerManaProgress(){
+  if(!G)return 0;
+  if(G.mode==="pvp")
+    return pvpManaProgress(window.PVP?PVP.timeline:G.time);
+  if(G.mode==="coop"&&window.COOP)
+    return coopManaProgress(COOP.matchFloor,G.wave||1);
+  return campaignManaProgress(G.phase,G.wave||1);
+}
+/* Mana de fundir: base que acompanha o custo de invocar
+   (5 + 5% dele), mais talento e orbe. */
+function mergeManaReward(baseCost,talentMana,orbMana){
+  return 5+Math.floor((baseCost||10)/20)+
+    Math.round(talentMana||0)+Math.round(orbMana||0);
+}
 /* ================= BATALHA: INÍCIO ================= */
 function startBattle(phaseIdx,mode){
   if(META.deck.length<5){
@@ -15,7 +66,7 @@ function startBattle(phaseIdx,mode){
     mode:mode, phase:phaseIdx, themePhase:phaseIdx,
     active:true, over:false, paused:false, speed:1,
     auto:true, /* Campanha: toda onda começa sozinha */
-    time:0, mana:80+(equip.startMana||0), lives:3, maxLives:3, /* 3 corações em todos os modos */
+    time:0, mana:MANA_START+(equip.startMana||0), lives:3, maxLives:3, /* 3 corações em todos os modos */
     wave:0, waveActive:false, nextWaveTimer:3, waveTotal:0, waveStartedAt:0,
     avgWaveDuration:18, completedWaveDurations:0,
     summons:0, board:{}, enemies:[], projectiles:[], particles:[], floats:[],
@@ -99,7 +150,7 @@ function emptyCells(){
   for(var c=0;c<COLS;c++)for(var r=0;r<ROWS;r++)if(!G.board[key(c,r)])out.push([c,r]);
   return out;
 }
-function baseSummonCost(){return Math.min(60, 10 + G.summons*4);}
+function baseSummonCost(){return summonBaseCostFor(G.summons);}
 function summonCost(){
   var cost=xerneasSummonCost(baseSummonCost(),G?G.xerneas:null);
   var disc=(G&&G.hero&&G.hero.equip&&G.hero.equip.summonDiscount)||0;
@@ -134,7 +185,7 @@ function summon(){
 }
 /* ===== NÍVEL DE MANA DA CARTA NA PARTIDA (máx. 5) =====
    Começa no nível 1 a cada batalha e sobe até o nível 5 pagando
-   mana (50/80/120/175), tocando na carta embaixo da arena. Cada
+   mana (100/200/400/800), tocando na carta embaixo da arena. Cada
    nível dá +38% de dano e +12% de velocidade de ataque (no nível 5:
    dano ×3,63 e velocidade ×1,57) e raio maior nas cartas de curto
    alcance — vale para as unidades em campo e as próximas
@@ -156,7 +207,7 @@ function deckHeroCdMul(deck,levels){
   });
   return 1-Math.min(10,best)/100;
 }
-function battleCardCost(level){return [0,50,80,120,175][level]||0;}
+function battleCardCost(level){return [0,100,200,400,800][level]||0;}
 function battleCardDmgMul(level){return Math.pow(1.38,level-1);}
 function battleCardRateMul(level){return Math.pow(1.12,level-1);}
 /* Cartas sem nível de mana (Moltres, Mewtwo e Xerneas):
@@ -428,7 +479,8 @@ function startWave(){
      bem mais HP que o comum, habilidade própria, não é o chefe
      da fase. Um por onda a partir da onda 4. */
   if(G.wave>=4&&typeof coopMinibossSpec==="function"){
-    var mini=coopMinibossSpec(G.phase*7+G.wave,7,baseHp,1);
+    var mini=coopMinibossSpec(G.phase*7+G.wave,7,baseHp,1,
+      campaignManaProgress(G.phase,G.wave));
     G.spawnQueue.splice(Math.floor(G.spawnQueue.length/2),0,mini);
   }
   if(isBossWave){
@@ -439,11 +491,13 @@ function startWave(){
   sfx("wave"); updateHUD();
 }
 function makeEnemySpec(type,mon,kind,baseHp){
-  var hp=baseHp*rand(.9,1.1), speed=rand(42,49), reward=3, leak=1, size=21;
-  if(kind==="fast"){hp*=.6;speed*=1.5;reward=3;size=18;}
-  if(kind==="tank"){hp*=3.1;speed*=.62;reward=7;size=28;} /* tanque tira 1 coração */
-  if(kind==="miniboss"){speed=35;reward=45;leak=1;size=38;}
-  if(kind==="boss"){speed=29;reward=80;leak=2;size=46;} /* chefão tira 2 corações */
+  var hp=baseHp*rand(.9,1.1), speed=rand(42,49), leak=1, size=21;
+  var reward=manaRewardForKind(kind,
+    campaignManaProgress(G?G.phase:0,G?G.wave:1));
+  if(kind==="fast"){hp*=.6;speed*=1.5;size=18;}
+  if(kind==="tank"){hp*=3.1;speed*=.62;size=28;} /* tanque tira 1 coração */
+  if(kind==="miniboss"){speed=35;leak=1;size=38;}
+  if(kind==="boss"){speed=29;leak=2;size=46;} /* chefão tira 2 corações */
   return {type:type,name:mon.name,dex:mon.dex,kind:kind,hp:hp,speed:speed,reward:reward,leak:leak,size:size};
 }
 function spawnEnemy(spec){
@@ -811,7 +865,8 @@ function moltresBoardOpts(state,tb,time){
    bônus, guardião ou mana). Com Moltres nos cantos: absorve os
    cantos, almas, bônus e quantos guardiões nascem (1 a cada 2
    sacrificados). A mana devolvida é 100% do custo atual de
-   Invocar por Moltres sacrificado. */
+   Invocar por Moltres sacrificado, até 200 por Moltres (2.17:
+   sem teto no custo, o reembolso não pode explodir). */
 function applyMoltresSacrifice(board,state,tb,time,summonCostValue){
   if(!state||!state.inDeck)return {ok:false,reason:"no-moltres"};
   if(time<(state.cdUntil||0))
@@ -836,7 +891,7 @@ function applyMoltresSacrifice(board,state,tb,time,summonCostValue){
   var guardians=Math.floor(corners.length/2);
   state.guardians=(state.guardians||0)+guardians;
   return {ok:true,count:corners.length,corners:corners,
-    mana:Math.round((summonCostValue||0)*corners.length),
+    mana:Math.round(Math.min(200,summonCostValue||0)*corners.length),
     soulsGained:gained,souls:state.souls,guardians:guardians,
     buff:state.buff,buffUntil:state.buffUntil,cdUntil:state.cdUntil};
 }
@@ -864,7 +919,8 @@ function guardianEnemySpec(hp,opts){
   opts=opts||{};
   opts=opts||{};
   return {type:"fire",name:opts.swift?"Guardião Ígneo Veloz":"Guardião Ígneo",
-    dex:146,kind:"tank",hp:hp,speed:opts.swift?62:44,reward:6,leak:1,size:34,
+    dex:146,kind:"tank",hp:hp,speed:opts.swift?62:44,
+    reward:manaCommonReward(playerManaProgress())*2,leak:1,size:34,
     guardian:true,guardianDemote:!!opts.demote,guardianSwift:!!opts.swift,creature:!!opts.creature};
 }
 /* Reduz 1 nível de fusão de uma unidade aleatória (morte do
@@ -1664,7 +1720,7 @@ function gainMimeCard(state,tb,summonCostValue,rng){
   var mana=0;
   if(tb&&tb.mimeCardsToMana&&state.cards>=tb.mimeCardsToMana){
     state.cards-=tb.mimeCardsToMana;
-    mana=summonCostValue||0;
+    mana=Math.min(200,summonCostValue||0);
   }
   return {cards:state.cards,extra:extra,mana:mana};
 }
@@ -2828,7 +2884,7 @@ function phoenixOnFusion(state,tb,consumed,result,plan){
     out.particles=phoenixGainParticles(state,tb,
       phoenixEggFusionParticles(tb,plan.particlesStage));
     if(state)state.eggFusions=(state.eggFusions||0)+1;
-    if(tb&&tb.phoenixRebirth)out.mana=5;
+    if(tb&&tb.phoenixRebirth)out.mana=mergeManaReward(typeof baseSummonCost==="function"&&G?baseSummonCost():10,0,0);
   }
   return out;
 }
@@ -2925,7 +2981,7 @@ function battleUnitViewFields(u,board,tb,giratinaState,phoenixState,shared){
 /* ===== BÊNÇÃO DO TEMPO (Celebi) — fusão especial =====
    Arrastar o Celebi para cima de outra carta aliada COM O MESMO
    nível de fusão dele: ESSA carta sobe +1 nível de fusão e o Celebi
-   é consumido, liberando a casa dele. Devolve +5 de mana como a
+   é consumido, liberando a casa dele. Devolve mana como a
    fusão normal (+ mana extra de talento). Celebi sobre Celebi:
    o alvo sobe, o arrastado é consumido. Outra carta sobre o
    Celebi segue a fusão normal de mesma forma. Alvo na coroa
@@ -2961,17 +3017,20 @@ function applyBlessMerge(board,fromKey,toKey,tb,time,rng){
   }
   return {from:src,to:tgt,fromStage:fromStage,toStage:tgt.stage,
     gain:tgt.stage-fromStage,survived:survived,
-    mana:5+((tb&&tb.blessMana)||0),
+    mana:mergeManaReward(typeof baseSummonCost==="function"&&G?baseSummonCost():10,(tb&&tb.blessMana)||0,0),
     articunoSign:!!(isBlizzardSpecies(tgt.species)&&tgt.iceSign)};
 }
-/* Mana de suporte (Zubat): +1 a cada 5s por espécie em campo,
-   escalando com o nível de fusão, teto +3 por tick. */
-function supportManaPerTick(board){
+/* Mana de suporte: por espécie em campo a cada 5s, escalando
+   com o nível de fusão e com o progresso da partida (2.17),
+   para não virar troco quando o custo passa de centenas. */
+function supportManaPerTick(board,progress){
   var total=0;
   activeSupportBuffs(board,null).forEach(function(b){
-    if(b.kind==="mana")total+=Math.round(b.value);
+    if(b.kind==="mana")total+=b.value;
   });
-  return Math.min(3,total);
+  if(!total)return 0;
+  var scaled=Math.round(total*(1+Math.max(0,progress||0)/2));
+  return Math.min(3+2*Math.max(0,progress||0),scaled);
 }
 
 
@@ -3287,7 +3346,7 @@ function mewtwoDockStatus(){
    gainMana(n), damage(e,amt,type), sendCross(event),
    floatAt(x,y,txt,color), burstAt(x,y), cellCenter(c,r),
    canTarget(e). Sem talento: morde aliado da mesma fusão ou
-   menor, gera 2 de mana, empodera o Zubat (+30% dano/10s) e o
+   menor, gera mana, empodera o Zubat (+30% dano/10s) e o
    mordido (+15%/10s). Talentos mudam a mordida (ver árvore). */
 function createZubatState(deck){
   var idx=vampireSpeciesIdx();
@@ -3407,7 +3466,8 @@ function stepZubatSide(side){
     target.empoweredUntil=Math.max(target.empoweredUntil||0,time+10);
     if(!isVampireSpecies(target.species)||target.empowerKind!=="wrath")
       target.empowerKind="bitten";
-    side.gainMana(zubatStats(side.level||1).manaOnBite);
+    side.gainMana(zubatStats(side.level||1).manaOnBite+
+      Math.floor((side.time?side.time():0)/45)); /* 2.17: escala */
     var ctr=side.cellCenter(u.c,u.r), tctr=side.cellCenter(target.c,target.r);
     side.burstAt(tctr.x,tctr.y);
     side.floatAt(ctr.x,ctr.y-62,"🦇 Mordida! +2 🧪","#d8b4fe",14);
@@ -3738,7 +3798,7 @@ function applyDebuffHit(ctx,e,proj,dmg){
       }else{
         ctx.damage(e,e.hp+999999,"ghost");
         if(ctx.float)ctx.float(e.x,e.y-e.size-22,"👁️ Hex!","#4ade80",16);
-        if(hex.tb.spiritombMana&&ctx.gainMana)ctx.gainMana(2);
+        if(hex.tb.spiritombMana&&ctx.gainMana)ctx.gainMana(manaCommonReward(playerManaProgress()));
         if(hex.tb.spiritombSplash&&ctx.enemies){
           ctx.enemies.slice().forEach(function(o){
             if(o!==e&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<85)
@@ -4183,7 +4243,7 @@ function triggerDebuffFusionPlayer(involvedSpecies,resultUnit,involvedUnits){
       if(tb.xatuCleanse)Object.keys(G.board).forEach(function(k){
         var u=G.board[k];u.curseUntil=0;u.stunUntil=0;u.slimeUntil=0;u.iceFrozen=false;
       });
-      if(tb.xatuMana&&G.mode!=="pvp")gainMana(6);
+      if(tb.xatuMana&&G.mode!=="pvp")gainMana(manaCommonReward(playerManaProgress())*2);
       if(G.mode==="pvp"&&window.PVP&&PVP.sendDebuffEffect)
         PVP.sendDebuffEffect({kind:"xatu",tb:tb});
       else if(G.mode==="coop"){
@@ -4209,7 +4269,7 @@ function triggerDebuffFusionPlayer(involvedSpecies,resultUnit,involvedUnits){
         G.enemies.forEach(function(e){
           if(!e.dead&&coopCanTarget("player",e)){applySlow(e,0.75,4);e.vulnRate=0.12;e.vulnStacks=Math.max(e.vulnStacks||0,1);e.vulnUntil=G.time+4;}
         });
-        if(tb.mismagiusCharmMana)gainMana(6);
+        if(tb.mismagiusCharmMana)gainMana(manaCommonReward(playerManaProgress())*2);
       }
     }
   });
@@ -4219,7 +4279,7 @@ function receiveDebuffEffect(event){
   var tb=sanitizeDebuffTb(event);
   if(event.kind==="xatu"){
     applyXatuToBoard(G.board,tb,G.time,Math.random,addFloat);
-    if(tb.xatuMana)gainMana(-6);
+    if(tb.xatuMana)gainMana(-manaCommonReward(playerManaProgress())*2);
   }
   if(event.kind==="mismagius")applyMismagiusCurse(G.board,tb,G.time,Math.random,addFloat);
   if(event.kind==="aegislashRed"){
@@ -4735,7 +4795,7 @@ function applyHit(e,proj){
   else if(ab==="poison"){
     var venomMul=(tb.zubatVenom&&G.time<(e.bitttenUntil||0))?1.35:1;
     addDot(e,"poison",dmg*0.16*tb.abilityMul*Math.sqrt(fm)*(mastery?1.5:1)*venomMul,3.5*fdur,true,(mastery?8:5)+fstage);
-    if(Math.random()<(mastery?0.25:0.1)&&tryStealMana(e,G.time)){gainMana(1);addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();}
+    if(Math.random()<(mastery?0.25:0.1)&&tryStealMana(e,G.time)){var stealAmt=Math.max(1,Math.ceil(manaCommonReward(playerManaProgress())/2));gainMana(stealAmt);addFloat(e.x,e.y-e.size-16,"+✨"+stealAmt,"#e3b3ff",12);updateHUD();}
   }
   else if(ab==="normal"){
     if(Math.random()<Math.min(0.55,(mastery?0.35:0.2)*m)){
@@ -4795,7 +4855,7 @@ function applyHit(e,proj){
        applyHardControl(e,0.9,G.time)>0)
       addFloat(e.x,e.y-e.size-16,"⚡ Paralisado!","#ffe94d",13);
     if(tb.manaChance&&Math.random()<tb.manaChance&&tryStealMana(e,G.time)){
-      gainMana(1);addFloat(e.x,e.y-e.size-16,"+✨1","#e3b3ff",12);updateHUD();
+      var stealAmt2=Math.max(1,Math.ceil(manaCommonReward(playerManaProgress())/2));gainMana(stealAmt2);addFloat(e.x,e.y-e.size-16,"+✨"+stealAmt2,"#e3b3ff",12);updateHUD();
     }
   }
   /* Zubat empoderado: abate gera +5% de mana. */
@@ -5064,7 +5124,7 @@ function update(dt){
   G.supportManaTimer=(G.supportManaTimer||0)+dt;
   if(G.supportManaTimer>=5){
     G.supportManaTimer=0;
-    var supportMana=supportManaPerTick(G.board);
+    var supportMana=supportManaPerTick(G.board,playerManaProgress());
     if(supportMana>0){
       gainMana(supportMana);
       Object.keys(G.board).forEach(function(k){
@@ -5402,7 +5462,7 @@ function update(dt){
       (G.completedWaveDurations+1);
     G.completedWaveDurations++;
     if(G.mode==="campaign"&&G.wave>=PHASES[G.phase].waves){endBattle(true);return;}
-    var bonus=14+G.wave*2;
+    var bonus=40+G.wave*10+G.phase*5;
     gainMana(bonus);
     G.nextWaveTimer=2.2;
     addFloat(360,BY+150,"✅ Onda "+G.wave+" vencida! +✨"+bonus,"#7bf0a8",17);

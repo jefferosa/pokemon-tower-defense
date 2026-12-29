@@ -275,7 +275,7 @@ function deckSynergyHints(deck){
   if(deck.some(function(idx){return isFurySpecies(idx);}))
     hints.push("🔥 Moltres no deck: toque na foto dele na batalha p/ Sacrifício Ígneo (15s), almas ao fundir/sacrificar e Fúria cercado (+350% de dano, área e crítico p/ os vizinhos)");
   if(deck.some(function(idx){return isBlessSpecies(idx);}))
-    hints.push("⏰ Celebi no deck: arraste o Celebi p/ cima de outra carta em campo e ela sobe +1 nível de fusão (mesmo com formas diferentes); o Celebi é consumido e devolve +5 de mana");
+    hints.push("⏰ Celebi no deck: arraste o Celebi p/ cima de outra carta em campo e ela sobe +1 nível de fusão (mesmo com formas diferentes); o Celebi é consumido e devolve mana");
   if(deck.some(function(idx){return isMimicSpecies(idx);}))
     hints.push("🎭 Mime Jr. no deck: funde com qualquer carta do mesmo nível de fusão e é consumido");
   if(deck.some(function(idx){return isHarlequinSpecies(idx);}))

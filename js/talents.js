@@ -588,7 +588,7 @@ var TALENT_TREES={
     [T("🔮","Mente Focada","+10% de dano e habilidade 10% mais forte.",{dmgMul:1.10,abilityMul:1.10}),
      T("🌀","Teletransporte Ágil","Trocar de lugar recarrega em 4s (metade). +6% de velocidade.",{swapCdMul:0.5,rateMul:1.06})],
     [T("👁️","Precisão Psíquica","+12% de chance de crítico (dano dobrado).",{critChance:0.12}),
-     T("🧪","Economia Mental","Trocar de lugar custa 5 de mana (metade) e 8% de chance de roubar +1 de mana ao acertar.",{swapCostMul:0.5,manaChance:0.08})],
+     T("🧪","Economia Mental","8% de chance de roubar mana ao acertar (sobe com o tempo de partida).",{swapCostMul:0.5,manaChance:0.08})],
     [T("🧠","Mente Dominante","Confusão suprema: 30% de chance de atordoar e empurrar longe. +8% de dano.",{mastery:true,dmgMul:1.08}),
      T("✨","Campo de Confusão","Ataques explodem: vizinhos recebem 42% do dano e 6% de chance de atordoar.",{splash:{radius:88,factor:0.42},stunChance:0.06})]
   ]},
@@ -659,7 +659,7 @@ var TALENT_TREES={
   celebi:{formKey:"celebi",rows:[
     [T("⏰","Bênção Profunda","12% de chance de a fusão do Celebi subir o aliado em +2 níveis de fusão de uma vez (sem passar da coroa).",{blessDoubleChance:0.12}),
      T("🌿","Aura da Floresta","Suporte ao time 30% mais forte e +6% de dano.",{supportMul:1.30,dmgMul:1.06})],
-    [T("🧪","Seiva Temporal","Fundir o Celebi devolve +4 de mana extra (total +9).",{blessMana:4}),
+    [T("🧪","Seiva Temporal","Fundir o Celebi devolve +4 de mana extra além do normal.",{blessMana:4}),
      T("🍃","Eco do Tempo","15% de chance de o Celebi NÃO ser consumido ao fundir: o aliado sobe de nível e ele fica em campo.",{blessSurviveChance:0.15})],
     [T("🌌","Salto de Era","+18% de chance de subir +2 níveis ao fundir (soma com a fileira 1).",{blessDoubleChance:0.18}),
      T("✨","Tempo Generoso","+10% de chance de não ser consumido ao fundir e suporte ao time 25% mais forte.",{blessSurviveChance:0.10,supportMul:1.25})]
@@ -670,11 +670,11 @@ var TALENT_TREES={
     [T("🌋","Cinzas Vivas","Queimadura suprema: +60% de dano e dura +1s. Fundir Ovos gera +2 Partículas de Chama.",{mastery:true,phoenixAshes:true}),
      T("🔥","Fúria Ígnea","Cada Partícula de Chama vale mais dano, o teto das partículas sobe e os bônus de 10/25/40 partículas chegam mais cedo.",{phoenixFury:true})],
     [T("☀️","Sol da Fênix","Cone de fogo ainda maior, vizinhos recebem mais dano e o bônus de velocidade das partículas fica mais forte. +12% de dano.",{phoenixSun:true,dmgMul:1.12}),
-     T("🥚","Renascimento Ígneo","Fundir Ovos gera +4 Partículas de Chama e devolve +5 de mana extra. Subir o nível de mana também gera partículas pelos Ovos invocados.",{phoenixRebirth:true})]
+     T("🥚","Renascimento Ígneo","Fundir Ovos gera +4 Partículas de Chama e devolve mana como uma fusão. Subir o nível de mana também gera partículas pelos Ovos invocados.",{phoenixRebirth:true})]
   ]},
   mewHarlequin:{formKey:"mewHarlequin",rows:[
     [T("🃏","Palco Psíquico","O objetivo de cartas fica mais fácil: bastam 2 cartas de baralho no período para o bônus de +20% de dano e +10% de ganho de mana no período seguinte.",{mimeCardGoal:2}),
-     T("🎩","Transformar Fugaz","A cópia volta a ser Mew após 20s. Ao juntar 5 cartas de baralho, elas viram mana igual a 100% do custo atual de Invocar.",{mimeCopyReturn:20,mimeCardsToMana:5})],
+     T("🎩","Transformar Fugaz","A cópia volta a ser Mew após 20s. Ao juntar 5 cartas de baralho, elas viram mana igual ao custo atual de Invocar (até 200).",{mimeCopyReturn:20,mimeCardsToMana:5})],
     [T("🎭","Arte do Transformar","Se houver 0 ou mais de 3 unidades enfraquecidas (cópias) em campo, todas as suas unidades ganham +25% de dano crítico.",{mimeCritArt:true}),
      T("✨","Apresentação do Arlequim","40% de chance de ganhar 1 carta de baralho extra sempre que receber uma carta.",{mimeExtraCardChance:0.40})],
     [T("🔨","Martelo Psíquico","Ao usar Transformar, um martelo cai num monstro aleatório: 10% da vida atual dele em área (teto menor contra mini-chefe/chefão).",{mimeHammer:true}),

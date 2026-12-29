@@ -124,11 +124,12 @@ function pvpSpawnSpecs(index,seed,arenaN,timeline){
   var count=Math.min(26,11+Math.floor(timeline/40));
   var specs=[];
   var make=function(type,mon,kind,hp){
-    var speed=48+rng()*8+Math.min(9,timeline/28), reward=3, leak=1, size=21;
+    var speed=48+rng()*8+Math.min(9,timeline/28), leak=1, size=21;
+    var reward=manaRewardForKind(kind,pvpManaProgress(timeline));
     if(kind==="fast"){hp*=0.6;speed*=1.5;size=18;}
-    if(kind==="tank"){hp*=3.1;speed*=0.62;reward=8;size=28;}
-    if(kind==="miniboss"){speed=42;reward=45;size=38;}
-    if(kind==="boss"){speed=36;reward=100;leak=2;size=46;}
+    if(kind==="tank"){hp*=3.1;speed*=0.62;size=28;}
+    if(kind==="miniboss"){speed=42;size=38;}
+    if(kind==="boss"){speed=36;leak=2;size=46;}
     return {type:type,name:mon.name,dex:mon.dex,kind:kind,
       hp:hp*(0.9+rng()*0.2),speed:speed,reward:reward,leak:leak,size:size};
   };
@@ -146,7 +147,7 @@ function pvpSpawnSpecs(index,seed,arenaN,timeline){
      dos monstros e idêntico dos dois lados; não conta como o
      chefe do minuto e não entra na absorção dele. */
   if(timeline>=150&&typeof coopMinibossSpec==="function"){
-    var mini=coopMinibossSpec(index,6,baseHp,1.15);
+    var mini=coopMinibossSpec(index,6,baseHp,1.15,pvpManaProgress(timeline));
     mini.hp*=0.9+rng()*0.2;
     specs.splice(Math.floor(specs.length/2),0,mini);
   }
@@ -176,7 +177,8 @@ function pvpPressureSpec(kind,timeline,arenaN){
     kind==="fast"?1.1:1.3;
   return {type:type,name:"Pressão: "+mon.name,dex:mon.dex,
     kind:kind==="normal"||kind==="fast"?"normal":"tank",
-    hp:pvpBaseHpAtTime(timeline||0,arenaN)*mul,speed:47,reward:6,leak:1,
+    hp:pvpBaseHpAtTime(timeline||0,arenaN)*mul,speed:47,
+    reward:manaCommonReward(pvpManaProgress(timeline)),leak:1,
     size:kind==="normal"||kind==="fast"?21:27};
 }
 
@@ -342,12 +344,12 @@ function botProfileFor(playerTrophies){
 function BotSim(profile,seed,callbacks){
   this.profile=profile; this.seed=seed; this.cb=callbacks||{};
   this.arena=profile.arena||1;
-  /* Bot de arena baixa começa atrás do jogador (que começa com
-     80 de mana e nenhuma unidade): menos mana inicial e só uma
-     unidade em campo até a Arena 3 — sem vantagem escondida. */
+  /* Mesma economia do jogador (2.17): 100 de mana inicial para
+     todos. O handicap do bot de arena baixa fica só nas
+     unidades iniciais (1 até a Arena 3) — sem vantagem escondida
+     de mana. */
   this.hearts=3;
-  this.mana=58+Math.min(30,(this.arena-1)*4)+
-    ((profile.equip&&profile.equip.startMana)||0);
+  this.mana=MANA_START+((profile.equip&&profile.equip.startMana)||0);
   this.summons=0;
   this.board={}; this.enemies=[]; this.spawnQueue=[]; this.spawnTimer=0;
   /* Sem relógio nem contador próprios: o agendador único da
@@ -699,7 +701,7 @@ BotSim.prototype.emptyCells=function(){
     if(!this.board[c+","+r])out.push([c,r]);
   return out;
 };
-BotSim.prototype.baseSummonCost=function(){return Math.min(60,10+this.summons*4);};
+BotSim.prototype.baseSummonCost=function(){return summonBaseCostFor(this.summons);};
 BotSim.prototype.summonCost=function(){
   var cost=xerneasSummonCost(this.baseSummonCost(),this.xerneas);
   var disc=(this.hero.equip&&this.hero.equip.summonDiscount)||0;
@@ -755,7 +757,7 @@ BotSim.prototype.triggerDebuffFusion=function(involved,result,involvedUnits){
         if(tb.xatuCleanse)Object.keys(self.board).forEach(function(k){
           var u=self.board[k];u.curseUntil=0;u.stunUntil=0;u.slimeUntil=0;u.iceFrozen=false;
         });
-        if(tb.xatuMana)self.gainMana(6);
+        if(tb.xatuMana)self.gainMana(manaCommonReward(pvpManaProgress(self.timeline))*2);
         if(typeof G!=="undefined"&&G&&G.board)
           xatuPromoteBoard(G.board,tb,self.time,Math.random,
             (typeof addFloat==="function"?addFloat:null),null);
@@ -1344,10 +1346,10 @@ BotSim.prototype.think=function(){
         this.board[b.c+","+b.r]);
       if(this.heroFx)heroFxOnFusion(this.heroSide(),
         {c:b.c,r:b.r},this.board[b.c+","+b.r],pairBubble);
-      this.gainMana(5+Math.max(
+      this.gainMana(mergeManaReward(this.baseSummonCost(),Math.max(
         botTalentBonuses(this.profile,a.species).mergeMana||0,
-        botTalentBonuses(this.profile,b.species).mergeMana||0)+
-        ((this.hero.equip&&this.hero.equip.mergeMana)||0));
+        botTalentBonuses(this.profile,b.species).mergeMana||0),
+        (this.hero.equip&&this.hero.equip.mergeMana)||0));
       if(signFusion)this.triggerArticunoFusion(pstage+1);
       this.notifyZapdosFusion({c:b.c,r:b.r},this.board[b.c+","+b.r],
         isZapdosSpecies(a.species)||isZapdosSpecies(b.species)||
@@ -1376,7 +1378,7 @@ BotSim.prototype.think=function(){
       this.mana>=battleCardCost(this.cardLevels[idx])+reserve;
   },this);
   var wantUpgrade=upgradable.length&&(empties.length<=5||
-    underPressure||this.mana>=cost*2+50||Math.random()<0.45*skill);
+    underPressure||this.mana>=cost*2+200||Math.random()<0.45*skill);
   if(wantUpgrade){
     var selfUp=this;
     var idx=upgradable.slice().sort(function(x,y){
@@ -1586,7 +1588,9 @@ BotSim.prototype.step=function(dt){
   }
   if(this.supportManaTimer>=5){
     this.supportManaTimer=0;
-    var botSupportMana=supportManaPerTick(this.board);
+    var botSupportMana=supportManaPerTick(this.board,
+      this.coopUnified?coopManaProgress(window.COOP?COOP.matchFloor:1,
+        window.COOP?COOP.wave:1):pvpManaProgress(this.timeline));
     this.gainMana(botSupportMana);
     if(botSupportMana>0)Object.keys(this.board).forEach(function(k){
       var su=this.board[k];
@@ -1897,7 +1901,7 @@ BotSim.prototype.step=function(dt){
       }
       if(tb.stunChance&&Math.random()<tb.stunChance)
         applyHardControl(target,0.9,self.time);
-      if(tb.manaChance&&Math.random()<tb.manaChance&&tryStealMana(target,self.time))self.gainMana(1);
+      if(tb.manaChance&&Math.random()<tb.manaChance&&tryStealMana(target,self.time))self.gainMana(Math.max(1,Math.ceil(manaCommonReward(pvpManaProgress(self.timeline))/2)));
     }
     if(target.dead)return true;
     var ab=ab0;
@@ -1919,7 +1923,7 @@ BotSim.prototype.step=function(dt){
         (mastery?1.5:1)*venomMul,3.5*fdur,true,(mastery?8:5)+fstage,
         self.time,dotOwner);
       if(Math.random()<(mastery?0.25:0.1)&&tryStealMana(target,self.time))
-        self.gainMana(1);
+        self.gainMana(Math.max(1,Math.ceil(manaCommonReward(pvpManaProgress(self.timeline))/2)));
     }else if(ab==="bug"){
       addDotAt(target,"bug",dmg*0.15*(tb.abilityMul||1)*Math.sqrt(fm0)*
         (mastery?1.5:1),3.5*fdur,true,(mastery?8:5)+fstage,

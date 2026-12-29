@@ -2723,3 +2723,52 @@ coluna de 3.
 
 Atualização obrigatória 2.04, contentVersion 105, sem APK novo
 e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+## Mewtwo amarelo no Incremento, mesmo na interseção (2.05)
+
+Correção de Jefferson: "o mewtwo que está na interseção não
+está ficando amarelo quando ativa o incremento de mana".
+Antes, com Harmonia+Incremento juntos, a sprite da Harmonia
+vencia e o Incremento ficava só no anel dourado.
+
+- **Incremento ativo vence a sprite**: o Mewtwo fica
+  amarelo/dourado (`150-increment`) mesmo na interseção 5+3;
+  a Harmonia continua sinalizada pelo anel rosa-violeta
+  pulsante ao redor.
+- **Ao expirar o Incremento**, volta à sprite da Harmonia
+  (`150-harmony`) se ainda estiver no cruzamento 5+3; fora
+  dele, volta à sprite normal/forma de talento.
+- Só Incremento: forma dourada. Só Harmonia: forma da cruz
+  de luz. Vale jogador, bot, espelho online e parceiro do
+  cooperativo (a prioridade vive em `mewtwoStateChibiKey`,
+  fonte única; snapshots já carregam `increment`/`harmony`).
+- Info/descrição/ajuda atualizados.
+
+Atualização obrigatória 2.05, contentVersion 106, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.
+
+## Cruz amarela do Mewtwo (2.06)
+
+Pedido de Jefferson: "Se der faz a mesma sprite da interseção
+mais amarela".
+
+- **Terceira sprite de estado** (`150-harmony-gold`, parado +
+  ataque, fontes em `assets/sprites-chibi/mewtwo-src/`): o
+  mesmo desenho da interseção/Harmonia (braços abertos, cruz
+  de luz), recolorido para amarelo/dourado — cruz, olhos,
+  cauda e barriga dourados, corpo em tom quente, contorno e
+  recorte preservados. Conferida sobre fundo laranja e escuro,
+  sem resto de recorte.
+- **Estados**: só Harmonia (5+3) = cruz rosa-violeta
+  (`150-harmony`); só Incremento = forma dourada de meditação
+  (`150-increment`); **os dois juntos = cruz amarela**
+  (`150-harmony-gold`), sem anel redundante. Ao expirar o
+  Incremento na interseção, volta à cruz normal; fora dela,
+  volta à sprite normal/forma de talento.
+- Vale jogador, bot, espelho online e parceiro do cooperativo
+  (a escolha vive em `mewtwoStateChibiKey`, fonte única;
+  snapshots já carregam `increment`/`harmony`). Info/ajuda
+  atualizados.
+
+Atualização obrigatória 2.06, contentVersion 107, sem APK novo
+e sem SQL novo. Visual no aparelho só confirma após publicar.

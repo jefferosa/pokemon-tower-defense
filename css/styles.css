@@ -5230,3 +5230,94 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   .menu-scroll .collection-grid{grid-auto-rows:124px}
   .menu-scroll .heroes-grid{grid-auto-rows:178px}
 }
+
+/* =====================================================================
+   2.25: PERGAMINHO P/ COOPERATIVO E CAMPANHA + PASSE ENXUTO +
+   QUEBRA-CABEÇA DO HERÓI LENDÁRIO + CAMPANHA DE 24 FASES
+   (pedidos de Jefferson, 30/12/2026)
+   ===================================================================== */
+/* Pergaminho compartilhado: PvP, cooperativo e campanha */
+#resultOverlay.result-parchment .modal{
+  background:linear-gradient(180deg,#2563eb,#1d4ed8 55%,#1e40af);
+  border:4px solid #f59e0b;border-radius:22px;
+  box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.35);
+  color:#fff;max-height:94dvh;overflow-y:auto;
+}
+#resultOverlay.result-parchment #resultTitle{
+  font-family:"Baloo 2","Nunito",sans-serif;text-transform:uppercase;
+  letter-spacing:1px;color:#fff;text-align:center;
+  background:linear-gradient(90deg,#1e40af,#3b82f6,#1e40af);
+  border:2px solid #fbbf24;border-radius:12px;
+  padding:6px 14px;margin:0 auto 8px;width:max-content;max-width:100%;
+  text-shadow:0 2px 3px rgba(0,0,0,.5);
+}
+#resultOverlay.result-parchment.lose #resultTitle{
+  background:linear-gradient(90deg,#7f1d1d,#dc2626,#7f1d1d);
+}
+#resultOverlay.result-parchment .big-stars{
+  display:block;text-align:center;color:#fde047;font-size:26px;
+  letter-spacing:4px;margin:2px 0;text-shadow:0 2px 3px rgba(0,0,0,.5);
+}
+#resultOverlay.result-parchment .big-stars:empty{display:none}
+.result-subtitle{display:block;text-align:center;font-weight:900;
+  font-size:14px;color:#dbeafe;line-height:1.45}
+#resultOverlay.result-parchment .versus-card{
+  background:rgba(15,23,42,.45);border-color:rgba(251,191,36,.5);
+}
+#resultOverlay.result-parchment .versus-record{color:#dbeafe}
+.result-chest-detail{margin:8px 2px 0;font-size:12.5px;font-weight:800;
+  color:#fde68a;text-align:center;line-height:1.45}
+#resultOverlay.result-parchment .btn-row{
+  background:linear-gradient(180deg,rgba(30,64,175,0),#1e40af 38%);
+}
+
+/* Passe enxuto: nó à esquerda, UM prêmio na largura toda */
+.pass-track::before{left:23px;transform:none}
+.pass-track-row{grid-template-columns:48px 1fr;gap:10px;min-height:64px}
+.pass-node{grid-column:1;justify-self:center}
+.pass-prize{grid-column:2;min-height:60px}
+.pass-prize-text b{font-size:16px;white-space:normal;line-height:1.25}
+.pass-prize-text span{font-size:12px}
+.pass-prize-big{flex:0 0 auto;font-size:18px}
+.pass-featured-hero{display:flex;gap:12px;align-items:center;
+  background:linear-gradient(135deg,rgba(245,158,11,.28),rgba(30,58,138,.55));
+  border:2px solid rgba(251,191,36,.65);border-radius:18px;
+  padding:10px 12px;margin-top:10px}
+.pass-featured-hero img{width:58px;height:58px;object-fit:contain;flex:0 0 auto}
+.pass-featured-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pass-featured-main b{font-size:15px}
+.pass-featured-main span{font-size:12.5px;font-weight:800;color:#dbeafe}
+
+/* Quebra-cabeça do herói lendário (grade 10×10 = 100 peças) */
+.hero-puzzle{margin:12px 0;padding:12px;border-radius:18px;
+  background:linear-gradient(180deg,rgba(245,158,11,.20),rgba(15,23,42,.55));
+  border:2px solid rgba(251,191,36,.65)}
+.hero-puzzle-head{display:flex;justify-content:space-between;gap:10px;
+  align-items:baseline;flex-wrap:wrap;margin-bottom:9px}
+.hero-puzzle-head b{font-size:16px}
+.hero-puzzle-head span{font-weight:1000;color:#fde047}
+.hero-puzzle-grid{display:grid;grid-template-columns:repeat(10,1fr);
+  gap:2px;width:min(100%,340px);margin:0 auto;aspect-ratio:1}
+.hero-puzzle-cell{border-radius:3px;background-size:1000% 1000%;
+  background-repeat:no-repeat;background-color:rgba(15,23,42,.65);
+  opacity:.14;filter:grayscale(1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.hero-puzzle-cell.filled{opacity:1;filter:none;
+  box-shadow:inset 0 0 0 1px rgba(251,191,36,.55)}
+.hero-puzzle-track{margin:10px auto 6px;width:min(100%,340px)}
+.hero-puzzle p{margin:6px 0 0;font-size:13px;font-weight:800;
+  line-height:1.45;text-align:center}
+
+/* Campanha de 24 fases: capítulos + rolagem própria da lista */
+#tab-campaign .route{grid-template-rows:none;grid-auto-rows:minmax(64px,auto);
+  overflow-y:auto;overflow-x:hidden;padding-right:2px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin}
+#tab-campaign .phase-chapter-head{grid-column:1/-1;font-family:"Baloo 2";
+  font-weight:800;font-size:16px;color:#fde68a;padding:8px 4px 0}
+#tab-campaign .phase-btn{height:auto;min-height:64px}
+#tab-campaign .phase-btn.current{border-color:var(--gold);
+  box-shadow:0 0 12px rgba(255,201,60,.45)}
+@media (max-width:520px){
+  #tab-campaign .route{grid-template-columns:1fr}
+  .pass-prize-text b{font-size:15px}
+  .hero-puzzle-grid{width:min(100%,300px)}
+}

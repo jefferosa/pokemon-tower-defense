@@ -4205,3 +4205,44 @@ rola, arrasto rola e engole só o clique do soltar, toque não é
 interceptado, faixa lateral encadeia, limites e botão direito).
 Teste pendente dele: arrastar para rolar Loja/Evento/Cartas no PC
 e clicar em comprar/carta sem arrastar.
+
+
+## 2.45 — Recargas mais lentas
+
+Pedido de Jefferson (30/12/2026): "Recarga do genesect está
+rapida, na verdade de todos com habilidade de carga de mana
+estão rapidas inclusive heroi".
+
+Auditoria: nenhum tick duplicado nem tempo acelerado — o loop
+simula o tempo real (velocidade 2x/3x só na campanha, como
+sempre) e cada recarga desce uma vez. O problema era o valor
+base curto somado às reduções que empilham (varinha até −30%
++ carta do deck até −10% no herói, Segundo Vento, talentos).
+
+- **Genesect**: chave no botão 12s → **20s**; a salva de
+  foguetes do Programa Geral, que não tinha recarga própria e
+  podia spammar com chaves guardadas, agora também espera
+  **20s** entre salvas (vale jogador, bot e parceiro).
+- **Moltres**: Sacrifício Ígneo 15s → **24s** (Grande Ritual:
+  19s). **Mewtwo**: Incremento mantém 9s de bônus, recarga
+  depois 10s → **16s** (ciclo total 25s). **Xerneas**:
+  Substituição 26s → **34s −1s/nível, piso 26s** no Nv. 15.
+  **Abra**: troca 7s → **11s** (talento: 5,5s).
+- **Heróis**: Pikachu 21→**30s**, Venusaur 27→**38s**,
+  Blastoise 23→**33s**, Charizard 25→**36s**, Gengar 29→**42s**,
+  Dragonite 27→**39s**. Primeira carga da partida mais lenta
+  (60% da recarga, teto 18s, antes 45%/12s), Segundo Vento só
+  a cada **30s** (antes 20s), lacaio do Dragonite a cada **8s**
+  (antes 5s) e teto de redução total da recarga do herói:
+  nunca abaixo de **75%** da base, mesmo com varinha + deck.
+- Textos de ajuda/detalhe conferidos com os valores novos
+  (inclusive o detalhe do Mewtwo, que ainda dizia bônus de
+  10s/recarga de 7s).
+
+Atualização obrigatória 2.45, contentVersion 146 (35× ?v=146),
+sem APK novo nem SQL novo. Verificação: sintaxe de todos os
+JS; simulação medindo o tempo real de cada recarga ativável
+(Genesect chave e salva, Moltres com/sem talento, Mewtwo,
+Xerneas Nv. 7/15, Abra com/sem talento, os 6 heróis com e sem
+reduções empilhadas) e cache. Teste pendente dele: jogar e
+sentir o ritmo novo das habilidades e do herói.

@@ -4039,3 +4039,38 @@ recursos com ancestral, claims sem duplicar, voláteis do mais
 novo) e push condicional com conflito no meio repetindo a
 mescla até gravar com os dois desbloqueios. Teste pendente dele:
 abrir/fechar o jogo e confirmar o Genesect liberado na dark.
+
+## 2.41 — Evento legível, baú dourado e ofertas do dia
+
+Correções do print de 30/12/2026 (aba Evento quebrando texto,
+ícone da Loja/baús não agradou, ofertas atualizando toda hora):
+
+- **Evento**: causa era o `.btn` global com `width:100%` dentro
+  dos flex do Evento — o botão tomava a linha e espremia o texto
+  numa coluna estreita, quebrando palavra a palavra e sobrepondo
+  a trilha. Agora texto e botão de batalha empilham (texto em
+  largura cheia), botão de linha (trilha/missão/loja de fichas)
+  tem largura própria, trilha em 1 coluna até 640px e rolagem
+  por toque até o fim. Medidas: texto do cartão de batalha com
+  308px em tela de 360px, 338px em 390px e 508px no PC (560px).
+- **Baú dourado novo** em SVG desenhado (baú dourado com
+  cristais roxos, cadeado e brilho): ícone da Loja na navegação,
+  sub-aba Baús e arte de cada cartão de baú (cor por baú),
+  legível pequeno.
+- **Ofertas fixas do dia**: vitrine salva no save
+  (`shop`/`shopDay`/`shopRefreshes`, inclusive o já comprado) e
+  só troca na virada da meia-noite de São Paulo ou no botão
+  "Atualizar ofertas · 💎 5", com confirmação antes de gastar
+  (cancelar não gasta; clique duplo não gasta duas vezes).
+  Mescla de saves: mesmo dia e mesmas ofertas = compra vale nos
+  dois aparelhos (sold por OR); dia mais novo vence.
+
+Atualização obrigatória 2.41, contentVersion 142 (35× ?v=142),
+sem APK novo nem SQL novo. Verificação Node: sintaxe de todos
+os JS; simulação com 24 checagens (dia SP antes/depois da
+meia-noite, ofertas estáveis no mesmo dia, comprado preservado,
+virada gera novas, slim/restore do save, cancelar/confirmar/
+clique duplo/sem cristais no refresh pago, merge da vitrine,
+regras e medidas do layout em 360/390/560px, cache). Teste
+pendente dele: aba Evento no celular até o fim da rolagem,
+ícone novo da Loja/baús e ofertas iguais ao reabrir no mesmo dia.

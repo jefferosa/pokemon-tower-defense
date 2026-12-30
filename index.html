@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=141">
+<link rel="stylesheet" href="css/styles.css?v=142">
 </head>
 <body>
 
@@ -211,11 +211,12 @@
     <div id="tab-shop" class="hidden">
       <div class="panel shop-panel">
         <div class="screen-head"><h1>Loja</h1>
-          <button class="btn secondary small refresh-shop-btn" id="refreshShopBtn">🔄 Novas ofertas · 💎 5</button></div>
+          <button class="btn secondary small refresh-shop-btn" id="refreshShopBtn">🔄 Atualizar ofertas · 💎 5</button></div>
         <div class="shop-subtabs" role="tablist" aria-label="Loja">
           <button type="button" class="shop-subtab on" data-shop-subtab="offers">🛍️ Ofertas</button>
-          <button type="button" class="shop-subtab" data-shop-subtab="chests">🧰 Baús</button>
+          <button type="button" class="shop-subtab" data-shop-subtab="chests"><svg class="subtab-chest" viewBox="0 0 96 96" aria-hidden="true"><path d="M14 30l7-12 7 12-7 9z" fill="#e879f9" stroke="#86198f" stroke-width="3"/><path d="M68 26l7-13 7 13-7 10z" fill="#c084fc" stroke="#86198f" stroke-width="3"/><rect x="12" y="40" width="72" height="42" rx="9" fill="#b45309" stroke="#451a03" stroke-width="4"/><path d="M12 44a36 20 0 0 1 72 0z" fill="#f59e0b" stroke="#451a03" stroke-width="4"/><rect x="12" y="42" width="72" height="9" fill="#fbbf24"/><rect x="41" y="34" width="14" height="48" fill="#fde68a" stroke="#92400e" stroke-width="2"/><rect x="39" y="44" width="18" height="20" rx="5" fill="#fbbf24" stroke="#78350f" stroke-width="3"/><circle cx="48" cy="52" r="3.6" fill="#451a03"/></svg> Baús</button>
         </div>
+        <p class="shop-daily-note" id="shopDailyNote">Ofertas de hoje — fixas até a meia-noite</p>
         <div class="shop-scroll">
           <div class="cards-grid shop-grid" id="shopGrid"></div>
           <div class="cards-grid chests-grid hidden" id="chestsGrid"></div>
@@ -246,7 +247,7 @@
     </div>
 
     <nav class="bottom-nav" id="tabNav" aria-label="Navegação principal">
-      <button class="bottom-nav-btn tab-btn" type="button" data-tab="shop"><span class="nav-icon"><svg class="nav-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="24" width="48" height="32" rx="7" fill="#b45309"/><path d="M8 28a24 15 0 0 1 48 0z" fill="#f59e0b"/><rect x="8" y="27" width="48" height="7" fill="#fbbf24"/><rect x="27" y="20" width="10" height="36" fill="#fde68a"/><circle cx="32" cy="38" r="7" fill="#fbbf24" stroke="#92400e" stroke-width="3"/><circle cx="32" cy="37" r="2.4" fill="#78350f"/><path d="M14 14l5-7 5 7-5 6z" fill="#e879f9"/><path d="M42 12l5-6 4 7-5 5z" fill="#c084fc"/></svg></span><span>Loja</span></button>
+      <button class="bottom-nav-btn tab-btn" type="button" data-tab="shop"><span class="nav-icon"><svg class="nav-art nav-art-chest" viewBox="0 0 96 96" aria-hidden="true"><defs><linearGradient id="navChestBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#92400e"/></linearGradient><linearGradient id="navChestGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7ae"/><stop offset=".55" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs><ellipse cx="48" cy="87" rx="34" ry="6" fill="rgba(0,0,0,.35)"/><path d="M10 34l8-15 8 15-8 10z" fill="#e879f9" stroke="#86198f" stroke-width="2.5"/><path d="M70 30l8-16 8 16-8 11z" fill="#c084fc" stroke="#86198f" stroke-width="2.5"/><path d="M39 20l7-13 7 13-7 9z" fill="#f0abfc" stroke="#86198f" stroke-width="2.5"/><rect x="10" y="42" width="76" height="42" rx="10" fill="url(#navChestBody)" stroke="#451a03" stroke-width="3.5"/><path d="M10 46a38 21 0 0 1 76 0z" fill="url(#navChestBody)" stroke="#451a03" stroke-width="3.5"/><rect x="10" y="44" width="76" height="9" fill="url(#navChestGold)" stroke="#92400e" stroke-width="2"/><rect x="17" y="53" width="9" height="31" fill="url(#navChestGold)"/><rect x="70" y="53" width="9" height="31" fill="url(#navChestGold)"/><rect x="41" y="35" width="14" height="49" rx="3" fill="url(#navChestGold)" stroke="#92400e" stroke-width="2"/><rect x="38" y="45" width="20" height="22" rx="6" fill="url(#navChestGold)" stroke="#78350f" stroke-width="3.5"/><circle cx="48" cy="54" r="4" fill="#451a03"/><rect x="46.2" y="54" width="3.6" height="8" rx="1.8" fill="#451a03"/><path d="M24 22l2 4.6L30.6 28.6 26 30.6 24 35.2l-2-4.6L17.4 28.6 22 26.6z" fill="#fff7ae"/><path d="M78 52l1.6 3.8 3.8 1.6-3.8 1.6L78 63l-1.6-4-3.8-1.6 3.8-1.6z" fill="#fff7ed"/></svg></span><span>Loja</span></button>
       <button class="bottom-nav-btn tab-btn" type="button" data-tab="collection"><span class="nav-icon"><svg class="nav-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="10" width="30" height="42" rx="6" transform="rotate(14 35 31)" fill="#f472b6"/><rect x="14" y="12" width="30" height="42" rx="6" transform="rotate(-8 29 33)" fill="#fbbf24"/><rect x="18" y="10" width="30" height="42" rx="6" fill="#38bdf8" stroke="#e0f2fe" stroke-width="3"/><circle cx="33" cy="29" r="10" fill="#fff"/><path d="M23 29a10 10 0 0 1 20 0z" fill="#ef4444"/><rect x="23" y="27.6" width="20" height="2.8" fill="#1e293b"/><circle cx="33" cy="29" r="3.2" fill="#fff" stroke="#1e293b" stroke-width="2"/></svg></span><span>Cartas</span></button>
       <button class="bottom-nav-btn tab-btn battle-nav on" type="button" data-tab="home"><span class="nav-icon">⚔️</span><span>Batalha</span></button>
       <button class="bottom-nav-btn tab-btn" type="button" data-tab="items"><span class="nav-icon">🎒</span><span>Itens</span></button>
@@ -406,7 +407,7 @@
       <li><b>Missões de Carreira 👑:</b> capítulos sequenciais com <b>10 missões em ordem</b> — só a missão atual conta, e concluir/resgatar libera a próxima. Cada missão tem prêmio e a <b>décima de cada capítulo</b> traz um prêmio melhor; no <b>capítulo 10</b>, o prêmio final é um <b>👑 baú de carta lendária</b> aleatória entre as liberadas na sua arena.</li>
       <li><b>Passe de Batalha 🎟️:</b> trilha visual de <b>30 níveis, de cima pra baixo</b>, com <b>um prêmio claro por nível</b> (sem empilhar). O herói lendário em destaque do mês rende <b>15 peças</b> (3 nos níveis 5, 10, 15, 20 e 25) e no <b>nível 30 vai só 👑 Charizard Lendário ×1</b>. Toque num prêmio para ver e resgatar. XP vem das missões e um pouco de cada partida. Na virada do mês, o liberado não resgatado é <b>coletado automaticamente</b>. Tudo grátis, jogando.</li>
       <li><b>Campanha:</b> <b>24 fases</b> em 3 capítulos, dificuldade subindo a cada nível e <b>ondas aumentando fase a fase, de 8 até o máximo de 30</b> nas fases finais — com <b>mais de um chefe</b> nas fases avançadas (o último é o chefão). É o modo de ganhar <b>cristais 💎 e um pouco de ouro 🪙</b>: ouro em toda vitória e <b>💎20 cristais ao fechar com 3 estrelas</b>, uma vez por fase. <b>Estrelas = corações restantes</b> no fim (3❤️ = ★★★, 2❤️ = ★★, 1❤️ = ★). Toque numa fase para ver chefes, recompensas e o que falta, escolher o time e tocar em <b>Iniciar batalha</b>. Vencer libera a fase seguinte.</li>
-      <li><b>Evento semanal 🎪:</b> toda semana um formato novo na aba <b>Evento</b> — Espelho (mesmo deck pré-montado p/ os dois), Torneio dos Mestres (decks pré-montados que descansam), Festival de Talentos (missões) e Estrela da Semana. Vitória = 100 pontos, derrota = 25; a trilha e as missões pagam <b>fichas 🎟️ que não expiram</b>. O <b>Genesect é carta de evento</b>: só ganha na trilha do evento ou por 100 fichas na loja do evento — nunca em baú, loja comum ou passe. <b>Loja</b> junta ofertas e baús na mesma aba.</li>
+      <li><b>Evento semanal 🎪:</b> toda semana um formato novo na aba <b>Evento</b> — Espelho (mesmo deck pré-montado p/ os dois), Torneio dos Mestres (decks pré-montados que descansam), Festival de Talentos (missões) e Estrela da Semana. Vitória = 100 pontos, derrota = 25; a trilha e as missões pagam <b>fichas 🎟️ que não expiram</b>. O <b>Genesect é carta de evento</b>: só ganha na trilha do evento ou por 100 fichas na loja do evento — nunca em baú, loja comum ou passe. <b>Loja</b> junta ofertas e baús na mesma aba; as <b>ofertas são fixas durante o dia inteiro</b> (mudam à meia-noite) e dá para atualizar antes por <b>💎 5</b>, com confirmação.</li>
       <li><b>5 decks:</b> monte os decks 1–5 em <b>Cartas</b> (números embaixo do deck) e escolha qual usar no modal da fase ou do Cooperativo. <b>Cada deck tem seu próprio herói e seus itens equipados</b> — trocar num deck não mexe nos outros, e o <b>mesmo item pode estar equipado em vários decks/heróis</b> ao mesmo tempo. Toque no herói atrás do deck para abrir o menu dele; a coleção de heróis fica na sub-aba <b>Herói</b> de Cartas.</li>
       <li><b>Bônus semanal de elemento 🔥💧🌿⚡👻:</b> <b>toda semana, 2 elementos ganham o mesmo bônus por 7 dias</b> (faixa em Cartas, com o tempo restante) — vale para as cartas daquele elemento (Fogo, Água, Planta, Elétrico, Fantasma etc.): reembolso de mana ao fundir, mana ao invocar, chance de crítico, velocidade de ataque ou geração de mana, escalando com quantas cartas dos elementos da semana estão no deck.</li>
       <li><b>Crítico da conta ⚔️:</b> o percentual grande em Cartas <b>não é chance</b> — é o <b>dano do acerto crítico</b> (acerto crítico = dano × (1 + crítico/100)). Ele soma os níveis de <b>toda a coleção</b>: subir carta comum até o máximo dá +45%, rara +59%, épica +77%, lendária +105% (desde o Nv. 7) e herói soma a cada 4 níveis — vale upar até carta que você não usa. A <b>chance</b> de critar é separada: base de 7% + talentos, itens, elemento da semana e herói.</li>
@@ -544,41 +545,41 @@
 
 <div class="toast" id="toast"></div>
 
-<script>window.GAME_CONTENT_VERSION=141;</script>
+<script>window.GAME_CONTENT_VERSION=142;</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=141"></script>
-<script src="js/data.js?v=141"></script>
-<script src="js/utils.js?v=141"></script>
-<script src="js/state.js?v=141"></script>
-<script src="js/settings.js?v=141"></script>
-<script src="js/music.js?v=141"></script>
-<script src="js/sfx.js?v=141"></script>
-<script src="js/arenas.js?v=141"></script>
-<script src="js/talents.js?v=141"></script>
-<script src="js/hero-skills.js?v=141"></script>
-<script src="js/progression.js?v=141"></script>
-<script src="js/trophy-road.js?v=141"></script>
-<script src="js/career.js?v=141"></script>
-<script src="js/events.js?v=141"></script>
-<script src="js/menu.js?v=141"></script>
-<script src="js/home.js?v=141"></script>
-<script src="js/shop-chests.js?v=141"></script>
-<script src="js/card-detail.js?v=141"></script>
-<script src="js/phase-modal.js?v=141"></script>
-<script src="js/admin.js?v=141"></script>
-<script src="js/attack-fx.js?v=141"></script>
-<script src="js/battle.js?v=141"></script>
-<script src="js/coop-enemies.js?v=141"></script>
-<script src="js/pvp-bosses.js?v=141"></script>
-<script src="js/pvp.js?v=141"></script>
-<script src="js/coop.js?v=141"></script>
-<script src="js/friends.js?v=141"></script>
-<script src="js/anim-sprites.js?v=141"></script>
-<script src="js/render.js?v=141"></script>
-<script src="js/hud.js?v=141"></script>
-<script src="js/save.js?v=141"></script>
-<script src="js/auth.js?v=141"></script>
-<script src="js/main.js?v=141"></script>
-<script src="js/update-check.js?v=141"></script>
+<script src="js/config.js?v=142"></script>
+<script src="js/data.js?v=142"></script>
+<script src="js/utils.js?v=142"></script>
+<script src="js/state.js?v=142"></script>
+<script src="js/settings.js?v=142"></script>
+<script src="js/music.js?v=142"></script>
+<script src="js/sfx.js?v=142"></script>
+<script src="js/arenas.js?v=142"></script>
+<script src="js/talents.js?v=142"></script>
+<script src="js/hero-skills.js?v=142"></script>
+<script src="js/progression.js?v=142"></script>
+<script src="js/trophy-road.js?v=142"></script>
+<script src="js/career.js?v=142"></script>
+<script src="js/events.js?v=142"></script>
+<script src="js/menu.js?v=142"></script>
+<script src="js/home.js?v=142"></script>
+<script src="js/shop-chests.js?v=142"></script>
+<script src="js/card-detail.js?v=142"></script>
+<script src="js/phase-modal.js?v=142"></script>
+<script src="js/admin.js?v=142"></script>
+<script src="js/attack-fx.js?v=142"></script>
+<script src="js/battle.js?v=142"></script>
+<script src="js/coop-enemies.js?v=142"></script>
+<script src="js/pvp-bosses.js?v=142"></script>
+<script src="js/pvp.js?v=142"></script>
+<script src="js/coop.js?v=142"></script>
+<script src="js/friends.js?v=142"></script>
+<script src="js/anim-sprites.js?v=142"></script>
+<script src="js/render.js?v=142"></script>
+<script src="js/hud.js?v=142"></script>
+<script src="js/save.js?v=142"></script>
+<script src="js/auth.js?v=142"></script>
+<script src="js/main.js?v=142"></script>
+<script src="js/update-check.js?v=142"></script>
 </body>
 </html>

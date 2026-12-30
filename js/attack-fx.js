@@ -625,6 +625,27 @@ function fxParticleSprite(shape,color){
   }else if(shape==="arc"){
     c.strokeStyle=color;c.lineWidth=2.6;c.lineCap="round";
     c.beginPath();c.arc(0,0,r*1.5,-0.9,0.9);c.stroke();
+  }else if(shape==="gear"){
+    /* engrenagem (atualização do Genesect, 2.48) */
+    c.beginPath();
+    for(var gi=0;gi<8;gi++){
+      var ga=gi/8*6.283, gb=ga+0.32, gc=ga+0.47;
+      c.lineTo(Math.cos(ga)*r*1.35,Math.sin(ga)*r*1.35);
+      c.lineTo(Math.cos(gb)*r*1.35,Math.sin(gb)*r*1.35);
+      c.lineTo(Math.cos(gc)*r*0.92,Math.sin(gc)*r*0.92);
+    }
+    c.closePath();c.fill();
+    c.globalCompositeOperation="destination-out";
+    c.beginPath();c.arc(0,0,r*0.42,0,6.29);c.fill();
+    c.globalCompositeOperation="source-over";
+  }else if(shape==="wrench"){
+    /* chave inglesa girando sobre o Genesect (2.48) */
+    c.strokeStyle=color;c.lineWidth=r*0.52;c.lineCap="round";
+    c.beginPath();c.moveTo(-r*0.9,r*1.15);c.lineTo(r*0.55,-r*0.55);c.stroke();
+    c.lineWidth=r*0.62;
+    c.beginPath();c.arc(r*0.78,-r*0.78,r*0.72,0.65,5.15);c.stroke();
+    c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=r*0.18;
+    c.beginPath();c.moveTo(-r*0.75,r*0.95);c.lineTo(r*0.45,-r*0.42);c.stroke();
   }else{
     c.beginPath();c.arc(0,0,r,0,6.29);c.fill();
   }
@@ -664,6 +685,32 @@ function drawParticleFx(c,pa,time){
   c.fillStyle=pa.color;
   c.beginPath();c.arc(0,0,pa.size,0,6.29);c.fill();
   c.restore();
+}
+/* Atualização do Genesect (2.48, pedido de Jefferson com print
+   da chave girando): chave inglesa girando sobre ele, peças/
+   engrenagens voando para dentro, faíscas e anel. Forma nova ou
+   classe de fusão sobe o tamanho do efeito. Só partículas em
+   cache — nada de caminho vetorial novo por quadro. */
+function genesectUpgradeFx(list,x,y,opts){
+  opts=opts||{};
+  var big=!!(opts.crossed&&opts.crossed.length)||!!opts.fineUp;
+  var scale=fxScale();
+  fxPushParticle(list,{x:x,y:y-34,vx:0,vy:-26,life:.85,max:.85,
+    color:"#e8eef4",size:big?13:10.5,shape:"wrench",
+    rot:-0.5,vr:11,grav:0});
+  ringFx(list,x,y-8,"genesect",big?74:52);
+  if(big)ringFx(list,x,y-8,"genesectLaser",96);
+  var gears=Math.max(2,Math.round((big?7:5)*scale));
+  for(var i=0;i<gears;i++){
+    var a=i/gears*6.283+rand(-0.25,0.25), d=rand(52,78);
+    fxPushParticle(list,{x:x+Math.cos(a)*d,y:y-10+Math.sin(a)*d*0.72,
+      vx:-Math.cos(a)*rand(105,150),vy:-Math.sin(a)*rand(75,110)-18,
+      life:.55,max:.55,color:i%2?"#a5f3fc":"#ffd93c",
+      size:rand(4.5,6.5),shape:"gear",rot:rand(0,6.28),
+      vr:rand(-14,14),grav:0});
+  }
+  burstFx(list,x,y-16,"genesect",big?18:12,{speed:210,size:5.6,rise:70});
+  burstFx(list,x,y-30,"steel",big?8:5,{speed:150,size:4.6,rise:95,grav:60});
 }
 /* Efeito da habilidade de cada herói no alvo (identidade própria). */
 function heroImpactFx(list,x,y,heroId){

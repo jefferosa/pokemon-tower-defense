@@ -761,30 +761,156 @@ function drawAnimDeathGhosts(c,boardId,time){
 
 /* ---- fundo do tabuleiro, portal, cantos e nevasca ----
    (restaurado: drawBoard depende destas funções; sem elas o
-   frame morria no fundo verde do fitCanvas) */
+   frame morria no fundo verde do fitCanvas)
+   2.48 (pedido de Jefferson, prints de referência): mapa mais
+   bonito — caminho de terra com borda de pedras ao redor do
+   tabuleiro claro, moldura de pedra, muros laterais, decoração
+   (plantas, presentes, barris, laranjas, neve/tema da fase),
+   portal com pedras e cristal em pedestal. Tudo continua na
+   camada estática em cache 2x: por quadro é um drawImage só,
+   sem custo novo no celular fraco. */
 var BOARD_BG_CACHE={};
+function mapThemeOf(phase){
+  var types=(phase&&phase.types)||[], name=(phase&&phase.name)||"";
+  if(types.indexOf("ice")>=0||/Congelad|Gelo|Pico/.test(name))return "snow";
+  if(types.indexOf("fire")>=0||/Vulc|Magma|Fogo/.test(name))return "ember";
+  if(types.indexOf("water")>=0||/Lago|Costa|Mar/.test(name))return "lake";
+  if(types.indexOf("ghost")>=0||types.indexOf("psychic")>=0||
+     /Sombrio|Assombrada|Psíquica|Covil|Cemitério|Trono|Coração da Montanha/.test(name))
+    return "arcane";
+  if(types.indexOf("electric")>=0||/Usina|Tempestade|Elétrica/.test(name))
+    return "storm";
+  return "festive";
+}
+function mapSeed(n){var x=Math.sin(n*127.1+311.7)*43758.5453;
+  return x-Math.floor(x);}
+function drawMapStone(c,x,y,w,h,tone){
+  c.fillStyle=tone||"#b8b2a6";
+  roundRectOn(c,x,y,w,h,Math.min(9,h/2.4));c.fill();
+  c.strokeStyle="rgba(70,62,52,.45)";c.lineWidth=2;
+  roundRectOn(c,x,y,w,h,Math.min(9,h/2.4));c.stroke();
+  c.fillStyle="rgba(255,255,255,.38)";
+  roundRectOn(c,x+3,y+3,Math.max(4,w-10),Math.max(3,h*0.34),6);c.fill();
+}
+function drawMapGift(c,x,y,s,color){
+  c.save();c.translate(x,y);c.scale(s,s);
+  c.fillStyle="rgba(0,0,0,.18)";
+  c.beginPath();c.ellipse(0,20,24,6,0,0,6.29);c.fill();
+  c.fillStyle=color;roundRectOn(c,-20,-8,40,28,5);c.fill();
+  c.fillStyle="rgba(255,255,255,.22)";c.fillRect(-20,-8,40,7);
+  c.fillStyle="#ffd93c";c.fillRect(-4,-8,8,28);c.fillRect(-20,3,40,6);
+  c.strokeStyle="#ffd93c";c.lineWidth=5;
+  c.beginPath();c.ellipse(-9,-15,9,6,-0.5,0,6.29);c.stroke();
+  c.beginPath();c.ellipse(9,-15,9,6,0.5,0,6.29);c.stroke();
+  c.restore();
+}
+function drawMapBarrel(c,x,y,s,theme){
+  c.save();c.translate(x,y);c.scale(s,s);
+  c.fillStyle="rgba(0,0,0,.18)";
+  c.beginPath();c.ellipse(0,24,25,6,0,0,6.29);c.fill();
+  c.fillStyle="#9a5a33";
+  c.beginPath();c.ellipse(0,0,22,25,0,0,6.29);c.fill();
+  c.fillStyle="#b5713f";
+  c.beginPath();c.ellipse(0,-3,19,21,0,0,6.29);c.fill();
+  c.strokeStyle="rgba(80,45,20,.65)";c.lineWidth=3;
+  [-14,2,16].forEach(function(yy){
+    c.beginPath();c.ellipse(0,yy,21-Math.abs(yy)*0.14,7,0,0.15,2.99);c.stroke();});
+  if(theme==="snow"||theme==="festive"){
+    c.strokeStyle="#e63946";c.lineWidth=7;c.lineCap="round";
+    c.beginPath();c.moveTo(-8,-18);c.quadraticCurveTo(-16,-38,-4,-42);c.stroke();
+    c.strokeStyle="#fff";c.lineWidth=3;
+    c.beginPath();c.moveTo(-11,-27);c.lineTo(-5,-24);
+    c.moveTo(-13,-35);c.lineTo(-6,-33);c.stroke();
+  }
+  c.restore();
+}
+function drawMapPlant(c,x,y,s,theme){
+  c.save();c.translate(x,y);c.scale(s,s);
+  c.fillStyle="rgba(0,0,0,.16)";
+  c.beginPath();c.ellipse(0,16,26,6,0,0,6.29);c.fill();
+  var leaf=theme==="arcane"?"#4c3a7a":theme==="ember"?"#7a4a2e":
+    theme==="snow"?"#2e6b5e":"#2e7d32";
+  var leaf2=theme==="arcane"?"#6d54a8":theme==="ember"?"#a86a35":
+    theme==="snow"?"#3f9682":"#43a047";
+  c.fillStyle=leaf;
+  [[0,-8,24],[-17,3,17],[17,3,17]].forEach(function(b){
+    c.beginPath();c.arc(b[0],b[1],b[2],0,6.29);c.fill();});
+  c.fillStyle=leaf2;
+  [[-8,-16,15],[10,-12,13],[0,0,16]].forEach(function(b){
+    c.beginPath();c.arc(b[0],b[1],b[2],0,6.29);c.fill();});
+  if(theme==="snow"||theme==="festive"){
+    c.fillStyle="rgba(255,255,255,.92)";
+    c.beginPath();c.ellipse(-4,-24,17,7,-0.2,0,6.29);c.fill();
+    c.beginPath();c.ellipse(13,-14,11,5,0.3,0,6.29);c.fill();
+    ["#ffd93c","#ff5d73","#38b6e3"].forEach(function(col,i){
+      c.fillStyle=col;c.beginPath();
+      c.arc(-14+i*14,-4+(i%2)*9,3.4,0,6.29);c.fill();});
+  }else if(theme==="ember"){
+    c.fillStyle="#ffb03c";
+    [[-10,-8],[8,-16],[2,4]].forEach(function(b){
+      c.beginPath();c.arc(b[0],b[1],3.6,0,6.29);c.fill();});
+  }else if(theme==="arcane"){
+    c.fillStyle="#c4b5fd";
+    [[-10,-10],[9,-18],[3,2]].forEach(function(b){
+      c.beginPath();c.arc(b[0],b[1],3.2,0,6.29);c.fill();});
+  }
+  c.restore();
+}
+function drawMapOranges(c,x,y,s){
+  c.save();c.translate(x,y);c.scale(s,s);
+  c.fillStyle="rgba(0,0,0,.16)";
+  c.beginPath();c.ellipse(0,13,24,5,0,0,6.29);c.fill();
+  c.fillStyle="#3f8f3a";
+  c.beginPath();c.ellipse(-12,-8,13,6,-0.5,0,6.29);c.fill();
+  c.beginPath();c.ellipse(13,-7,13,6,0.5,0,6.29);c.fill();
+  [[-11,2],[11,2],[0,-7]].forEach(function(b){
+    var g=c.createRadialGradient(b[0]-4,b[1]-5,2,b[0],b[1],13);
+    g.addColorStop(0,"#ffd93c");g.addColorStop(1,"#f08a1d");
+    c.fillStyle=g;c.beginPath();c.arc(b[0],b[1],12,0,6.29);c.fill();
+    c.fillStyle="rgba(255,255,255,.55)";
+    c.beginPath();c.arc(b[0]-4,b[1]-5,3,0,6.29);c.fill();});
+  c.restore();
+}
 function boardBackground(geo,phase){
   var bg=(phase&&phase.bg)||["#9ede6b","#6fbf45"];
   var pathColor=(phase&&phase.path)||"#ecd29a";
+  var theme=mapThemeOf(phase);
   var key=[geo.H,geo.BX,geo.BY,geo.CW,geo.CH,geo.partnerBY||0,geo.coop?1:0,geo.mirrored?1:0,
-    bg[0],bg[1],pathColor].join("|");
+    bg[0],bg[1],pathColor,theme].join("|");
   var hit=BOARD_BG_CACHE[key];
   if(hit)return hit;
   var cv=document.createElement("canvas");
-  /* 2.37: fundo pré-renderizado em 2x — antes era 1x e borrava
-     ao ampliar para o canvas em DPR 2. Mesmo custo por quadro. */
+  /* Fundo pré-renderizado em 2x (2.37) — nítido em DPR 2 e um
+     drawImage por quadro, mesmo com a decoração nova. */
   cv.width=1496;cv.height=(geo.H+28)*2;
   var c=cv.getContext("2d");
   c.scale(2,2);
   c.translate(14,14);
+  /* chão do cenário: cor da fase com vinheta suave */
   var grad=c.createLinearGradient(0,0,0,geo.H);
   grad.addColorStop(0,bg[0]);grad.addColorStop(1,bg[1]);
   c.fillStyle=grad;c.fillRect(-14,-14,748,geo.H+28);
-  /* xadrez sutil da grama */
-  c.fillStyle="rgba(255,255,255,.06)";
-  for(var gy=0;gy<geo.H;gy+=48)
-    for(var gx=((gy/48)%2)*48;gx<720;gx+=96)
-      c.fillRect(gx,gy,48,48);
+  var vg=c.createRadialGradient(360,geo.H/2,180,360,geo.H/2,620);
+  vg.addColorStop(0,"rgba(255,255,255,.10)");
+  vg.addColorStop(1,"rgba(30,20,60,.20)");
+  c.fillStyle=vg;c.fillRect(-14,-14,748,geo.H+28);
+  /* textura do chão: manchas determinísticas + tema */
+  for(var mi=0;mi<70;mi++){
+    var mx=mapSeed(mi*3+geo.H)*720, my=mapSeed(mi*7+13)*geo.H;
+    c.fillStyle=mi%3?"rgba(255,255,255,.055)":"rgba(0,0,0,.055)";
+    c.beginPath();
+    c.ellipse(mx,my,18+mapSeed(mi)*42,8+mapSeed(mi+40)*16,
+      mapSeed(mi+80)*3,0,6.29);c.fill();
+  }
+  if(theme==="snow"||theme==="festive"){
+    c.fillStyle="rgba(255,255,255,.30)";
+    for(var si=0;si<26;si++){
+      c.beginPath();
+      c.ellipse(mapSeed(si*11+5)*720,mapSeed(si*17+2)*geo.H,
+        26+mapSeed(si)*54,9+mapSeed(si+9)*14,mapSeed(si+3)*3,0,6.29);
+      c.fill();
+    }
+  }
   function strokePath(path,width,color){
     c.save();c.lineJoin="round";c.lineCap="round";
     c.strokeStyle=color;c.lineWidth=width;c.beginPath();
@@ -794,84 +920,173 @@ function boardBackground(geo,phase){
     c.stroke();c.restore();
   }
   var paths=geo.coop?[geo.partnerPath,geo.path]:[geo.path];
-  paths.forEach(function(p){strokePath(p,64,"rgba(120,84,40,.55)");});
+  /* caminho de terra: sombra, borda escura, terra e luz no meio */
+  paths.forEach(function(p){strokePath(p,70,"rgba(60,38,20,.42)");});
+  paths.forEach(function(p){strokePath(p,63,"#8a5a34");});
   paths.forEach(function(p){strokePath(p,56,pathColor);});
-  paths.forEach(function(p){strokePath(p,45,"rgba(255,255,255,.18)");});
-  /* pedrinhas determinísticas no caminho */
-  c.fillStyle="rgba(120,84,40,.35)";
+  paths.forEach(function(p){strokePath(p,42,"rgba(255,255,255,.20)");});
+  paths.forEach(function(p){strokePath(p,20,"rgba(160,110,64,.16)");});
+  /* pedrinhas e marcas de roda no caminho */
   paths.forEach(function(p){
     for(var i=0;i<p.length-1;i++){
       var x1=p[i][0],y1=p[i][1],x2=p[i+1][0],y2=p[i+1][1];
-      var len=Math.hypot(x2-x1,y2-y1),steps=Math.floor(len/46);
+      var len=Math.hypot(x2-x1,y2-y1),steps=Math.floor(len/34);
+      var nx=len?-(y2-y1)/len:0,ny=len?(x2-x1)/len:0;
       for(var s=0;s<=steps;s++){
-        var t=steps?s/steps:0;
-        var off=((i*31+s*17)%25)-12;
-        var nx=len?-(y2-y1)/len:0,ny=len?(x2-x1)/len:0;
+        var t=steps?s/steps:0, seed=mapSeed(i*91+s*17+geo.H);
+        var off=(seed-0.5)*34;
+        c.fillStyle=seed>0.72?"rgba(120,84,40,.42)":"rgba(255,255,255,.20)";
         c.beginPath();
         c.ellipse(x1+(x2-x1)*t+nx*off,y1+(y2-y1)*t+ny*off,
-          3.4,2.2,0,0,6.29);c.fill();
+          2.6+seed*2.6,1.8+seed*1.6,seed*3,0,6.29);c.fill();
+        /* pedra da borda, alternando os lados */
+        if(s%2===0){
+          var side=(s/2)%2?1:-1;
+          drawMapStone(c,x1+(x2-x1)*t+nx*side*29-7,
+            y1+(y2-y1)*t+ny*side*29-5,14,10,
+            seed>0.5?"#c2bba9":"#a89f8d");
+        }
       }
     }
   });
-  /* casas 5x3 (dois lotes no cooperativo) */
+  /* tabuleiro claro com moldura de pedra (prints de referência) */
   function drawCells(by){
+    var bw=COLS*geo.CW,bh=ROWS*geo.CH;
+    c.fillStyle="rgba(60,38,20,.30)";
+    roundRectOn(c,geo.BX-13,by-9,bw+26,bh+26,22);c.fill();
+    c.fillStyle="#cfc8ba";
+    roundRectOn(c,geo.BX-14,by-14,bw+28,bh+28,22);c.fill();
+    c.strokeStyle="rgba(90,80,66,.65)";c.lineWidth=3;
+    roundRectOn(c,geo.BX-14,by-14,bw+28,bh+28,22);c.stroke();
+    /* pedras da moldura */
+    var fx;
+    for(fx=geo.BX-8;fx<geo.BX+bw-16;fx+=42){
+      drawMapStone(c,fx,by-13,36,11,"#ddd6c8");
+      drawMapStone(c,fx,by+bh+2,36,11,"#c9c1b0");
+    }
+    for(var fy=by-4;fy<by+bh-20;fy+=38){
+      drawMapStone(c,geo.BX-13,fy,11,32,"#d5cdbd");
+      drawMapStone(c,geo.BX+bw+2,fy,11,32,"#c2b9a6");
+    }
     for(var r=0;r<ROWS;r++)for(var col=0;col<COLS;col++){
       var x=geo.BX+col*geo.CW,y=by+r*geo.CH;
-      c.fillStyle=(col+r)%2?"rgba(255,255,255,.10)":"rgba(0,60,0,.08)";
-      roundRectOn(c,x+3,y+3,geo.CW-6,geo.CH-6,14);c.fill();
-      c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=2;
-      roundRectOn(c,x+3,y+3,geo.CW-6,geo.CH-6,14);c.stroke();
-      c.fillStyle="rgba(255,255,255,.5)";
-      c.beginPath();c.arc(x+geo.CW/2,y+geo.CH/2,2.4,0,6.29);c.fill();
+      var cellGrad=c.createLinearGradient(x,y,x,y+geo.CH);
+      if((col+r)%2){cellGrad.addColorStop(0,"#f3e9f4");
+        cellGrad.addColorStop(1,"#e2d2e8");}
+      else{cellGrad.addColorStop(0,"#fdf6ec");
+        cellGrad.addColorStop(1,"#f0e2d2");}
+      c.fillStyle=cellGrad;
+      roundRectOn(c,x+2.5,y+2.5,geo.CW-5,geo.CH-5,13);c.fill();
+      c.strokeStyle="rgba(150,128,160,.42)";c.lineWidth=2;
+      roundRectOn(c,x+2.5,y+2.5,geo.CW-5,geo.CH-5,13);c.stroke();
+      c.fillStyle="rgba(255,255,255,.65)";
+      roundRectOn(c,x+8,y+6,geo.CW-16,7,4);c.fill();
+      c.fillStyle="rgba(160,140,170,.35)";
+      [[x+11,y+11],[x+geo.CW-11,y+11],[x+11,y+geo.CH-11],
+       [x+geo.CW-11,y+geo.CH-11]].forEach(function(pt){
+        c.save();c.translate(pt[0],pt[1]);c.rotate(0.785);
+        c.fillRect(-3,-3,6,6);c.restore();});
     }
+    /* laranjas nos cantos da moldura, como no print */
+    drawMapOranges(c,geo.BX-16,by-16,0.72);
+    drawMapOranges(c,geo.BX+bw+16,by-16,0.72);
+    drawMapOranges(c,geo.BX-16,by+bh+16,0.66);
+    drawMapOranges(c,geo.BX+bw+16,by+bh+16,0.66);
   }
   if(geo.coop){
     drawCells(geo.partnerBY);
-    /* faixa do meio com bordas douradas */
-    c.fillStyle="rgba(255,201,60,.14)";
+    /* faixa do meio: tapete com bordas douradas e pedras */
+    c.fillStyle="rgba(255,201,60,.13)";
     c.fillRect(68,geo.midY-42,584,84);
     c.strokeStyle="rgba(255,201,60,.85)";c.lineWidth=3;
     c.beginPath();c.moveTo(68,geo.midY-42);c.lineTo(652,geo.midY-42);
     c.moveTo(68,geo.midY+42);c.lineTo(652,geo.midY+42);c.stroke();
   }
   drawCells(geo.BY);
-  /* decoração (árvores/pedras) fora do tabuleiro */
+  /* decoração do cenário fora do caminho/tabuleiro: faixas de
+     cima/baixo quando há espaço e cantos do meio no coop */
+  var topBand=geo.coop?geo.partnerBY-52:geo.BY-34;
+  var botBand=geo.coop?geo.BY+ROWS*geo.CH+52:geo.BY+ROWS*geo.CH+34;
+  var decorKinds=["plant","gift","barrel","plant","oranges","gift"];
+  function decorRow(y,seedBase){
+    if(y<26||y>geo.H-18)return;
+    [118,252,468,602].forEach(function(x,i){
+      var kind=decorKinds[(i+seedBase)%decorKinds.length];
+      var s=0.82+mapSeed(seedBase*7+i)*0.3;
+      if(kind==="gift")drawMapGift(c,x,y,s,
+        ["#e63946","#7c3aed","#1d8a99","#e07b24"][(i+seedBase)%4]);
+      else if(kind==="barrel")drawMapBarrel(c,x,y,s,theme);
+      else if(kind==="oranges")drawMapOranges(c,x,y,s);
+      else drawMapPlant(c,x,y,s,theme);
+    });
+  }
+  if(topBand>86)decorRow(Math.max(44,topBand-58),1);
+  if(geo.H-botBand>86)decorRow(Math.min(geo.H-42,botBand+58),3);
+  if(geo.coop){
+    drawMapPlant(c,104,geo.midY-72,0.8,theme);
+    drawMapGift(c,616,geo.midY-70,0.78,"#e63946");
+    drawMapBarrel(c,104,geo.midY+74,0.78,theme);
+    drawMapPlant(c,616,geo.midY+72,0.8,theme);
+  }
+  /* árvores/pedras antigas só no cenário livre */
   if(typeof DECOR!=="undefined")DECOR.forEach(function(d){
     var y=d.y*geo.H/720;
-    if(y>geo.BY-50&&y<geo.BY+ROWS*geo.CH+50&&d.x>64&&d.x<656)return;
-    if(d.kind===1){
-      c.fillStyle="rgba(0,0,0,.15)";
-      c.beginPath();c.ellipse(d.x,y+8,16*d.s,5*d.s,0,0,6.29);c.fill();
-      c.fillStyle="#9aa3a8";
-      c.beginPath();c.ellipse(d.x,y,14*d.s,10*d.s,0,0,6.29);c.fill();
-      c.fillStyle="rgba(255,255,255,.35)";
-      c.beginPath();c.ellipse(d.x-4*d.s,y-3*d.s,6*d.s,4*d.s,0,0,6.29);c.fill();
-    }else{
-      c.fillStyle="#6b4423";c.fillRect(d.x-3*d.s,y,6*d.s,12*d.s);
-      c.fillStyle="rgba(0,0,0,.15)";
-      c.beginPath();c.ellipse(d.x,y+13*d.s,17*d.s,5*d.s,0,0,6.29);c.fill();
-      c.fillStyle="#2e7d32";
-      c.beginPath();c.arc(d.x,y-8*d.s,17*d.s,0,6.29);c.fill();
-      c.fillStyle="#43a047";
-      c.beginPath();c.arc(d.x-6*d.s,y-14*d.s,11*d.s,0,6.29);c.fill();
+    if(y>geo.BY-70&&y<geo.BY+ROWS*geo.CH+70)return;
+    if(geo.coop&&y>geo.partnerBY-70&&y<geo.partnerBY+ROWS*geo.CH+70)return;
+    if(d.kind===1)drawMapStone(c,d.x-15*d.s,y-9*d.s,30*d.s,18*d.s,"#aeb6ba");
+    else drawMapPlant(c,d.x,y,d.s,theme);
+  });
+  /* muros de pedra nas laterais, com neve no tema frio/festivo */
+  [-14,706].forEach(function(wx,side){
+    for(var wy=-14;wy<geo.H+14;wy+=46){
+      var off=(Math.floor((wy+14)/46)%2)?7:0;
+      drawMapStone(c,wx+off-7,wy,34,42,
+        mapSeed(wy+side*31)>0.5?"#c9c2b4":"#b3ab9c");
+      if((theme==="snow"||theme==="festive")&&mapSeed(wy*3+side)>0.55){
+        c.fillStyle="rgba(255,255,255,.92)";
+        c.beginPath();
+        c.ellipse(wx+10+off,wy+3,17,6,0,0,6.29);c.fill();
+      }
     }
   });
-  /* cristal / portão no fim do caminho */
+  /* cristal em pedestal de pedra, com estilhaços e brilho */
   var cx=geo.crystalX,cy=geo.crystalY;
   c.save();
-  c.fillStyle="rgba(0,0,0,.20)";
-  c.beginPath();c.ellipse(cx,cy+34,30,9,0,0,6.29);c.fill();
-  var cg=c.createLinearGradient(cx,cy-52,cx,cy+36);
-  cg.addColorStop(0,"#b3e5fc");cg.addColorStop(0.55,"#38b6e3");
+  var halo=c.createRadialGradient(cx,cy-6,6,cx,cy-6,74);
+  halo.addColorStop(0,"rgba(125,211,252,.42)");
+  halo.addColorStop(1,"rgba(125,211,252,0)");
+  c.fillStyle=halo;c.beginPath();c.arc(cx,cy-6,74,0,6.29);c.fill();
+  c.fillStyle="rgba(0,0,0,.22)";
+  c.beginPath();c.ellipse(cx,cy+40,42,10,0,0,6.29);c.fill();
+  drawMapStone(c,cx-38,cy+26,76,18,"#b8b0a0");
+  drawMapStone(c,cx-28,cy+14,56,16,"#cdc5b4");
+  [[-34,18,22],[34,20,18]].forEach(function(sh){
+    var sg=c.createLinearGradient(cx+sh[0],cy+sh[1]-sh[2],cx+sh[0],cy+sh[1]+14);
+    sg.addColorStop(0,"#bae6fd");sg.addColorStop(1,"#0284c7");
+    c.fillStyle=sg;c.strokeStyle="rgba(255,255,255,.8)";c.lineWidth=2;
+    c.beginPath();
+    c.moveTo(cx+sh[0],cy+sh[1]-sh[2]);
+    c.lineTo(cx+sh[0]+10,cy+sh[1]+12);
+    c.lineTo(cx+sh[0]-10,cy+sh[1]+12);
+    c.closePath();c.fill();c.stroke();
+  });
+  var cg=c.createLinearGradient(cx,cy-58,cx,cy+38);
+  cg.addColorStop(0,"#e0f2fe");cg.addColorStop(0.45,"#38b6e3");
   cg.addColorStop(1,"#0369a1");
-  c.fillStyle=cg;c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=2.5;
+  c.fillStyle=cg;c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=2.5;
   c.beginPath();
-  c.moveTo(cx,cy-54);c.lineTo(cx+24,cy-8);c.lineTo(cx+14,cy+36);
-  c.lineTo(cx-14,cy+36);c.lineTo(cx-24,cy-8);c.closePath();
+  c.moveTo(cx,cy-58);c.lineTo(cx+25,cy-9);c.lineTo(cx+15,cy+38);
+  c.lineTo(cx-15,cy+38);c.lineTo(cx-25,cy-9);c.closePath();
   c.fill();c.stroke();
-  c.strokeStyle="rgba(255,255,255,.55)";c.lineWidth=2;
-  c.beginPath();c.moveTo(cx,cy-54);c.lineTo(cx,cy+36);
-  c.moveTo(cx-24,cy-8);c.lineTo(cx+24,cy-8);c.stroke();
+  c.strokeStyle="rgba(255,255,255,.6)";c.lineWidth=2;
+  c.beginPath();c.moveTo(cx,cy-58);c.lineTo(cx,cy+38);
+  c.moveTo(cx-25,cy-9);c.lineTo(cx+25,cy-9);
+  c.moveTo(cx,cy-58);c.lineTo(cx-12,cy+38);
+  c.moveTo(cx,cy-58);c.lineTo(cx+12,cy+38);c.stroke();
+  c.fillStyle="rgba(255,255,255,.9)";
+  [[-30,-38],[28,-30],[20,6]].forEach(function(sp){
+    c.save();c.translate(cx+sp[0],cy+sp[1]);c.rotate(0.785);
+    c.fillRect(-3.4,-3.4,6.8,6.8);c.restore();});
   c.restore();
   BOARD_BG_CACHE[key]=cv;
   return cv;
@@ -900,6 +1115,23 @@ function portalSprites(){
     c.beginPath();c.ellipse(0,0,34,44,0,0,6.29);c.fill();
     c.fillStyle="rgba(30,10,60,.85)";
     c.beginPath();c.ellipse(0,0,15,24,0,0,6.29);c.fill();
+    /* pedras do arco e runas (2.48) */
+    for(var pi=0;pi<9;pi++){
+      var pa=Math.PI*(0.08+pi*0.105);
+      var px=Math.cos(pa)*31, py=-Math.sin(pa)*41;
+      c.fillStyle=pi%2?"#b8b0a0":"#cdc5b4";
+      c.strokeStyle="rgba(70,62,52,.55)";c.lineWidth=1.6;
+      c.beginPath();c.ellipse(px,py,8.5,6.5,pa,0,6.29);c.fill();c.stroke();
+    }
+    c.fillStyle="rgba(0,0,0,.22)";
+    c.beginPath();c.ellipse(0,46,34,7,0,0,6.29);c.fill();
+    c.fillStyle="#a89f8d";
+    c.beginPath();c.ellipse(-27,40,13,8,0.3,0,6.29);c.fill();
+    c.beginPath();c.ellipse(27,40,13,8,-0.3,0,6.29);c.fill();
+    c.fillStyle="rgba(216,180,254,.95)";
+    [[-31,-8],[31,-8],[0,-47]].forEach(function(rp){
+      c.save();c.translate(rp[0],rp[1]);c.rotate(0.785);
+      c.fillRect(-3,-3,6,6);c.restore();});
   });
   var ring=make(function(c){
     c.strokeStyle="rgba(216,180,254,.9)";c.lineWidth=3;
@@ -921,7 +1153,7 @@ function drawPortalOn(c,x,y,time,flip){
   var spr=portalSprites();
   if(!spr)return;
   var pulse=1+Math.sin(time*4)*0.05;
-  var w=88*pulse,h=104*pulse;
+  var w=96*pulse,h=114*pulse;
   c.drawImage(spr.base,x-w/2,y-h/2,w,h);
   /* anel girando: rotação pequena alternada simula o tracejado
      andando, sem redesenhar o caminho */

@@ -369,6 +369,12 @@ function mergeUnits(fromC,fromR,toC,toR){
     isGenesectSpecies(sel.species)||isGenesectSpecies(clicked.species)||
     isGenesectSpecies(newSpecies));
   if(genEv)addFloat(ctr.x,ctr.y-104,"🔑 "+genEv.keys,"#a5f3fc",15);
+  if(genEv&&genEv.program&&genEv.upgraded&&
+     typeof genesectUpgradeFx==="function")
+    genesectUnits(G.board).forEach(function(gu){
+      var gctr=cellCenter(gu.c,gu.r);
+      genesectUpgradeFx(G.particles,gctr.x,gctr.y,{});
+    });
   refOnFusion([sel,clicked],G.board[key(toC,toR)]);
   triggerDebuffFusionPlayer([sel.species,clicked.species,newSpecies],
     G.board[key(toC,toR)],[sel,clicked]);

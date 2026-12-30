@@ -3904,3 +3904,50 @@ do talento) para 25% ao surgir; tetos (1/2/3), fada dourada
 Atualização obrigatória 2.37, contentVersion 138, sem APK novo
 nem SQL novo. Teste pendente no celular dela: PvP longo/lotado
 nítido, sem congelar e sem aviso repetido.
+
+## Genesect lendário + Moltres talento máximo visível (2.38)
+
+Pedidos dele: "Crie um novo lendario para ter atributos e talentos
+do lendario Robo do rush royale" e "Moltres não tem nova aparencia
+em talento maximo?".
+
+Genesect (índice 46 no fim de SPECIES, Arena 9, Aço, dano,
+primeiro da fila, 430 +55/nível a cada 0,6s — dano base adaptado
+à escala do jogo; o da referência ficaria acima de todos antes
+das peças): sem nível de mana. Fundir envolvendo Genesect
+concede 1 chave; tocar na foto concede 1 chave (recarga 12s,
+contador só número na foto); tocar num Genesect em campo gasta
+1 chave e instala 5 peças (+8,5% de dano/peça até 50, depois
++1%). Marcos: 10 peças área, 25 +100% de dano, 40 +50% de
+velocidade. Talentos: 9 Calibração Fina (10% de subir fusão ao
+gastar chave; 14+ peças +5% crítico e +50% dano) / Programa
+Geral (a cada 2 fusões todos ganham 5 peças e +1 chave; botão
+gasta chave e dispara salva de foguetes a 75% do dano crítico
+em área; 14+ peças +5% crítico e +15% dano); 11 Sistema de
+Defesa (70% de limpar negativos de um Genesect ao gastar
+chave) / Ajuste Perfeito (60% de instalar de novo de graça);
+13 Apoio de Fogo (fusão 6+: +3% de dano crítico/peça até +90%)
+/ Módulo de Velocidade (+35% dano/velocidade por 20s ao gastar
+chave; só o escolhido com Calibração, todos com Programa);
+15 único Canhão Supremo: com 20+ peças, 20% ao atacar de laser
+extra no primeiro da fila, 325% do dano (475% em chefe/mini).
+Motor compartilhado jogador/bot/parceiro/coop online (ações
+genesectKey/genesectSpend do convidado, chaves no snapshot,
+peças no espelho). Coleção/loja/baús/trilha/missões/passe pelos
+fluxos genéricos de lendário (nasce Nv. 7, repetida = 1 cópia,
+PvP não dá carta); save antigo ganha o índice bloqueado, sem
+perda. Sprite chibi cabeção/corpo pequeno com pose de ataque
+própria (sheet-3/attack-3, célula 1536,256; fontes em
+assets/sprites-chibi/genesect-src/).
+
+Moltres Nv. 15: aparência nova própria — chamas branco-douradas,
+crista dourada e halo de fogo (146-supreme, sheet-3/attack-3
+célula 0,512; fontes em assets/sprites-chibi/moltres-src/) —
+visível em campo fora da Fúria e no detalhe/coleção; dentro da
+Fúria/demoníaca (sprites próprias mantidas), anel dourado
+pulsante na base marca o talento máximo sem confundir as formas.
+
+Atualização obrigatória 2.38, contentVersion 139, sem APK novo
+nem SQL novo. Teste pendente dele: Genesect em campo (toque p/
+gastar chave, contador no dock, laser) e Moltres Nv. 15 com a
+nova aparência.

@@ -3258,3 +3258,61 @@ menu renderizando (45 unidades, 6 heróis, 20 renders em
 visual no celular/PC só confirma após publicar. Atualização
 obrigatória 2.19, contentVersion 120, sem APK novo e sem SQL
 novo.
+
+## Escala de HP dos monstros em degraus (2.20)
+
+Pesquisa da referência: HP absoluto não é publicado; a escala é
+por onda **em degraus** (comuns aceleram da onda 3, mini/chefes
+da 4, velocidade sobe tarde) e a fase final tipo Death Wave tem
+HP efetivo **+10–15% a cada 10s**. Calibração por TTK (tempo
+para matar), já contando o crítico da conta da 2.19. Helper
+compartilhado `hpCurveMul(progresso, degraus)` em `js/data.js`,
+com múltiplos por tipo `ENEMY_HP_MUL`: rápido **0,6×**, comum
+**1×**, tanque **3,6×**, mini-chefe **9×** (coop escala com o
+andar até ~14×, campanha com a fase), chefe **32×** de
+referência (coop 19–25×/32× por posição × dificuldade do
+andar; campanha 22×→36× da fase 1 à final; PvP fórmula própria
+com absorção por cima).
+
+- **PvP (por minuto)**: comum nasce com 780 × fator de arena
+  (1 + 0,32×(arena−1)) e cresce em degraus por minuto —
+  ×2,45/min (min 0–2), ×2,75 (2–4), ×2,85 (4–7), ×3,00 (7–10),
+  ×1,90 depois — com expoente de pressão maior nas arenas
+  baixas (decide cedo) e menor nas altas. Depois do minuto 10,
+  **Death Wave**: +12% de HP efetivo a cada 10s por cima do
+  degrau e velocidade dos monstros +1/min (teto +6). Chefe a
+  cada minuto: base 88.400 × arena (1 + 0,45×(arena−1)),
+  chefão ×2,45 do mini, **×3,2 a cada par de chefes** (mais
+  rápido que o comum), aceleração extra ×1,18/par do 7º chefe
+  em diante e Death Wave igual à dos comuns depois do 10º;
+  absorção continua somando por quantidade (2%/monstro, teto
+  60% da base).
+- **Cooperativo (andar × onda)**: HP do comum = 640 × curva da
+  onda × curva do andar × dificuldade — base já conta o DPS
+  dos **dois** jogadores. Onda em degraus: +6%/onda (1–2),
+  +10% (3–5), +15% (6–9), +20% (10–14), +18% depois, sem o
+  teto linear antigo na onda 14. Andar em degraus: ×1,24/andar
+  (1–8), ×1,12 (9–19), ×1,09 (20–39), ×1,07 depois, vezes
+  dificuldade/reforço da 2.03 (âncoras próximas às antigas nos
+  Andares 9/40/100). **Andar Infinito**: +8,5%/onda até a 10,
+  +11% até a 25 e fase final íngreme de **+20%/onda** daí em
+  diante — a corrida sempre termina.
+- **Campanha (fase × onda)**: comum = 760 × curva da onda
+  (+12%/onda nas 1–2, +22% nas 3–5, +30% depois) ×
+  multiplicador da fase (1→7,8); chefe da fase 22×→36× o
+  comum conforme a fase, mini-chefe 9× + 0,7×/fase.
+
+Simulação com o código real (DPS de tabuleiro pelo dano
+mediano das cartas × fusão × nível de mana × crítico da conta
+com chance base de 7%): PvP chefe com TTK de ~7–29s até o 10º
+chefe nas contas iniciante (Arena 1, crítico 50%), média
+(Arena 5, 616%) e alta (Arena 10, 2.170%), comum com TTK de
+foco <1s no começo (o gargalo é o fluxo), 1–4s no meio e
+pressão decidindo depois do minuto 8–10, com a Death Wave
+encerrando partidas longas; cooperativo com chefe final em
+~8s (dupla iniciante, Andar 1), ~21s (média, Andar 9) e ~55s
+(alta, Andar 40) de DPS somado da dupla — Andar 100 segue
+sendo conteúdo de conta maximizada (DPS recomendado ~199M,
+acima do modelo sem talentos/suporte/área). Atualização
+obrigatória 2.20, contentVersion 121, sem APK novo e sem SQL
+novo.

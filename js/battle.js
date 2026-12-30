@@ -416,6 +416,24 @@ function updateBattleCards(){
       var estado=st.buffLeft>0?"ativo por "+Math.ceil(st.buffLeft)+"s"
         :st.cdLeft>0?"em recarga por "+Math.ceil(st.cdLeft)+"s"
         :"pronta";
+      if(isFurySpecies(idx)&&b._imgEl){
+        var tbM=talentBonuses(idx);
+        var supremeM=!!tbM.moltresPulse;
+        var bonusOptsM={};
+        Object.assign(bonusOptsM,moltresBoardOpts(G.moltres,tbM,G.time));
+        var bonusesM=computeBoardBonuses(G.board,G.hero?G.hero.def:null,bonusOptsM);
+        var anyFury=false,anySuperior=false;
+        Object.keys(G.board||{}).forEach(function(k){
+          var mu=G.board[k];
+          if(mu&&isFurySpecies(mu.species)){
+            if(bonusesM[k]&&bonusesM[k].superior)anySuperior=true;
+            else if(bonusesM[k]&&bonusesM[k].fury)anyFury=true;
+          }});
+        var formKeyM=moltresFormChibiKey(supremeM,anyFury,anySuperior)||
+          speciesDisplay(idx).chibiKey||"146";
+        if(b._formKey!==formKeyM){b._formKey=formKeyM;
+          b._imgEl.src=imgSrc(146,formKeyM);}
+      }
       if(isGenesectSpecies(idx)&&b._imgEl){
         var maxParts=0;
         Object.keys(G.board||{}).forEach(function(k){
@@ -5322,7 +5340,7 @@ function summonGuardianFromMoltres(swift){
     until:G.time+(swift?9:12),cool:0.2,swift:!!swift,
     dmg:SPECIES[idx].dmg*levelMul(lvl)*(tb.dmgMul||1)*
       (tb.guardianPower||1)*(swift?0.8:1),
-    rate:swift?1.6:1.1,pop:1,seed:rand(0,6.28)
+    rate:swift?1.6:1.1,pop:1,seed:rand(0,6.28),supreme:!!tb.moltresPulse
   });
   addFloat(G.hero.x-40,G.hero.y-86,
     swift?"🦅 Guardião veloz!":"🦅 Guardião Ígneo aliado!","#ffb03c",16);

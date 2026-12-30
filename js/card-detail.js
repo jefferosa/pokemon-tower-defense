@@ -634,7 +634,14 @@ var CardDetail={
         coreIconHTML(def.element,"core-sm")+' '+def.cost+' '+
         coreName(def.element)+' · você tem '+coreCount(def.element)+
         '</span>'+action+'</div>'+
-      '<p>'+this.talentDescHTML(def.desc)+'</p></section>';
+      '<p>'+this.talentDescHTML(def.desc)+'</p>'+
+      (def.row===4&&typeof isFurySpecies==="function"&&isFurySpecies(this.idx)
+        ?'<div class="moltres-forms">'+
+          [["146-supreme","Talento máximo"],["146-supreme-fury","Fúria (cercado)"],
+           ["146-supreme-demon","20 almas · 15 c/ talento"]].map(function(f){
+            return '<span><img src="'+imgSrc(146,f[0])+'" alt=""><small>'+f[1]+'</small></span>';
+          }).join("")+'</div>':"")+
+      '</section>';
   },
 
   heroSkillFmt:function(param,value){

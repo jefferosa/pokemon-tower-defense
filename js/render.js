@@ -363,7 +363,7 @@ function drawGuardiansOn(c,guardians,heroX,heroY,time){
   (guardians||[]).forEach(function(g,gi){
     var gx=heroX-52-gi*26, gy=heroY-24;
     c.save();
-    drawUnitPlatform(c,gx,gy+6,80,68,"heroi",0,time,{noSeal:true,colorKey:"146-fury"});
+    drawUnitPlatform(c,gx,gy+6,80,68,"heroi",0,time,{noSeal:true,colorKey:g.supreme?"146-supreme-fury":"146-fury"});
     /* Guardião parado = imóvel; anima só no disparo (g.atk),
        com o sprite de Fúria do Moltres. */
     var gAtk=(typeof attackAnimState==="function")
@@ -372,7 +372,7 @@ function drawGuardiansOn(c,guardians,heroX,heroY,time){
     drawPokemonOn(c,gx+gAnim.x,gy+gAnim.y,
       78*(1+(g.pop||0)*0.25)*gAnim.scale,146,
       {front:true,state:"idle",time:time,seed:g.seed||0,fallback:"🔥",
-       chibiKey:"146-fury",tilt:gAnim.tilt,
+       chibiKey:g.supreme?"146-supreme-fury":"146-fury",tilt:gAnim.tilt,
        squashX:gAnim.squashX,squashY:gAnim.squashY,flash:gAnim.flash,
        atk:gAtk?gAtk.p:null,
        rim:"rgba(255,150,40,.9)",
@@ -673,12 +673,11 @@ function genesectStateChibiKey(u){
 function moltresStateChibiKey(u){
   if(!u||u.species===undefined||typeof isFurySpecies!=="function"||
      !isFurySpecies(u.species))return null;
-  if(u.superior)return "146-demon";
-  if(u.fury)return "146-fury";
-  /* Talento máximo (2.38): aparência própria branco-dourada com
-     halo, bem distinta da cercada/demoníaca. */
-  if(u.moltresSupreme||u.chibiKey==="146-supreme")return "146-supreme";
-  return null;
+  /* Talento máximo (2.38) branco-dourado mantido cercado (2.43):
+     Fúria e 20 almas têm formas próprias com halo. */
+  var supreme=!!(u.moltresSupreme||u.chibiKey==="146-supreme"||
+    u.chibiKey==="146-supreme-fury"||u.chibiKey==="146-supreme-demon");
+  return moltresFormChibiKey(supreme,!!u.fury,!!u.superior);
 }
 function drawXerneasSpiritsOn(c,state,x,y){
   if(!state||!state.inDeck)return;
@@ -991,7 +990,7 @@ function drawBoard(c,geo,view){
          (u.species!==undefined&&SPECIES[u.species]&&
          SPECIES[u.species].masterOnly)?"6-legendary"
          :(u.species!==undefined&&isFurySpecies(u.species)&&
-           furyAnim.amount>=0.5)?"146-fury":null),
+           furyAnim.amount>=0.5)?moltresFormChibiKey(!!u.moltresSupreme,true,!!u.superior):null),
        tilt:uAnim.tilt,squashX:uAnim.squashX,squashY:uAnim.squashY,
        atk:u.frozen?null:(u.atk?u.atk.p:null),fallback:u.fallback||"❓",
        rim:rarityPlatform((u.species!==undefined&&SPECIES[u.species])

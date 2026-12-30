@@ -1073,7 +1073,7 @@ BotSim.prototype.summonGuardian=function(swift){
     this.guardians.push({until:this.time+(swift?9:12),cool:0.2,swift:!!swift,
       dmg:SPECIES[idx].dmg*levelMul(lvl)*(tb.dmgMul||1)*
         (tb.guardianPower||1)*(swift?0.8:1),
-      rate:swift?1.6:1.1,pop:1,seed:rand(0,6.28)});
+      rate:swift?1.6:1.1,pop:1,seed:rand(0,6.28),supreme:!!tb.moltresPulse});
     return true;
   }
   if(this.cb.onGuardian)return this.cb.onGuardian({swift:!!swift,

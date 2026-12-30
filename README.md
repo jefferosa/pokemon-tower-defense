@@ -4269,3 +4269,41 @@ JS; simulação com os 6 heróis ativando com campo vazio e com
 monstro, mais Charizard/Gengar sem alvo/unidade recusando sem
 gastar (22 checagens). Teste pendente dele: ativar o herói
 com o caminho vazio.
+
+## 2.47 — Talentos do Genesect iguais aos prints
+
+Pedido de Jefferson (30/12/2026), com prints dos talentos do
+Robô: "porque mudou os talentos do genesect? falei pra deixar
+igual ao robo... talento nivel 9 do robo da chance de ele
+subir a classe de fusão ao clicar para atualizar".
+
+- **9 Calibragem Precisa**: 10% de chance de aumentar a
+  classe de fusão ao realizar a atualização; nova atualização
+  aos 14 peças: +5% de chance de crítico e +50% de dano.
+  (Sai o bônus inventado de peças 50% mais forte.)
+- **9 Programa Geral**: após 2 fusões, todos os Genesect
+  fazem uma atualização e recebem uma chave; botão gasta
+  1 chave e dispara salva de foguetes, cada foguete com 75%
+  do dano crítico do Genesect na área de impacto; nova
+  atualização aos 14 peças: +5% de crítico e +15% de dano.
+  (Sai a salva de 150% e o +30% inventados.)
+- **11 Sistema de Defesa**: usar chave = 70% de remover
+  negativos de um Genesect aleatório (vale também na salva).
+- **11 Ajuste Bem-Sucedido**: ao atualizar, 60% de chance de
+  realizar outra atualização.
+- **13 Apoio de Fogo**: dano crítico de Genesect com classe
+  de fusão 6+ aumenta 3% por peça, até +90%.
+- **13 Módulo de Velocidade**: chave aumenta velocidade de
+  ataque e dano +35% por 20s — do selecionado com
+  Calibragem Precisa, de todos com Programa Geral.
+- **15 Canhão Supremo**: nova atualização aos 20 peças;
+  ataques com 20% de laser no primeiro alvo, 325% em comuns
+  e 475% em chefes/minichefes (sem o +12% inventado).
+
+Atualização obrigatória 2.47, contentVersion 148 (35× ?v=148),
+sem APK novo nem SQL novo. Verificação: sintaxe de todos os
+JS; simulação de cada talento (Calibragem subindo fusão e
+bônus 14+, Programa a cada 2 fusões + salva 75% do crítico,
+Defesa, Ajuste, Apoio, Módulo selecionado/todos, laser) e
+cache. Teste pendente dele: atualizar o Genesect e ver a
+classe de fusão subir com Calibragem Precisa.

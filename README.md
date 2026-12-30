@@ -3512,3 +3512,25 @@ dificuldade em cada nível"*.
 
 Atualização obrigatória 2.25, contentVersion 126, sem APK novo e
 sem SQL novo.
+
+## Campanha bonita e rolável (2.26)
+
+Correção pedida por Jefferson (30/12/2026): *"Do jeito que estava
+mostrando antes, estava mais bonito, e não consigo deslizar pra
+cima para escolher as próximas"*.
+
+- **Visual de volta**: cartões das fases em **2 colunas** também no
+  celular (a 2.25 forçava 1 coluna: cartões enormes e vazios),
+  com a cor do cenário de cada fase, arte do chefão, número, nome,
+  ondas/chefão e estrelas. Capítulos com cabeçalho fixo no topo da
+  lista enquanto rola; fase atual destacada em dourado.
+- **Rolagem funcionando**: a aba Campanha virou coluna de altura
+  cheia (igual à Coleção), o painel encolhe com `min-height:0` e a
+  lista de fases é a única área que rola — toque `pan-y` nos
+  cartões, rodinha no PC, barra de rolagem visível e respiro no
+  fim para a navegação inferior não cobrir a Fase 24.
+- Abrir a Campanha posiciona na fase atual/próxima a jogar;
+  redesenhos seguintes preservam onde o jogador rolou.
+
+Atualização obrigatória 2.26, contentVersion 127, sem APK novo e
+sem SQL novo.

@@ -3438,3 +3438,28 @@ faixa central grande de HP da 2.21 foi **removida**.
 
 Atualização obrigatória 2.23, contentVersion 124, sem APK novo e
 sem SQL novo.
+
+## Dano/HP grandes abreviados (2.24)
+
+Pedido de Jefferson (29/12/2026): *"Dano mostrado no fim da
+batalha tbm pode ser tipo 50MI, 2B etc... abaixo do milhão pode
+mostrar inteiro"*.
+
+- **Formatador único** `formatBigNumber` em `js/utils.js`:
+  abaixo de 1 milhão, inteiro com separador de milhar
+  (`850.000`, `999.999`); a partir de 1 milhão, abreviado no
+  estilo dele — `1MI`, `6,8MI`, `50MI`, `2B`, `1,5T` (e
+  `QA`/`QI` se passar) — com uma casa decimal só quando o
+  valor escalado é menor que 100 e sem zero à toa
+  (`50MI`, não `50,0MI`). Arredondamento que cruza a casa
+  promove a unidade (`999.999.999` → `1B`, não `1000MI`).
+- **Onde vale**: dano total do fim da batalha (PvP e
+  cooperativo nos cartões dos dois lados; campanha passou a
+  mostrar o dano total no texto do resultado), HP do chefe
+  embaixo do sprite (`formatHpShort` delega para o mesmo
+  formato — saiu o `850 mil`/`Bi`), número de dano flutuante
+  em campo, DPS recomendado das fases/andares e missões de
+  carreira de dano (rótulo e progresso).
+
+Atualização obrigatória 2.24, contentVersion 125, sem APK novo e
+sem SQL novo.

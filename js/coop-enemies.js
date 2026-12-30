@@ -562,6 +562,8 @@ function coopCastBossAbility(side,boss,id,time,rng){
         if(typeof isMonkSpecies==="function"&&isMonkSpecies(idx))return;
         if(typeof isSummonerSpecies==="function"&&
            isSummonerSpecies(idx))return;
+        if(typeof isGenesectSpecies==="function"&&
+           isGenesectSpecies(idx))return;
         var lvl=side.cardLevels[idx]||1;
         if(lvl>1){side.cardLevels[idx]=lvl-1;lowered++;}
       });

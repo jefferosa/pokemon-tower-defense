@@ -59,6 +59,7 @@ function attackStyleFor(species,type,ability){
     if(sp.fury)return "moltres";
     if(sp.bless)return "celebi";
     if(sp.alignment)return "mewtwo";
+    if(sp.genesect)return "genesect";
     if(sp.rarity==="lendario"){
       if(sp.type==="ice")return "articuno";
       if(sp.type==="electric")return "zapdos";
@@ -89,7 +90,9 @@ var FX_STYLE_COLORS={
   flying:["#a8c8ec","#ffffff","#7dd8f7"],bug:["#a8c256","#d9f99d","#6d8a2a"],
   fairy:["#f4b8d9","#fbcfe8","#ffffff"],melee:["#ffd9a8","#ffffff","#ff8fa3"],
   aegislashBlue:["#2563eb","#38bdf8","#dbeafe"],
-  aegislashRed:["#dc2626","#fb7185","#ffe4e6"]
+  aegislashRed:["#dc2626","#fb7185","#ffe4e6"],
+  genesect:["#22d3ee","#a5f3fc","#7c3aed"],
+  genesectLaser:["#67e8f9","#ffffff","#22d3ee"]
 };
 function fxColors(style){return FX_STYLE_COLORS[style]||FX_STYLE_COLORS.normal;}
 var FX_PARTICLE_SHAPE={
@@ -97,7 +100,7 @@ var FX_PARTICLE_SHAPE={
   celebi:"leaf",electric:"spark",zapdos:"spark",ice:"shard",articuno:"shard",
   rock:"rock",ground:"rock",ghost:"wisp",psychic:"ringbit",mewtwo:"ringbit",
   mew:"star",dragon:"ember",steel:"spark",poison:"bubble",normal:"arc",
-  flying:"arc",bug:"spore",fairy:"star",melee:"arc"
+  flying:"arc",bug:"spore",fairy:"star",melee:"arc",genesect:"spark",genesectLaser:"spark"
 };
 /* Explosão de partículas com a forma do estilo (não só a cor). */
 function burstFx(list,x,y,style,n,opts){

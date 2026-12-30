@@ -430,14 +430,14 @@ FORM_PATHS.zapdos=[
    fx:{dmgMul:1.15, mastery:true, zapdosMegawatt:true, zapdosChargedCrit:0.04, aura:"#38bdf8"}}
 ];
 FORM_PATHS.moltres=[
-  {id:"chama", name:"Moltres Chama Eterna", dex:146, types:["fire","flying"], type:"fire",
+  {id:"chama", name:"Moltres Chama Eterna", dex:146, chibiKey:"146-supreme", types:["fire","flying"], type:"fire",
    ability:"Pulso da Chama Eterna", abilityKind:"fire",
-   desc:"Talento único do Nv. 15: o Moltres em Fúria solta um pulso de fogo em área a cada 4s (35% do dano dele nos monstros perto dele) e reduz a defesa de quem for atingido, fazendo o alvo receber mais dano. Queimadura suprema e área nos ataques valendo, +22% de dano e +12% de crítico. O Guardião Ígneo fica mais forte e veloz e, ao morrer no campo do oponente, reduz em 1 o nível de fusão de uma unidade aleatória dele.",
+   desc:"Talento único do Nv. 15: aparência nova de chamas branco-douradas com halo de fogo (bem diferente da forma cercada e da demoníaca). O Moltres em Fúria solta um pulso de fogo em área a cada 4s (35% do dano dele nos monstros perto dele) e reduz a defesa de quem for atingido, fazendo o alvo receber mais dano. Queimadura suprema e área nos ataques valendo, +22% de dano e +12% de crítico. O Guardião Ígneo fica mais forte e veloz e, ao morrer no campo do oponente, reduz em 1 o nível de fusão de uma unidade aleatória dele.",
    specName:"Plumas Incandescentes", specDesc:"Queimadura +60% de dano e dura +1s (maestria).",
    specFx:{},
    fx:{dmgMul:1.18, mastery:true, splash:{radius:96,factor:0.5}, aura:"#ff7b3c",
        moltresPulse:true,moltresArmorBreak:true}},
-  {id:"fenix", name:"Moltres Fênix Solar", dex:146, types:["fire","flying"], type:"fire",
+  {id:"fenix", name:"Moltres Fênix Solar", dex:146, chibiKey:"146-supreme", types:["fire","flying"], type:"fire",
    ability:"Guardião da Fênix", abilityKind:"fire",
    desc:"Forma final do caminho das almas: o Guardião Ígneo fica mais forte e veloz e, ao morrer, reduz em 1 o nível de fusão de uma unidade aleatória do dono do campo onde ele estava (no PvP, do oponente). Críticos de fogo puro continuam valendo.",
    specName:"Cinzas Vivas", specDesc:"+20% de dano já na especialização.",
@@ -543,6 +543,7 @@ FORM_PATHS.mismagius=[{id:"bruxa-suprema",name:"Mismagius Bruxa Suprema",dex:429
 FORM_PATHS.aegislash=[{id:"espadas-supremas",name:"Aegislash Espadas Supremas",dex:681,chibiKey:"681-red",types:["steel","ghost"],type:"steel",ability:"Duas Espadas",abilityKind:"steel",desc:"Ao fundir, joga duas bolas da cor em que nasceu (no cooperativo, a vermelha também dá o buff azul). +12% de dano.",fx:{dmgMul:1.12,mastery:true,aegislashSupreme:true,aura:"#f59e0b"}}];
 FORM_PATHS.spiritomb=[{id:"hex-supremo",name:"Spiritomb Hex Supremo",dex:442,chibiKey:"442",types:["ghost","dark"],type:"ghost",ability:"Hex Supremo",abilityKind:"ghost",desc:"O Hex alcança também as diagonais e a chance de abate aumenta. +12% de dano.",fx:{dmgMul:1.12,mastery:true,spiritombSupreme:true,aura:"#22c55e"}}];
 FORM_PATHS.froslass=[{id:"nevasca-suprema",name:"Froslass Nevasca Suprema",dex:478,chibiKey:"478",types:["ice","ghost"],type:"ice",ability:"Nevasca Suprema",abilityKind:"ice",desc:"Nevasca mais frequente, mais forte e com chance de congelar. +12% de dano.",fx:{dmgMul:1.12,mastery:true,froslassSupreme:true,aura:"#7dd3fc"}}];
+FORM_PATHS.genesect=[{id:"canhao-supremo",name:"Genesect Canhão Supremo",dex:649,chibiKey:"649",types:["bug","steel"],type:"steel",ability:"Laser Supremo",abilityKind:"steel",desc:"Talento único do Nv. 15: com 20 ou mais peças instaladas, cada ataque tem 20% de chance de disparar um laser extra no primeiro da fila, com 325% do dano (475% contra mini-chefes e chefes). +12% de dano.",fx:{dmgMul:1.12,mastery:true,genesectLaser:true,aura:"#22d3ee"}}];
 FORM_PATHS.ariados=[{id:"teia-suprema",name:"Ariados Teia Suprema",dex:168,chibiKey:"168",types:["bug","poison"],type:"bug",ability:"Teia Suprema",abilityKind:"bug",desc:"Teias extras, mais lentidão e mais dano recebido; monstros presos também são envenenados. +12% de dano.",fx:{dmgMul:1.12,mastery:true,ariadosSupreme:true,aura:"#a855f7"}}];
 
 /* ===== ÁRVORES NOVAS: 2 caminhos × 4 fileiras (Nv. 9/11/13/15) ===== */
@@ -752,6 +753,14 @@ var TALENT_TREES={
     [T("👻","Véu Gelado","Monstros desacelerados pela nevasca recebem mais dano.",{froslassVuln:true}),
      T("✨","Aurora Boreal","Aliados ganham velocidade enquanto a nevasca dura.",{froslassAllyRate:true})]
   ]},
+  genesect:{formKey:"genesect",rows:[
+    [T("🔧","Calibração Fina","Ao gastar uma chave num Genesect, 10% de chance de ele subir +1 nível de fusão na hora (respeita a coroa). Com 14 ou mais peças, esse Genesect ganha +5% de chance de crítico e +50% de dano.",{genesectFine:true}),
+     T("🛰️","Programa Geral","A cada 2 fusões envolvendo Genesect, todos os Genesect em campo ganham 5 peças e você recebe 1 chave. Tocar na foto deixa de conceder chave: gasta 1 chave e dispara uma salva de foguetes nos monstros da frente, cada um com 75% do dano crítico do seu Genesect mais forte, em área. Com 14 ou mais peças, cada Genesect ganha +5% de chance de crítico e +15% de dano.",{genesectProgram:true})],
+    [T("🛡️","Sistema de Defesa","Ao gastar uma chave, 70% de chance de limpar os efeitos negativos de um Genesect aleatório em campo.",{genesectDefense:true}),
+     T("🎯","Ajuste Perfeito","Ao gastar uma chave num Genesect, 60% de chance de instalar as peças de novo, de graça (uma vez por chave).",{genesectPerfect:true})],
+    [T("🚀","Apoio de Fogo","Genesect em fusão 6 ou mais ganha +3% de dano crítico por peça instalada, até +90%.",{genesectFireSupport:true}),
+     T("⚙️","Módulo de Velocidade","Ao gastar uma chave, +35% de dano e de velocidade de ataque por 20s: só no Genesect escolhido com Calibração Fina, ou em todos os Genesect com Programa Geral.",{genesectSpeedModule:true})]
+  ]},
   ariados:{formKey:"ariados",rows:[
     [T("🕸️","Teia Extra","Joga uma teia a mais de cada vez.",{ariadosExtraWeb:true}),
      T("🧵","Teia Grossa","A lentidão das teias fica mais forte.",{ariadosStrongSlow:true})],
@@ -771,7 +780,7 @@ var TALENT_TREES={
 var SPECIES_TALENT_KEY=[null,null,null,null,null,null,null,"zubat",null,
   "gengar",null,"dragonite",null,null,null,null,null,null,null,
   null,null,null,null,null,"lapras","snorlax","aerodactyl",null,
-  "zapdos","moltres","mewtwo",null,"articuno","charizardLegendary","celebi",null,"mewHarlequin","magnemiteEngineer","xerneas","giratina","xatu","mismagius","aegislash","spiritomb","froslass","ariados"];
+  "zapdos","moltres","mewtwo",null,"articuno","charizardLegendary","celebi",null,"mewHarlequin","magnemiteEngineer","xerneas","giratina","xatu","mismagius","aegislash","spiritomb","froslass","ariados","genesect"];
 function talentTreeForSpecies(idx){
   var key=SPECIES_TALENT_KEY[idx];
   return (key&&TALENT_TREES[key])?TALENT_TREES[key]:null;
@@ -1178,7 +1187,7 @@ function emptyTalentBonuses(){
     giratinaStealth:false,giratinaTwin:false,giratinaParasite:false,
     phoenixMegaY:false,phoenixMegaX:false,phoenixAshes:false,
     phoenixFury:false,phoenixSun:false,phoenixRebirth:false,
-    phoenixSupreme:false,xatuFast:false,xatuLongStun:false,xatuDoubleDemote:false,xatuMana:false,xatuArea:false,xatuCleanse:false,xatuSupreme:false,mismagiusLongCurse:false,mismagiusStrongCharm:false,mismagiusSpread:false,mismagiusCharmMana:false,mismagiusSlowCurse:false,mismagiusCharmCrit:false,mismagiusSupreme:false,aegislashBlueStrong:false,aegislashRedStrong:false,aegislashFastStance:false,aegislashBalance:false,aegislashBlueRate:false,aegislashRedStacks:false,aegislashSupreme:false,spiritombHexChance:false,spiritombBossHex:false,spiritombCrit:false,spiritombMana:false,spiritombSplash:false,spiritombSlow:false,spiritombSupreme:false,froslassFast:false,froslassStrongSlow:false,froslassDamage:false,froslassFreeze:false,froslassVuln:false,froslassAllyRate:false,froslassSupreme:false,ariadosExtraWeb:false,ariadosStrongSlow:false,ariadosPoison:false,ariadosVuln:false,ariadosLongWeb:false,ariadosSplash:false,ariadosSupreme:false,refCrystalRamp:false,refHurricane:false,refBanshee:false,refGargoyle:false,refExecutioner:false};
+    phoenixSupreme:false,xatuFast:false,xatuLongStun:false,xatuDoubleDemote:false,xatuMana:false,xatuArea:false,xatuCleanse:false,xatuSupreme:false,mismagiusLongCurse:false,mismagiusStrongCharm:false,mismagiusSpread:false,mismagiusCharmMana:false,mismagiusSlowCurse:false,mismagiusCharmCrit:false,mismagiusSupreme:false,aegislashBlueStrong:false,aegislashRedStrong:false,aegislashFastStance:false,aegislashBalance:false,aegislashBlueRate:false,aegislashRedStacks:false,aegislashSupreme:false,spiritombHexChance:false,spiritombBossHex:false,spiritombCrit:false,spiritombMana:false,spiritombSplash:false,spiritombSlow:false,spiritombSupreme:false,froslassFast:false,froslassStrongSlow:false,froslassDamage:false,froslassFreeze:false,froslassVuln:false,froslassAllyRate:false,froslassSupreme:false,ariadosExtraWeb:false,ariadosStrongSlow:false,ariadosPoison:false,ariadosVuln:false,ariadosLongWeb:false,ariadosSplash:false,ariadosSupreme:false,genesectFine:false,genesectProgram:false,genesectDefense:false,genesectPerfect:false,genesectFireSupport:false,genesectSpeedModule:false,genesectLaser:false,refCrystalRamp:false,refHurricane:false,refBanshee:false,refGargoyle:false,refExecutioner:false};
 }
 function applyTalentFx(b,fx){
   if(!fx)return b;
@@ -1281,7 +1290,7 @@ function applyTalentFx(b,fx){
    "giratinaAbsorption","giratinaTwilight","giratinaShadowMantle",
    "giratinaPact","giratinaStealth","giratinaTwin","giratinaParasite",
    "phoenixMegaY","phoenixMegaX","phoenixAshes","phoenixFury",
-   "phoenixSun","phoenixRebirth","phoenixSupreme","xatuFast","xatuLongStun","xatuDoubleDemote","xatuMana","xatuArea","xatuCleanse","xatuSupreme","mismagiusLongCurse","mismagiusStrongCharm","mismagiusSpread","mismagiusCharmMana","mismagiusSlowCurse","mismagiusCharmCrit","mismagiusSupreme","aegislashBlueStrong","aegislashRedStrong","aegislashFastStance","aegislashBalance","aegislashBlueRate","aegislashRedStacks","aegislashSupreme","spiritombHexChance","spiritombBossHex","spiritombCrit","spiritombMana","spiritombSplash","spiritombSlow","spiritombSupreme","froslassFast","froslassStrongSlow","froslassDamage","froslassFreeze","froslassVuln","froslassAllyRate","froslassSupreme","ariadosExtraWeb","ariadosStrongSlow","ariadosPoison","ariadosVuln","ariadosLongWeb","ariadosSplash","ariadosSupreme","refCrystalRamp","refHurricane","refBanshee","refGargoyle","refExecutioner"].forEach(function(k){
+   "phoenixSun","phoenixRebirth","phoenixSupreme","xatuFast","xatuLongStun","xatuDoubleDemote","xatuMana","xatuArea","xatuCleanse","xatuSupreme","mismagiusLongCurse","mismagiusStrongCharm","mismagiusSpread","mismagiusCharmMana","mismagiusSlowCurse","mismagiusCharmCrit","mismagiusSupreme","aegislashBlueStrong","aegislashRedStrong","aegislashFastStance","aegislashBalance","aegislashBlueRate","aegislashRedStacks","aegislashSupreme","spiritombHexChance","spiritombBossHex","spiritombCrit","spiritombMana","spiritombSplash","spiritombSlow","spiritombSupreme","froslassFast","froslassStrongSlow","froslassDamage","froslassFreeze","froslassVuln","froslassAllyRate","froslassSupreme","ariadosExtraWeb","ariadosStrongSlow","ariadosPoison","ariadosVuln","ariadosLongWeb","ariadosSplash","ariadosSupreme","genesectFine","genesectProgram","genesectDefense","genesectPerfect","genesectFireSupport","genesectSpeedModule","genesectLaser","refCrystalRamp","refHurricane","refBanshee","refGargoyle","refExecutioner"].forEach(function(k){
     if(fx[k])b[k]=true;
   });
   return b;

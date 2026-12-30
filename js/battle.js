@@ -106,6 +106,7 @@ function startBattle(phaseIdx,mode){
   G.giratina=createGiratinaState(META.deck);
   G.phoenix=createPhoenixState(META.deck);
   G.debuff=createDebuffState(META.deck);
+  G.genesect=createGenesectState(META.deck);
   placeUnit(1,1,pick(META.deck),0);
   placeUnit(3,1,pick(META.deck),0);
   Object.keys(G.board).forEach(function(k){
@@ -151,7 +152,7 @@ function placeUnit(c,r,speciesIdx,stage){
   initZubatUnit(u,G?G.time:0,META.cards[speciesIdx]?META.cards[speciesIdx].level:1);
   initMewtwoUnit(u,talentBonuses(speciesIdx));
   initXerneasUnit(u,talentBonuses(summonerSpeciesIdx()));
-  initGiratinaUnit(u);initPhoenixUnit(u);initAegislashUnit(u);
+  initGiratinaUnit(u);initPhoenixUnit(u);initAegislashUnit(u);initGenesectUnit(u);
   G.board[key(c,r)]=u;
   if(G.heroFx)heroFxOnSummonUnit(playerHeroSide(),u);
   return u;
@@ -209,7 +210,7 @@ function battleCardLevel(speciesIdx){
   /* Moltres não tem nível de mana: sempre 1, sem bônus, mesmo se um
      chefe/snapshot antigo tentar mexer no nível dele. */
   if(isFurySpecies(speciesIdx)||isMonkSpecies(speciesIdx)||
-     isSummonerSpecies(speciesIdx))return 1;
+     isSummonerSpecies(speciesIdx)||isGenesectSpecies(speciesIdx))return 1;
   return (G&&G.cardLevels[speciesIdx])||1;
 }
 function deckHeroCdMul(deck,levels){
@@ -227,12 +228,13 @@ function battleCardRateMul(level){return Math.pow(1.12,level-1);}
    tocar na foto delas no dock ativa a habilidade, em vez de
    subir nível. Recarga/estado aparecem sobre a própria foto. */
 function hasNoManaLevel(idx){
-  return isFurySpecies(idx)||isMonkSpecies(idx)||isSummonerSpecies(idx);
+  return isFurySpecies(idx)||isMonkSpecies(idx)||isSummonerSpecies(idx)||isGenesectSpecies(idx);
 }
 function activateDockAbility(idx){
   if(isFurySpecies(idx))return useSacrifice();
   if(isMonkSpecies(idx))return useMewtwoIncrement();
   if(isSummonerSpecies(idx))return useXerneasSubstitution();
+  if(isGenesectSpecies(idx))return useGenesectDock();
   return false;
 }
 function xerneasDockStatus(){
@@ -334,13 +336,14 @@ function buildBattleCards(){
     b.id="battleCard-"+idx;
     var noMana=hasNoManaLevel(idx);
     var counterKind=isFurySpecies(idx)?"moltres":
-      isGiratinaSpecies(idx)?"giratina":null;
+      isGiratinaSpecies(idx)?"giratina":
+      isGenesectSpecies(idx)?"genesect":null;
     b.innerHTML='<span class="dm-level">'+(noMana?"":"L.1")+'</span>'+
       '<img src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt="">'+
       (counterKind?'<span class="dm-counter dm-counter-'+counterKind+
         '" aria-hidden="true">0</span>':"")+
       (noMana?'<span class="dm-ability-seal" aria-hidden="true">'+
-        (isSummonerSpecies(idx)?"🦌":isMonkSpecies(idx)?"🧘":"🔥")+'</span>'
+        (isSummonerSpecies(idx)?"🦌":isMonkSpecies(idx)?"🧘":isGenesectSpecies(idx)?"🔑":"🔥")+'</span>'
         :'<span class="dm-up" aria-hidden="true">⬆</span>')+
       '<span class="dm-cost">'+(noMana?"":"🧪 "+battleCardCost(1))+'</span>';
     b.addEventListener("click",function(){upgradeBattleCard(idx);});
@@ -361,6 +364,11 @@ function dockCounterState(idx){
     var threshold=moltresSoulsThreshold(talentBonuses(idx));
     return {value:souls,hot:souls>=threshold,mid:false,
       label:souls+" almas"};
+  }
+  if(isGenesectSpecies(idx)){
+    var keys=G&&G.genesect?(G.genesect.keys||0):0;
+    return {value:keys,hot:keys>=3,mid:keys>0&&keys<3,
+      label:keys+" chaves"};
   }
   if(isGiratinaSpecies(idx)){
     var total=giratinaTotal(G?G.board:{});
@@ -395,7 +403,8 @@ function updateBattleCards(){
       var isMonk=isMonkSpecies(idx);
       var isSummoner=isSummonerSpecies(idx);
       var st=isSummoner?xerneasDockStatus():
-        isMonk?mewtwoDockStatus():moltresDockStatus();
+        isMonk?mewtwoDockStatus():
+        isGenesectSpecies(idx)?genesectDockStatus():moltresDockStatus();
       if(b._costEl)setTextDirty(b._costEl,"");
       var cdPct=(st.cdTotal>0?Math.round(st.cdLeft/st.cdTotal*100):0)+"%";
       if(b._cdPct!==cdPct){b._cdPct=cdPct;
@@ -407,13 +416,14 @@ function updateBattleCards(){
         :st.cdLeft>0?"em recarga por "+Math.ceil(st.cdLeft)+"s"
         :"pronta";
       var abilityName=isSummoner?"a Substituição":
-        isMonk?"o Incremento de Mana":"o Sacrifício Ígneo";
+        isMonk?"o Incremento de Mana":
+        isGenesectSpecies(idx)?"a chave do Genesect":"o Sacrifício Ígneo";
       setAttrDirty(b,"aria-label",speciesDisplay(idx).name+
         " — toque na foto para ativar "+abilityName+" ("+estado+")"+
         (counter?". "+counter.label+".":"."));
       var titleNoMana=speciesDisplay(idx).name+" · "+
         (isSummoner?"Substituição":isMonk?"Incremento de Mana":
-          "Sacrifício Ígneo")+" ("+estado+")";
+          isGenesectSpecies(idx)?"Chave":"Sacrifício Ígneo")+" ("+estado+")";
       if(b._titleCache!==titleNoMana){b._titleCache=titleNoMana;
         b.title=titleNoMana;}
       return;
@@ -866,6 +876,198 @@ function activeSupportBuffs(board,heroDef,opts){
    souls (almas), cdUntil/buffUntil no relógio daquele tabuleiro.
    O Moltres não usa nível de mana; a força dele vem de almas,
    vizinhos/Fúria, fusão, coleção e talentos. */
+
+/* ===== GENESECT (chaves e peças, 2.38) — motor compartilhado
+   jogador/bot/parceiro. Sem nível de mana: fundir concede chave,
+   botão concede chave (Programa Geral: gasta chave e dispara
+   foguetes), tocar no Genesect gasta chave e instala peças. */
+function createGenesectState(deck){
+  var idx=genesectSpeciesIdx();
+  return {inDeck:idx>=0&&(deck||[]).indexOf(idx)>=0,keys:0,cdUntil:0,
+    fusions:0,totalKeys:0};
+}
+function initGenesectUnit(u){
+  if(u&&isGenesectSpecies(u.species)){
+    if(u.genesectParts===undefined)u.genesectParts=0;
+    if(u.genesectBuffUntil===undefined)u.genesectBuffUntil=0;
+  }
+  return u;
+}
+function genesectUnits(board){
+  return Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){return u&&isGenesectSpecies(u.species)&&!u.mimeCopy;});
+}
+function genesectInstallParts(u,tb,n){
+  initGenesectUnit(u);
+  var before=u.genesectParts||0;
+  u.genesectParts=before+Math.max(0,n||0);
+  var crossed=[10,14,20,25,40].filter(function(m){
+    return before<m&&u.genesectParts>=m;});
+  return {parts:u.genesectParts,crossed:crossed};
+}
+function genesectUnitMul(u,tb,time){
+  if(!u||!isGenesectSpecies(u.species)||u.mimeCopy)
+    return {dmgMul:1,rateMul:1,critChance:0,critDmgMul:1,splash:null,laser:false,parts:0};
+  tb=tb||emptyTalentBonuses();
+  var parts=u.genesectParts||0;
+  var dmgMul=genesectPartsDmgMul(parts);
+  var critChance=0;
+  if(parts>=14){
+    if(tb.genesectFine){dmgMul*=1.50;critChance+=0.05;}
+    else if(tb.genesectProgram){dmgMul*=1.15;critChance+=0.05;}
+  }
+  var rateMul=parts>=40?1.50:1;
+  if(time<(u.genesectBuffUntil||0)){dmgMul*=1.35;rateMul*=1.35;}
+  var critDmgMul=1;
+  if(tb.genesectFireSupport&&(u.stage||0)>=5)
+    critDmgMul=1+Math.min(0.90,parts*0.03);
+  return {dmgMul:dmgMul,rateMul:rateMul,critChance:critChance,
+    critDmgMul:critDmgMul,
+    splash:parts>=10?{radius:88,factor:0.45}:null,
+    laser:!!(tb.genesectLaser&&parts>=20),parts:parts};
+}
+function genesectOnFusion(side,involved){
+  if(!side||!side.state||!side.state.inDeck||!involved)return null;
+  var st=side.state,tb=side.tb||emptyTalentBonuses();
+  st.keys=(st.keys||0)+1;st.totalKeys=(st.totalKeys||0)+1;st.fusions=(st.fusions||0)+1;
+  var ev={keys:st.keys,program:false,upgraded:0};
+  if(tb.genesectProgram&&st.fusions%2===0){
+    ev.program=true;
+    genesectUnits(side.board).forEach(function(u){
+      genesectInstallParts(u,tb,5);ev.upgraded++;});
+    st.keys+=1;st.totalKeys+=1;ev.keys=st.keys;
+  }
+  return ev;
+}
+function genesectSpendKey(side,u,rng){
+  if(!side||!side.state||!u||!isGenesectSpecies(u.species)||u.mimeCopy)return null;
+  if((side.state.keys||0)<=0)return null;
+  rng=rng||Math.random;
+  var tb=side.tb||emptyTalentBonuses(),time=side.time||0;
+  side.state.keys--;
+  var ev={parts:0,crossed:[],perfect:false,fineUp:false,cleaned:false,
+    buffed:0,keys:side.state.keys};
+  var r=genesectInstallParts(u,tb,5);
+  ev.parts=r.parts;ev.crossed=r.crossed;
+  if(tb.genesectPerfect&&rng()<0.60){
+    ev.perfect=true;
+    r=genesectInstallParts(u,tb,5);ev.parts=r.parts;
+    ev.crossed=ev.crossed.concat(r.crossed);
+  }
+  if(tb.genesectFine&&rng()<0.10&&(u.stage||0)<6){
+    u.stage++;u.pop=Math.max(u.pop||0,1);ev.fineUp=true;
+  }
+  if(tb.genesectDefense&&rng()<0.70){
+    var pool=genesectUnits(side.board);
+    if(pool.length){
+      var tgt=pool[Math.floor(rng()*pool.length)];
+      ev.cleaned=cleanseUnitNegatives(tgt);
+    }
+  }
+  if(tb.genesectSpeedModule){
+    var targets=tb.genesectProgram?genesectUnits(side.board):[u];
+    targets.forEach(function(x){x.genesectBuffUntil=time+20;ev.buffed++;});
+  }
+  return ev;
+}
+/* Botão do dock. ctx: {enemies, damage(e,amount), unitDmg(u),
+   critDmgMul}. Programa Geral gasta 1 chave: salva de até 5
+   foguetes nos monstros da frente, 75% do dano crítico do
+   Genesect mais forte, vizinhos recebem metade. */
+function genesectDock(side,ctx,rng){
+  if(!side||!side.state||!side.state.inDeck)return null;
+  var st=side.state,tb=side.tb||emptyTalentBonuses(),time=side.time||0;
+  if(tb.genesectProgram){
+    if((st.keys||0)<=0)return {ok:false,reason:"keys"};
+    var units=genesectUnits(side.board);
+    if(!units.length)return {ok:false,reason:"units"};
+    var enemies=((ctx&&ctx.enemies)||[]).filter(function(e){
+      return e&&!e.dead&&e.hp>0;})
+      .sort(function(a,b){return (b.dist||0)-(a.dist||0);}).slice(0,5);
+    if(!enemies.length)return {ok:false,reason:"enemies"};
+    st.keys--;
+    var best=units.slice().sort(function(a,b){
+      return ((ctx.unitDmg?ctx.unitDmg(b):0)-(ctx.unitDmg?ctx.unitDmg(a):0));})[0];
+    var amount=(ctx.unitDmg?ctx.unitDmg(best):0)*0.75*
+      ((ctx&&ctx.critDmgMul)||2);
+    var hit=0;
+    enemies.forEach(function(e){
+      ctx.damage(e,amount);hit++;
+      ((ctx.enemies)||[]).forEach(function(o){
+        if(o!==e&&!o.dead&&o.hp>0&&
+           Math.hypot((o.x||0)-(e.x||0),(o.y||0)-(e.y||0))<88)
+          ctx.damage(o,amount*0.5);
+      });
+    });
+    if(tb.genesectSpeedModule)
+      units.forEach(function(x){x.genesectBuffUntil=time+20;});
+    return {ok:true,rockets:hit,amount:amount,keys:st.keys};
+  }
+  if(time<(st.cdUntil||0))return {ok:false,reason:"cd",
+    cdLeft:st.cdUntil-time};
+  st.keys=(st.keys||0)+1;st.totalKeys=(st.totalKeys||0)+1;
+  st.cdUntil=time+12;
+  return {ok:true,keys:st.keys};
+}
+function playerGenesectSide(){
+  var idx=genesectSpeciesIdx();
+  if(!G.genesect)G.genesect=createGenesectState(META.deck);
+  return {state:G.genesect,board:G.board,
+    tb:idx>=0?talentBonuses(idx):emptyTalentBonuses(),time:G.time,mode:G.mode};
+}
+function genesectDockStatus(){
+  var idx=genesectSpeciesIdx();
+  var tb=idx>=0?talentBonuses(idx):emptyTalentBonuses();
+  var cdLeft=G&&G.genesect?Math.max(0,(G.genesect.cdUntil||0)-G.time):0;
+  return {cdLeft:tb.genesectProgram?0:cdLeft,cdTotal:12,buffLeft:0,
+    keys:G&&G.genesect?(G.genesect.keys||0):0,
+    ready:!!(G&&!G.over&&(tb.genesectProgram?
+      (G.genesect&&(G.genesect.keys||0)>0):cdLeft<=0))};
+}
+function useGenesectDock(){
+  if(!G||G.over||G.paused)return false;
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
+    COOP.sendAction({kind:"genesectKey"});return true;
+  }
+  var side=playerGenesectSide();
+  var ev=genesectDock(side,{enemies:G.enemies,
+    damage:function(e,amt){damageEnemy(e,amt,"steel");},
+    unitDmg:function(u){return unitStats(u).dmg;},
+    critDmgMul:2});
+  if(!ev||!ev.ok){
+    if(ev&&ev.reason==="keys")toast("🔑 Sem chaves — funda para ganhar");
+    else if(ev&&ev.reason==="enemies")toast("🚀 Sem monstros no caminho");
+    else if(ev&&ev.reason==="units")toast("🔩 Sem Genesect em campo");
+    sfx("error");return false;
+  }
+  if(ev.rockets){
+    toast("🚀 Salva de foguetes!");sfx("ability");
+    burst(374,300,"#22d3ee",22);
+  }else{
+    toast("🔑 +1 chave ("+ev.keys+")");sfx("ability");
+  }
+  updateHUD();
+  if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
+  return true;
+}
+function spendGenesectKeyOn(u){
+  if(!G||G.over||!u||!isGenesectSpecies(u.species))return false;
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
+    COOP.sendAction({kind:"genesectSpend",c:u.c,r:u.r});return true;
+  }
+  var ev=genesectSpendKey(playerGenesectSide(),u);
+  if(!ev)return false;
+  var ctr=cellCenter(u.c,u.r);
+  burst(ctr.x,ctr.y,"#22d3ee",16);
+  addFloat(ctr.x,ctr.y-58,"🔩 "+ev.parts,"#a5f3fc",16);
+  if(ev.perfect)addFloat(ctr.x,ctr.y-78,"🎯 Ajuste Perfeito!","#ffd93c",14);
+  if(ev.fineUp)addFloat(ctr.x,ctr.y-96,"⬆ Calibração!","#ffd93c",14);
+  sfx("ability");updateHUD();
+  if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
+  return true;
+}
 function createMoltresState(deck){
   return {inDeck:(deck||[]).some(function(idx){return isFurySpecies(idx);}),
     souls:0,cdUntil:0,buffUntil:0,buff:0,sacrifices:0,guardians:0};
@@ -3073,6 +3275,9 @@ function battleUnitViewFields(u,board,tb,giratinaState,phoenixState,shared){
     debuffBlueDmgMul:1+Math.min(0.66,(u.aegislashBluePct||0)*(u.aegislashBlueStacks||0)),
     debuffBlueRateMul:1+Math.min(0.30,(u.aegislashBlueRatePct||0)*(u.aegislashBlueStacks||0)),
     celebiFairy:!!u.celebiFairy,celebiGolden:!!u.celebiGolden,
+    genesectParts:u.genesectParts||0,
+    genesectBuff:!!(u.genesectBuffUntil&&typeof G!=="undefined"&&G&&G.time<u.genesectBuffUntil),
+    moltresSupreme:!!(tb&&tb.moltresPulse&&isFurySpecies(u.species)),
     debuffRedWeak:u.aegislashWeakStacks||0,
     debuffRedPct:u.aegislashWeakPct||0
   };
@@ -4516,6 +4721,7 @@ function unitStats(u){
   if(u.phoenixEgg&&isPhoenixSpecies(u.species)){
     finalDmg=0;finalBonusDmg=0;
   }
+  var genMul=genesectUnitMul(u,tb,G?G.time:0);
   var monkSplash=bonus&&bonus.harmony
     ?mewtwoHarmonySplash(tb,G?G.mewtwo:null,G?G.time:0):null;
   return {
@@ -4525,20 +4731,22 @@ function unitStats(u){
     fusionLevel:fusionLevel(u.stage), evoStage:evoStageOf(u.stage),
     fusionMul:FUSION_ABILITY_MUL[u.stage],
     dmg: finalDmg*emp.dmgMul*monkMul*giratinaMul*phoenixMul*debuffMul.dmgMul*
+      genMul.dmgMul*
       xerneasGiftMul(G?G.xerneas:null,G?G.time:0), zapdos:zapdosInfo,
+    genesect:genMul,
     giratina:isGiratinaSpecies(u.species)?giratinaInfo(G?G.board:{},giratinaTb):null,
     phoenix:phoenixInf,
     rate: (u.phoenixEgg&&isPhoenixSpecies(u.species))?0:
       speciesRate(u.species,collectionLevel)*FUSION_RATE_MUL[u.stage]*battleCardRateMul(cardLevel)*tb.rateMul*
       (bonus?bonus.rateMul:1)*engineerRateMul*bubbleMul.rateMul*emp.rateMul*
-      giratinaRateMul(G?G.board:{},u,giratinaTb)*debuffMul.rateMul*
+      giratinaRateMul(G?G.board:{},u,giratinaTb)*debuffMul.rateMul*genMul.rateMul*
       (phoenixInf?phoenixInf.rateMul:1)*
       xerneasRateMul(G?G.xerneas:null,G?G.time:0)*
       blessingRateMul(u.species,META.deck)*
       ((G&&G.time<(u.slimeUntil||0))?0.5:1)*
       ((G&&G.time<(u.virusUntil||0))?0.4:1)*
       ((G&&G.time<(u.burnUntil||0))?0.55:1), /* baba/infecção/queima */
-    engineerLink:link, engineerArea:engineerArea,
+    engineerLink:link, engineerArea:engineerArea||genMul.splash,
     harmony:!!(bonus&&bonus.harmony),
     harmonySplash:monkSplash,
     fury:!!(bonus&&bonus.fury), superior:!!(bonus&&bonus.superior),
@@ -4553,14 +4761,15 @@ function unitStats(u){
       (tb.mewtwoNirvana&&bonus&&bonus.harmony?0.05:0)+
       (phoenixInf?phoenixInf.critBonus:0)+
       debuffMul.crit+
-      (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0))),
+      (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0)+
+      genMul.critChance)),
     bonusDmg:finalBonusDmg*giratinaMul*phoenixMul*
       xerneasGiftMul(G?G.xerneas:null,G?G.time:0),
     heroBubble:bubbleMul.bubble,
     critDmgMul:critDamageMul(G?G.accountCrit:accountCrit(),
       ((tb.critDmgMul||2)-2)+heroTeam.critDmg+bubbleMul.critDmg+
       ((equip&&equip.teamCritDmg)||0))*
-      mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul*
+      mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul*genMul.critDmgMul*
       xerneasCritDmgMul(G?G.xerneas:null,G?G.time:0),
     furySplash:bonus?bonus.furySplash:null,
     target: debuffTargetMode(u,sp.target||"first"),
@@ -5555,6 +5764,12 @@ function update(dt){
             attackShots.push({target:target,ti:ti,factor:1.5,stealth:true});
         }else attackShots.push({target:target,ti:ti,factor:1});
       });
+      if(st.genesect&&st.genesect.laser&&targets.length&&
+         Math.random()<0.20){
+        var lt=pickTarget(G.enemies,"first",ctr.x,ctr.y,0,null,"player")||targets[0];
+        attackShots.push({target:lt,ti:0,laser:true,
+          factor:(lt.kind==="boss"||lt.kind==="miniboss")?4.75:3.25});
+      }
       attackShots.forEach(function(shot){
         var target=shot.target, ti=shot.ti;
         var ang=Math.atan2((target.y-6)-(ctr.y-22),target.x-ctr.x);
@@ -5566,12 +5781,12 @@ function update(dt){
         G.projectiles.push({x:ctr.x,y:ctr.y-22,target:target,type:st.type,
           sourceUnit:u,
           ability:st.zapdos?"zapdos":st.abilityKind,stage:u.stage,fusionMul:st.fusionMul,
-          dmg:st.dmg*zapFactor*shot.factor,speed:620,species:u.species,
-          style:style,ang:ang,seed:rand(0,6.28),
+          dmg:st.dmg*zapFactor*shot.factor,speed:shot.laser?980:620,species:u.species,
+          style:shot.laser?"genesectLaser":style,ang:ang,seed:rand(0,6.28),
           critChance:Math.max(0,(st.critChance||0)+parasiteCrit-
             ((st.talentFx&&st.talentFx.critChance)||0)),
           critDmgMul:st.critDmgMul||2,
-          bonusDmg:(st.bonusDmg||0)*zapFactor*shot.factor,
+          bonusDmg:shot.laser?0:(st.bonusDmg||0)*zapFactor*shot.factor,
           zapdosChainIndex:st.zapdos?ti:-1,zapdosFactor:zapFactor,
           zapdosLightning:!!(st.zapdos&&ti===0&&zapdosLightning),
           zapdosAttackDmg:st.zapdos?st.dmg:0,

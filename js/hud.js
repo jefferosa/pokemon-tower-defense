@@ -365,6 +365,10 @@ function mergeUnits(fromC,fromR,toC,toR){
     G.board[key(toC,toR)],hadBubble);
   xerneasOnFusion(playerXerneasSide(),[sel,clicked],
     G.board[key(toC,toR)],{});
+  var genEv=genesectOnFusion(playerGenesectSide(),
+    isGenesectSpecies(sel.species)||isGenesectSpecies(clicked.species)||
+    isGenesectSpecies(newSpecies));
+  if(genEv)addFloat(ctr.x,ctr.y-104,"🔑 "+genEv.keys,"#a5f3fc",15);
   refOnFusion([sel,clicked],G.board[key(toC,toR)]);
   triggerDebuffFusionPlayer([sel.species,clicked.species,newSpecies],
     G.board[key(toC,toR)],[sel,clicked]);
@@ -440,6 +444,8 @@ function blessMergeUnits(fromC,fromR,toC,toR){
   if(G.heroFx)heroFxOnFusion(playerHeroSide(),{c:toC,r:toR},ev.to,
     blessHadBubble);
   xerneasOnFusion(playerXerneasSide(),[ev.from],ev.to,{bless:true});
+  genesectOnFusion(playerGenesectSide(),
+    isGenesectSpecies(ev.from.species)||isGenesectSpecies(ev.to.species));
   G.selected={c:toC,r:toR};
   sfx("merge");updateHUD();trackMission("merge",1);
   if(window.PVP)PVP.notifyLocalChange();
@@ -661,8 +667,16 @@ function endBoardDrag(ev,cancelled){
   var source=G.board[key(drag.fromC,drag.fromR)];
   if(!source)return;
   if(cancelled||!drag.active){
-    /* Toque simples: só seleciona/desseleciona (sem texto na
-       tela). Nunca funde, nunca troca, nunca move. */
+    /* Toque simples no Genesect com chave guardada: gasta a
+       chave e instala peças nele (arrastar continua fundindo).
+       Sem chave, só seleciona/desseleciona. */
+    if(!cancelled&&isGenesectSpecies(source.species)&&
+       ((G.genesect&&(G.genesect.keys||0)>0)||
+        (G.mode==="coop"&&window.COOP&&COOP.onlineGuest))){
+      G.selected={c:drag.fromC,r:drag.fromR};
+      spendGenesectKeyOn(source);
+      return;
+    }
     G.selected=drag.wasSelected&&!cancelled?null:{c:drag.fromC,r:drag.fromR};
     return;
   }

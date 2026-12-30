@@ -335,6 +335,7 @@ var CardDetail={
     if(this.kind==="species"&&isSummonerSpecies(this.idx))body+='<p>'+xerneasText()+'</p>';
     if(this.kind==="species"&&isGiratinaSpecies(this.idx))body+='<p>'+giratinaText()+'</p>';
     if(this.kind==="species"&&isPhoenixSpecies(this.idx))body+='<p>'+phoenixText()+'</p>';
+    if(this.kind==="species"&&isGenesectSpecies(this.idx))body+='<p>'+genesectText()+'</p>';
     return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
   },
   heroPuzzleHTML:function(d){
@@ -466,6 +467,8 @@ var CardDetail={
         (isMonkSpecies(this.idx)?tile("🧘","Recarga do Incremento","7s · sem custo","hot"):"")+
         (isSummonerSpecies(this.idx)?tile("🦌","Recarga da Substituição",d.stats.substitutionCd+"s"+(d.next&&d.next.substitutionCd<d.stats.substitutionCd?' <span class="stat-gain">−1s</span>':""),"hot"):"")+
         (isSummonerSpecies(this.idx)?tile("🌿","Invocação ao fundir","1 unidade · casa vazia","hot"):"")+
+        (isGenesectSpecies(this.idx)?tile("🔑","Chave no botão","1 · recarga 12s","hot"):"")+
+        (isGenesectSpecies(this.idx)?tile("🔩","Peças por chave","5 · +8,5% dano/peça","hot"):"")+
         tile("💨","Ataques por segundo",fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate),"hot")+
         tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre","hot")+
         tile("💥","Crítico",fmt1((d.stats.critChance||0)*100).replace(",0","")+"%","hot")+
@@ -538,6 +541,9 @@ var CardDetail={
       (this.kind==="species"&&isGiratinaSpecies(this.idx)
         ?expandBoxHTML("👻 Projéteis, marcas e forma Origem (Giratina)",
           '<p>'+giratinaText()+'</p>',true):"")+
+      (this.kind==="species"&&isGenesectSpecies(this.idx)
+        ?expandBoxHTML("🔩 Chaves e peças (Genesect)",
+          '<p>'+genesectText()+'</p>',true):"")+
       (this.kind==="species"&&isPhoenixSpecies(this.idx)
         ?expandBoxHTML("🔥 Cone, Ovo e Partículas de Chama (Charizard)",
           '<p>'+phoenixText()+'</p>',true):"")+
@@ -567,7 +573,8 @@ var CardDetail={
           '<p>A carta do deck sobe até o <b>nível 5 de mana na partida</b> pagando mana (100/200/400/800; +38% de dano e +12% de velocidade por nível), separado do nível de coleção e do nível de fusão da unidade.'+
           (isFurySpecies(this.idx)?' <b>Exceção: o Moltres não tem nível de mana</b> — ele usa o Sacrifício Ígneo, as almas e a Fúria.':"")+
           (isMonkSpecies(this.idx)?' <b>Exceção: o Mewtwo não tem nível de mana</b> — tocar na foto dele ativa o Incremento de Mana.':"")+
-          (isSummonerSpecies(this.idx)?' <b>Exceção: o Xerneas não tem nível de mana</b> — tocar na foto dele ativa a Substituição.':"")+'</p>',false))+
+          (isSummonerSpecies(this.idx)?' <b>Exceção: o Xerneas não tem nível de mana</b> — tocar na foto dele ativa a Substituição.':"")+
+          (isGenesectSpecies(this.idx)?' <b>Exceção: o Genesect não tem nível de mana</b> — tocar na foto concede chave e tocar nele em campo gasta a chave em peças.':"")+'</p>',false))+
       (this.kind==="hero"
         ?expandBoxHTML("✦ Habilidades do herói",'<p>'+talentInfo+'</p><p>'+heroSkillsText(d.hero)+'</p>',false)
         :expandBoxHTML("✦ Talentos",'<p>'+talentInfo+'</p>',false))+

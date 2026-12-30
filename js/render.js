@@ -667,6 +667,9 @@ function moltresStateChibiKey(u){
      !isFurySpecies(u.species))return null;
   if(u.superior)return "146-demon";
   if(u.fury)return "146-fury";
+  /* Talento máximo (2.38): aparência própria branco-dourada com
+     halo, bem distinta da cercada/demoníaca. */
+  if(u.moltresSupreme||u.chibiKey==="146-supreme")return "146-supreme";
   return null;
 }
 function drawXerneasSpiritsOn(c,state,x,y){
@@ -1106,6 +1109,27 @@ function drawBoard(c,geo,view){
       c.strokeStyle="rgba(249,168,212,.95)";c.lineWidth=1.6;
       c.beginPath();c.arc(copyX,copyY,10,0,6.29);c.fill();c.stroke();
       drawEmojiOn(c,"🃏",copyX,copyY,12);
+      c.restore();
+    }
+    if(u.genesectParts>0){
+      /* Peças instaladas: só o número pequeno no canto. */
+      var pTxt="🔩 "+u.genesectParts;
+      c.save();c.font="900 13px Nunito,sans-serif";c.textAlign="center";
+      var pw=textWidth(c,pTxt)+14;
+      c.fillStyle=u.genesectBuff?"rgba(8,145,178,.94)":"rgba(30,27,75,.9)";
+      roundRectOn(c,ctr.x-pw/2,ctr.y-geo.CH/2+3,pw,19,9);c.fill();
+      c.strokeStyle="rgba(103,232,249,.95)";c.lineWidth=1.6;
+      roundRectOn(c,ctr.x-pw/2,ctr.y-geo.CH/2+3,pw,19,9);c.stroke();
+      c.fillStyle="#cffafe";c.fillText(pTxt,ctr.x,ctr.y-geo.CH/2+17);
+      c.restore();
+    }
+    if(u.moltresSupreme&&(u.fury||u.superior)){
+      /* Dentro da Fúria/demoníaca, o talento máximo continua
+         reconhecível: anel dourado pulsante na base. */
+      c.save();
+      c.strokeStyle="rgba(245,158,11,"+(0.75+Math.sin(time*6)*0.25)+")";
+      c.lineWidth=4.5;
+      c.beginPath();c.ellipse(ctr.x,ctr.y+42,50,13,0,0,6.29);c.stroke();
       c.restore();
     }
     if(u.giratinaMarked||u.giratinaMarks>0||u.giratinaOrigin||u.giratinaTwilight){
@@ -1582,7 +1606,7 @@ function draw(){
     Object.assign(bonusOpts,moltresBoardOpts(G.moltres,talentBonuses(moltresIdx),G.time));
   var bonuses=computeBoardBonuses(G.board,G.hero.def,bonusOpts);
   var viewTb=Object.assign({},talentBonuses(giratinaSpeciesIdx()),
-    talentBonuses(phoenixSpeciesIdx()));
+    talentBonuses(phoenixSpeciesIdx()),talentBonuses(furySpeciesIdx()));
   var viewShared={};
   var units=Object.keys(G.board).map(function(k){
     var u=G.board[k], disp=speciesDisplay(u.species), b=bonuses[k]||{};
@@ -1655,6 +1679,7 @@ function draw(){
         zapdosMaxCharges:fusionLevel(du2.stage),
         zapdosCharged:zapdosIsCharged(du2),
         oracle:!!du2.oracle,invoked:!!du2.xerneasInvokedId,
+        genesectParts:du2.genesectParts||0,moltresSupreme:!!talentBonuses(du2.species).moltresPulse,
         giratinaMarks:du2.giratinaMarks||0,giratinaMarked:!!du2.giratinaMarked,
         giratinaOrigin:!!du2.giratinaOrigin,giratinaTwilight:!!du2.giratinaTwilight,
         phoenixEgg:!!du2.phoenixEgg,

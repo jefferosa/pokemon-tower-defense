@@ -432,6 +432,7 @@ function BotSim(profile,seed,callbacks){
   this.giratina=createGiratinaState(profile.deck);
   this.phoenix=createPhoenixState(profile.deck);
   this.celebi=createCelebiState(profile.deck);
+  this.genesect=createGenesectState(profile.deck);
   this._xerneasInitialPending=true;
   this.heroFx=createHeroFx(this.hero.def,this.hero.level,
     profile.heroSkills||botHeroSkills(this.hero.def,this.hero.level));
@@ -456,7 +457,7 @@ BotSim.prototype.place=function(c,r,species,stage){
   initZubatUnit(u,this.time||0,this.profile.levels[species]||1);
   initMewtwoUnit(u,botTalentBonuses(this.profile,species));
   initXerneasUnit(u,botTalentBonuses(this.profile,summonerSpeciesIdx()));
-  initGiratinaUnit(u);initPhoenixUnit(u);initAegislashUnit(u);
+  initGiratinaUnit(u);initPhoenixUnit(u);initAegislashUnit(u);initGenesectUnit(u);
   this.board[c+","+r]=u;
   return u;
   if(this.heroFx)heroFxOnSummonUnit(this.heroSide(),u);
@@ -848,7 +849,7 @@ BotSim.prototype.unitDps=function(u){
   var lvl=u.mimeCopy?(u.mimeCopy.level||7):(this.profile.levels[u.species]||1);
   var card=u.mimeCopy?(u.mimeCopy.cardLevel||1):
     ((isFurySpecies(u.species)||isMonkSpecies(u.species)||
-      isSummonerSpecies(u.species))?1:
+      isSummonerSpecies(u.species)||isGenesectSpecies(u.species))?1:
       (this.cardLevels[u.species]||1));
   var tb=botTalentBonuses(this.profile,u.species);
   var disp=botSpeciesDisplay(this.profile,u.species);
@@ -916,12 +917,13 @@ BotSim.prototype.unitDps=function(u){
   var debuffMul=debuffUnitMul(this.board,u,tb,this.time,
     function(idx){return botTalentBonuses(this.profile,idx);}.bind(this),this.debuff);
   if(u.phoenixEgg&&isPhoenixSpecies(u.species)){dmg=0;bonusDmg=0;}
-  return {dmg:dmg*emp.dmgMul*monkMul*giratinaMul*phoenixMul*debuffMul.dmgMul*xerneasGiftMul(this.xerneas,this.time),
-    zapdos:zapdosInfo,
+  var genMul=genesectUnitMul(u,tb,this.time);
+  return {dmg:dmg*genMul.dmgMul*emp.dmgMul*monkMul*giratinaMul*phoenixMul*debuffMul.dmgMul*xerneasGiftMul(this.xerneas,this.time),
+    zapdos:zapdosInfo,genesect:genMul,
     giratina:isGiratinaSpecies(u.species)?giratinaInfo(this.board,giratinaTb):null,
     phoenix:phoenixInf,
     rate:(u.phoenixEgg&&isPhoenixSpecies(u.species))?0:
-      rate*emp.rateMul*giratinaRateMul(this.board,u,giratinaTb)*debuffMul.rateMul*
+      rate*genMul.rateMul*emp.rateMul*giratinaRateMul(this.board,u,giratinaTb)*debuffMul.rateMul*
       (phoenixInf?phoenixInf.rateMul:1)*
       blessingRateMul(u.species,this.profile.deck)*
       xerneasRateMul(this.xerneas,this.time),
@@ -941,15 +943,16 @@ BotSim.prototype.unitDps=function(u){
       (bonus?bonus.furyCritChance||0:0)+
       (tb.mewtwoNirvana&&bonus&&bonus.harmony?0.05:0)+
       (phoenixInf?phoenixInf.critBonus:0)+debuffMul.crit+
-      (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0))),
+      (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0)+
+      genMul.critChance)),
     bonusDmg:bonusDmg*giratinaMul*phoenixMul*xerneasGiftMul(this.xerneas,this.time), heroBubble:bubbleMul.bubble,
     critDmgMul:critDamageMul(this.profile.accountCrit,
       ((tb.critDmgMul||2)-2)+heroTeam.critDmg+bubbleMul.critDmg+
       ((this.hero.equip&&this.hero.equip.teamCritDmg)||0))*
-      mimeCritDmgMul(this.board,botTalentBonuses(this.profile,harlequinSpeciesIdx()))*link.critDmgMul*
+      mimeCritDmgMul(this.board,botTalentBonuses(this.profile,harlequinSpeciesIdx()))*link.critDmgMul*genMul.critDmgMul*
       xerneasCritDmgMul(this.xerneas,this.time),
     engineerLink:link,
-    engineerArea:this.time<(u.engineerAreaUntil||0)?{radius:92,factor:0.40}:null,
+    engineerArea:this.time<(u.engineerAreaUntil||0)?{radius:92,factor:0.40}:genMul.splash,
     furySplash:bonus?bonus.furySplash:null,
     fusionMul:FUSION_ABILITY_MUL[u.stage],
     shortRange:sp.shortRange?sp.shortRange+u.stage*6+(card-1)*4:0};
@@ -1123,6 +1126,12 @@ BotSim.prototype.useHeroAbility=function(force){
   }
   return false;
 };
+BotSim.prototype.genesectSide=function(){
+  if(!this.genesect)this.genesect=createGenesectState(this.profile.deck);
+  return {state:this.genesect,board:this.board,
+    tb:botTalentBonuses(this.profile,genesectSpeciesIdx()),
+    time:this.time,mode:this.coopUnified?"coop":"pvp"};
+};
 BotSim.prototype.think=function(){
   var empties=this.emptyCells(), cost=this.summonCost();
   var units=Object.keys(this.board).map(function(k){return this.board[k];},this);
@@ -1147,6 +1156,29 @@ BotSim.prototype.think=function(){
      mewtwoUnits(this.board).length&&
      (bossAlive||aliveEnemies.length>=3)){
     if(activateMewtwoIncrement(this.mewtwoSide()).ok)return;
+  }
+  /* Genesect do bot: gasta chave no mais forte, botão concede
+     chave (Programa Geral: foguetes sob pressão). */
+  if(this.genesect&&this.genesect.inDeck){
+    var genUnits=genesectUnits(this.board);
+    if(genUnits.length&&(this.genesect.keys||0)>0&&Math.random()<skill){
+      var genBest=genUnits.slice().sort(function(a,b){
+        return (b.stage-a.stage)||((b.genesectParts||0)-(a.genesectParts||0));})[0];
+      if(genesectSpendKey(this.genesectSide(),genBest))return;
+    }
+    var genTb=botTalentBonuses(this.profile,genesectSpeciesIdx());
+    if(genTb.genesectProgram){
+      if(genUnits.length&&(this.genesect.keys||0)>0&&
+         (bossAlive||aliveEnemies.length>=6)){
+        var selfGen=this;
+        var genEv=genesectDock(this.genesectSide(),{enemies:this.enemies,
+          damage:function(e,amt){selfGen.damage(e,amt,"steel");},
+          unitDmg:function(u){return selfGen.unitDps(u).dmg;},critDmgMul:2});
+        if(genEv&&genEv.ok)return;
+      }
+    }else if(this.time>=(this.genesect.cdUntil||0)&&genUnits.length){
+      if(genesectDock(this.genesectSide(),{}).ok)return;
+    }
   }
   /* Substituição do Xerneas do bot: só com alvo válido e
      monstros em campo (ou tabuleiro cheio), sem desperdiçar a
@@ -1434,6 +1466,9 @@ BotSim.prototype.think=function(){
         {zapdos:this.zapdosContext()});
       xerneasOnFusion(this.xerneasSide(),[a,b],
         this.board[b.c+","+b.r],{});
+      genesectOnFusion(this.genesectSide(),
+        isGenesectSpecies(a.species)||isGenesectSpecies(b.species)||
+        isGenesectSpecies(newSpecies));
       refOnFusion([a,b],this.board[b.c+","+b.r]);
       this.triggerDebuffFusion([a.species,b.species,newSpecies],
         this.board[b.c+","+b.r],[a,b]);
@@ -1448,7 +1483,7 @@ BotSim.prototype.think=function(){
   var reserve=empties.length>5&&!underPressure?cost:0;
   var upgradable=locked?[]:this.profile.deck.filter(function(idx){
     return !isFurySpecies(idx)&&!isMonkSpecies(idx)&&
-      !isSummonerSpecies(idx)&&
+      !isSummonerSpecies(idx)&&!isGenesectSpecies(idx)&&
       this.cardLevels[idx]<BATTLE_CARD_MAX&&
       this.mana>=battleCardCost(this.cardLevels[idx])+reserve;
   },this);
@@ -2112,6 +2147,12 @@ BotSim.prototype.step=function(dt){
           hitOne(target,ti,1.5);
       }else hitOne(target,ti,1);
     });
+    if(st.genesect&&st.genesect.laser&&targets.length&&
+       Math.random()<0.20){
+      var lt=targets.slice().sort(function(a,b){
+        return (b.dist||0)-(a.dist||0);})[0];
+      hitOne(lt,0,(lt.kind==="boss"||lt.kind==="miniboss")?4.75:3.25);
+    }
     return true;
   };
   if(!this.debuff)this.debuff=createDebuffState(this.profile.deck);
@@ -3164,7 +3205,7 @@ var PVP={
     var heroDisp=heroDisplay(G.hero.def);
     var snapBonuses=computeBoardBonuses(G.board,G.hero.def,{});
     var viewTb=Object.assign({},talentBonuses(giratinaSpeciesIdx()),
-      talentBonuses(phoenixSpeciesIdx()));
+      talentBonuses(phoenixSpeciesIdx()),talentBonuses(furySpeciesIdx()));
     var viewShared={};
     return {
       hearts:G.lives,kills:G.kills,
@@ -3799,7 +3840,8 @@ var PVP={
       var bonuses=computeBoardBonuses(bot.board,bot.hero.def,botBonusOpts);
       var viewTb=Object.assign({},
         botTalentBonuses(bot.profile,giratinaSpeciesIdx()),
-        botTalentBonuses(bot.profile,phoenixSpeciesIdx()));
+        botTalentBonuses(bot.profile,phoenixSpeciesIdx()),
+        botTalentBonuses(bot.profile,furySpeciesIdx()));
       var viewShared={};
       return {
         boardId:"bot",
@@ -3937,6 +3979,8 @@ var PVP={
       u.debuffBlueStacks=raw.debuffBlueStacks||0;
       u.debuffRedWeak=raw.debuffRedWeak||0;
       u.debuffRedPct=raw.debuffRedPct||0;
+      u.genesectParts=raw.genesectParts||0;u.genesectBuff=!!raw.genesectBuff;
+      u.moltresSupreme=!!raw.moltresSupreme;
       u.formId=raw.formId||null;
       var ma=mf.unitAtk[u.c+","+u.r];
       u.atk=ma?attackAnimState({atkAt:ma.at,atkDx:ma.dx,atkDy:ma.dy,

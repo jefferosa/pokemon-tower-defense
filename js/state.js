@@ -2,6 +2,9 @@
 /* ================= META (coleção, moedas, deck) ================= */
 var META = {
   coins: 3000, gems: 60, cores: {}, coreChoiceChests: 3,
+  /* 2.40: revisão do save p/ mesclar sem sobrescrever progresso
+     mais novo do servidor (ver mergeSaveStates em js/save.js). */
+  saveRev: 0, savedAt: 0,
   cards: SPECIES.map(function(sp,idx){return {unlocked:idx<5, level:1, copies:0, talents:{}};}),
   heroes: {},
   /* 5 decks montáveis (slots 1–5). META.deck é sempre o deck

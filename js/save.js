@@ -21,7 +21,7 @@ function slimEquipmentForSave(){
 }
 function exportSave(){
   ensureCores();
-  var state={v:1,coins:META.coins,gems:META.gems,cores:META.cores,coreChoiceChests:META.coreChoiceChests||0,cards:META.cards,heroes:META.heroes,
+  var state={v:1,saveRev:Math.max(0,META.saveRev|0),savedAt:Math.max(0,META.savedAt|0),coins:META.coins,gems:META.gems,cores:META.cores,coreChoiceChests:META.coreChoiceChests||0,cards:META.cards,heroes:META.heroes,
     deck:(window.PVP&&PVP.event&&PVP.event.restoreDeck)?PVP.event.restoreDeck:META.deck,decks:META.decks,activeDeck:META.activeDeck,
     heroId:(window.PVP&&PVP.event&&PVP.event.restoreHero)?PVP.event.restoreHero:META.heroId,deckHeroes:META.deckHeroes,
     deckEquipment:META.deckEquipment,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
@@ -35,6 +35,8 @@ function exportSave(){
 function importSave(code){
   var state=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
   if(!state||state.v!==1||!Array.isArray(state.cards)||state.cards.length<5)throw new Error("invalid");
+  META.saveRev=Math.max(0,state.saveRev|0);
+  META.savedAt=Math.max(0,state.savedAt|0);
   META.coins=Math.max(0,state.coins|0); META.gems=Math.max(0,state.gems|0);
   /* Núcleos de elemento: save antigo tinha Fragmentos — cada um
      vira 1 baú de escolha de núcleo (o jogador escolhe o elemento),
@@ -323,6 +325,262 @@ function progressScore(state){
   return score;
 }
 
+/* ================= MESCLAGEM DE SAVES (2.40) =================
+   Correção do Genesect liberado no servidor e sobrescrito pelo
+   cliente antigo: nunca mais "vence um save inteiro". Local,
+   memória e conta são MESCLADOS: desbloqueio/nível/cópias/talentos
+   e marcos já resgatados nunca rebaixam (OR/máximo), recompensa
+   resgatada num lado continua resgatada no outro (sem duplicar),
+   e campos voláteis (deck, troféus) vêm do save mais novo
+   (savedAt/saveRev; save antigo usa o updated_at da conta ou o
+   meta local). Com ancestral conhecido (último código da conta),
+   recursos usam delta dos dois lados: gastar num aparelho e
+   ganhar no outro não ressuscita nem apaga moeda. */
+function encodeSaveState(state){
+  return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+}
+function cloneSaveState(state){
+  return state?JSON.parse(JSON.stringify(state)):null;
+}
+function saveStateTime(state,fallback){
+  var t=state?Math.max(0,state.savedAt|0):0;
+  return t||Math.max(0,fallback|0);
+}
+function mergeResource(a,b,ancestor,aNewer){
+  a=Math.max(0,a|0); b=Math.max(0,b|0);
+  /* Sem ancestral: recurso é do save mais novo (moeda já gasta
+     num aparelho não ressuscita pelo saldo antigo do outro). */
+  if(ancestor===undefined||ancestor===null)return aNewer?a:b;
+  ancestor=Math.max(0,ancestor|0);
+  return Math.max(0,ancestor+(a-ancestor)+(b-ancestor));
+}
+function mergeTalentRows(base,other){
+  var out={},paid={};
+  [other,base].forEach(function(src){
+    if(!src)return;
+    Object.keys(src.talents||{}).forEach(function(row){
+      if(src.talents[row])out[row]=src.talents[row];
+    });
+    Object.keys(src.talentPaid||{}).forEach(function(row){
+      paid[row]=Math.max(paid[row]||0,src.talentPaid[row]|0);
+    });
+  });
+  return {talents:out,talentPaid:paid};
+}
+function mergeCollectionEntry(base,other){
+  base=base||{}; other=other||{};
+  var unlocked=!!(base.unlocked||other.unlocked);
+  var t=mergeTalentRows(base,other);
+  var out={unlocked:unlocked,
+    level:unlocked?Math.max(base.level|0||1,other.level|0||1):1,
+    copies:Math.max(base.copies|0,other.copies|0),
+    talents:t.talents,talentPaid:t.talentPaid};
+  if(base.pieces!==undefined||other.pieces!==undefined)
+    out.pieces=unlocked?100:Math.max(base.pieces|0,other.pieces|0);
+  if(base.pieceBank!==undefined||other.pieceBank!==undefined)
+    out.pieceBank=Math.max(base.pieceBank|0,other.pieceBank|0);
+  if(base.skills||other.skills){
+    out.skills={};
+    [other.skills||{},base.skills||{}].forEach(function(src){
+      Object.keys(src).forEach(function(sid){
+        if(!out.skills[sid])out.skills[sid]={};
+        Object.keys(src[sid]||{}).forEach(function(pid){
+          out.skills[sid][pid]=Math.max(out.skills[sid][pid]|0,src[sid][pid]|0);
+        });
+      });
+    });
+  }
+  return out;
+}
+function mergeClaimMap(base,other){
+  var out={};
+  [other||{},base||{}].forEach(function(src){
+    Object.keys(src).forEach(function(k){if(src[k])out[k]=src[k];});
+  });
+  return out;
+}
+function mergeMaxMap(base,other){
+  var out={};
+  [other||{},base||{}].forEach(function(src){
+    Object.keys(src).forEach(function(k){
+      out[k]=Math.max(out[k]|0,src[k]|0);
+    });
+  });
+  return out;
+}
+function mergeSaveStates(a,b,opts){
+  opts=opts||{};
+  if(!a)return cloneSaveState(b);
+  if(!b)return cloneSaveState(a);
+  var aTime=saveStateTime(a,opts.aTime), bTime=saveStateTime(b,opts.bTime);
+  var aNewer=aTime!==bTime?aTime>bTime:
+    ((a.saveRev|0)!==(b.saveRev|0)?(a.saveRev|0)>(b.saveRev|0)
+      :progressScore(a)>=progressScore(b));
+  var base=cloneSaveState(aNewer?a:b), other=aNewer?b:a;
+  var anc=opts.ancestor||null;
+  /* Recursos: delta dos dois lados com ancestral; sem ancestral,
+     saldo do save mais novo (sem ressuscitar moeda gasta). */
+  ["coins","gems","coreChoiceChests"].forEach(function(k){
+    base[k]=mergeResource(a[k],b[k],anc?anc[k]:undefined,aNewer);
+  });
+  base.cores={};
+  var coreKeys={};
+  [a.cores||{},b.cores||{},anc&&anc.cores||{}].forEach(function(src){
+    Object.keys(src).forEach(function(k){coreKeys[k]=true;});
+  });
+  Object.keys(coreKeys).forEach(function(k){
+    base.cores[k]=mergeResource((a.cores||{})[k],(b.cores||{})[k],
+      anc?(anc.cores||{})[k]:undefined,aNewer);
+  });
+  /* Coleção: desbloqueio nunca volta atrás. */
+  var cardLen=Math.max((a.cards||[]).length,(b.cards||[]).length);
+  base.cards=[];
+  for(var i=0;i<cardLen;i++){
+    var bc=(aNewer?a:b).cards&& (aNewer?a:b).cards[i];
+    var oc=(aNewer?b:a).cards&& (aNewer?b:a).cards[i];
+    base.cards.push(mergeCollectionEntry(bc,oc));
+  }
+  base.heroes={};
+  var heroKeys={};
+  [a.heroes||{},b.heroes||{}].forEach(function(src){
+    Object.keys(src).forEach(function(k){heroKeys[k]=true;});
+  });
+  Object.keys(heroKeys).forEach(function(k){
+    base.heroes[k]=mergeCollectionEntry((aNewer?a:b).heroes&&(aNewer?a:b).heroes[k],
+      (aNewer?b:a).heroes&&(aNewer?b:a).heroes[k]);
+  });
+  /* Campanha/cooperativo: marco vencido/resgatado não desfaz. */
+  base.unlockedUpTo=Math.max(a.unlockedUpTo|0,b.unlockedUpTo|0);
+  base.stars=mergeMaxMap(a.stars,b.stars);
+  base.cleared=mergeClaimMap(a.cleared,b.cleared);
+  base.campaignCrystal=mergeClaimMap(a.campaignCrystal,b.campaignCrystal);
+  var ebA=a.endlessBest||{},ebB=b.endlessBest||{};
+  base.endlessBest={wave:Math.max(ebA.wave|0,ebB.wave|0),
+    damage:Math.max(ebA.damage|0,ebB.damage|0),
+    kills:Math.max(ebA.kills|0,ebB.kills|0)};
+  var pvA=a.pvp||{},pvB=b.pvp||{};
+  base.pvp=base.pvp||{};
+  base.pvp.wins=Math.max(pvA.wins|0,pvB.wins|0);
+  base.pvp.losses=Math.max(pvA.losses|0,pvB.losses|0);
+  base.pvp.best=Math.max(pvA.best|0,pvB.best|0,pvA.trophies|0,pvB.trophies|0);
+  base.pvp.lastFirstWinDay=[pvA.lastFirstWinDay||"",pvB.lastFirstWinDay||""].sort()[1];
+  /* Equipamentos: união por uid (item ganho num lado não some). */
+  var eqA=a.equipment||{},eqB=b.equipment||{},itemsByUid={};
+  [eqA,eqB].forEach(function(eq){
+    (eq.items||[]).forEach(function(it){
+      if(!it||it.uid===undefined)return;
+      var cur=itemsByUid[it.uid];
+      var rank=function(x){return (["comum","raro","epico","lendario"].indexOf(x.rarity)+1)*100+(x.level|0);};
+      if(!cur||rank(it)>rank(cur))itemsByUid[it.uid]=cloneSaveState(it);
+    });
+  });
+  base.equipment=base.equipment||{};
+  base.equipment.items=Object.keys(itemsByUid).map(function(k){return itemsByUid[k];});
+  base.equipment.nextUid=Math.max(eqA.nextUid|0,eqB.nextUid|0,
+    base.equipment.items.reduce(function(m,it){return Math.max(m,(it.uid|0)+1);},1));
+  base.equipment.forge=mergeResource(eqA.forge,eqB.forge,
+    anc?(anc.equipment||{}).forge:undefined,aNewer);
+  base.equipment.deckMigrated=!!(eqA.deckMigrated||eqB.deckMigrated);
+  /* Missões/passe/evento: mesmo período mescla progresso e
+     resgates; período diferente fica o mais recente. */
+  function mergePeriod(pa,pb,keyOf){
+    if(!pa)return cloneSaveState(pb);
+    if(!pb)return cloneSaveState(pa);
+    if(keyOf(pa)!==keyOf(pb))
+      return cloneSaveState(keyOf(pa)>keyOf(pb)?pa:pb);
+    var out=cloneSaveState(aNewer?pa:pb),oth=aNewer?pb:pa;
+    out.progress=mergeMaxMap(pa.progress,pb.progress);
+    out.claimed=mergeClaimMap(pa.claimed,pb.claimed);
+    return out;
+  }
+  if(a.missions||b.missions){
+    base.missions={};
+    ["daily","weekly"].forEach(function(period){
+      var pa=a.missions&&a.missions[period],pb=b.missions&&b.missions[period];
+      var merged=mergePeriod(pa,pb,function(x){return x.key||"";});
+      if(merged)base.missions[period]=merged;
+    });
+  }
+  if(a.battlePass||b.battlePass){
+    var pa2=a.battlePass,pb2=b.battlePass;
+    if(pa2&&pb2&&pa2.month===pb2.month){
+      base.battlePass=cloneSaveState(aNewer?pa2:pb2);
+      base.battlePass.xp=Math.max(pa2.xp|0,pb2.xp|0);
+      var claimed={};
+      (pa2.claimed||[]).concat(pb2.claimed||[]).forEach(function(l){claimed[l]=true;});
+      base.battlePass.claimed=Object.keys(claimed).map(Number).sort(function(x,y){return x-y;});
+    }else{
+      base.battlePass=cloneSaveState(!pa2?pb2:!pb2?pa2:
+        ((pa2.month||"")>(pb2.month||"")?pa2:pb2));
+    }
+  }
+  var arenaClaimed={};
+  (a.arenaRewardsClaimed||[]).concat(b.arenaRewardsClaimed||[])
+    .forEach(function(n){arenaClaimed[n]=true;});
+  if(a.arenaRewardsClaimed||b.arenaRewardsClaimed)
+    base.arenaRewardsClaimed=Object.keys(arenaClaimed).map(Number)
+      .sort(function(x,y){return x-y;});
+  var roadClaimed={};
+  ((a.trophyRoad||{}).claimed||[]).concat((b.trophyRoad||{}).claimed||[])
+    .forEach(function(n){roadClaimed[n]=true;});
+  base.trophyRoad={claimed:Object.keys(roadClaimed).map(Number)
+    .sort(function(x,y){return x-y;})};
+  if(a.career||b.career){
+    var ca=a.career||{},cb=b.career||{};
+    var aAhead=(ca.chapter|0)!==(cb.chapter|0)?(ca.chapter|0)>(cb.chapter|0)
+      :(ca.mission|0)>=(cb.mission|0);
+    var ahead=aAhead?ca:cb;
+    base.career={chapter:ahead.chapter,mission:ahead.mission,
+      progress:Math.max(ca.progress|0,cb.progress|0)};
+    if((ca.chapter|0)!==(cb.chapter|0)||(ca.mission|0)!==(cb.mission|0))
+      base.career.progress=ahead.progress|0;
+  }
+  if(a.coop||b.coop){
+    var coA=a.coop||{},coB=b.coop||{};
+    base.coop={unlocked:Math.max(coA.unlocked|0,coB.unlocked|0,1),
+      cleared:mergeClaimMap(coA.cleared,coB.cleared),
+      wins:Math.max(coA.wins|0,coB.wins|0),
+      plays:Math.max(coA.plays|0,coB.plays|0),
+      chapterChests:mergeClaimMap(coA.chapterChests,coB.chapterChests),
+      infiniteBest:Math.max(coA.infiniteBest|0,coB.infiniteBest|0),
+      infinitePlays:Math.max(coA.infinitePlays|0,coB.infinitePlays|0),
+      infiniteUnlocked:!!(coA.infiniteUnlocked||coB.infiniteUnlocked)};
+  }
+  if(a.events||b.events){
+    var evA=a.events||{},evB=b.events||{};
+    var tokens=mergeResource(evA.tokens,evB.tokens,
+      anc?(anc.events||{}).tokens:undefined,aNewer);
+    if(evA.weekKey&&evA.weekKey===evB.weekKey){
+      base.events=cloneSaveState(aNewer?evA:evB);
+      base.events.points=Math.max(evA.points|0,evB.points|0);
+      base.events.wins=Math.max(evA.wins|0,evB.wins|0);
+      base.events.plays=Math.max(evA.plays|0,evB.plays|0);
+      base.events.claimed=mergeClaimMap(evA.claimed,evB.claimed);
+      base.events.missionsClaimed=mergeClaimMap(evA.missionsClaimed,evB.missionsClaimed);
+      base.events.deckCooldown=mergeMaxMap(evA.deckCooldown,evB.deckCooldown);
+    }else{
+      base.events=cloneSaveState(!evA.weekKey?evB:!evB.weekKey?evA:
+        (evA.weekKey>evB.weekKey?evA:evB));
+    }
+    base.events.tokens=tokens;
+  }
+  base.saveRev=Math.max(a.saveRev|0,b.saveRev|0)+1;
+  base.savedAt=Math.max(Date.now(),aTime,bTime);
+  return base;
+}
+function sameSavePayload(codeA,codeB){
+  var a=decodeSave(codeA),b=decodeSave(codeB);
+  if(!a||!b)return codeA===codeB;
+  a.saveRev=0;a.savedAt=0;b.saveRev=0;b.savedAt=0;
+  return JSON.stringify(a)===JSON.stringify(b);
+}
+function mergeSaveCodes(codeA,codeB,opts){
+  var a=decodeSave(codeA),b=decodeSave(codeB);
+  if(!a)return codeB||null;
+  if(!b)return codeA||null;
+  return encodeSaveState(mergeSaveStates(a,b,opts));
+}
+
 var SaveManager={
   lastCode:null,
   lastSavedAt:0,
@@ -345,12 +603,48 @@ var SaveManager={
     if(window.ADMIN&&ADMIN.enabled)return;
     try{
       var code=exportSave();
+      /* 2.40: se outra aba/aparelho (ou a conta) gravou um save
+         diferente neste aparelho, mescla antes de gravar — o estado
+         antigo em memória nunca apaga desbloqueio mais novo. */
+      var existing=null;
+      try{existing=localStorage.getItem(GAME_CONFIG.localSaveKey);}catch(e){}
+      if(existing&&existing!==code&&existing!==this.lastCode){
+        var meta=this.localMeta();
+        var sameAccount=!meta.userId||!Account.user||meta.userId===Account.user.id;
+        if(sameAccount){
+          var merged=mergeSaveCodes(code,existing,
+            {aTime:META.savedAt,bTime:meta.updatedAt});
+          if(merged&&merged!==code){
+            code=merged;
+            /* Fora de batalha, a memória adota a mescla na hora;
+               em batalha, o código mesclado fica guardado e a
+               próxima gravação mescla de novo até adotar. */
+            if(!(window.G&&G.active&&!G.over)){
+              try{importSave(code);}catch(e){}
+              if(window.renderMeta)renderMeta();
+            }
+          }
+        }
+      }
       if(code!==this.lastCode){
+        /* Revisão/timestamp novos só quando o progresso muda de
+           verdade (exportar de novo não gera save novo). */
+        var decoded=decodeSave(code);
+        if(decoded&&!sameSavePayload(code,this.lastCode)){
+          META.saveRev=Math.max(META.saveRev|0,decoded.saveRev|0)+1;
+          META.savedAt=Date.now();
+          decoded.saveRev=META.saveRev;decoded.savedAt=META.savedAt;
+          code=encodeSaveState(decoded);
+        }else if(decoded){
+          META.saveRev=decoded.saveRev|0;META.savedAt=decoded.savedAt|0;
+        }
         this.lastCode=code;
-        this.lastSavedAt=Date.now();
+        this.lastSavedAt=META.savedAt||Date.now();
         localStorage.setItem(GAME_CONFIG.localSaveKey,code);
         localStorage.setItem(GAME_CONFIG.localSaveMetaKey,
-          JSON.stringify({updatedAt:this.lastSavedAt,score:progressScore(decodeSave(code))}));
+          JSON.stringify({updatedAt:this.lastSavedAt,
+            userId:Account.user?Account.user.id:null,
+            score:progressScore(decodeSave(code))}));
         if(window.Account&&Account.onProgressChanged)Account.onProgressChanged(code);
       }
     }catch(e){}

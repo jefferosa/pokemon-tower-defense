@@ -12,11 +12,12 @@
    - O progresso fica na tabela public.game_saves (uma linha por usuário,
      RLS: cada um só lê/escreve a própria linha — ver supabase/setup.sql).
    - O autosave local continua como reserva da conta conectada.
-   Regra ao entrar (local x conta): vence o progresso MAIS AVANÇADO
-   (progressScore). Se o local estiver mais avançado, ele é enviado para a
-   conta; se o da conta estiver mais avançado, ele é carregado no jogo.
-   Nada é apagado silenciosamente: o save perdedor continua guardado
-   (localmente ou na conta) até o próximo salvamento do vencedor.
+   Regra ao entrar/enviar (2.40): local, memória e conta são
+   MESCLADOS (mergeSaveStates) — desbloqueio/nível/cópias nunca
+   rebaixam e recompensa resgatada não duplica. Antes de gravar, o
+   cliente relê a linha da conta e grava condicional ao
+   updated_at lido; se outro aparelho gravou no meio, mescla de
+   novo em vez de sobrescrever.
    Obs.: o botão "Continuar com Google" está desativado;
    signInWithGoogle fica guardado para reativar depois. */
 var Account = {
@@ -24,6 +25,9 @@ var Account = {
   user: null,
   syncTimer: null,
   lastCloudCode: null,
+  lastCloudUpdatedAt: null,
+  pushInFlight: false,
+  pendingPushCode: null,
   cloudReady: false, /* vira true depois da primeira leitura da conta */
   sessionChecked: false,
   profile: null, /* linha de public.profiles (username, display_name) */
@@ -105,6 +109,8 @@ var Account = {
       this.profile = null;
       this.profileChecked = false;
       this.lastCloudCode = null;
+      this.lastCloudUpdatedAt = null;
+      this.pendingPushCode = null;
       this.showAuthGate(this.sessionChecked ? "signin" : "checking");
     }
   },
@@ -112,44 +118,62 @@ var Account = {
   /* ---------- progresso na conta ---------- */
   loadCloudSave: function(){
     var self = this;
+    var userId = this.user && this.user.id;
     this.setStatus("Carregando o progresso da sua conta…");
     this.client.from("game_saves").select("save_code,score,updated_at")
-      .eq("user_id", this.user.id).maybeSingle()
+      .eq("user_id", userId).maybeSingle()
       .then(function(res){
+        if(!self.user || self.user.id !== userId) return;
         if(res.error){
+          /* Sem ler a conta, NÃO grava por cima dela: cloudReady
+             continua false e o envio fica bloqueado até reler. */
           self.setStatus("Não consegui ler o progresso da conta (" + res.error.message +
             "). Seu progresso local continua valendo.");
           if(window.maybeEnableAdmin) maybeEnableAdmin();
           return;
         }
-        var localCode = null;
-        try{ localCode = localStorage.getItem(GAME_CONFIG.localSaveKey); }catch(e){}
-        var localScore = progressScore(decodeSave(localCode));
+        var localCode = null, localMeta = {};
+        try{
+          localCode = localStorage.getItem(GAME_CONFIG.localSaveKey);
+          localMeta = JSON.parse(localStorage.getItem(
+            GAME_CONFIG.localSaveMetaKey) || "{}");
+        }catch(e){}
+        /* Save local de outra conta neste aparelho não entra na mescla. */
+        if(localMeta.userId && localMeta.userId !== userId) localCode = null;
         var cloud = res.data;
         self.cloudReady = true;
         if(cloud && cloud.save_code){
           self.lastCloudCode = cloud.save_code;
-          var cloudScore = (typeof cloud.score === "number")
-            ? cloud.score : progressScore(decodeSave(cloud.save_code));
-          if(cloudScore > localScore){
+          self.lastCloudUpdatedAt = cloud.updated_at || null;
+          var cloudTime = cloud.updated_at
+            ? Date.parse(cloud.updated_at) : 0;
+          /* Mescla em vez de escolher um vencedor: Genesect
+             liberado no servidor sobrevive ao cliente antigo, e o
+             progresso local ainda não enviado também. */
+          var mergedCode = localCode
+            ? mergeSaveCodes(localCode, cloud.save_code,
+                {aTime: localMeta.updatedAt, bTime: cloudTime})
+            : cloud.save_code;
+          try{
+            importSave(mergedCode);
+            SaveManager.lastCode = mergedCode;
+            var mergedState = decodeSave(mergedCode);
+            SaveManager.lastSavedAt = mergedState
+              ? (mergedState.savedAt|0) : Date.now();
             try{
-              importSave(cloud.save_code);
-              SaveManager.lastCode = cloud.save_code;
-              try{ localStorage.setItem(GAME_CONFIG.localSaveKey, cloud.save_code); }catch(e){}
-              renderMeta();
-              toast("☁️ Progresso carregado! Bem-vindo!");
+              localStorage.setItem(GAME_CONFIG.localSaveKey, mergedCode);
+              localStorage.setItem(GAME_CONFIG.localSaveMetaKey,
+                JSON.stringify({updatedAt: SaveManager.lastSavedAt,
+                  userId: userId, score: progressScore(mergedState)}));
             }catch(e){}
+            renderMeta();
+          }catch(e){}
+          if(mergedCode !== cloud.save_code){
+            self.pushCloudSave(mergedCode, true);
+            self.setStatus("Progresso deste aparelho e da conta mesclados e sincronizados.");
+          }else{
             self.setStatus("Progresso da conta carregado e sincronizado.");
-            if(window.maybeEnableAdmin) maybeEnableAdmin();
-            return;
           }
-          if(localScore > cloudScore){
-            self.pushCloudSave(exportSave(), true);
-            self.setStatus("Seu progresso deste aparelho era o mais avançado e foi enviado para a conta.");
-            if(window.maybeEnableAdmin) maybeEnableAdmin();
-            return;
-          }
-          self.setStatus("Progresso sincronizado com a conta.");
         }else{
           /* Conta nova, sem save: sobe o progresso atual do aparelho. */
           self.pushCloudSave(exportSave(), true);
@@ -166,26 +190,113 @@ var Account = {
     this.syncTimer = setTimeout(function(){ self.pushCloudSave(code); }, 2500);
   },
 
+  /* Envio seguro (2.40): relê a linha da conta, mescla o que vai
+     subir com o que está no servidor (ancestral = último código
+     conhecido da conta) e grava condicional ao updated_at lido.
+     Se outro aparelho gravou entre a leitura e a gravação, a
+     gravação condicional não pega nenhuma linha e o ciclo repete
+     mesclando de novo — nunca sobrescreve save mais novo. */
   pushCloudSave: function(code, immediate){
-    if(!this.user || !this.client) return;
-    if(window.ADMIN && ADMIN.enabled) return; /* teste ADM não grava na conta */
+    if(!this.user || !this.client) return Promise.resolve(false);
+    if(window.ADMIN && ADMIN.enabled) return Promise.resolve(false);
+    if(this.pushInFlight){
+      this.pendingPushCode = code;
+      return this.pushPromise || Promise.resolve(false);
+    }
     var self = this;
-    var row = {
-      user_id: this.user.id,
-      save_code: code,
-      score: progressScore(decodeSave(code)),
-      updated_at: new Date().toISOString()
+    var userId = this.user.id;
+    this.pushInFlight = true;
+    var attempt = function(outgoing, triesLeft){
+      return self.client.from("game_saves")
+        .select("save_code,score,updated_at")
+        .eq("user_id", userId).maybeSingle()
+        .then(function(res){
+          if(res.error) throw res.error;
+          var row = res.data;
+          var finalCode = outgoing;
+          if(row && row.save_code && row.save_code !== outgoing){
+            var ancestor = self.lastCloudCode
+              ? decodeSave(self.lastCloudCode) : null;
+            finalCode = mergeSaveCodes(outgoing, row.save_code, {
+              ancestor: ancestor,
+              aTime: (decodeSave(outgoing)||{}).savedAt,
+              bTime: row.updated_at ? Date.parse(row.updated_at) : 0
+            }) || outgoing;
+          }
+          if(row && finalCode === row.save_code){
+            self.lastCloudCode = row.save_code;
+            self.lastCloudUpdatedAt = row.updated_at || null;
+            return true;
+          }
+          var payload = {
+            user_id: userId,
+            save_code: finalCode,
+            score: progressScore(decodeSave(finalCode)),
+            updated_at: new Date().toISOString()
+          };
+          var write = row
+            ? self.client.from("game_saves").update(payload)
+                .eq("user_id", userId)
+                .eq("updated_at", row.updated_at)
+                .select("updated_at")
+            : self.client.from("game_saves").insert(payload)
+                .select("updated_at");
+          return write.then(function(wres){
+            if(wres.error){
+              /* Corrida na criação da linha: relê e mescla. */
+              if(triesLeft > 0) return attempt(finalCode, triesLeft - 1);
+              throw wres.error;
+            }
+            if(row && (!wres.data || !wres.data.length)){
+              /* Outro aparelho gravou no meio: mescla de novo. */
+              if(triesLeft > 0) return attempt(finalCode, triesLeft - 1);
+              return false;
+            }
+            self.lastCloudCode = finalCode;
+            self.lastCloudUpdatedAt = (wres.data && wres.data[0] &&
+              wres.data[0].updated_at) || payload.updated_at;
+            /* A mescla trouxe progresso do servidor: adota na
+               memória (fora de batalha) e na reserva local. */
+            if(finalCode !== outgoing && self.user &&
+               self.user.id === userId &&
+               !(window.ADMIN && ADMIN.enabled)){
+              try{
+                localStorage.setItem(GAME_CONFIG.localSaveKey, finalCode);
+                localStorage.setItem(GAME_CONFIG.localSaveMetaKey,
+                  JSON.stringify({updatedAt: Date.now(), userId: userId,
+                    score: payload.score}));
+              }catch(e){}
+              if(!(window.G && G.active && !G.over)){
+                try{
+                  importSave(finalCode);
+                  SaveManager.lastCode = finalCode;
+                  renderMeta();
+                }catch(e){}
+              }
+            }
+            if(!immediate && self.user && self.user.id === userId)
+              self.setStatus("Progresso salvo na conta ✓");
+            return true;
+          });
+        });
     };
-    this.client.from("game_saves").upsert(row, {onConflict: "user_id"})
-      .then(function(res){
-        if(res.error){
-          self.setStatus("Não consegui salvar na conta (" + res.error.message +
-            "). O autosave deste aparelho continua ativo.");
-        }else{
-          self.lastCloudCode = code;
-          if(!immediate) self.setStatus("Progresso salvo na conta ✓");
-        }
-      });
+    this.pushPromise = attempt(code, 3).then(function(ok){
+      self.pushInFlight = false;
+      var pending = self.pendingPushCode;
+      self.pendingPushCode = null;
+      if(pending && pending !== self.lastCloudCode)
+        return self.pushCloudSave(pending, immediate);
+      return ok;
+    }, function(err){
+      self.pushInFlight = false;
+      self.pendingPushCode = null;
+      if(self.user && self.user.id === userId)
+        self.setStatus("Não consegui salvar na conta (" +
+          ((err && err.message) || err) +
+          "). O autosave deste aparelho continua ativo.");
+      return false;
+    });
+    return this.pushPromise;
   },
 
   /* ---------- nome de usuário / nome da conta ---------- */
@@ -496,8 +607,12 @@ var Account = {
     if(window.adminRestoreIfNeeded) adminRestoreIfNeeded();
     /* Garante o último progresso na conta antes de sair. */
     SaveManager.persistLocal();
-    this.pushCloudSave(exportSave(), true);
-    this.client.auth.signOut().then(function(){
+    var doSignOut = function(){ return self.client.auth.signOut(); };
+    /* Espera o envio mesclado terminar antes de sair, para o
+       último progresso não ficar só neste aparelho. */
+    Promise.race([this.pushCloudSave(exportSave(), true),
+      new Promise(function(resolve){ setTimeout(resolve, 5000); })])
+      .then(doSignOut, doSignOut).then(function(){
       toast("Você saiu da conta.");
       /* onAuthStateChange volta para a tela de login. */
     });

@@ -4181,3 +4181,27 @@ almas (6 casos) e mapas idle/ataque/cor das 5 chaves; sprites
 conferidas lado a lado a partir das folhas. Teste pendente dele:
 cercar o Moltres de talento máximo e juntar 20 almas (15 com
 talento) no aparelho.
+
+## 2.44 — Clicar e arrastar para rolar (PC)
+
+Pedido de Jefferson (30/12/2026): "Podia deixar clicar e arrastar
+para dar os scrol tbm".
+
+- Qualquer área com rolagem rola arrastando com o mouse (Loja/
+  Baús, Evento, Cartas, detalhe, modais e faixas laterais),
+  com inércia ao soltar e encadeamento: faixa lateral no fim
+  passa o restante para a tela. Cursor de mão nas áreas que
+  rolam, mão fechada arrastando.
+- Só mouse/caneta: toque segue a rolagem nativa do celular.
+  Arrasto de verdade (limiar de 6px) engole só o clique do
+  soltar — não compra nem abre carta sem querer; clique curto
+  continua clicando. Campos de digitar, canvas da batalha e a
+  barra de rolagem nativa ficam fora.
+
+Atualização obrigatória 2.44, contentVersion 145 (35× ?v=145),
+sem APK novo nem SQL novo. Verificação: sintaxe de todos os JS;
+simulação com DOM falso, 14 checagens (clique curto clica e não
+rola, arrasto rola e engole só o clique do soltar, toque não é
+interceptado, faixa lateral encadeia, limites e botão direito).
+Teste pendente dele: arrastar para rolar Loja/Evento/Cartas no PC
+e clicar em comprar/carta sem arrastar.

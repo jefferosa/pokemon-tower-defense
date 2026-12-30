@@ -5,9 +5,12 @@
      contínuo nesse relógio, com HP,
      velocidade e composição determinados pelo minuto da partida
      e pela arena — iguais dos dois lados no mesmo instante
-     (seed compartilhada). Matar rápido NÃO acelera a dificuldade
-     de quem mata nem adianta a próxima leva; quem não dá conta
-     acumula monstros, vaza corações e perde primeiro. Não há
+     (seed compartilhada). Por baixo dos panos há ondas ocultas
+     COMPARTILHADAS (2.30): quem mata mais rápido puxa a próxima
+     onda para os DOIS — o rival que ainda não limpou recebe os
+     monstros restantes da onda anterior e os da nova nascendo
+     juntos, sem vantagem por matar devagar; quem avançou nunca
+     é castigado sozinho com monstros mais fortes. Não há
      contagem de ondas no PvP: existe um único agendador de fluxo
      da partida (spawnIndex interno e invisível), o mesmo para os
      dois tabuleiros. Monstro que
@@ -134,6 +137,40 @@ function pvpSpawnRate(timeline){
 function pvpSpawnInterval(timeline){
   return 1/pvpSpawnRate(timeline);
 }
+/* Onda oculta compartilhada (2.30, Jefferson: matar mais rápido
+   não pode castigar quem mata — as ondas avançam junto para os
+   dois e o rival recebe as duas ondas nascendo juntas). Por
+   fora continua fluxo contínuo: sem contador, texto ou pausa.
+   Por baixo, cada monstro do fluxo nasce marcado com a onda
+   atual (a mesma nos dois tabuleiros). A onda avança quando um
+   lado mata `pvpWaveKillTarget` monstros DELA — ou pelo relógio,
+   se os dois forem lentos (duração nominal da onda). Ao avançar,
+   os próximos monstros dos DOIS lados já nascem da onda nova,
+   mais fortes (força do instante nominal dela), enquanto os
+   restantes da anterior continuam no tabuleiro de quem não
+   limpou: pressão acumulada para o lado lento, nunca castigo
+   solo para o lado rápido. */
+var PVP_WAVE_MAX_LEAD_S=20; /* teto do adiantamento da onda */
+function pvpWaveDuration(nominalAt){
+  nominalAt=Math.max(0,nominalAt||0);
+  return nominalAt>=240?9:nominalAt>=120?10:nominalAt>=60?11:12.5;
+}
+function pvpWaveKillTarget(nominalAt){
+  var spawnsPerWave=pvpSpawnRate(nominalAt)*pvpWaveDuration(nominalAt);
+  return Math.max(5,Math.ceil(spawnsPerWave*0.75));
+}
+/* Instante nominal da próxima onda, com teto de adiantamento
+   sobre o relógio real (puxar muito rápido não dispara a força
+   sem limite; o relógio/chefe alcança). */
+function pvpNextWaveNominal(nominalAt,timeline){
+  var next=(nominalAt||0)+pvpWaveDuration(nominalAt);
+  return Math.min(next,(timeline||0)+PVP_WAVE_MAX_LEAD_S);
+}
+/* Força do monstro que nasce agora: instante nominal da onda
+   atual + o tempo já decorrido nela, nunca atrás do relógio. */
+function pvpWaveEffAt(at,waveNominalAt,waveStartedAt){
+  return Math.max(at,(waveNominalAt||0)+Math.max(0,at-(waveStartedAt||0)));
+}
 /* Monstro nº `index` do fluxo (contador interno único da
    partida, invisível ao jogador), nascendo no instante
    `timeline`: especificação idêntica nos dois lados
@@ -180,7 +217,7 @@ function pvpSpawnSpecs(index,seed,arenaN,timeline){
 }
 /* Primeiro monstro do fluxo logo no começo; depois o intervalo
    curto de pvpSpawnInterval mantém o fluxo sem parar até o
-   chefe do minuto — limpar rápido não adianta nada. */
+   chefe do minuto — limpar rápido puxa a onda dos dois. */
 var PVP_FIRST_SPAWN_AT=1.5;
 /* Monstro de pressão: nasce no tabuleiro de quem recebe o
    vazamento, com força do minuto atual e da arena única da
@@ -942,6 +979,7 @@ BotSim.prototype.addEnemy=function(spec,dist){
   var e={type:spec.type,name:spec.name,dex:spec.dex,kind:spec.kind,
     hp:spec.hp,maxHp:spec.hp,speed:spec.speed,reward:spec.reward,leak:spec.leak,
     size:spec.size,dist:dist||0,x:0,y:0,wob:rand(0,6.28),flash:0,
+    pvpWave:spec.pvpWave||0,
     slowUntil:0,slowFactor:1,stunUntil:0,dots:[],dead:false};
   initFrostEnemy(e);
   if(spec.guardian){
@@ -1527,6 +1565,8 @@ BotSim.prototype.damage=function(e,amount,atkType,opts){
   e.hp-=dealt;
   if(e.hp<=0){
     e.dead=true; this.kills++;
+    if(!this.coopUnified&&e.pvpWave&&this.cb&&this.cb.onWaveKill)
+      this.cb.onWaveKill(e);
     if(this.coopUnified&&window.COOP&&COOP.coopBossDeath)
       COOP.coopBossDeath(e);
     if(this.time<(e.heroFlaskMarkUntil||0)&&(e.heroFlaskManaInc||0)>0)
@@ -1717,6 +1757,7 @@ BotSim.prototype.step=function(dt){
       this.totalDamage+=Math.min(Math.max(e.hp,0),dotDmg);
       e.hp-=dotDmg;
       if(e.hp<=0){e.dead=true;this.kills++;
+        if(e.pvpWave&&this.cb&&this.cb.onWaveKill)this.cb.onWaveKill(e);
         this.gainMana(e.reward+Math.round(e.reward*
           ((this.hero.equip&&this.hero.equip.killMana)||0)));break;}
     }
@@ -2110,8 +2151,8 @@ BotSim.prototype.step=function(dt){
     this.bossResolved=true;
     if(this.cb.onBossResolved)this.cb.onBossResolved(this.bossN);
   }
-  /* Sem bônus nem adiantamento por limpar o campo: a próxima
-     leva nasce no horário do relógio, igual para os dois. */
+  /* Matar rápido puxa a onda oculta dos dois (ver PVP.advanceWave):
+     o bot conta os abates da onda igual ao jogador. */
 };
 
 /* ================= PVP (online + bot) ================= */
@@ -2132,6 +2173,9 @@ var PVP={
      leva (invisível) e uma arena — iguais dos dois lados. */
   timeline:0, spawnIndex:0, nextSpawnAt:PVP_FIRST_SPAWN_AT,
   recentSpawns:[], matchArena:1,
+  /* Onda oculta compartilhada: mesma nos dois lados. */
+  waveN:1, waveNominalAt:0, waveStartedAt:0,
+  localWaveKills:0, botWaveKills:0,
   bossGate:null, pendingOppBossDone:{}, pendingPressure:[],
 
   profile:function(){
@@ -2595,6 +2639,11 @@ var PVP={
          pulada nem duplicada, e a força nunca diverge. */
       if(!self.isHost&&self.state==="playing"&&G&&!G.over)
         self.syncToHost(self.oppState);
+      /* Onda puxada pelo oponente (snapshot): vale também para o
+         anfitrião — quem matou mais rápido puxa para os dois. */
+      if(self.state==="playing"&&G&&!G.over&&self.oppState&&
+         typeof self.oppState.waveN==="number")
+        self.adoptWave(self.oppState.waveN,self.oppState.waveNominalAt);
       /* Snapshot também sincroniza a espera: se o oponente já
          resolveu o chefe dele, registro mesmo sem o evento. */
       var og=self.oppState&&self.oppState.bossGate;
@@ -2618,6 +2667,15 @@ var PVP={
       var p=msg&&msg.payload; if(!p)return;
       self.lastOppSeen=Date.now();
       if(self.state==="playing"&&G&&!G.over)self.markOppBossDone(p.n);
+    });
+    ch.on("broadcast",{event:"waveadvance"},function(msg){
+      /* O rival matou mais rápido e puxou a onda: adoto a onda
+         nova — meus próximos monstros nascem dela, junto com os
+         restantes da anterior que ainda estão no meu campo. */
+      var p=msg&&msg.payload; if(!p)return;
+      self.lastOppSeen=Date.now();
+      if(self.state==="playing"&&G&&!G.over)
+        self.adoptWave(p.waveN,p.waveNominalAt);
     });
     ch.on("broadcast",{event:"bossresume"},function(msg){
       var p=msg&&msg.payload; if(!p)return;
@@ -2802,6 +2860,8 @@ var PVP={
     this.bossN=0; this.nextBossAt=PVP_BOSS_FIRST_AT_S;
     this.timeline=0; this.spawnIndex=0;
     this.nextSpawnAt=PVP_FIRST_SPAWN_AT; this.recentSpawns=[];
+    this.waveN=1; this.waveNominalAt=0; this.waveStartedAt=0;
+    this.localWaveKills=0; this.botWaveKills=0;
     if(this.isBot)this.matchArena=currentArena().n;
     /* Online: matchArena (menor das duas arenas) já foi definida
        no pareamento — não sobrescrever com a arena de um lado só. */
@@ -2822,6 +2882,9 @@ var PVP={
         },
         onBossResolved:function(n){
           if(self.state==="playing"&&G&&!G.over)self.markOppBossDone(n);
+        },
+        onWaveKill:function(e){
+          if(self.state==="playing"&&G&&!G.over)self.onBotWaveKill(e);
         },
         onGuardian:function(opts){
           if(self.state!=="playing"||!G||G.over)return false;
@@ -2872,7 +2935,8 @@ var PVP={
      (invocações/fusões), monstros, níveis de carta, herói e corações. */
   /* Guardião Ígneo do Sacrifício: nasce no campo do oponente. */
   guardianHp:function(swift,power){
-    return pvpBaseHpAtTime(this.timeline,this.matchArena)*
+    return pvpBaseHpAtTime(Math.max(this.timeline,this.waveNominalAt),
+      this.matchArena)*
       (swift?4.5:6)*(power||1);
   },
   sendGuardian:function(count,swift){
@@ -3002,8 +3066,10 @@ var PVP={
       damage:Math.round(G.totalDamage),mana:Math.floor(G.mana),
       bossN:this.bossN,timeline:Math.round(this.timeline*100)/100,
       spawnIndex:this.spawnIndex,
+      waveN:this.waveN,
+      waveNominalAt:Math.round(this.waveNominalAt*100)/100,
       nextSpawnAt:Math.round(this.nextSpawnAt*100)/100,
-      recentSpawns:this.recentSpawns.slice(-6),
+      recentSpawns:this.recentSpawns.slice(-12),
       matchArena:this.matchArena,
       nextBossIn:Math.max(0,this.nextBossAt-this.timeline),
       aliveMonsters:countAliveMonsters(G.enemies),
@@ -3110,41 +3176,115 @@ var PVP={
      arena única da partida), cópias separadas por lado. Contra
      bot, jogador e bot recebem juntos; online, cada cliente
      entrega a sua cópia e o convidado confere pelo anfitrião. */
-  deliverSpawn:function(index,at){
-    var specs=pvpSpawnSpecs(index,this.seed,this.matchArena,at);
-    specs.forEach(function(sp){G.spawnQueue.push(Object.assign({},sp));});
+  deliverSpawn:function(index,at,effAt,waveN){
+    if(typeof effAt!=="number")effAt=at;
+    if(typeof waveN!=="number")waveN=this.waveN;
+    var specs=pvpSpawnSpecs(index,this.seed,this.matchArena,effAt);
+    specs.forEach(function(sp){
+      sp.pvpWave=waveN;
+      G.spawnQueue.push(Object.assign({},sp));
+    });
     if(this.isBot&&this.bot)this.bot.receiveSpawn(specs);
-    G.themePhase=Math.floor(at/60)%PHASES.length;
+    G.themePhase=Math.floor(effAt/60)%PHASES.length;
     /* Sem som de onda: o fluxo é contínuo, nada transparece. */
   },
-  /* Avança o agendador até o relógio atual, entregando TODAS as
-     levas vencidas (lag não pula leva nem adianta ninguém). */
+  /* Avança a onda oculta compartilhada: os próximos monstros
+     dos DOIS lados nascem da onda nova, mais forte; quem ainda
+     tem monstros da anterior fica com as duas ondas juntas no
+     campo. Online, avisa o rival na hora (e o snapshot reforça). */
+  advanceWave:function(){
+    if(this.state!=="playing"||!G||G.over||this.bossGate)return false;
+    this.waveNominalAt=pvpNextWaveNominal(this.waveNominalAt,this.timeline);
+    this.waveN++;
+    this.waveStartedAt=this.timeline;
+    this.localWaveKills=0; this.botWaveKills=0;
+    if(!this.isBot&&this.matchChannel){
+      try{
+        this.matchChannel.send({type:"broadcast",event:"waveadvance",
+          payload:{waveN:this.waveN,waveNominalAt:this.waveNominalAt}});
+      }catch(e){}
+    }
+    this.broadcastState();
+    return true;
+  },
+  /* Adota a onda puxada pelo oponente (online): mesma onda,
+     mesmo instante nominal; meus abates da onda recomeçam e os
+     monstros restantes da onda anterior continuam no campo. */
+  adoptWave:function(waveN,waveNominalAt){
+    if(typeof waveN!=="number"||waveN<=this.waveN)return false;
+    if(this.state!=="playing"||!G||G.over)return false;
+    var nominal=this.waveNominalAt;
+    while(this.waveN<waveN){
+      nominal=pvpNextWaveNominal(nominal,this.timeline);
+      this.waveN++;
+    }
+    if(typeof waveNominalAt==="number")
+      nominal=Math.max(nominal,Math.min(waveNominalAt,
+        this.timeline+PVP_WAVE_MAX_LEAD_S));
+    this.waveNominalAt=nominal;
+    this.waveStartedAt=this.timeline;
+    this.localWaveKills=0; this.botWaveKills=0;
+    return true;
+  },
+  /* Abate meu de monstro da onda atual: atingiu a meta, puxo a
+     próxima onda para os dois. Pressão/guardião/chefe/mini-chefe
+     não contam — só o fluxo da onda. */
+  onLocalWaveKill:function(e){
+    if(this.state!=="playing"||!G||G.over||this.bossGate)return;
+    if(!e||e.pvpWave!==this.waveN||e.guardian||
+       e.kind==="boss"||e.kind==="miniboss")return;
+    this.localWaveKills++;
+    if(this.localWaveKills>=pvpWaveKillTarget(this.waveNominalAt))
+      this.advanceWave();
+  },
+  /* Abate do bot, mesma regra: se ele matar mais rápido, ele
+     puxa a onda e o jogador recebe a onda nova junto com os
+     restantes da anterior. */
+  onBotWaveKill:function(e){
+    if(this.state!=="playing"||!G||G.over||this.bossGate)return;
+    if(!e||e.pvpWave!==this.waveN||e.guardian||
+       e.kind==="boss"||e.kind==="miniboss")return;
+    this.botWaveKills++;
+    if(this.botWaveKills>=pvpWaveKillTarget(this.waveNominalAt))
+      this.advanceWave();
+  },
+  /* Avança o agendador até o relógio atual, entregando TODOS os
+     monstros vencidos (lag não pula monstro nem adianta ninguém).
+     Se os dois forem lentos, a onda avança pelo relógio ao fim
+     da duração nominal — o fluxo nunca para. */
   schedulerTick:function(){
     if(this.bossGate)return; /* chefe/espera: relógio congelado */
+    if(this.timeline-this.waveStartedAt>=pvpWaveDuration(this.waveNominalAt))
+      this.advanceWave();
     var guard=0;
     while(this.timeline>=this.nextSpawnAt&&guard++<60){
       var at=this.nextSpawnAt;
+      var effAt=pvpWaveEffAt(at,this.waveNominalAt,this.waveStartedAt);
       this.spawnIndex++;
-      this.recentSpawns.push({i:this.spawnIndex,at:Math.round(at*100)/100});
-      if(this.recentSpawns.length>8)this.recentSpawns.shift();
-      this.deliverSpawn(this.spawnIndex,at);
-      this.nextSpawnAt=at+pvpSpawnInterval(at);
+      this.recentSpawns.push({i:this.spawnIndex,at:Math.round(at*100)/100,
+        eff:Math.round(effAt*100)/100,wave:this.waveN});
+      if(this.recentSpawns.length>16)this.recentSpawns.shift();
+      this.deliverSpawn(this.spawnIndex,at,effAt,this.waveN);
+      this.nextSpawnAt=at+pvpSpawnInterval(effAt);
     }
   },
-  /* Convidado online: entrega as levas que o anfitrião já
-     entregou e eu ainda não, com o horário agendado de cada uma
-     (mesmas especificações), sem duplicar as que já nasceram. */
+  /* Convidado online: entrega os monstros que o anfitrião já
+     entregou e eu ainda não, com horário/força/onda de cada um
+     (mesmas especificações), sem duplicar os que já nasceram. */
   catchUpSpawns:function(hostIndex,recent){
     if(!G||G.over||hostIndex<=this.spawnIndex)return;
     var byIndex={};
-    (recent||[]).forEach(function(r){if(r&&r.i)byIndex[r.i]=r.at;});
+    (recent||[]).forEach(function(r){if(r&&r.i)byIndex[r.i]=r;});
     while(this.spawnIndex<hostIndex){
       this.spawnIndex++;
-      var at=byIndex[this.spawnIndex];
-      if(typeof at!=="number")at=this.timeline;
-      this.recentSpawns.push({i:this.spawnIndex,at:at});
-      if(this.recentSpawns.length>8)this.recentSpawns.shift();
-      this.deliverSpawn(this.spawnIndex,at);
+      var r=byIndex[this.spawnIndex]||{};
+      var at=typeof r.at==="number"?r.at:this.timeline;
+      var effAt=typeof r.eff==="number"?r.eff:
+        pvpWaveEffAt(at,this.waveNominalAt,this.waveStartedAt);
+      var waveN=typeof r.wave==="number"?r.wave:this.waveN;
+      this.recentSpawns.push({i:this.spawnIndex,at:at,eff:effAt,wave:waveN});
+      if(this.recentSpawns.length>16)this.recentSpawns.shift();
+      this.deliverSpawn(this.spawnIndex,at,effAt,waveN);
     }
   },
   /* Convidado online adota o relógio/agendador do anfitrião. */
@@ -3153,6 +3293,7 @@ var PVP={
     if(typeof st.matchArena==="number")this.matchArena=st.matchArena;
     /* Anfitrião já está no chefe e eu ainda não: nasce o meu com
        o relógio dele (sem esperar fallback nem adiantar leva). */
+    if(typeof st.waveN==="number")this.adoptWave(st.waveN,st.waveNominalAt);
     if(typeof st.bossN==="number"&&st.bossN>this.bossN&&!this.bossGate){
       if(typeof st.spawnIndex==="number")
         this.catchUpSpawns(st.spawnIndex,st.recentSpawns);
@@ -3259,7 +3400,7 @@ var PVP={
      leva extra nem adianta o relógio de ninguém. */
   receivePressureForMe:function(kind){
     if(!G||G.over)return;
-    var spec=pvpPressureSpec(kind,this.timeline,this.matchArena);
+    var spec=pvpPressureSpec(kind,Math.max(this.timeline,this.waveNominalAt),this.matchArena);
     if(this.bossGate){
       this.pendingPressure.push(spec);
       return;
@@ -3307,6 +3448,12 @@ var PVP={
     if(!gate||!gate.localDone||!gate.oppDone||!G||G.over)return false;
     var n=gate.n;
     this.bossGate=null;
+    /* Depois do chefe, onda nova para os dois, sem adiantamento
+       acumulado: força pelo relógio real da retomada. */
+    this.waveN++;
+    this.waveNominalAt=Math.max(this.waveNominalAt,this.timeline);
+    this.waveStartedAt=this.timeline;
+    this.localWaveKills=0; this.botWaveKills=0;
     this.nextBossAt=this.timeline+PVP_BOSS_INTERVAL_S;
     this.nextSpawnAt=this.timeline+0.8; /* fluxo retoma logo após o chefe */
     if(!this.isBot&&this.isHost&&this.matchChannel){
@@ -3353,7 +3500,7 @@ var PVP={
           try{
             this.matchChannel.send({type:"broadcast",event:"boss",
               payload:{n:hn,timeline:this.timeline,
-                spawnIndex:this.spawnIndex,recentSpawns:this.recentSpawns.slice(-6)}});
+                spawnIndex:this.spawnIndex,recentSpawns:this.recentSpawns.slice(-12)}});
           }catch(e){}
         }
         this.spawnBossForMe(hn);
@@ -3368,10 +3515,10 @@ var PVP={
   },
   tick:function(dt){
     if(this.state!=="playing"||!G||G.over)return;
-    /* Relógio da partida: anda só fora do chefe/espera e dispara
-       as levas agendadas nos horários fixos — igual dos dois
-       lados, sem adiantar por limpar o campo e sem acumular
-       leva para despejar depois do chefe. */
+    /* Relógio da partida: anda só fora do chefe/espera e mantém
+       o fluxo contínuo igual dos dois lados. Matar mais rápido
+       puxa a onda oculta dos dois (advanceWave); matar devagar
+       acumula as duas ondas no próprio campo. */
     if(!this.bossGate){
       this.timeline+=dt;
       this.schedulerTick();

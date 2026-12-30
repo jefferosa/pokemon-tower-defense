@@ -544,7 +544,7 @@ function spawnEnemy(spec){
   var e={
     type:spec.type,name:spec.name,dex:spec.dex,kind:spec.kind,hp:spec.hp,maxHp:spec.hp,speed:spec.speed,
     reward:spec.reward,leak:spec.leak,size:spec.size,dist:spec.dist||0,x:0,y:0,
-    side:spec.side||"player",
+    side:spec.side||"player",pvpWave:spec.pvpWave||0,
     slowUntil:0,slowFactor:1,stunUntil:0,vulnUntil:0,vulnStacks:0,vulnRate:0.08,dots:[],wob:rand(0,6.28),flash:0,dead:false
   };
   initFrostEnemy(e);
@@ -4589,6 +4589,10 @@ function killEnemy(e){
     minibossOnDeath(burnSide,e,G.time);
   }
   G.kills++;
+  /* PvP: abate da onda oculta compartilhada — matar mais rápido
+     puxa a próxima onda para os dois lados (js/pvp.js). */
+  if(G.mode==="pvp"&&e.pvpWave&&window.PVP&&PVP.onLocalWaveKill)
+    PVP.onLocalWaveKill(e);
   if(G.time<(e.heroFlaskMarkUntil||0)&&(e.heroFlaskManaInc||0)>0)
     e.reward=Math.round(e.reward*(1+e.heroFlaskManaInc));
   var manaSplit=null;
@@ -5496,9 +5500,9 @@ function update(dt){
     var fl=G.floats[f]; fl.life-=dt*0.8; fl.y-=34*dt;
     if(fl.life<=0)G.floats.splice(f,1);
   }
-  /* PvP é POR TEMPO: limpar o campo não acelera nada nem paga
-     bônus de onda — a próxima leva nasce no relógio da partida
-     (js/pvp.js), igual dos dois lados. */
+  /* PvP é POR TEMPO com fluxo contínuo: sem bônus de onda aqui;
+     quem mata mais rápido puxa a onda oculta dos dois lados
+     (js/pvp.js), e o rival recebe as duas ondas juntas. */
   if(G.mode!=="pvp"&&G.mode!=="coop"&&G.waveActive&&!G.spawnQueue.length&&!G.enemies.length&&!G.over&&!pvpBossGate){
     G.waveActive=false;
     G.wavesSurvived=G.wave;

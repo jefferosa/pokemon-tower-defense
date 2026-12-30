@@ -1,14 +1,14 @@
 /* Modo PvP online ranqueado + bot de reserva + PvP amistoso
    entre amigos (desafio pela lista de amigos, sem troféus).
    - Formato: PvP POR TEMPO, não por onda. Os dois tabuleiros
-     seguem o MESMO relógio de partida (timeline): as levas de
-     monstros nascem em horários fixos desse relógio, com HP,
+     seguem o MESMO relógio de partida (timeline): os monstros nascem em fluxo
+     contínuo nesse relógio, com HP,
      velocidade e composição determinados pelo minuto da partida
      e pela arena — iguais dos dois lados no mesmo instante
      (seed compartilhada). Matar rápido NÃO acelera a dificuldade
      de quem mata nem adianta a próxima leva; quem não dá conta
      acumula monstros, vaza corações e perde primeiro. Não há
-     contagem de ondas no PvP: existe um único agendador de levas
+     contagem de ondas no PvP: existe um único agendador de fluxo
      da partida (spawnIndex interno e invisível), o mesmo para os
      dois tabuleiros. Monstro que
      passa tira coração e vira um monstro de pressão extra no
@@ -118,16 +118,31 @@ function pvpBaseHpAtTime(timeline,arenaN){
   if(t>600)mul*=Math.pow(1.12,(t-600)/10); /* Death Wave */
   return 780*(1+(arenaPowerLevel(arenaN||1)-1)*0.32)*mul;
 }
-/* Leva agendada nº `index` (contador interno único da partida,
-   invisível ao jogador), nascendo no instante `timeline`:
-   especificações idênticas nos dois lados (seed+índice), com HP/
-   velocidade/composição do minuto da partida e da arena única
-   da partida. */
+/* Fluxo contínuo do PvP (2.28, Jefferson: "nunca para de vir
+   monstros até chegar o chefe, mesmo que por baixo dos panos
+   sejam ondas não deixa transparecer"): UM monstro por vez, em
+   intervalo curto e constante, sem pausa/respiro entre grupos,
+   sem contador de onda e sem som de onda. A taxa (monstros/s)
+   preserva a pressão antiga das levas — mesma quantidade e
+   mesma força nos dois lados no mesmo minuto (seed+índice). */
+function pvpSpawnRate(timeline){
+  timeline=Math.max(0,timeline||0);
+  var oldCount=Math.min(26,11+Math.floor(timeline/40));
+  var oldInterval=timeline>=240?9:timeline>=120?10:timeline>=60?11:12.5;
+  return oldCount/oldInterval; /* monstros por segundo */
+}
+function pvpSpawnInterval(timeline){
+  return 1/pvpSpawnRate(timeline);
+}
+/* Monstro nº `index` do fluxo (contador interno único da
+   partida, invisível ao jogador), nascendo no instante
+   `timeline`: especificação idêntica nos dois lados
+   (seed+índice), com HP/velocidade/composição do minuto da
+   partida e da arena única da partida. */
 function pvpSpawnSpecs(index,seed,arenaN,timeline){
   timeline=Math.max(0,timeline||0);
   var rng=mulberry32((seed^Math.imul(index,2654435761))>>>0);
   var types=pvpTypesAtTime(timeline), baseHp=pvpBaseHpAtTime(timeline,arenaN);
-  var count=Math.min(26,11+Math.floor(timeline/40));
   var specs=[];
   var make=function(type,mon,kind,hp){
     /* Velocidade sobe tarde (2.20): +1/min após o minuto 10,
@@ -142,38 +157,31 @@ function pvpSpawnSpecs(index,seed,arenaN,timeline){
     return {type:type,name:mon.name,dex:mon.dex,kind:kind,
       hp:hp*(0.9+rng()*0.2),speed:speed,reward:reward,leak:leak,size:size};
   };
-  for(var i=0;i<count;i++){
-    var roll=rng(), kind="normal";
-    var fastChance=timeline>=25?Math.min(0.32,0.14+timeline/600):0;
-    var tankChance=timeline>=45?Math.min(0.28,0.08+timeline/700):0;
-    if(roll<fastChance)kind="fast";
-    else if(roll>1-tankChance)kind="tank";
-    var type=types[Math.floor(rng()*types.length)];
-    var pool=ENEMIES[type];
-    specs.push(make(type,pool[Math.floor(rng()*pool.length)],kind,baseHp));
-  }
-  /* Mini-chefe nas levas normais (2.03) a partir de 2:30, junto
-     dos monstros e idêntico dos dois lados; não conta como o
-     chefe do minuto e não entra na absorção dele. */
-  if(timeline>=150&&typeof coopMinibossSpec==="function"){
+  var roll=rng(), kind="normal";
+  var fastChance=timeline>=25?Math.min(0.32,0.14+timeline/600):0;
+  var tankChance=timeline>=45?Math.min(0.28,0.08+timeline/700):0;
+  if(roll<fastChance)kind="fast";
+  else if(roll>1-tankChance)kind="tank";
+  var type=types[Math.floor(rng()*types.length)];
+  var pool=ENEMIES[type];
+  specs.push(make(type,pool[Math.floor(rng()*pool.length)],kind,baseHp));
+  /* Mini-chefe misturado no fluxo (2.03) a partir de 2:30: um a
+     cada 16 monstros (~a cada 10s, como antes), idêntico dos
+     dois lados pelo índice; não conta como o chefe do minuto
+     e não entra na absorção dele. */
+  if(timeline>=150&&index%16===0&&typeof coopMinibossSpec==="function"){
     var mini=coopMinibossSpec(index,ENEMY_HP_MUL.miniboss,baseHp,1.15,pvpManaProgress(timeline));
     mini.hp*=0.9+rng()*0.2;
-    specs.splice(Math.floor(specs.length/2),0,mini);
+    specs.push(mini);
   }
   /* Sem chefe na leva: no PvP o chefe nasce pelo relógio, a cada
      1 minuto nos dois tabuleiros (js/pvp-bosses.js). */
   return specs;
 }
-/* Agenda das levas no relógio da partida: a primeira aos 3s e as
-   seguintes em intervalos fixos que apertam com o minuto —
-   limpar rápido não adianta nenhuma delas. */
-var PVP_FIRST_SPAWN_AT=3;
-function pvpSpawnInterval(timeline){
-  if(timeline>=240)return 9;
-  if(timeline>=120)return 10;
-  if(timeline>=60)return 11;
-  return 12.5;
-}
+/* Primeiro monstro do fluxo logo no começo; depois o intervalo
+   curto de pvpSpawnInterval mantém o fluxo sem parar até o
+   chefe do minuto — limpar rápido não adianta nada. */
+var PVP_FIRST_SPAWN_AT=1.5;
 /* Monstro de pressão: nasce no tabuleiro de quem recebe o
    vazamento, com força do minuto atual e da arena única da
    partida, e tamanho moderado — o coração perdido já é a punição
@@ -3107,14 +3115,14 @@ var PVP={
     specs.forEach(function(sp){G.spawnQueue.push(Object.assign({},sp));});
     if(this.isBot&&this.bot)this.bot.receiveSpawn(specs);
     G.themePhase=Math.floor(at/60)%PHASES.length;
-    sfx("wave");
+    /* Sem som de onda: o fluxo é contínuo, nada transparece. */
   },
   /* Avança o agendador até o relógio atual, entregando TODAS as
      levas vencidas (lag não pula leva nem adianta ninguém). */
   schedulerTick:function(){
     if(this.bossGate)return; /* chefe/espera: relógio congelado */
     var guard=0;
-    while(this.timeline>=this.nextSpawnAt&&guard++<12){
+    while(this.timeline>=this.nextSpawnAt&&guard++<60){
       var at=this.nextSpawnAt;
       this.spawnIndex++;
       this.recentSpawns.push({i:this.spawnIndex,at:Math.round(at*100)/100});
@@ -3300,7 +3308,7 @@ var PVP={
     var n=gate.n;
     this.bossGate=null;
     this.nextBossAt=this.timeline+PVP_BOSS_INTERVAL_S;
-    this.nextSpawnAt=this.timeline+1.5;
+    this.nextSpawnAt=this.timeline+0.8; /* fluxo retoma logo após o chefe */
     if(!this.isBot&&this.isHost&&this.matchChannel){
       try{
         this.matchChannel.send({type:"broadcast",event:"bossresume",

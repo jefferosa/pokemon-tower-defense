@@ -468,14 +468,25 @@ function startWave(){
   var p=PHASES[G.phase];
   if(G.wave>=p.waves)return;
   G.wave++; G.waveActive=true; G.spawnTimer=0;
-  var isBossWave = G.wave===p.waves;
+  var bossEntry=campaignBossAtWave(G.phase,G.wave);
+  var isBossWave = !!bossEntry; /* 2.28: pode ter mais de um chefe */
   /* 2.25: fases novas trazem countMul/speedMul/miniCount/bossMul;
      fases antigas usam 1 (comportamento idêntico ao de antes). */
-  var count = Math.round((isBossWave ? 6+G.wave : 7+G.wave*2)*(p.countMul||1));
+  /* 2.28: fases longas (até 30 ondas) espalham a MESMA subida de
+     dificuldade por mais ondas: a "onda efetiva" mapeia o
+     progresso da fase para a curva antiga (teto ~18), então a
+     última onda continua no mesmo patamar de HP/quantidade de
+     antes e a fase só fica mais longa, não impossível. A
+     quantidade por onda encolhe nas fases longas para a duração
+     total não explodir. */
+  var effWave=1+(G.wave-1)*Math.min(1,17/Math.max(1,p.waves-1));
+  var countScale=Math.min(1,16/p.waves);
+  var count = Math.max(6,Math.round((isBossWave ? 6+effWave : 7+effWave*2)*
+    (p.countMul||1)*countScale));
   /* HP do comum por onda em degraus (2.20): suave nas ondas
      1–2, acelera da 3 e mais da 6, vezes o multiplicador da
      fase — sem o crescimento linear antigo. */
-  var baseHp = 760*hpCurveMul(Math.max(0,G.wave-1),
+  var baseHp = 760*hpCurveMul(Math.max(0,effWave-1),
     [[2,1.12],[5,1.22],[Infinity,1.30]]) * p.hpMul;
   G.spawnQueue=[];
   for(var i=0;i<count;i++){
@@ -492,8 +503,9 @@ function startWave(){
      da fase. Um por onda a partir da onda 4; fases novas (2.25)
      sobem para 2–3 nas ondas finais (miniCount/miniFrom). O fator
      de HP tem teto para não explodir nas fases 20+. */
-  if(G.wave>=(p.miniFrom||4)&&typeof coopMinibossSpec==="function"){
-    var miniN=isBossWave?1:Math.max(1,p.miniCount||1);
+  if(effWave>=(p.miniFrom||4)&&(p.waves<=18||G.wave%2===0||isBossWave)&&
+     typeof coopMinibossSpec==="function"){
+    var miniN=isBossWave?1:Math.max(1,(p.miniCount||1)-(p.waves>22?1:0));
     for(var mi=0;mi<miniN;mi++){
       var mini=coopMinibossSpec(G.phase*7+G.wave+mi*3,
         ENEMY_HP_MUL.miniboss+(G.phase<8?G.phase*0.7:4.9+Math.min(G.phase-8,8)*0.15),baseHp,
@@ -503,11 +515,14 @@ function startWave(){
     }
   }
   if(isBossWave){
-    /* Chefe da fase escala mais rápido que o comum (2.20):
+    /* Chefe de verdade (2.28: pode ter mais de um por fase; o
+       último é o chefão). Escala mais rápido que o comum (2.20):
        22× o comum na fase 1, com teto nas fases novas (2.25)
-       vezes o bossMul da fase. */
-    var bossSpec=makeEnemySpec(p.bossType,{name:p.boss,dex:p.bossDex},"boss",
-      baseHp*(22+Math.min(G.phase,14)*2)*(p.bossMul||1));
+       vezes o bossMul da fase; chefe anterior entra um pouco
+       mais fraco (hpFactor) por vir mais cedo. */
+    var bossSpec=makeEnemySpec(bossEntry.type,
+      {name:bossEntry.name,dex:bossEntry.dex},"boss",
+      baseHp*(22+Math.min(G.phase,14)*2)*(p.bossMul||1)*bossEntry.hpFactor);
     bossSpec.speed*=p.speedMul||1;
     G.spawnQueue.push(bossSpec);
   }
@@ -5512,11 +5527,16 @@ function endBattle(won){
   G.over=true; G.active=false;
   var phase=PHASES[G.phase];
   var firstClear=won&&!clearedPhases[G.phase];
-  var rw=won?campaignRewards(G.phase,firstClear)
-    :{coins:G.wave*60,gems:0,coreQty:0,coreChoiceQty:0};
-  var stars=0, coreGot=null;
+  /* 2.28: estrelas = corações restantes (3❤️=★★★, 2❤️=★★, 1❤️=★);
+     cristais só com 3 estrelas, uma vez por fase. */
+  var stars=won?Math.max(1,Math.min(3,G.lives)):0;
+  var crystalWasClaimed=!!campaignCrystalClaimed[G.phase];
+  var rw=won?campaignRewards(G.phase,firstClear,stars,crystalWasClaimed)
+    :{coins:G.wave*20,gems:0,crystal:campaignCrystalReward(G.phase),
+       crystalPending:!crystalWasClaimed,coreQty:0,coreChoiceQty:0};
+  var coreGot=null;
   if(won){
-    stars=Math.max(1,Math.min(3,G.lives)); /* 3 corações = 3 estrelas */
+    if(rw.gems)campaignCrystalClaimed[G.phase]=true;
     clearedPhases[G.phase]=true;
     if(!starsByPhase[G.phase]||stars>starsByPhase[G.phase])starsByPhase[G.phase]=stars;
     if(G.phase===unlockedUpTo&&unlockedUpTo<PHASES.length-1)unlockedUpTo++;
@@ -5541,6 +5561,7 @@ function endBattle(won){
     phase.emoji+" "+phase.name+" · 🌊 "+(won?phase.waves:G.wave)+
     "/"+phase.waves+" ondas · "+
     "❤️".repeat(Math.max(0,G.lives))+
+    (won?" = "+"★".repeat(stars):"")+
     (firstClear?" · 🎉 primeira conclusão":"")+
     (won&&G.phase+1<PHASES.length
       ?" · 🔓 Fase "+(G.phase+2)+" liberada":"")+
@@ -5560,8 +5581,14 @@ function endBattle(won){
   $("resultStats").classList.remove("hidden");
   var lines=[{icon:"🪙",label:won?"Moedas da fase":"Moedas pelas ondas",
     value:"+"+formatNumber(rw.coins)}];
-  if(rw.gems)lines.push({icon:"💎",label:"Gemas (1ª conclusão)",
+  if(rw.gems)lines.push({icon:"💎",label:"Cristais · 3 estrelas (3❤️)",
     value:"+"+rw.gems});
+  else if(won&&crystalWasClaimed&&stars>=3)
+    lines.push({icon:"💎",label:"Cristais · 3 estrelas",
+      value:"💎 "+rw.crystal+" já resgatado"});
+  else if(won&&rw.crystalPending)
+    lines.push({icon:"💎",label:"Cristais ao fechar com 3 estrelas (3❤️)",
+      value:"💎 "+rw.crystal+" pendente"});
   if(coreGot)lines.push({icon:"🔮",label:"Núcleo de elemento",
     value:coresGotText(coreGot)});
   if(rw.coreChoiceQty)lines.push({icon:"🎁",

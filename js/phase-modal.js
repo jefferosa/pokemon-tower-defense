@@ -339,12 +339,18 @@ var PhaseModal={
       desc=p.desc;
       bossImg=imgSrc(p.bossDex); bossAlt="Chefão final: "+p.boss;
       var typeNames=p.types.map(function(t){return TYPES[t].icon+" "+TYPES[t].label;}).join(" · ");
-      var crw=campaignRewards(this.phase,!clearedPhases[this.phase]);
-      chips=["🌊 "+p.waves+" ondas","👑 Chefão final: "+p.boss,
-        "🎁 Recompensa: 🪙 "+formatNumber(crw.coins)+
-          (crw.gems?" + 💎 "+crw.gems:"")+
-          (crw.coreQty?" + 🔮 núcleo ×"+crw.coreQty:"")+
-          (crw.coreChoiceQty?" + 🎁 escolha de núcleo ×"+crw.coreChoiceQty:""),
+      var crw=campaignRewards(this.phase,!clearedPhases[this.phase],0,
+        !!campaignCrystalClaimed[this.phase]);
+      var bosses=campaignBosses(this.phase);
+      chips=["🌊 "+p.waves+" ondas",
+        "👑 "+bosses.length+(bosses.length>1?" chefes: ":" chefe: ")+
+          bosses.map(function(b){
+            return b.name+" (onda "+b.wave+")";}).join(" · "),
+        "🎁 Vitória: 🪙 "+formatNumber(crw.coins),
+        campaignCrystalClaimed[this.phase]
+          ?"💎 20 cristais das 3 estrelas já resgatados"
+          :"💎 "+crw.crystal+" cristais ao fechar com 3 estrelas",
+        "❤️ restantes = ⭐ (3❤️ = ★★★ · 2❤️ = ★★ · 1❤️ = ★)",
         clearedPhases[this.phase]?"✓ Fase vencida · "+starTxt:"⭐ "+starTxt];
       if(p.modifier)chips.splice(2,0,p.modifier+
         " · 💪 dificuldade "+(this.phase+1)+"/"+PHASES.length);

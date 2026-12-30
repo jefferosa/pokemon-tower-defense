@@ -71,12 +71,16 @@ function bossCountdownInfo(){
     };
   }
   if(G.mode==="campaign"){
-    var bossWave=phase.waves;
+    /* 2.28: próximo chefe da fase (pode ter mais de um). */
+    var nextBoss=campaignBosses(G.phase).filter(function(b){
+      return b.wave>=G.wave;})[0]||campaignBosses(G.phase).slice(-1)[0];
+    var bossWave=nextBoss?nextBoss.wave:phase.waves;
     var bossInField=G.enemies.some(function(e){return e.kind==="boss";});
     return {
       mini:G.enemies.some(function(e){return e.kind==="miniboss";})?"⭐ mini-chefe em campo!":"",
       boss:bossInField?"👑 em campo!":
-        "👑 "+bossWave+" · ~"+formatCountdown(secondsUntilWave(bossWave)),
+        "👑 "+(nextBoss?nextBoss.name+" · ":"")+"onda "+bossWave+
+        " · ~"+formatCountdown(secondsUntilWave(bossWave)),
       miniImminent:false,
       bossImminent:!bossInField&&secondsUntilWave(bossWave)<=12
     };
@@ -170,8 +174,8 @@ function updateHUD(){
     banner.classList.add("hidden");
   }else{
     var next=G.wave+1, secs=Math.max(1,Math.ceil(G.nextWaveTimer));
-    var label=G.mode==="campaign"&&next===phase.waves
-      ?"👑 Onda do chefão":"🌊 Onda";
+    var label=G.mode==="campaign"&&campaignBossAtWave(G.phase,next)
+      ?(next===phase.waves?"👑 Onda do chefão":"👑 Onda do chefe"):"🌊 Onda";
     setTextDirty(banner,label+" "+next+" em "+secs+"s");
     banner.classList.remove("hidden");
   }

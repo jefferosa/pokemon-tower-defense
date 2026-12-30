@@ -323,7 +323,9 @@ function renderMenu(){
       btn.style.background="linear-gradient(135deg,"+p.bg[0]+"cc,"+p.bg[1]+"e6)";
     btn.innerHTML='<span class="phase-node">'+(idx+1)+'</span>'+
       '<span class="phase-main"><span class="pname">'+p.emoji+" "+p.name+'</span>'+
-      '<span class="pmeta">'+p.waves+' ondas · 👑 '+p.boss+'</span></span>'+
+      '<span class="pmeta">'+p.waves+' ondas · 👑×'+campaignBossCount(idx)+
+      " "+p.boss+
+      (campaignCrystalClaimed[idx]?" · 💎20✓":" · 💎20★★★")+'</span></span>'+
       '<img class="phase-boss-art" src="'+imgSrc(p.bossDex)+'" alt="" loading="lazy">'+
       '<span class="stars">'+starTxt+'</span>';
     btn.addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openPhase(idx);});

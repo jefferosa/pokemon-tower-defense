@@ -25,6 +25,7 @@ function exportSave(){
     deck:META.deck,decks:META.decks,activeDeck:META.activeDeck,
     heroId:META.heroId,deckHeroes:META.deckHeroes,
     deckEquipment:META.deckEquipment,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
+    campaignCrystal:campaignCrystalClaimed,
     endlessBest:META.endlessBest,pvp:META.pvp,
     equipment:slimEquipmentForSave(),missions:META.missions,
     battlePass:META.battlePass,arenaRewardsClaimed:META.arenaRewardsClaimed,
@@ -190,6 +191,21 @@ function importSave(code){
   setActiveDeck(state.activeDeck===undefined?0:state.activeDeck);
   unlockedUpTo=Math.min(PHASES.length-1,Math.max(0,state.unlockedUpTo|0));
   starsByPhase=state.stars||{}; clearedPhases=state.cleared||{};
+  /* 2.28: estrelas saneadas (0–3; fase vencida tem ao menos 1) e
+     cristais das 3 estrelas. Save antigo sem o campo: fase que já
+     estava com ★★★ entra como resgatada (já ganhou gemas na regra
+     antiga, sem pagar de novo); quem tinha ★/★★ ainda pode fechar
+     com ★★★ e ganhar os cristais. */
+  campaignCrystalClaimed={};
+  var hasCrystalField=state.campaignCrystal&&
+    typeof state.campaignCrystal==="object";
+  for(var cpi=0;cpi<PHASES.length;cpi++){
+    var cps=Math.max(0,Math.min(3,starsByPhase[cpi]|0));
+    if(clearedPhases[cpi]&&cps<1)cps=1;
+    if(cps)starsByPhase[cpi]=cps; else delete starsByPhase[cpi];
+    if(hasCrystalField?state.campaignCrystal[cpi]:cps>=3)
+      campaignCrystalClaimed[cpi]=true;
+  }
   /* 2.25: campanha expandida (8 → 24 fases). Quem já venceu uma
      fase tem a seguinte liberada, mesmo que o save antigo estivesse
      travado no teto antigo (Fase 8 vencida libera a Fase 9 nova). */
@@ -259,6 +275,8 @@ function progressScore(state){
   var score=(state.unlockedUpTo||0)*100000;
   var stars=state.stars||{};
   Object.keys(stars).forEach(function(k){score+=(stars[k]||0)*10000;});
+  var crystals=state.campaignCrystal||{};
+  Object.keys(crystals).forEach(function(k){if(crystals[k])score+=5000;});
   (state.cards||[]).forEach(function(c){
     if(c.unlocked)score+=1000+(c.level||1)*50+Math.min(c.copies||0,50)+(Array.isArray(c.talents)?c.talents.length:Object.keys(c.talents||{}).length)*300;
   });

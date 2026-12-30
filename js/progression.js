@@ -710,18 +710,23 @@ function resultRewardLinesHTML(lines,totalLines,title){
     "</div>";
 }
 /* Recompensa da campanha num lugar só (batalha + modal da fase).
-   Fases 1–8 mantêm os valores antigos; as novas (2.25) sobem
-   devagar, sem farm de gema/núcleo repetindo fase. */
-function campaignRewards(phaseIdx,firstClear){
+   2.28/2.29 (Jefferson): campanha é para ganhar CRISTAIS e um
+   pouco de ouro. Ouro (pouco) em toda vitória; 💎20 FIXOS por
+   fase, SÓ ao fechar com 3 estrelas (= 3 corações restantes) e
+   uma única vez por fase — repetir com 3 estrelas dá só o ouro,
+   sem farm. Sem núcleo/baú de núcleo na campanha. */
+function campaignCrystalReward(phaseIdx){
+  return 20; /* 💎20 fixos em qualquer fase */
+}
+function campaignRewards(phaseIdx,firstClear,stars,crystalClaimed){
   var idx=Math.max(0,phaseIdx|0);
-  var coins=idx<8?600+idx*300:2700+(idx-7)*220;
-  if(firstClear)coins+=idx<8?1000:1000+(idx-7)*120;
-  return {
-    coins:coins,
-    gems:firstClear?Math.min(12,2+Math.floor(idx/2)):0,
-    coreQty:firstClear&&idx>=3?(idx>=15?2:1):0,
-    coreChoiceQty:firstClear&&idx>=PHASES.length-1?2:0
-  };
+  var coins=300+idx*50;                 /* pouco ouro: 300..1.450 */
+  if(firstClear)coins+=200+idx*25;      /* bônus pequeno de estreia */
+  var crystal=campaignCrystalReward(idx);
+  var gems=(stars>=3&&!crystalClaimed)?crystal:0;
+  return {coins:coins,gems:gems,crystal:crystal,
+    crystalPending:!crystalClaimed&&!gems,
+    coreQty:0,coreChoiceQty:0};
 }
 
 /* ===== PRÊMIOS VISUAIS + MODAL DE INFORMAÇÕES =====

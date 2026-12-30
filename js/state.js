@@ -62,6 +62,8 @@ function decksContaining(idx){
   return out;
 }
 var unlockedUpTo = 0, starsByPhase = {}, clearedPhases = {}, selectedPhase = 0;
+/* 2.28: cristais da campanha já resgatados por fase (3 estrelas). */
+var campaignCrystalClaimed = {};
 var G = null, soundOn = true, audioCtx = null;
 
 function heroById(id){for(var i=0;i<HEROES.length;i++)if(HEROES[i].id===id)return HEROES[i];return HEROES[0];}

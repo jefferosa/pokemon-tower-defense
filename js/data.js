@@ -950,6 +950,56 @@ var PHASES = [
   {name:"Coração de Magma",emoji:"🔥",waves:17,hpMul:14.4,countMul:1.34,speedMul:1.20,miniCount:3,miniFrom:7,bossMul:0.59,modifier:"🔥 Magma vivo: HP e velocidade altos",types:["fire","ground","rock"],boss:"Charizard de Magma",bossDex:6,bossType:"fire",bg:["#b8543f","#74302a"],path:"#f7d9ae",desc:"O centro do vulcão pulsa. Água em força máxima, treinador!"},
   {name:"Trono Lendário",emoji:"👑",waves:18,hpMul:15.0,countMul:1.36,speedMul:1.22,miniCount:3,miniFrom:6,bossMul:0.58,modifier:"👑 A batalha final da campanha",types:["dragon","psychic","ghost","electric","fire"],boss:"Mewtwo Supremo",bossDex:150,bossType:"psychic",bg:["#8a5fc0","#4e2f78"],path:"#f0e2ff",desc:"O trono guarda o maior desafio da campanha: todos os tipos fortes, liderados pelo Mewtwo Supremo. Boa sorte!"}
 ];
+/* 2.28 (Jefferson): o número de ondas por fase aumenta MAIS —
+   +1 onda a cada fase, de 8 na Fase 1 até o teto de 30 ondas
+   nas fases finais (nunca passa de 30). E pode
+   ter mais de um chefe de verdade por fase: fase com menos de
+   15 ondas tem só 1 chefe; a partir de 15 ondas tem mais de um
+   (15–19 ondas: 2 chefes, 20–24: 3, 25–30: 4), espalhados pelas
+   ondas finais (o último é o chefão da fase, na última onda;
+   os anteriores vêm de COOP_BOSSES, determinísticos por fase).
+   Mini-chefes das ondas normais não contam como chefe. */
+function campaignWaves(idx){return Math.min(30,8+Math.max(0,idx|0));}
+function campaignBossCount(idx){
+  var waves=campaignWaves(idx);
+  return waves<15?1:waves<20?2:waves<25?3:4;
+}
+function campaignBosses(idx){
+  idx=Math.max(0,Math.min(PHASES.length-1,idx|0));
+  var p=PHASES[idx], waves=campaignWaves(idx),
+      count=campaignBossCount(idx), out=[], used={};
+  used[p.bossDex]=true;
+  var pool=(typeof COOP_BOSSES!=="undefined")?COOP_BOSSES:[];
+  for(var i=0;i<count;i++){
+    var final=i===count-1;
+    var wave=final?waves:Math.max(2,Math.round(waves*(i+1)/(count+0.35)));
+    if(out.length&&wave<=out[out.length-1].wave)wave=out[out.length-1].wave+1;
+    if(final)wave=waves;
+    if(final){
+      out.push({wave:wave,name:p.boss,dex:p.bossDex,type:p.bossType,
+        final:true,hpFactor:1});
+    }else{
+      var pick=null;
+      for(var k=0;k<pool.length;k++){
+        var cand=pool[(idx*3+i*4+k)%pool.length];
+        if(cand&&!used[cand.dex]){pick=cand;break;}
+      }
+      if(!pick)pick={name:p.boss,dex:p.bossDex,type:p.bossType};
+      used[pick.dex]=true;
+      /* Chefe anterior: um pouco mais fraco que o chefão final
+         (vem mais cedo, com o tabuleiro ainda montando). */
+      out.push({wave:wave,name:pick.name,dex:pick.dex,type:pick.type,
+        final:false,hpFactor:0.55+0.15*i});
+    }
+  }
+  return out;
+}
+function campaignBossAtWave(idx,wave){
+  var list=campaignBosses(idx);
+  for(var i=0;i<list.length;i++)if(list[i].wave===wave)return list[i];
+  return null;
+}
+PHASES.forEach(function(p,idx){p.waves=campaignWaves(idx);});
 /* Geometria da arena: largura lógica fixa (720) e altura variável para
    a arena encher a tela do celular sem distorcer. O tabuleiro (5×3) e
    o caminho ficam centrados; o espaço extra vira cenário.

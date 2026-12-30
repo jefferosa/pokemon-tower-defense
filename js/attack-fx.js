@@ -6,28 +6,29 @@
    PvP com os dois tabuleiros cheios fluido no celular. */
 var FX_MAX_PARTICLES=84;
 var FX_MAX_VISUAL_PROJECTILES=24;
-/* Qualidade adaptativa: o loop principal mede o tempo de quadro e
-   sobe o nível (0=cheio, 1=leve, 2=mínimo) se o aparelho não der
-   conta — menos partículas, sem rastro/sombra, canvas em resolução
-   menor. Volta sozinho quando folga. A configuração manual de
-   efeitos reduzidos continua valendo por cima. */
-/* Automática começa NÍTIDA (nível 0) também no celular: antes o
-   aparelho já nascia no nível leve e a imagem ficava desfocada sem
-   necessidade. Só cai se o FPS realmente sofrer (loop em hud.js)
-   e volta a subir quando folgar. */
-/* Celular fraco detectado (poucos núcleos/memória) já começa no
-   nível leve — DPR 1,5, ainda legível — em vez de travar nos
-   primeiros minutos até a adaptação perceber. PC e celular bom
-   começam nítidos como antes. */
+/* Qualidade (2.37, pedido de Jefferson: otimizar SEM perder
+   qualidade, como um jogo leve deve rodar): a Automática NUNCA
+   reduz nitidez, partículas, sombras ou formas — nem em celular
+   fraco, que antes já nascia no nível leve (DPR 1,5). O nível
+   adaptativo (FX_QUALITY_LEVEL) só espaça o que não se vê no
+   tabuleiro do jogador: cadência do espelho do oponente e do
+   HUD. Redução visual só se o próprio jogador escolher Leve/
+   Mínima nas configurações (FX_MANUAL_LEVEL) ou desligar os
+   efeitos. A performance vem da arquitetura: sprites pré-
+   renderizados em cache (personagem, plataforma, fundo, emoji,
+   partículas, portal), camada estática do tabuleiro, barras de
+   HP agrupadas e nada de shadowBlur/filtro/gradiente por quadro. */
 var FX_WEAK_DEVICE=(typeof navigator!=="undefined"&&
   ((navigator.hardwareConcurrency||8)<=4||
    (navigator.deviceMemory||8)<=2)&&
   typeof window!=="undefined"&&window.matchMedia&&
   window.matchMedia("(pointer:coarse)").matches);
-var FX_QUALITY_FLOOR=FX_WEAK_DEVICE?1:0;
-var FX_AUTO_FLOOR=FX_QUALITY_FLOOR;
-var FX_QUALITY_LEVEL=FX_QUALITY_FLOOR;
+var FX_MANUAL_LEVEL=0; /* só a escolha do jogador reduz visual */
+var FX_QUALITY_FLOOR=0; /* piso do nível adaptativo (cadência) */
+var FX_AUTO_FLOOR=0;
+var FX_QUALITY_LEVEL=0;
 function fxQualityLevel(){return FX_QUALITY_LEVEL;}
+function fxVisualLevel(){return FX_MANUAL_LEVEL;}
 function fxSetQualityLevel(n){
   FX_QUALITY_LEVEL=Math.max(0,Math.min(2,n|0));
   return FX_QUALITY_LEVEL;
@@ -39,13 +40,13 @@ function fxReduced(){
 }
 function fxScale(){
   var base=fxReduced()?0.22:1;
-  return base*(FX_QUALITY_LEVEL===2?0.35:FX_QUALITY_LEVEL===1?0.6:1);
+  return base*(FX_MANUAL_LEVEL===2?0.35:FX_MANUAL_LEVEL===1?0.6:1);
 }
 function fxPushParticle(list,p){
   if(!list)return p;
   /* Teto atingido: descarta a partícula nova (splice no meio da
      lista a cada explosão era custo escondido). */
-  var cap=FX_QUALITY_LEVEL>=2?24:FX_QUALITY_LEVEL===1?48:FX_MAX_PARTICLES;
+  var cap=FX_MANUAL_LEVEL>=2?24:FX_MANUAL_LEVEL===1?48:FX_MAX_PARTICLES;
   if(list.length>=cap)return p;
   list.push(p);return p;
 }
@@ -262,7 +263,7 @@ function stepVisualProjectiles(list,particles,dt){
       pr.ang=Math.atan2(dy,dx);
       pr.x+=dx/dist*step; pr.y+=dy/dist*step;
       if(particles&&(pr.fury||pr.style==="moltres"||pr.style==="charizardL")&&
-         !fxReduced()&&FX_QUALITY_LEVEL===0&&Math.random()<0.4)
+         !fxReduced()&&FX_MANUAL_LEVEL===0&&Math.random()<0.4)
         fxPushParticle(particles,{x:pr.x,y:pr.y,vx:rand(-25,25),vy:rand(-55,-15),
           life:rand(.2,.4),max:.4,color:fxColors(pr.style)[1],size:rand(2.4,4.4),
           shape:"ember",rot:pr.ang,vr:0,grav:-30});
@@ -311,8 +312,52 @@ function fxBoltPath(c,x1,y1,x2,y2,seed){
   c.lineTo(x1+dx*0.62+nx*s2,y1+dy*0.62+ny*s2);
   c.lineTo(x2,y2);
 }
-/* Um projétil com forma, rastro e identidade do estilo. */
+/* Projétil pré-renderizado (2.37): corpo de cada estilo/fusão
+   em 4 fases de giro/ondulação, assado em cache 2x; o quadro
+   só copia girando na direção do voo. Antes: ~15 caminhos
+   vetoriais por projétil/quadro nos dois tabuleiros. */
+var FX_PROJ_SPRITES={},FX_PROJ_SPRITES_N=0;
+function fxProjectileSprite(style,stage,phase,fury,harmony){
+  var key=style+"|"+stage+"|"+phase+"|"+(fury?1:0)+"|"+(harmony?1:0);
+  var hit=FX_PROJ_SPRITES[key];
+  if(hit)return hit;
+  if(typeof document==="undefined")return null;
+  /* caixa justa por estilo: sprite transparente grande também
+     custa rasterização a cada cópia */
+  var wide=(style==="electric"||style==="zapdos");
+  var W=wide?160:style==="melee"?112:88, H=wide?84:style==="melee"?112:88;
+  var CX=wide?104:W/2, CY=H/2;
+  var cv=document.createElement("canvas");
+  cv.width=W*2;cv.height=H*2;
+  var c=cv.getContext("2d");
+  c.scale(2,2);c.translate(CX,CY);
+  drawProjectileBodyFx(c,{x:0,y:0,ang:0,style:style,stage:stage,
+    fury:fury,harmony:harmony,seed:phase*1.7,tx:60,ty:0},phase/3);
+  hit={cv:cv,cx:CX,cy:CY,w:W,h:H};
+  if(FX_PROJ_SPRITES_N>240){FX_PROJ_SPRITES={};FX_PROJ_SPRITES_N=0;}
+  FX_PROJ_SPRITES[key]=hit;FX_PROJ_SPRITES_N++;
+  return hit;
+}
 function drawProjectileFx(c,pr,time){
+  var style0=pr.style||attackStyleFor(pr.species,pr.type,pr.ability);
+  if(!pr.aegislashBall&&style0!=="aegislashBlue"&&style0!=="aegislashRed"){
+    var tx0=pr.target?pr.target.x:pr.tx, ty0=pr.target?(pr.target.y-6):pr.ty;
+    if(style0==="melee"&&tx0!==undefined&&
+       Math.hypot(tx0-pr.x,ty0-pr.y)>78)return;
+    var phase=Math.floor(time*12)%4;
+    var spr=fxProjectileSprite(style0,Math.min(6,pr.stage||0),phase,
+      !!pr.fury,!!pr.harmony);
+    if(spr){
+      c.save();c.translate(pr.x,pr.y);c.rotate(pr.ang||0);
+      /* rastro já está na forma alongada do sprite; uma cópia
+         translúcida atrás custava outra passada cheia */      c.drawImage(spr.cv,-spr.cx,-spr.cy,spr.w,spr.h);
+      c.restore();return;
+    }
+  }
+  drawProjectileBodyFx(c,pr,time);
+}
+/* Um projétil com forma, rastro e identidade do estilo. */
+function drawProjectileBodyFx(c,pr,time){
   var style=pr.style||attackStyleFor(pr.species,pr.type,pr.ability);
   if(pr.aegislashBall||style==="aegislashBlue"||style==="aegislashRed"){
     /* Bola da espada jogada na carta: esfera azul/vermelha com
@@ -352,7 +397,7 @@ function drawProjectileFx(c,pr,time){
   if(style==="melee"&&tx!==undefined&&Math.hypot(tx-pr.x,ty-pr.y)>78)return;
   c.save();c.translate(pr.x,pr.y);
   /* rastro: fantasmas atrás, na forma do estilo */
-  if(!fxReduced()&&FX_QUALITY_LEVEL<2){
+  if(!fxReduced()&&FX_MANUAL_LEVEL<2){
     for(var g=1;g<=1;g++){
       var back=g*(r*1.15);
       c.save();
@@ -372,7 +417,12 @@ function drawProjectileFx(c,pr,time){
   c.globalAlpha=1;
   c.rotate(ang);
   var wob=Math.sin(time*24+(pr.seed||0))*r*0.14;
-  c.shadowColor=cols[0];c.shadowBlur=(legendary&&FX_QUALITY_LEVEL===0&&!fxReduced())?12:0;
+  /* Brilho lendário sem shadowBlur (caro por quadro): halo
+     translúcido atrás do corpo, mesmo visual. */
+  if(legendary&&FX_MANUAL_LEVEL===0&&!fxReduced()){
+    c.fillStyle=cols[0];c.globalAlpha=0.28;
+    c.beginPath();c.arc(0,0,r*1.9,0,6.29);c.fill();c.globalAlpha=1;
+  }
   if(style==="fire"||style==="moltres"||style==="charizardL"||style==="dragon"){
     /* bola de chama com línguas de fogo */
     c.fillStyle=cols[0];fxFlamePath(c,r*1.25,wob);c.fill();
@@ -526,6 +576,59 @@ function drawProjectileFx(c,pr,time){
   c.shadowBlur=0;
   c.restore();
 }
+/* Partícula pré-renderizada: cada forma+cor vira um sprite em
+   cache (2x, nítido) e o quadro só copia girando — antes eram
+   até 168 caminhos vetoriais por quadro nos dois tabuleiros. */
+var FX_PARTICLE_SPRITES={},FX_PARTICLE_SPRITES_N=0;
+function fxParticleSprite(shape,color){
+  var key=shape+"|"+color,hit=FX_PARTICLE_SPRITES[key];
+  if(hit)return hit;
+  if(typeof document==="undefined")return null;
+  var S=48,cv=document.createElement("canvas");
+  cv.width=S;cv.height=S;
+  var c=cv.getContext("2d");
+  c.translate(S/2,S/2);
+  var r=10; /* unidade: sprite desenhado com raio 10, escala no uso */
+  c.fillStyle=color;
+  if(shape==="ember"){fxFlamePath(c,r*1.25,0);c.fill();}
+  else if(shape==="leaf"){fxLeafPath(c,r*1.5);c.fill();}
+  else if(shape==="shard"){fxShardPath(c,r*1.3);c.fill();}
+  else if(shape==="star"){fxStarPath(c,r*1.35);c.fill();}
+  else if(shape==="drop"){
+    c.beginPath();c.ellipse(0,0,r*1.25,r*0.75,0,0,6.29);c.fill();
+  }else if(shape==="spark"){
+    c.strokeStyle=color;c.lineWidth=2.2;c.lineCap="round";
+    fxBoltPath(c,-r*1.7,0,r*1.7,0,1.3);c.stroke();
+  }else if(shape==="rock"){
+    c.beginPath();
+    c.moveTo(r,0);c.lineTo(r*0.3,r*0.9);c.lineTo(-r*0.8,r*0.6);
+    c.lineTo(-r,-r*0.4);c.lineTo(-r*0.1,-r);c.closePath();c.fill();
+  }else if(shape==="bubble"||shape==="spore"){
+    c.beginPath();c.arc(0,0,r,0,6.29);c.fill();
+    c.fillStyle="rgba(255,255,255,.75)";
+    c.beginPath();c.arc(-r*0.32,-r*0.32,r*0.32,0,6.29);c.fill();
+  }else if(shape==="wisp"){
+    c.globalAlpha=0.85;
+    c.beginPath();
+    c.moveTo(r*1.3,0);
+    c.quadraticCurveTo(0,-r*1.1,-r*1.5,-r*0.3);
+    c.quadraticCurveTo(-r*0.7,0,-r*1.5,r*0.45);
+    c.quadraticCurveTo(0,r*0.95,r*1.3,0);
+    c.fill();
+  }else if(shape==="ringbit"){
+    c.strokeStyle=color;c.lineWidth=2.2;
+    c.beginPath();c.arc(0,0,r*1.15,0,6.29);c.stroke();
+    c.beginPath();c.arc(0,0,r*0.45,0,6.29);c.fill();
+  }else if(shape==="arc"){
+    c.strokeStyle=color;c.lineWidth=2.6;c.lineCap="round";
+    c.beginPath();c.arc(0,0,r*1.5,-0.9,0.9);c.stroke();
+  }else{
+    c.beginPath();c.arc(0,0,r,0,6.29);c.fill();
+  }
+  if(FX_PARTICLE_SPRITES_N>160){FX_PARTICLE_SPRITES={};FX_PARTICLE_SPRITES_N=0;}
+  FX_PARTICLE_SPRITES[key]=cv;FX_PARTICLE_SPRITES_N++;
+  return cv;
+}
 /* Uma partícula com a forma do estilo dela. */
 function drawParticleFx(c,pa,time){
   c.save();
@@ -539,59 +642,24 @@ function drawParticleFx(c,pa,time){
     c.stroke();
     c.restore();return;
   }
-  c.translate(pa.x,pa.y);
-  if(FX_QUALITY_LEVEL>=1||fxReduced()){
-    /* Qualidade menor: partícula vira círculo simples (a cor e o
-       movimento mantêm a identidade do tipo). */
-    c.fillStyle=pa.color;
-    c.beginPath();c.arc(0,0,pa.size,0,6.29);c.fill();
-    c.restore();return;
-  }
   if(pa.shape==="ring"){
     c.strokeStyle=pa.color;c.lineWidth=3.4;
-    c.beginPath();c.arc(0,0,pa.size,0,6.29);c.stroke();
+    c.beginPath();c.arc(pa.x,pa.y,pa.size,0,6.29);c.stroke();
     c.strokeStyle="rgba(255,255,255,.75)";c.lineWidth=1.6;
-    c.beginPath();c.arc(0,0,pa.size*0.82,0,6.29);c.stroke();
+    c.beginPath();c.arc(pa.x,pa.y,pa.size*0.82,0,6.29);c.stroke();
     c.restore();return;
   }
-  c.rotate(pa.rot||0);
-  c.fillStyle=pa.color;
-  var r=pa.size;
-  if(pa.shape==="ember"){fxFlamePath(c,r*1.25,0);c.fill();}
-  else if(pa.shape==="leaf"){fxLeafPath(c,r*1.5);c.fill();}
-  else if(pa.shape==="shard"){fxShardPath(c,r*1.3);c.fill();}
-  else if(pa.shape==="star"){fxStarPath(c,r*1.35);c.fill();}
-  else if(pa.shape==="drop"){
-    c.beginPath();c.ellipse(0,0,r*1.25,r*0.75,0,0,6.29);c.fill();
-  }else if(pa.shape==="spark"){
-    c.strokeStyle=pa.color;c.lineWidth=2.2;c.lineCap="round";
-    fxBoltPath(c,-r*1.7,0,r*1.7,0,(pa.seed||0)+time*30);c.stroke();
-  }else if(pa.shape==="rock"){
-    c.beginPath();
-    c.moveTo(r,0);c.lineTo(r*0.3,r*0.9);c.lineTo(-r*0.8,r*0.6);
-    c.lineTo(-r,-r*0.4);c.lineTo(-r*0.1,-r);c.closePath();c.fill();
-  }else if(pa.shape==="bubble"||pa.shape==="spore"){
-    c.beginPath();c.arc(0,0,r,0,6.29);c.fill();
-    c.fillStyle="rgba(255,255,255,.75)";
-    c.beginPath();c.arc(-r*0.32,-r*0.32,r*0.32,0,6.29);c.fill();
-  }else if(pa.shape==="wisp"){
-    c.globalAlpha*=0.85;
-    c.beginPath();
-    c.moveTo(r*1.3,0);
-    c.quadraticCurveTo(0,-r*1.1,-r*1.5,-r*0.3);
-    c.quadraticCurveTo(-r*0.7,0,-r*1.5,r*0.45);
-    c.quadraticCurveTo(0,r*0.95,r*1.3,0);
-    c.fill();
-  }else if(pa.shape==="ringbit"){
-    c.strokeStyle=pa.color;c.lineWidth=2.2;
-    c.beginPath();c.arc(0,0,r*1.15,0,6.29);c.stroke();
-    c.beginPath();c.arc(0,0,r*0.45,0,6.29);c.fill();
-  }else if(pa.shape==="arc"){
-    c.strokeStyle=pa.color;c.lineWidth=2.6;c.lineCap="round";
-    c.beginPath();c.arc(0,0,r*1.5,-0.9,0.9);c.stroke();
-  }else{
-    c.beginPath();c.arc(0,0,r,0,6.29);c.fill();
+  var spr=fxParticleSprite(pa.shape,pa.color);
+  if(spr){
+    var d=pa.size*4.8; /* sprite de 48px com raio 10 -> escala */
+    c.translate(pa.x,pa.y);
+    if(pa.rot)c.rotate(pa.rot);
+    c.drawImage(spr,-d/2,-d/2,d,d);
+    c.restore();return;
   }
+  c.translate(pa.x,pa.y);c.rotate(pa.rot||0);
+  c.fillStyle=pa.color;
+  c.beginPath();c.arc(0,0,pa.size,0,6.29);c.fill();
   c.restore();
 }
 /* Efeito da habilidade de cada herói no alvo (identidade própria). */

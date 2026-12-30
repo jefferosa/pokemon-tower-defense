@@ -3083,13 +3083,16 @@ function battleUnitViewFields(u,board,tb,giratinaState,phoenixState,shared){
    nível de fusão dele: ESSA carta mantém o tipo e sobe +1 nível
    de fusão e o Celebi é consumido, liberando a casa dele.
    A carta ajudada ataca 20% mais devagar por 4s. Com talento,
-   Celebi surge com fada da floresta (🧚, dourada no Nv. 15 com
-   25%): fundir com fada invoca Celebi (Crescimento) ou acumula
+   Celebi tem 25% de chance de surgir com fada da floresta (🧚,
+   dourada no Nv. 15 com 25% das fadas; 2.37 — antes era sempre
+   que havia vaga): fundir com fada invoca Celebi (Crescimento)
+   ou acumula
    +1,5% de dano do time até +30% (Fúria); fada dourada sobe +2,
    aplica os dois efeitos e purifica. Motor compartilhado
    jogador/bot/coop; retorna o evento ou null. */
 var CELEBI_RATE_DEBUFF=0.20, CELEBI_RATE_DEBUFF_DUR=4;
 var CELEBI_RAGE_PER_STACK=0.015, CELEBI_RAGE_MAX_STACKS=20;
+var CELEBI_FAIRY_CHANCE=0.25; /* 2.37: era 100% com vaga no teto */
 function createCelebiState(deck){
   var idx=blessSpeciesIdx();
   return {inDeck:idx>=0&&(deck||[]).indexOf(idx)>=0,rageStacks:0};
@@ -3105,7 +3108,7 @@ function initCelebiUnit(u,board,tb,rng){
     Object.keys(board||{}).forEach(function(k){
       if(board[k]&&board[k].celebiFairy)count++;
     });
-    u.celebiFairy=cap>0&&count<cap;
+    u.celebiFairy=cap>0&&count<cap&&(rng||Math.random)()<CELEBI_FAIRY_CHANCE;
     u.celebiGolden=!!(u.celebiFairy&&tb&&tb.celebiGoldenFairy&&
       (rng||Math.random)()<0.25);
   }
@@ -5607,7 +5610,7 @@ function update(dt){
     if(dist<=step+6){if(!pr.visualOnly)applyHit(t,pr);G.projectiles.splice(p,1);}
     else{pr.ang=Math.atan2(dy,dx);pr.x+=dx/dist*step;pr.y+=dy/dist*step;
       if((pr.fury||pr.style==="moltres"||pr.style==="charizardL")&&
-         !fxReduced()&&fxQualityLevel()===0&&Math.random()<0.4)
+         !fxReduced()&&fxVisualLevel()===0&&Math.random()<0.4)
         fxPushParticle(G.particles,{x:pr.x,y:pr.y,vx:rand(-25,25),vy:rand(-55,-15),
           life:rand(.2,.4),max:.4,color:fxColors(pr.style)[1],size:rand(2.4,4.4),
           shape:"ember",rot:pr.ang,vr:0,grav:-30});

@@ -346,7 +346,7 @@ function blessText(){
     "o efeito especial é ao usar <b>o Celebi</b> para fundir. Enquanto está em campo, a aura dele "+
     "dá <b>+6% de dano para todo o time</b> (cresce com a fusão); o silêncio do chefe Snorlax "+
     "apaga a aura, mas <b>não bloqueia</b> a fusão da Bênção. A carta ajudada fica <b>20% mais lenta para atacar por 4s</b>. "+
-    "Com talento, Celebi pode surgir com uma <b>🧚 fada da floresta</b>: fundir um Celebi com fada invoca outro Celebi ou acumula dano do time, conforme o talento; no Nv. 15 a fada pode vir <b>dourada (25%)</b>, subir o aliado <b>+2 níveis</b> e aplicar os efeitos de fada.";
+    "Com talento, Celebi tem <b>25% de chance</b> de surgir com uma <b>🧚 fada da floresta</b>: fundir um Celebi com fada invoca outro Celebi ou acumula dano do time, conforme o talento; no Nv. 15 a fada pode vir <b>dourada (25%)</b>, subir o aliado <b>+2 níveis</b> e aplicar os efeitos de fada.";
 }
 
 /* ===== MÍMICA (Mime Jr.) E TRANSFORMAR (Mew Arlequim) =====

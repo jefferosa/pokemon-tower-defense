@@ -32,16 +32,15 @@ var Settings = {
   apply: function(){
     soundOn = this.values.sound;
     window.FX_REDUCED_CACHE = !this.values.effects;
-    if(typeof FX_QUALITY_FLOOR !== "undefined"){
-      FX_QUALITY_FLOOR = this.values.quality==="min" ? 2 :
-        this.values.quality==="light" ? 1 :
-        (typeof FX_AUTO_FLOOR !== "undefined" ? FX_AUTO_FLOOR : 0);
-      if(typeof fxQualityLevel === "function" &&
-         fxQualityLevel() < FX_QUALITY_FLOOR)
-        fxSetQualityLevel(FX_QUALITY_FLOOR);
+    /* 2.37: Automática é qualidade cheia sempre (também em
+       celular fraco); Leve/Mínima só valem se o jogador escolher. */
+    if(typeof FX_MANUAL_LEVEL !== "undefined"){
+      FX_MANUAL_LEVEL = this.values.quality==="min" ? 2 :
+        this.values.quality==="light" ? 1 : 0;
+      FX_QUALITY_FLOOR = FX_MANUAL_LEVEL;
       if(this.values.quality==="auto" &&
          typeof fxSetQualityLevel === "function")
-        fxSetQualityLevel(FX_QUALITY_FLOOR);
+        fxSetQualityLevel(0);
     }
     var qualityBtn = $("settingQuality");
     if(qualityBtn) qualityBtn.textContent =

@@ -826,8 +826,8 @@ function frameWatchdog(err,where){
     try{console.error("battle safe mode "+frameSafeMode+" ("+where+")",err);}catch(e){}
   }
   sanitizeBattleState();
-  /* Piso de qualidade da partida: sem oscilar nítido<->mínimo
-     (cada troca redimensiona o canvas e pesa no aparelho). */
+  /* Piso de cadência da partida após erro repetido (2.37: sem
+     tocar na qualidade visual — só espelho/HUD espaçam). */
   frameQualityFloorMatch=2;
   if(typeof fxSetQualityLevel==="function")fxSetQualityLevel(2);
   var now=Date.now();
@@ -874,11 +874,8 @@ function loop(ts){
       var q=fxQualityLevel();
       var floor=Math.max(frameQualityFloorMatch,
         (typeof FX_QUALITY_FLOOR!=="undefined")?FX_QUALITY_FLOOR:0);
-      /* Campo muito cheio alivia antes de travar (sem borrar:
-         só partículas/DPR moderado, como nos níveis atuais). */
-      var alive=G.enemies?G.enemies.length:0;
-      if(alive>110)floor=Math.max(floor,2);
-      else if(alive>70)floor=Math.max(floor,1);
+      /* 2.37: campo cheio NÃO reduz qualidade visual; o nível
+         adaptativo só espaça espelho/HUD se o quadro sofrer. */
       if(q<floor){fxSetQualityLevel(floor);q=floor;}
       var next=qualityNextLevel(q,floor,frameMsEma,ts,goodFramesSince);
       if(next[0]!==q)fxSetQualityLevel(next[0]);
@@ -921,7 +918,7 @@ function loop(ts){
     /* Espelho é o segundo tabuleiro inteiro: em celular fraco
        (qualidade mínima/quarentena) ele atualiza espaçado —
        o jogo do jogador nunca espera pelo espelho. */
-    var oppEvery=frameSafeMode>=2?200:qNow>=2?125:qNow===1?66:33;
+    var oppEvery=frameSafeMode>=2?200:qNow>=2?100:qNow===1?50:33;
     if(!G.active||G.over||ts-lastOppDrawAt>=oppEvery){
       try{drawOpponentBoard();}catch(err){frameWatchdog(err,"opp");}
       lastOppDrawAt=ts;

@@ -657,8 +657,8 @@ var TALENT_TREES={
      T("🌱","Noviço","Durante cada Incremento de Mana, a primeira fusão de um Mewtwo invoca outro Mewtwo para o campo, com classe de fusão entre 1 e 3, e produz uma esfera do equilíbrio extra. O Mewtwo ganha um bônus adicional de 10% de dano.",{mewtwoNovice:true,dmgMul:1.10})]
   ]},
   celebi:{formKey:"celebi",rows:[
-    [T("🧚","Fada do Crescimento","Um Celebi em campo surge com uma fada da floresta (🧚). Ao fundir um Celebi com fada para subir um aliado, invoca um novo Celebi de fusão 1 numa casa livre.",{celebiFairyGrowth:true,celebiFairyCap:1}),
-     T("🌿","Fada da Fúria","Um Celebi em campo surge com uma fada da floresta (🧚). Ao fundir um Celebi com fada, todo o time ganha +1,5% de dano permanente na partida (acumula até +30%).",{celebiFairyRage:true,celebiFairyCap:1})],
+    [T("🧚","Fada do Crescimento","Um Celebi em campo tem 25% de chance de surgir com uma fada da floresta (🧚). Ao fundir um Celebi com fada para subir um aliado, invoca um novo Celebi de fusão 1 numa casa livre.",{celebiFairyGrowth:true,celebiFairyCap:1}),
+     T("🌿","Fada da Fúria","Um Celebi em campo tem 25% de chance de surgir com uma fada da floresta (🧚). Ao fundir um Celebi com fada, todo o time ganha +1,5% de dano permanente na partida (acumula até +30%).",{celebiFairyRage:true,celebiFairyCap:1})],
     [T("🌳","Bosque das Fadas","Até 3 Celebi em campo podem ter fada ao mesmo tempo. Suporte ao time 15% mais forte.",{celebiFairyCap:3,supportMul:1.15}),
      T("✨","Fadas Gêmeas","Até 2 Celebi em campo podem ter fada e o efeito da fada conta em dobro (invoca 2 Celebi ou +2 acúmulos de Fúria).",{celebiFairyCap:2,celebiFairyTwin:true})],
     [T("🍎","Fruta Mágica","Ao fundir o Celebi para subir um aliado, ele lança uma fruta mágica no monstro mais forte: dano de 8% da vida máxima (2% em mini-chefe/chefão) e 35% de lentidão por 3s.",{celebiFruit:true}),

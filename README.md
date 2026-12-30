@@ -3809,3 +3809,53 @@ projéteis e partículas) não removia o culpado:
 
 Atualização obrigatória 2.35, contentVersion 136, sem APK novo
 e sem SQL novo.
+
+## Causa do travamento no PvP + maldição do Xatu visível (2.36)
+
+Pedido dele: "Não adianta só esconder, tem que resolver o motivo
+de estar travando" (celular da esposa, PvP) e a maldição do Xatu
+"muito silenciosa" — contagem regressiva sobre a carta com aura
+roxa.
+
+Causas atacadas (caminho normal, sem depender do watchdog):
+- Snapshot/perfil do oponente online validados na origem
+  (`sanitizeOppSnapshot`/`sanitizeOppProfile`): unidade com
+  espécie inválida não entra mais no espelho — antes quebrava
+  bônus/desenho a cada quadro e disparava a recuperação.
+  `placeUnit` local também valida.
+- Custo por quadro: geometria da arena/coop em cache (era
+  alocada por quadro), exibição de espécie/talentos em cache,
+  assinatura de bônus do tabuleiro numérica (era string longa
+  por chamada), multiplicadores de suporte em cache, vínculo
+  do Engenheiro só com Magnemite, mira em uma passada sem pool,
+  ícones de status com cache de 120 ms, criaturas/tornados do
+  bot pré-computados (O(n²) restante), listas compactadas no
+  lugar, espelho do oponente com pool de objetos, `measureText`
+  em cache, canvas só preenche as margens, sprite só busca
+  pose de ataque/arte quando precisa, rastreio de mortes sem
+  Set/objeto novo por monstro.
+- DOM/rede coalescidos: HUD no máximo ~11x/s com trailing,
+  dock só escreve quando muda, estado online no máximo ~4/s
+  com trailing, autosave não serializa o save em batalha ativa.
+- Celular fraco detectado (poucos núcleos/memória, toque) já
+  começa no nível leve (DPR 1,5, legível); demais aparelhos
+  começam nítidos como antes. Anti-congelamento segue só como
+  rede de segurança.
+
+Medição (harness Node, PvP lotado: 15 unidades e 80 monstros
+por lado, decks de lendárias nível 15; desktop, canvas stub):
+simulação jogador+bot 3,69 → 2,72 ms/quadro; desenho do
+jogador 2,64 → 2,46; espelho do oponente 3,05 → 2,62; visão
+online 1,00 → 0,62; HUD 0,120 → 0,003. Simulação longa de
+9.000 quadros (5 min) com os dois tabuleiros desenhando: zero
+erros, sem depender do watchdog.
+
+Maldição do Xatu: aura roxa pulsante em volta da carta alvo +
+plaquinha "🦉 −1 · 5s" com contagem regressiva (mais forte no
+último segundo), aviso ao aplicar, valendo jogador, bot,
+parceiro e espelho online/cooperativo. Efeito leve (duas
+elipses + plaquinha, sem partículas).
+
+Atualização obrigatória 2.36, contentVersion 137, sem APK novo
+nem SQL novo. Teste pendente no celular dela: PvP longo/lotado
+sem congelar e sem aviso repetido; maldição do Xatu legível.

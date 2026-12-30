@@ -4399,3 +4399,36 @@ sintaxe de todos os JS; simulação subir nível, fechar/
 reabrir e mesclar save (com e sem ancestral) mantendo
 nível, cópias e ouro, para carta e herói. Teste pendente
 dele: subir o Genesect e fechar a tela.
+
+## 2.51 — Talento pago não bloqueia de novo
+
+Bug relatado por Jefferson (30/12/2026): tinha 20 núcleos de
+Aço, liberou o Apoio de Fogo do Genesect (fileira do Nv. 13,
+custo 18), o saldo caiu para 2 e a fileira bloqueou de novo
+pedindo os 18.
+
+Correções:
+
+- `unlockTalent`/`resetTalents`/alternar lado gravam **na
+  hora** (`persistLocal` dentro da própria ação), sem depender
+  de quem chamou nem do autosave de 3s: gasto e fileira sobem
+  juntos no mesmo save.
+- **Pagamento registrado (`talentPaid`) é autoritativo**:
+  fileira paga nunca volta a pedir núcleo. Na carga
+  (`convertTalents`) a conversão não quebra mais na primeira
+  fileira faltando/inválida apagando fileira paga mais alta, e
+  fileira paga sem lado guardado é restaurada; na mescla de
+  saves (`mergeTalentRows`) idem. Estado já bugado (pago 18,
+  saldo 2, fileira bloqueada) se cura sozinho ao abrir, sem
+  cobrar de novo.
+- `talentStatus` mostra fileira paga como restaurável sem
+  custo, em vez de "faltam 16 núcleos".
+
+Atualização obrigatória 2.51, contentVersion 152
+(35× ?v=152), sem APK novo nem SQL novo. Verificação:
+sintaxe de todos os JS; simulação do caso dele (20 núcleos →
+Apoio de Fogo → saldo 2, fileira 3 liberada), fechar/reabrir
+e mesclar com save antigo mantendo liberado e gasto uma vez,
+estado bugado restaurando sem cobrar, reset devolvendo e
+persistindo. Teste pendente dele: abrir o Genesect e conferir
+o Apoio de Fogo liberado com saldo 2.

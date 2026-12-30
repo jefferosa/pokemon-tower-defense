@@ -3998,3 +3998,44 @@ duplo, missão, loja de fichas 100→1 cópia, pontos/fichas da
 vitória, decks pré-montados válidos). Teste pendente dele:
 ícones/abas no celular, comprar na Loja unificada, batalhar no
 evento e resgatar trilha/missão.
+
+## 2.40 — Save mesclado, sem sobrescrever desbloqueio
+
+Bug: o Genesect liberado direto no save da conta foi sobrescrito
+ao fechar/abrir o jogo (a coleção voltou a bloqueado Nv. 1) e
+precisou liberar de novo. Causa: ao entrar, local x conta era
+escolhido inteiro por `progressScore`, e o envio gravava o estado
+em memória por cima da linha da conta sem reler o servidor.
+
+Correção (`js/save.js` + `js/auth.js` + `js/state.js`):
+- Save ganha `saveRev`/`savedAt` (revisão sobe só quando o
+  progresso muda; save antigo usa o `updated_at` da conta ou o
+  meta local como relógio).
+- `mergeSaveStates`: local, memória e conta são mesclados —
+  carta/herói liberado, nível, cópias, talentos e peças nunca
+  rebaixam; estrelas/fases/andares e recompensas já resgatadas
+  (cristais da campanha, missões, passe, trilha, baús de capítulo,
+  evento) entram por OR/união, sem duplicar resgate; deck e
+  troféus vêm do save mais novo.
+- Recursos com ancestral conhecido (último código da conta)
+  usam delta dos dois lados: gastar num aparelho e ganhar no
+  outro não ressuscita nem apaga moeda/ficha/material; sem
+  ancestral, vale o saldo do save mais novo.
+- Ao entrar, mescla local + conta (save local de outra conta no
+  aparelho é ignorado). Antes de gravar, relê a linha da conta,
+  mescla com o servidor e grava condicional ao `updated_at`
+  lido; se outro aparelho gravou no meio, repete mesclando de
+  novo (até 3 tentativas) em vez de sobrescrever. Sem conseguir
+  ler a conta, o envio fica bloqueado. Autosave local também
+  mescla com o que já está no aparelho antes de gravar, e sair
+  da conta espera o envio mesclado terminar.
+
+Atualização obrigatória 2.40, contentVersion 141 (35× ?v=141),
+sem APK novo nem SQL novo. Verificação Node: sintaxe de todos os
+JS; simulação servidor mais novo (Genesect liberado) × cliente
+antigo com mais progresso local preservando os dois (13
+checagens: desbloqueio, re-mescla sem rebaixar, delta de
+recursos com ancestral, claims sem duplicar, voláteis do mais
+novo) e push condicional com conflito no meio repetindo a
+mescla até gravar com os dois desbloqueios. Teste pendente dele:
+abrir/fechar o jogo e confirmar o Genesect liberado na dark.

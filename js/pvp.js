@@ -3674,9 +3674,16 @@ var PVP={
     if(this.isBot){
       if(this.timeline>=this.nextBossAt){
         var n=this.bossN+1;
-        if(this.bot){this.bot.timeline=this.timeline;
-          this.bot.arena=this.matchArena;
-          this.bot.spawnBoss(n,this.seed);}
+        /* O chefe do jogador nasce mesmo se o do bot falhar:
+           um lado nunca trava o outro (2.42). */
+        try{
+          if(this.bot){this.bot.timeline=this.timeline;
+            this.bot.arena=this.matchArena;
+            this.bot.spawnBoss(n,this.seed);}
+        }catch(err){
+          if(typeof frameWatchdog==="function")
+            frameWatchdog(err,"bot-boss");
+        }
         this.spawnBossForMe(n);
       }
       return;

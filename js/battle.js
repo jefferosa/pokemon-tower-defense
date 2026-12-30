@@ -347,6 +347,7 @@ function buildBattleCards(){
         :'<span class="dm-up" aria-hidden="true">⬆</span>')+
       '<span class="dm-cost">'+(noMana?"":"🧪 "+battleCardCost(1))+'</span>';
     b.addEventListener("click",function(){upgradeBattleCard(idx);});
+    b._imgEl=b.querySelector("img");
     b._levelEl=b.querySelector(".dm-level");
     b._costEl=b.querySelector(".dm-cost");
     b._counterEl=b.querySelector(".dm-counter");
@@ -415,6 +416,16 @@ function updateBattleCards(){
       var estado=st.buffLeft>0?"ativo por "+Math.ceil(st.buffLeft)+"s"
         :st.cdLeft>0?"em recarga por "+Math.ceil(st.cdLeft)+"s"
         :"pronta";
+      if(isGenesectSpecies(idx)&&b._imgEl){
+        var maxParts=0;
+        Object.keys(G.board||{}).forEach(function(k){
+          var gu=G.board[k];
+          if(gu&&isGenesectSpecies(gu.species))
+            maxParts=Math.max(maxParts,gu.genesectParts||0);});
+        var formKey=genesectForm(maxParts).chibiKey;
+        if(b._formKey!==formKey){b._formKey=formKey;
+          b._imgEl.src=imgSrc(649,formKey);}
+      }
       var abilityName=isSummoner?"a Substituição":
         isMonk?"o Incremento de Mana":
         isGenesectSpecies(idx)?"a chave do Genesect":"o Sacrifício Ígneo";
@@ -901,7 +912,7 @@ function genesectInstallParts(u,tb,n){
   initGenesectUnit(u);
   var before=u.genesectParts||0;
   u.genesectParts=before+Math.max(0,n||0);
-  var crossed=[10,14,20,25,40].filter(function(m){
+  var crossed=[14,20].filter(function(m){
     return before<m&&u.genesectParts>=m;});
   return {parts:u.genesectParts,crossed:crossed};
 }
@@ -910,34 +921,28 @@ function genesectUnitMul(u,tb,time){
     return {dmgMul:1,rateMul:1,critChance:0,critDmgMul:1,splash:null,laser:false,parts:0};
   tb=tb||emptyTalentBonuses();
   var parts=u.genesectParts||0;
-  var dmgMul=genesectPartsDmgMul(parts);
+  /* Calibração Fina (14+ peças): o bônus das peças fica 50%
+     mais forte. Programa Geral (14+ peças): +30% de dano. */
+  var partsBonus=Math.min(parts,50)*0.085;
+  if(parts>=14&&tb.genesectFine)partsBonus*=1.50;
+  var dmgMul=1+partsBonus;
+  if(parts>=14&&tb.genesectProgram)dmgMul*=1.30;
   var critChance=0;
-  if(parts>=14){
-    if(tb.genesectFine){dmgMul*=1.50;critChance+=0.05;}
-    else if(tb.genesectProgram){dmgMul*=1.15;critChance+=0.05;}
-  }
-  var rateMul=parts>=40?1.50:1;
+  var rateMul=1;
   if(time<(u.genesectBuffUntil||0)){dmgMul*=1.35;rateMul*=1.35;}
   var critDmgMul=1;
   if(tb.genesectFireSupport&&(u.stage||0)>=5)
     critDmgMul=1+Math.min(0.90,parts*0.03);
   return {dmgMul:dmgMul,rateMul:rateMul,critChance:critChance,
     critDmgMul:critDmgMul,
-    splash:parts>=10?{radius:88,factor:0.45}:null,
+    splash:null,
     laser:!!(tb.genesectLaser&&parts>=20),parts:parts};
 }
 function genesectOnFusion(side,involved){
   if(!side||!side.state||!side.state.inDeck||!involved)return null;
   var st=side.state,tb=side.tb||emptyTalentBonuses();
   st.keys=(st.keys||0)+1;st.totalKeys=(st.totalKeys||0)+1;st.fusions=(st.fusions||0)+1;
-  var ev={keys:st.keys,program:false,upgraded:0};
-  if(tb.genesectProgram&&st.fusions%2===0){
-    ev.program=true;
-    genesectUnits(side.board).forEach(function(u){
-      genesectInstallParts(u,tb,5);ev.upgraded++;});
-    st.keys+=1;st.totalKeys+=1;ev.keys=st.keys;
-  }
-  return ev;
+  return {keys:st.keys,program:false,upgraded:0};
 }
 function genesectSpendKey(side,u,rng){
   if(!side||!side.state||!u||!isGenesectSpecies(u.species)||u.mimeCopy)return null;
@@ -947,15 +952,14 @@ function genesectSpendKey(side,u,rng){
   side.state.keys--;
   var ev={parts:0,crossed:[],perfect:false,fineUp:false,cleaned:false,
     buffed:0,keys:side.state.keys};
-  var r=genesectInstallParts(u,tb,5);
+  /* 1 chave = 1 peça, de 1 em 1 (2.42). Ajuste Perfeito:
+     60% de chance de 1 peça extra grátis. */
+  var r=genesectInstallParts(u,tb,1);
   ev.parts=r.parts;ev.crossed=r.crossed;
   if(tb.genesectPerfect&&rng()<0.60){
     ev.perfect=true;
-    r=genesectInstallParts(u,tb,5);ev.parts=r.parts;
+    r=genesectInstallParts(u,tb,1);ev.parts=r.parts;
     ev.crossed=ev.crossed.concat(r.crossed);
-  }
-  if(tb.genesectFine&&rng()<0.10&&(u.stage||0)<6){
-    u.stage++;u.pop=Math.max(u.pop||0,1);ev.fineUp=true;
   }
   if(tb.genesectDefense&&rng()<0.70){
     var pool=genesectUnits(side.board);
@@ -965,8 +969,7 @@ function genesectSpendKey(side,u,rng){
     }
   }
   if(tb.genesectSpeedModule){
-    var targets=tb.genesectProgram?genesectUnits(side.board):[u];
-    targets.forEach(function(x){x.genesectBuffUntil=time+20;ev.buffed++;});
+    u.genesectBuffUntil=time+20;ev.buffed=1;
   }
   return ev;
 }
@@ -988,8 +991,7 @@ function genesectDock(side,ctx,rng){
     st.keys--;
     var best=units.slice().sort(function(a,b){
       return ((ctx.unitDmg?ctx.unitDmg(b):0)-(ctx.unitDmg?ctx.unitDmg(a):0));})[0];
-    var amount=(ctx.unitDmg?ctx.unitDmg(best):0)*0.75*
-      ((ctx&&ctx.critDmgMul)||2);
+    var amount=(ctx.unitDmg?ctx.unitDmg(best):0)*1.50;
     var hit=0;
     enemies.forEach(function(e){
       ctx.damage(e,amount);hit++;
@@ -1062,7 +1064,8 @@ function spendGenesectKeyOn(u){
   burst(ctr.x,ctr.y,"#22d3ee",16);
   addFloat(ctr.x,ctr.y-58,"🔩 "+ev.parts,"#a5f3fc",16);
   if(ev.perfect)addFloat(ctr.x,ctr.y-78,"🎯 Ajuste Perfeito!","#ffd93c",14);
-  if(ev.fineUp)addFloat(ctr.x,ctr.y-96,"⬆ Calibração!","#ffd93c",14);
+  if(ev.crossed&&ev.crossed.length)
+    addFloat(ctr.x,ctr.y-96,"🤖 "+genesectForm(ev.parts).name+"!","#67e8f9",15);
   sfx("ability");updateHUD();
   if(window.PVP)PVP.notifyLocalChange();
   if(window.COOP)COOP.notifyLocalChange();
@@ -3234,6 +3237,8 @@ function battleUnitChibiKey(u,disp,tb){
     return aegislashChibiKey(u);
   if(isRealGiratinaUnit(u)&&u.giratinaTwilight)return "487-twilight";
   if(isRealGiratinaUnit(u)&&u.giratinaOrigin)return "487-origin";
+  if(isGenesectSpecies(u.species)&&!u.mimeCopy)
+    return genesectForm(u.genesectParts||0).chibiKey;
   if(isPhoenixSpecies(u.species)&&tb&&!tb.phoenixSupreme){
     if(tb.phoenixMegaY)return "10035";
     if(tb.phoenixMegaX)return "10034";
@@ -3825,7 +3830,7 @@ function stepZubatSide(side){
     if(!isVampireSpecies(target.species)||target.empowerKind!=="wrath")
       target.empowerKind="bitten";
     side.gainMana(zubatStats(side.level||1).manaOnBite+
-      Math.floor((side.time?side.time():0)/45)); /* 2.17: escala */
+      Math.floor(time/45)); /* 2.17: escala */
     var ctr=side.cellCenter(u.c,u.r), tctr=side.cellCenter(target.c,target.r);
     side.burstAt(tctr.x,tctr.y);
     side.floatAt(ctr.x,ctr.y-62,"🦇 Mordida! +2 🧪","#d8b4fe",14);
@@ -5444,13 +5449,15 @@ function updateAbilityBtn(){
 
 function update(dt){
   G.time+=dt;
+  /* Tremor/flash decaem ANTES de qualquer tick: mesmo se um
+     passo falhar, a tela nunca fica tremendo presa (2.42). */
+  if(G.flash>0)G.flash=Math.max(0,G.flash-dt);
+  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*22);
   if(G.mode==="pvp"&&window.PVP){PVP.tick(dt);if(G.over)return;}
   if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
     COOP.tickGuest(dt);return;
   }
   if(G.mode==="coop"&&window.COOP){COOP.tick(dt);if(G.over)return;}
-  if(G.flash>0)G.flash-=dt;
-  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*22);
   if(G.hero.abilityCd>0)G.hero.abilityCd=Math.max(0,G.hero.abilityCd-dt);
   if(G.hero.pop>0)G.hero.pop=Math.max(0,G.hero.pop-dt*2.2);
   /* Anel: mana por segundo (acumulador fracionário). */

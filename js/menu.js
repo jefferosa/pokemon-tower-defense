@@ -380,7 +380,7 @@ function deckSynergyHints(deck){
   if(deck.some(function(idx){return isFurySpecies(idx);}))
     hints.push("🔥 Moltres no deck: toque na foto dele na batalha p/ Sacrifício Ígneo (15s), almas ao fundir/sacrificar e Fúria cercado (+350% de dano, área e crítico p/ os vizinhos)");
   if(deck.some(function(idx){return isGenesectSpecies(idx);}))
-    hints.push("🔩 Genesect no deck: sem nível de mana — fundir e tocar na foto dão chaves; toque num Genesect em campo p/ gastar a chave em 5 peças (+8,5% de dano cada)");
+    hints.push("🔩 Genesect no deck: sem nível de mana — fundir e tocar na foto dão chaves; toque num Genesect em campo p/ gastar a chave em 1 peça (+8,5% de dano cada; forma nova com 14 e 20 peças)");
   if(deck.some(function(idx){return isBlessSpecies(idx);}))
     hints.push("⏰ Celebi no deck: arraste o Celebi p/ cima de outra carta em campo e ela sobe +1 nível de fusão (mesmo com formas diferentes); o Celebi é consumido e devolve mana");
   if(deck.some(function(idx){return isMimicSpecies(idx);}))

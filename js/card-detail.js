@@ -470,7 +470,7 @@ var CardDetail={
         (isSummonerSpecies(this.idx)?tile("🦌","Recarga da Substituição",d.stats.substitutionCd+"s"+(d.next&&d.next.substitutionCd<d.stats.substitutionCd?' <span class="stat-gain">−1s</span>':""),"hot"):"")+
         (isSummonerSpecies(this.idx)?tile("🌿","Invocação ao fundir","1 unidade · casa vazia","hot"):"")+
         (isGenesectSpecies(this.idx)?tile("🔑","Chave no botão","1 · recarga 12s","hot"):"")+
-        (isGenesectSpecies(this.idx)?tile("🔩","Peças por chave","5 · +8,5% dano/peça","hot"):"")+
+        (isGenesectSpecies(this.idx)?tile("🔩","Peças por chave","1 · +8,5% dano/peça","hot"):"")+
         tile("💨","Ataques por segundo",fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate),"hot")+
         tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre","hot")+
         tile("💥","Crítico",fmt1((d.stats.critChance||0)*100).replace(",0","")+"%","hot")+

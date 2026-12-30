@@ -329,7 +329,7 @@ document.querySelectorAll("[data-shop-subtab]").forEach(function(b){
    ofertas do dia ficam salvas (META.shop + shopDay no save,
    inclusive o que já foi comprado) e só trocam na virada do
    dia ou no botão pago, com confirmação antes de gastar. */
-var SHOP_REFRESH_COST=5;
+var SHOP_REFRESH_COST=10;
 function shopDayKeySP(now){
   var d=now?new Date(now):new Date();
   try{
@@ -345,6 +345,31 @@ function shopDayKeySP(now){
   }catch(e){}
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+
     "-"+String(d.getDate()).padStart(2,"0");
+}
+/* 2.42: identidade estável da oferta + registro separado do
+   que já foi comprado na vitrine atual (dia + nº de refresh).
+   Antes o "sold" vivia só dentro da lista e uma mescla de save
+   com lista divergente ressuscitava a oferta comprada (print de
+   Jefferson: comprou as moedas e elas reapareceram). Agora a
+   compra grava a chave aqui, o registro viaja no save e é
+   unido na mescla — comprado não volta no mesmo dia. */
+function shopOfferKey(off){
+  if(!off)return "";
+  return [off.kind,off.idx===undefined?"":off.idx,
+    off.heroId||(off.hero?off.hero.id:""),off.qty||1,
+    off.currency||"",off.price||0].join(":");
+}
+function markShopOfferSold(off){
+  off.sold=true;
+  if(!Array.isArray(META.shopSoldKeys))META.shopSoldKeys=[];
+  var k=shopOfferKey(off);
+  if(k&&META.shopSoldKeys.indexOf(k)<0)META.shopSoldKeys.push(k);
+}
+function applyShopSoldKeys(){
+  var keys=Array.isArray(META.shopSoldKeys)?META.shopSoldKeys:[];
+  (META.shop||[]).forEach(function(off){
+    if(keys.indexOf(shopOfferKey(off))>=0)off.sold=true;
+  });
 }
 function slimShopForSave(){
   return (META.shop||[]).map(function(off){
@@ -384,11 +409,14 @@ function restoreShopOffers(list){
    regenerar); virou o dia em São Paulo = ofertas novas. */
 function ensureDailyShop(now){
   var today=shopDayKeySP(now);
-  if(META.shopDay===today&&Array.isArray(META.shop)&&META.shop.length)
+  if(META.shopDay===today&&Array.isArray(META.shop)&&META.shop.length){
+    applyShopSoldKeys();
     return false;
+  }
   genShop();
   META.shopDay=today;
   META.shopRefreshes=0;
+  META.shopSoldKeys=[];
   return true;
 }
 function genShop(){
@@ -439,6 +467,7 @@ function genShop(){
   offers.push({kind:"core",qty:1,currency:"gems",price:50,sold:false});
   offers.push({kind:"coreChoice",qty:1,currency:"gems",price:80,sold:false});
   META.shop=offers;
+  META.shopSoldKeys=[];
 }
 /* 2.12: vitrine reorganizada a pedido de Jefferson ("Loja está
    ruim a visualização") — ofertas agrupadas por tipo, cartão com
@@ -455,6 +484,7 @@ var SHOP_GROUPS=[
 ];
 function renderShop(){
   if(ensureDailyShop()&&window.SaveManager)SaveManager.persistLocal();
+  applyShopSoldKeys();
   var note=$("shopDailyNote");
   if(note)note.textContent="Ofertas de hoje — fixas até a meia-noite"+
     (META.shopRefreshes>0?" · atualizadas "+META.shopRefreshes+"×":"");
@@ -517,13 +547,13 @@ function shopCard(off){
 function buyOffer(off){
   if(off.sold)return;
   if(off.kind==="card"&&!cardNeedsCopies(off.idx)){
-    off.sold=true;
+    markShopOfferSold(off);
     toast("⭐ "+SPECIES[off.idx].names[0]+" já tem cópias para o nível máximo — oferta retirada, nada cobrado.");
     renderMeta(); return;
   }
   if(off.currency==="coins"){if(META.coins<off.price)return;META.coins-=off.price;if(window.trackCareer)trackCareer("coinsSpent",off.price);}
   else{if(META.gems<off.price)return;META.gems-=off.price;}
-  off.sold=true;
+  markShopOfferSold(off);
   if(off.kind==="card"){
     /* Comprar lendária repetida também é 1 cópia só. */
     var qty=Math.min(isLegendaryCard(off.idx)?1:off.qty,
@@ -553,7 +583,11 @@ function buyOffer(off){
   }
   else if(off.kind==="coins"){META.coins+=off.qty;toast("+"+formatNumber(off.qty)+" moedas 🪙");}
   else{META.gems+=off.qty;toast("+"+off.qty+" gemas 💎");}
-  sfx("coin"); renderMeta();
+  sfx("coin");
+  /* Grava na hora: comprado não reaparece ao reabrir/trocar
+     de aba/sincronizar (2.42). */
+  if(window.SaveManager)SaveManager.persistLocal();
+  renderMeta();
 }
 var shopRefreshBusy=false;
 function refreshShopPaid(){
@@ -591,3 +625,19 @@ function refreshShopPaid(){
 }
 $("refreshShopBtn").addEventListener("click",refreshShopPaid);
 ensureDailyShop();
+/* 2.42: rodinha do mouse na Loja/Baús (PC). As grades internas
+   tinham overflow próprio e capturavam a rodinha sem rolar
+   (overscroll contido), então só arrastar a barra funcionava.
+   Agora quem rola é só .shop-scroll (CSS) e este ouvinte
+   garante o giro sobre qualquer cartão, sem mexer no toque. */
+(function(){
+  var scroller=document.querySelector(".shop-scroll");
+  if(!scroller||scroller._wheelBound)return;
+  scroller._wheelBound=true;
+  scroller.addEventListener("wheel",function(ev){
+    if(!ev.deltaY)return;
+    var unit=ev.deltaMode===1?16:ev.deltaMode===2?scroller.clientHeight:1;
+    scroller.scrollTop+=ev.deltaY*unit;
+    ev.preventDefault();
+  },{passive:false});
+})();

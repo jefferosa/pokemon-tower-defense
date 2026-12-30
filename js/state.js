@@ -20,7 +20,7 @@ var META = {
   heroId: "pikachu",
   deckHeroes: ["pikachu","pikachu","pikachu","pikachu","pikachu"],
   deckEquipment: [{},{},{},{},{}],
-  shop: [], shopDay: "", shopRefreshes: 0,
+  shop: [], shopDay: "", shopRefreshes: 0, shopSoldKeys: [],
   endlessBest: {wave:0, damage:0, kills:0}, /* recorde antigo, só histórico no save */
   /* PvP ranqueado: todo jogador começa na Arena 1 com 0 troféus;
      só o PvP mexe aqui (campanha/cooperativo são só recompensas). */

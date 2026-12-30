@@ -662,6 +662,14 @@ function mewtwoStateChibiKey(u){
    ele volta à forma normal mesmo com as almas guardadas. Os
    campos fury/superior já vêm em todas as visões: jogador, bot,
    espelho online e parceiro do cooperativo. */
+/* Forma do Genesect pelas peças (2.42): 14 = Reforçado,
+   20 = Supremo. Vale em todas as visões (genesectParts já vem
+   no snapshot do jogador, bot, espelho e parceiro). */
+function genesectStateChibiKey(u){
+  if(!u||u.species===undefined||typeof isGenesectSpecies!=="function"||
+     !isGenesectSpecies(u.species)||u.mimeCopy)return null;
+  return genesectForm(u.genesectParts||0).chibiKey;
+}
 function moltresStateChibiKey(u){
   if(!u||u.species===undefined||typeof isFurySpecies!=="function"||
      !isFurySpecies(u.species))return null;
@@ -717,7 +725,7 @@ function drawPhoenixParticlesOn(c,state,x,y){
   c.fillStyle="#fed7aa";c.fillText(txt,x,y-84.5);c.restore();
 }
 function unitPlatformColorKey(u){
-  return moltresStateChibiKey(u)||mewtwoStateChibiKey(u)||
+  return genesectStateChibiKey(u)||moltresStateChibiKey(u)||mewtwoStateChibiKey(u)||
     xerneasChibiKey(u)||zapdosChargedChibiKey(u)||
     (u.chibiKey&&u.chibiKey!=="122"&&u.chibiKey!=="81"?u.chibiKey:
     (u.species!==undefined&&SPECIES[u.species]&&
@@ -978,7 +986,7 @@ function drawBoard(c,geo,view){
     drawPokemonOn(c,ctr.x+uAnim.x,ctr.y-10-7*furyAnim.amount+uAnim.y,
       w*uAnim.scale,u.dex,
       {front:true,state:"idle",time:time,seed:u.c+u.r*2,
-       chibiKey:u.lord?"169-lord":moltresStateChibiKey(u)||mewtwoStateChibiKey(u)||xerneasChibiKey(u)||zapdosChargedChibiKey(u)||
+       chibiKey:u.lord?"169-lord":genesectStateChibiKey(u)||moltresStateChibiKey(u)||mewtwoStateChibiKey(u)||xerneasChibiKey(u)||zapdosChargedChibiKey(u)||
          (u.chibiKey&&u.chibiKey!=="122"?u.chibiKey:
          (u.species!==undefined&&SPECIES[u.species]&&
          SPECIES[u.species].masterOnly)?"6-legendary"
@@ -1390,10 +1398,10 @@ function drawBoard(c,geo,view){
     drawUnitPlatform(c,du.x,du.y,112,100,
       (du.species!==undefined&&SPECIES[du.species])
         ?SPECIES[du.species].rarity:"comum",du.stage,time,
-      {scale:1,colorKey:moltresStateChibiKey(du)||mewtwoStateChibiKey(du)||xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||String(du.dex)});
+      {scale:1,colorKey:genesectStateChibiKey(du)||moltresStateChibiKey(du)||mewtwoStateChibiKey(du)||xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||String(du.dex)});
     drawPokemonOn(c,du.x,du.y-8,(du.aura?92:84)+du.stage*2.5,du.dex,
       {front:true,state:"idle",time:time,seed:5,fallback:du.fallback||"❓",
-       chibiKey:moltresStateChibiKey(du)||mewtwoStateChibiKey(du)||xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||null,
+       chibiKey:genesectStateChibiKey(du)||moltresStateChibiKey(du)||mewtwoStateChibiKey(du)||xerneasChibiKey(du)||zapdosChargedChibiKey(du)||du.chibiKey||null,
        facing:-Math.PI/2});
     if(du.iceKing||du.iceSign){
       c.font="22px Nunito,sans-serif";c.textAlign="center";

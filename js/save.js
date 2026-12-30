@@ -31,6 +31,7 @@ function exportSave(){
     battlePass:META.battlePass,arenaRewardsClaimed:META.arenaRewardsClaimed,
     shop:window.slimShopForSave?slimShopForSave():(META.shop||[]),
     shopDay:META.shopDay||"",shopRefreshes:Math.max(0,META.shopRefreshes|0),
+    shopSoldKeys:Array.isArray(META.shopSoldKeys)?META.shopSoldKeys.slice():[],
     trophyRoad:META.trophyRoad,career:META.career,coop:META.coop,events:META.events};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
 }
@@ -268,7 +269,14 @@ function importSave(code){
   META.shop=window.restoreShopOffers?restoreShopOffers(state.shop):[];
   META.shopDay=typeof state.shopDay==="string"?state.shopDay:"";
   META.shopRefreshes=Math.max(0,state.shopRefreshes|0);
+  META.shopSoldKeys=Array.isArray(state.shopSoldKeys)
+    ?state.shopSoldKeys.filter(function(k){return typeof k==="string";}):[];
+  /* Save antigo sem o registro: o sold da lista vira registro. */
+  if(!META.shopSoldKeys.length&&window.shopOfferKey)
+    META.shop.forEach(function(off){
+      if(off.sold)META.shopSoldKeys.push(shopOfferKey(off));});
   if(window.ensureDailyShop)ensureDailyShop(); else genShop();
+  if(window.applyShopSoldKeys)applyShopSoldKeys();
 }
 /* ================= AUTOSAVE LOCAL + PONTUAÇÃO DE PROGRESSO ================= */
 /* Decodifica um código de progresso sem aplicar (para comparar saves). */
@@ -584,6 +592,8 @@ function mergeSaveStates(a,b,opts){
       base.shop=cloneSaveState(src.shop||[]);
       base.shopDay=src.shopDay||"";
       base.shopRefreshes=Math.max(0,src.shopRefreshes|0);
+      base.shopSoldKeys=Array.isArray(src.shopSoldKeys)
+        ?src.shopSoldKeys.slice():[];
       return;
     }
     base.shopDay=dayA;
@@ -600,6 +610,30 @@ function mergeSaveStates(a,b,opts){
     }else{
       base.shop=cloneSaveState((aNewer?a:b).shop||[]);
     }
+    /* 2.42: registro de comprados — mesmo dia e mesmo nº de
+       refresh, a união vale nos dois aparelhos e é aplicada na
+       lista escolhida, mesmo se as listas divergirem. Refresh
+       diferente: vale o registro da vitrine mais atualizada. */
+    var keyOf=function(o){
+      return [o.kind,o.idx===undefined?"":o.idx,o.heroId||"",
+        o.qty||1,o.currency||"",o.price||0].join(":");
+    };
+    var soldOf=function(src){
+      var out=Array.isArray(src.shopSoldKeys)?src.shopSoldKeys.slice():[];
+      (src.shop||[]).forEach(function(o){
+        if(o.sold&&out.indexOf(keyOf(o))<0)out.push(keyOf(o));});
+      return out;
+    };
+    if((a.shopRefreshes|0)===(b.shopRefreshes|0)){
+      base.shopSoldKeys=soldOf(a);
+      soldOf(b).forEach(function(k){
+        if(base.shopSoldKeys.indexOf(k)<0)base.shopSoldKeys.push(k);});
+    }else{
+      base.shopSoldKeys=soldOf(
+        (a.shopRefreshes|0)>(b.shopRefreshes|0)?a:b);
+    }
+    base.shop.forEach(function(o){
+      if(base.shopSoldKeys.indexOf(keyOf(o))>=0)o.sold=true;});
   })();
   base.saveRev=Math.max(a.saveRev|0,b.saveRev|0)+1;
   base.savedAt=Math.max(Date.now(),aTime,bTime);
@@ -650,7 +684,8 @@ var SaveManager={
         var sameAccount=!meta.userId||!Account.user||meta.userId===Account.user.id;
         if(sameAccount){
           var merged=mergeSaveCodes(code,existing,
-            {aTime:META.savedAt,bTime:meta.updatedAt});
+            {aTime:META.savedAt,bTime:meta.updatedAt,
+             ancestor:this.lastCode?decodeSave(this.lastCode):null});
           if(merged&&merged!==code){
             code=merged;
             /* Fora de batalha, a memória adota a mescla na hora;

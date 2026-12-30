@@ -230,9 +230,9 @@ var SPECIES = [
   {arena:9, refKind:"genesectRobot", type:"steel", rarity:"lendario", cat:"dano", target:"first",
    genesect:true, eventOnly:true, abilityKind:"steel",
    dex:[649,649,649], names:["Genesect","Genesect Alfa","Genesect Supremo"],
-   dmg:500, rate:1/0.6, crit:0.06, bonusDmg:150, heroCd:4,
+   dmg:828, rate:1/0.6, crit:0.06, bonusDmg:290, heroCd:4,
    ability:"Chaves e Peças",
-   desc:"Carta de EVENTO (só ganha em evento): lendário robótico de dano, a carta mais forte da atualidade quando investida em peças. Arena 9: ataca o primeiro da fila a cada 0,6s. Não tem nível de mana: fundir concede chaves e tocar na foto dele concede 1 chave. Toque num Genesect em campo para gastar 1 chave e instalar 5 peças nele: cada peça aumenta o dano dele em 8,5% (até 50 peças; depois, +1% por peça). Com 10 peças os tiros explodem em área, com 25 peças ganha +100% de dano e com 40 peças ataca 50% mais rápido."}
+   desc:"Carta de EVENTO (só ganha em evento): lendário robótico de dano, a carta mais forte da atualidade quando investida em peças. Arena 9: 828 de dano no Nv. 7 (3.286 no Nv. 15) a cada 0,6s, no primeiro da fila. Não tem nível de mana: fundir concede chaves e tocar na foto dele concede 1 chave. Toque num Genesect em campo para gastar 1 chave e instalar 1 peça nele: cada peça aumenta o dano dele em 8,5%, até 50 peças. Com 14 peças ele muda para a forma Reforçada e com 20 peças para a forma Suprema."}
 ];
 /* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
    Exige o MESMO nível de fusão/forma ao redor da unidade. */
@@ -675,36 +675,48 @@ function speciesRate(idx,level){
   if(isZapdosSpecies(idx))return zapdosStats(level).rate;
   return SPECIES[idx].rate;
 }
-/* ===== GENESECT LENDÁRIO (chaves e peças, 2.38) =====
+/* ===== GENESECT LENDÁRIO (chaves e peças, 2.38; fiel ao
+   Robô na 2.42, pedido de Jefferson) =====
    Sem nível de mana. Fundir envolvendo Genesect concede 1 chave;
    o botão na foto concede 1 chave (recarga 12s). Tocar num
-   Genesect em campo gasta 1 chave e instala 5 peças: +8,5% de
-   dano por peça até 50 peças, depois +1% por peça. Marcos:
-   10 peças área, 25 peças +100% de dano, 40 peças +50% de
-   velocidade. Dano base adaptado à escala do jogo (referência
-   828/0,6s ficaria acima de todos antes das peças). */
+   Genesect em campo gasta 1 chave e instala 1 peça (de 1 em 1,
+   como a referência): +8,5% de dano por peça, escalando até
+   50 peças. Atributos da referência: 828 de dano no Nv. 7 e
+   3.286 no Nv. 15 a cada 0,6s, primeiro da fila (crescimento
+   geométrico entre os dois pontos públicos). Formas por peças
+   (marcos públicos de talento/laser adaptados como limiares
+   visuais, pois os limiares visuais exatos não são públicos):
+   14 peças = Reforçada, 20 peças = Suprema. */
 function isGenesectSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].genesect);}
 function genesectSpeciesIdx(){return speciesIdxByFlag("genesect");}
 function genesectStats(level){
   level=Math.max(1,Math.min(15,level||7));
-  var up=Math.max(0,level-7);
-  return {dmg:500+65*up,bonusDmg:175+22*up,interval:0.6,rate:1/0.6,
-    heroCd:4+0.5*up,keyCd:12,partsPerKey:5};
+  var dmg=Math.round(828*Math.pow(3286/828,(level-7)/8));
+  return {dmg:dmg,bonusDmg:Math.round(dmg*0.35),
+    interval:0.6,rate:1/0.6,
+    heroCd:4+0.5*Math.max(0,level-7),keyCd:12,partsPerKey:1};
 }
 function genesectPartsDmgMul(parts){
   parts=Math.max(0,parts||0);
-  var pct=Math.min(parts,50)*0.085+Math.max(0,parts-50)*0.01;
-  if(parts>=25)pct+=1.0;
-  return 1+pct;
+  return 1+Math.min(parts,50)*0.085;
+}
+/* Forma visual pelas peças instaladas naquele Genesect. */
+function genesectForm(parts){
+  parts=Math.max(0,parts||0);
+  if(parts>=20)return {id:"supreme",name:"Genesect Supremo",
+    chibiKey:"649-supreme",min:20};
+  if(parts>=14)return {id:"reinforced",name:"Genesect Reforçado",
+    chibiKey:"649-reinforced",min:14};
+  return {id:"base",name:"Genesect",chibiKey:"649",min:0};
 }
 function genesectText(){
   return "🔩 <b>Chaves e Peças (só do Genesect):</b> lendário robótico de <b>dano</b> da Arena 9, "+
-    "alvo <b>primeiro da fila</b>, <b>500 de dano (+65 por nível de coleção) a cada 0,6s</b> — <b>carta de evento</b>: só é ganha em evento (trilha/loja de fichas), nunca em baú, loja comum, passe ou sorteio. "+
+    "alvo <b>primeiro da fila</b>, <b>828 de dano no Nv. 7 (3.286 no Nv. 15) a cada 0,6s</b> — <b>carta de evento</b>: só é ganha em evento (trilha/loja de fichas), nunca em baú, loja comum, passe ou sorteio. "+
     "Ele <b>não tem nível de mana</b> na partida. <b>Fundir</b> envolvendo um Genesect concede <b>1 chave</b> "+
     "(o número pequeno na foto dele no dock) e <b>tocar na foto</b> concede <b>1 chave</b> (recarga de 12s). "+
-    "<b>Toque num Genesect em campo</b> para gastar 1 chave e instalar <b>5 peças</b> nele: cada peça dá "+
-    "<b>+8,5% de dano até 50 peças</b> e <b>+1% por peça</b> depois disso. Marcos de peças: "+
-    "<b>10</b> tiros em área, <b>25</b> +100% de dano, <b>40</b> +50% de velocidade de ataque. "+
+    "<b>Toque num Genesect em campo</b> para gastar 1 chave e instalar <b>1 peça</b> nele (de 1 em 1): cada peça dá "+
+    "<b>+8,5% de dano, escalando até 50 peças</b>. Ele <b>muda de forma</b> ao atualizar: "+
+    "com <b>14 peças</b> vira o <b>Genesect Reforçado</b> e com <b>20 peças</b> o <b>Genesect Supremo</b>. "+
     "As peças ficam naquele Genesect; se ele fundir, o resultado começa sem peças.";
 }
 /* ===== MEWTWO LENDÁRIO (Monge): Harmonia + Incremento =====

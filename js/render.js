@@ -1065,6 +1065,16 @@ function drawBoard(c,geo,view){
       c.fillText(zTxt,ctr.x,zY+12.5);
       c.restore();
     }
+    if(u.celebiFairy){
+      c.save();c.font="17px Nunito,sans-serif";c.textAlign="center";
+      if(u.celebiGolden){
+        c.strokeStyle="rgba(250,204,21,.95)";c.lineWidth=3.5;
+        c.beginPath();c.ellipse(ctr.x,ctr.y-2,52,47,0,0,6.29);c.stroke();
+      }
+      c.fillText(u.celebiGolden?"✨🧚":"🧚",
+        ctr.x+geo.CW/2-20,ctr.y-geo.CH/2+22);
+      c.restore();
+    }
     if(u.lord||u.empowered||u.infected){
       c.save();
       if(u.empowered||u.lord){

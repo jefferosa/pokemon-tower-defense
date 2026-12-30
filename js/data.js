@@ -129,7 +129,7 @@ var SPECIES = [
      Xerneas (3), Zapdos (4), Mew Arlequim (5), Moltres (6), Celebi (7),
      Mewtwo e Giratina (9) e Charizard Lendário (10, só fontes
      difíceis). Épicos liberam aos poucos a partir da Arena 2. */
-  {arena:4, refKind:"tesla", type:"electric", rarity:"lendario", cat:"dano", target:"first", zapdos:true, dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:311, rate:1/0.6, crit:0.06, bonusDmg:109, heroCd:4,  ability:"Cadeia de Cargas",desc:"Ataca o primeiro da fila e 4 alvos adicionais com metade do dano. Fusões e subidas de fusão em casas ao redor dão 1 carga a cada Zapdos vizinho; cada carga aumenta o ataque. Com cargas iguais ao nível de fusão, fica carregado: dano total nos alvos adicionais e +25% de dano."},
+  {arena:4, refKind:"tesla", type:"electric", rarity:"lendario", cat:"dano", target:"first", zapdos:true, dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:311, rate:1/0.6, crit:0.06, bonusDmg:109, heroCd:4,  ability:"Cadeia de Cargas",desc:"Ataca o primeiro da fila e 4 alvos adicionais com metade do dano. Fusões e subidas de fusão ao redor dele dão 1 carga a cada Zapdos próximo; cada carga aumenta o ataque. Com cargas iguais ao nível de fusão, fica carregado: dano total nos alvos adicionais e +25% de dano."},
   {arena:6, refKind:"cultist", type:"fire",     rarity:"lendario", cat:"dano", target:"first", fury:true, dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:304, rate:1.25, crit:0.05, bonusDmg:122, heroCd:5, ability:"Sacrifício Ígneo + Fúria Ígnea", desc:"Queima os inimigos ao longo do tempo e ataca o primeiro da fila, com +1 alvo adicional para cada outro Moltres ao lado. Não sobe de nível de mana na partida: em vez disso, os quatro cantos do tabuleiro ficam marcados para o Sacrifício Ígneo. Cercado pelos quatro lados, MUDA DE FORMA (ritual de chamas erguidas) e entra em Fúria com +350% de dano, área e crítico para os vizinhos; cercado com 20 almas, vira a forma demoníaca de chamas roxas."},
   {arena:9, refKind:"monk",type:"psychic",  rarity:"lendario", cat:"dano", target:"first", alignment:true, monk:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:626, rate:1/0.7, crit:0.07, bonusDmg:219, heroCd:5.5,  ability:"Incremento de Mana + Harmonia", desc:"Lendário de dano que ataca o primeiro da fila a cada 0,7s. 3 ou mais Mewtwo consecutivos na horizontal aumentam o dano de cada um em 200%; coluna vertical de 3 aumenta a velocidade de ataque em 100%. A Harmonia só ativa no cruzamento da linha cheia (5 Mewtwo) com a coluna cheia (3 Mewtwo): esse Mewtwo recebe os dois bônus, +150% de dano adicional e ataques em área (25% nos vizinhos). Não tem nível de mana: tocar na foto dele ativa o Incremento de Mana, sem custo, aumentando o dano dos Mewtwo por 10s (recarga de 7s depois)."},
   /* Índice 31 preservado só para migração do save: a carta antiga
@@ -161,8 +161,8 @@ var SPECIES = [
   {arena:7, refKind:"dryad", type:"plant", rarity:"lendario", cat:"suporte",
    support:[{kind:"dmg",value:0.06}], target:"near", bless:true,
    dex:[251,251,251], names:["Celebi","Celebi Alfa","Celebi Supremo"],
-   dmg:230, rate:1.1, crit:0.05, bonusDmg:69, heroCd:7, ability:"Bênção do Tempo",
-   desc:"Guardião da floresta: envenena e pode prender com cipós, e a aura dele dá +6% de dano para todo o time em campo. Bênção do Tempo: arraste o Celebi para cima de outra carta aliada em campo COM O MESMO nível de fusão dele e ela sobe +1 nível de fusão na hora (círculo → triângulo → ... → coroa) — o Celebi é consumido na fusão e libera a casa dele. Nível acima ou abaixo do Celebi não funciona, nem carta já na coroa (nível 7)."},
+   dmg:160, rate:1, crit:0.05, bonusDmg:48, heroCd:7, ability:"Bênção do Tempo",
+   desc:"Suporte da floresta de dano baixo: envenena, pode prender com cipós e a aura dele dá +6% de dano para todo o time em campo. Bênção do Tempo: arraste o Celebi para cima de outra carta aliada COM O MESMO nível de fusão dele e ela mantém o tipo e sobe +1 nível de fusão — o Celebi é consumido e libera a casa dele. A carta ajudada ataca 20% mais devagar por 4s. Nível acima ou abaixo não funciona, nem carta já na coroa (nível 7)."},
   /* Mime Jr. ÉPICO (índice 35): suporte especial de fusão. */
   {arena:5, refKind:"mime", type:"psychic", rarity:"epico", cat:"suporte", target:"first", mimic:true,
    dex:[439,439,439], names:["Mime Jr.","Mime Jr. Alfa","Mime Jr. Supremo"],
@@ -345,8 +345,8 @@ function blessText(){
     "<b>fusão normal</b> (só com outro Celebi igual, gerando uma carta aleatória do deck no nível seguinte) — "+
     "o efeito especial é ao usar <b>o Celebi</b> para fundir. Enquanto está em campo, a aura dele "+
     "dá <b>+6% de dano para todo o time</b> (cresce com a fusão); o silêncio do chefe Snorlax "+
-    "apaga a aura, mas <b>não bloqueia</b> a fusão da Bênção. Talentos do Celebi podem dar chance "+
-    "de subir <b>+2 níveis</b>, devolver <b>mana extra</b> e até de o <b>Celebi não ser consumido</b>.";
+    "apaga a aura, mas <b>não bloqueia</b> a fusão da Bênção. A carta ajudada fica <b>20% mais lenta para atacar por 4s</b>. "+
+    "Com talento, Celebi pode surgir com uma <b>🧚 fada da floresta</b>: fundir um Celebi com fada invoca outro Celebi ou acumula dano do time, conforme o talento; no Nv. 15 a fada pode vir <b>dourada (25%)</b>, subir o aliado <b>+2 níveis</b> e aplicar os efeitos de fada.";
 }
 
 /* ===== MÍMICA (Mime Jr.) E TRANSFORMAR (Mew Arlequim) =====
@@ -496,8 +496,8 @@ function zapdosText(){
     "<b>dano</b> da Arena 4. No nível de coleção 7 tem <b>311 de dano</b> "+
     "(+32 por nível), ataca o <b>primeiro da fila a cada 0,6s</b> e o raio "+
     "acerta <b>4 alvos adicionais</b> com <b>metade do dano</b> em cada um. "+
-    "Quando uma unidade <b>funde ou sobe de nível de fusão numa casa ao redor</b> "+
-    "dele (inclusive nas diagonais), o Zapdos recebe <b>1 carga</b>; cada carga "+
+    "Quando uma unidade <b>funde ou sobe de nível de fusão ao redor</b> "+
+    "dele (até 2 casas de distância), o Zapdos recebe <b>1 carga</b>; cada carga "+
     "aumenta o ataque em <b>351 de dano por carga</b> no Nv. 7 (+42 por nível). "+
     "O máximo é <b>1 carga na fusão 1</b> e sobe junto com a fusão, até <b>7 na coroa</b>. "+
     "Se as cargas forem <b>iguais ao nível de fusão</b>, ele fica <b>⚡ CARREGADO</b>: "+

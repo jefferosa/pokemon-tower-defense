@@ -378,9 +378,10 @@ function blessMergeUnits(fromC,fromR,toC,toR){
     blessTarget.iceSign);
   var blessZapdosInvolved=!!(blessTarget&&isZapdosSpecies(blessTarget.species));
   var blessHadBubble=!!(blessTarget&&G.time<(blessTarget.heroBubbleUntil||0));
+  if(!G.celebi)G.celebi=createCelebiState(META.deck);
   var ev=applyBlessMerge(G.board,key(fromC,fromR),key(toC,toR),
     talentBonuses(G.board[key(fromC,fromR)]?G.board[key(fromC,fromR)].species:-1),
-    G.time);
+    G.time,Math.random,G.celebi);
   if(!ev)return false;
   if(!G.giratina)G.giratina=createGiratinaState(META.deck);
   var gBless=giratinaOnBless(G.giratina,G.board,
@@ -402,8 +403,22 @@ function blessMergeUnits(fromC,fromR,toC,toR){
   addFloat(ctr.x,ctr.y-62,"⏰ Bênção! "+(ev.gain>1?"+2 níveis · ":"")+
     (evolved?"EVOLUIU! ":"")+"Fusão "+fusionLevel(ev.toStage)+" · "+
     fusionShape(ev.toStage).name,"#7bf0a8",18);
-  if(ev.survived)
-    addFloat(fctr.x,fctr.y-62,"🍃 Celebi ficou!","#7bf0a8",16);
+  if(ev.fairy)
+    addFloat(fctr.x,fctr.y-62,ev.golden?"🧚 Fada dourada!":"🧚 Fada da floresta!","#fde68a",16);
+  if(ev.rageStacks)
+    addFloat(ctr.x,ctr.y-88,"🌿 Fúria +"+Math.round(celebiRageBonus(G.celebi)*100)+"%","#7bf0a8",15);
+  for(var ci=0;ci<(ev.invokeCelebi||0);ci++){
+    var free=emptyCells(); if(!free.length)break;
+    var cell2=ci===0&&!G.board[key(fromC,fromR)]?[fromC,fromR]:free[0];
+    placeUnit(cell2[0],cell2[1],blessSpeciesIdx(),0);
+    var ictr=cellCenter(cell2[0],cell2[1]);
+    burst(ictr.x,ictr.y,"#7bf0a8",16);
+  }
+  if(ev.fruit){
+    var fruitTarget=applyCelebiFruit(G.enemies,
+      G.mode==="coop"?"player":null,G.time);
+    if(fruitTarget)addFloat(fruitTarget.x,fruitTarget.y-54,"🍎","#fda4af",20);
+  }
   gainMana(ev.mana);
   if(blessMimeTrap&&G.mime)addMimeTrap(G.mime,G.time,G.mode==="coop"?COOP_LEAK_DIST:pathLen);
   if(articunoSignBless)triggerPlayerArticunoFusion(ev.toStage);

@@ -431,6 +431,7 @@ function BotSim(profile,seed,callbacks){
   this.xerneas=createXerneasState(profile.deck);
   this.giratina=createGiratinaState(profile.deck);
   this.phoenix=createPhoenixState(profile.deck);
+  this.celebi=createCelebiState(profile.deck);
   this._xerneasInitialPending=true;
   this.heroFx=createHeroFx(this.hero.def,this.hero.level,
     profile.heroSkills||botHeroSkills(this.hero.def,this.hero.level));
@@ -450,7 +451,8 @@ function BotSim(profile,seed,callbacks){
 BotSim.prototype.place=function(c,r,species,stage){
   var u={c:c,r:r,species:species,stage:stage,cool:rand(0,0.3),pop:1};
   initArticunoUnit(u,botTalentBonuses(this.profile,species),this.time||0);
-  initZapdosUnit(u);
+  initZapdosUnit(u,botTalentBonuses(this.profile,species));
+  initCelebiUnit(u,this.board,botTalentBonuses(this.profile,species));
   initZubatUnit(u,this.time||0,this.profile.levels[species]||1);
   initMewtwoUnit(u,botTalentBonuses(this.profile,species));
   initXerneasUnit(u,botTalentBonuses(this.profile,summonerSpeciesIdx()));
@@ -869,8 +871,8 @@ BotSim.prototype.unitDps=function(u){
     :{dmg:0,rate:0,crit:0,critDmg:0};
   var bubbleMul=this.heroFx?heroFxUnitMul(this.heroFx,u,this.time)
     :{dmgMul:1,rateMul:1,crit:0,critDmg:0,bubble:false};
-  var bonusOpts={silenced:aura.silenced,
-     teamDmg:((this.hero.equip&&this.hero.equip.teamDmg)||0)+heroBuff+heroTeam.dmg+(this.mime&&this.time<(this.mime.bonusUntil||0)?0.20:0),
+  var bonusOpts={time:this.time,silenced:aura.silenced,
+     teamDmg:((this.hero.equip&&this.hero.equip.teamDmg)||0)+heroBuff+heroTeam.dmg+celebiRageBonus(this.celebi)+(this.mime&&this.time<(this.mime.bonusUntil||0)?0.20:0),
      teamRate:((this.hero.equip&&this.hero.equip.teamRate)||0)+heroTeam.rate,
      alignMul:alignIdx>=0?botTalentBonuses(this.profile,alignIdx).alignMul:1,
      supportMulBySpecies:this._supportMulBySpecies};
@@ -1260,8 +1262,10 @@ BotSim.prototype.think=function(){
     var bt=blessTargets[0];
     if(bt&&(empties.length<=4||bt.stage>=2||underPressure)&&
        Math.random()<skill){
+      if(!this.celebi)this.celebi=createCelebiState(this.profile.deck);
       var bev=applyBlessMerge(this.board,botCelebi.c+","+botCelebi.r,
-        bt.c+","+bt.r,botTalentBonuses(this.profile,botCelebi.species),this.time);
+        bt.c+","+bt.r,botTalentBonuses(this.profile,botCelebi.species),this.time,
+        Math.random,this.celebi);
       if(bev){this.gainMana(bev.mana);
         if(!this.giratina)this.giratina=createGiratinaState(this.profile.deck);
         giratinaOnBless(this.giratina,this.board,
@@ -1284,6 +1288,12 @@ BotSim.prototype.think=function(){
           botTalentBonuses(this.profile,engineerSpeciesIdx()),this.time,Math.random,
           {zapdos:this.zapdosContext()});
         xerneasOnFusion(this.xerneasSide(),[botCelebi],bev.to,{bless:true});
+        for(var ci2=0;ci2<(bev.invokeCelebi||0);ci2++){
+          var free2=this.emptyCells(); if(!free2.length)break;
+          this.place(free2[0][0],free2[0][1],blessSpeciesIdx(),0);
+        }
+        if(bev.fruit)applyCelebiFruit(this.enemies,
+          this.coopUnified?"partner":null,this.time);
         return;}
     }
   }
@@ -3794,7 +3804,7 @@ var PVP={
       u.superior=!!raw.superior;
       u.talentRows=raw.talentRows!=null?raw.talentRows:null;
       u.furyNeighbors=raw.furyNeighbors!=null?raw.furyNeighbors:(b.furyNeighbors||0);
-      u.blessFx=!!raw.blessFx;u.mimeCopy=!!raw.mimeCopy;u.chibiKey=raw.chibiKey||null;u.engineerShield=raw.engineerShield||0;u.engineerArea=!!raw.engineerArea;u.engineerRate=!!raw.engineerRate;
+      u.blessFx=!!raw.blessFx;u.celebiFairy=!!raw.celebiFairy;u.celebiGolden=!!raw.celebiGolden;u.mimeCopy=!!raw.mimeCopy;u.chibiKey=raw.chibiKey||null;u.engineerShield=raw.engineerShield||0;u.engineerArea=!!raw.engineerArea;u.engineerRate=!!raw.engineerRate;
       u.iceSign=!!raw.iceSign;u.iceKing=!!raw.iceKing;
       u.lord=!!raw.lord;u.empowered=!!raw.empowered;
       u.infected=!!raw.infected;

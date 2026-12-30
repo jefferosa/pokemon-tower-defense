@@ -77,6 +77,7 @@ function startBattle(phaseIdx,mode){
     mime:null, /* cartas de baralho/cópias/armadilhas do Mr. Mime */
     engineer:null, /* vínculo/peças do Magnemite Engenheiro */
     zapdos:null, /* cargas/carregado/Professor do Zapdos */
+    celebi:null, /* fada/Fúria da Floresta do Celebi */
     zubat:null, /* mordida/empoderado/Lorde do Zubat épico */
     mewtwo:null, /* Incremento/Orbes/Equilíbrio do Mewtwo */
     giratina:null, /* total/marcas/Sombras do Giratina */
@@ -98,6 +99,7 @@ function startBattle(phaseIdx,mode){
   G.mime=createMimeState(META.deck);
   G.engineer=createEngineerState(META.deck);
   G.zapdos=createZapdosState(META.deck);
+  G.celebi=createCelebiState(META.deck);
   G.zubat=createZubatState(META.deck);
   G.mewtwo=createMewtwoState(META.deck);
   G.xerneas=createXerneasState(META.deck);
@@ -139,7 +141,8 @@ function key(c,r){return c+","+r;}
 function placeUnit(c,r,speciesIdx,stage){
   var u={c:c,r:r,species:speciesIdx,stage:stage,cool:rand(0,.3),pop:1};
   initArticunoUnit(u,talentBonuses(speciesIdx),G?G.time:0);
-  initZapdosUnit(u);
+  initZapdosUnit(u,talentBonuses(speciesIdx));
+  initCelebiUnit(u,G?G.board:{},talentBonuses(speciesIdx));
   initZubatUnit(u,G?G.time:0,META.cards[speciesIdx]?META.cards[speciesIdx].level:1);
   initMewtwoUnit(u,talentBonuses(speciesIdx));
   initXerneasUnit(u,talentBonuses(summonerSpeciesIdx()));
@@ -921,6 +924,7 @@ function applyMoltresSacrifice(board,state,tb,time,summonCostValue){
   var souls=0;
   corners.forEach(function(u){
     souls+=(tb&&tb.soulsByFusion)?fusionLevel(u.stage):1;
+    if(tb&&tb.moltresSoulChance&&Math.random()<tb.moltresSoulChance)souls++;
     delete board[key(u.c,u.r)];
   });
   var gained=gainMoltresSouls(state,souls);
@@ -935,23 +939,24 @@ function applyMoltresSacrifice(board,state,tb,time,summonCostValue){
     soulsGained:gained,souls:state.souls,guardians:guardians,
     buff:state.buff,buffUntil:state.buffUntil,cdUntil:state.cdUntil};
 }
-/* Cinzas que Curam (talento): ao sacrificar, os Moltres
-   restantes acordam de sono E de congelamento — incluindo a
-   pedra de gelo do chefe (iceFrozen), não só o frozenUntil. */
+/* Cinzas que Curam (talento): ao sacrificar, limpa sono E
+   congelamento de 1 Moltres restante (o mais afetado). */
 function moltresSacrificeCleanse(board){
-  var woke=0;
-  Object.keys(board||{}).forEach(function(k){
-    var u=board[k];
-    if(!isFurySpecies(u.species))return;
-    if((u.frozenUntil||0)>0||(u.sleepUntil||0)>0||u.iceFrozen)woke++;
-    u.frozenUntil=0;u.sleepUntil=0;
-    u.iceFrozen=false;u.iceFrozenBoss=null;
-  });
-  return woke;
+  var cands=Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){return isFurySpecies(u.species)&&
+      ((u.frozenUntil||0)>0||(u.sleepUntil||0)>0||u.iceFrozen);})
+    .sort(function(a,b){return Math.max(b.frozenUntil||0,b.sleepUntil||0)-
+      Math.max(a.frozenUntil||0,a.sleepUntil||0);});
+  if(!cands.length)return 0;
+  var u=cands[0];
+  u.frozenUntil=0;u.sleepUntil=0;u.iceFrozen=false;u.iceFrozenBoss=null;
+  return 1;
 }
 /* Almas ao fundir dois Moltres (resultado aleatório do deck). */
-function moltresMergeSouls(stage,tb){
-  return (tb&&tb.soulsByFusion)?fusionLevel(stage):1;
+function moltresMergeSouls(stage,tb,rng){
+  var n=(tb&&tb.soulsByFusion)?fusionLevel(stage):1;
+  if(tb&&tb.moltresSoulChance&&(rng||Math.random)()<tb.moltresSoulChance)n++;
+  return n;
 }
 /* Guardião Ígneo como monstro (PvP, campo do oponente): tanque,
    resistente a controle como os outros tanques/chefes. */
@@ -1512,7 +1517,8 @@ function boardBonusSignature(board,heroDef,opts){
       parts.push(k+"x"+Math.round(opts.supportMulBySpecies[k]*100));
     });
   Object.keys(board).forEach(function(k){
-    var u=board[k];parts.push(k+":"+u.species+":"+u.stage);
+    var u=board[k];parts.push(k+":"+u.species+":"+u.stage+
+      ((u.celebiRateDebuffUntil||0)>((opts&&opts.time)||0)?":cs":""));
   });
   return parts.join("|");
 }
@@ -1613,7 +1619,8 @@ function computeBoardBonusesFresh(board,heroDef,opts){
       extraTargets:furyNeighbors[k]||0, furyCritChance:furyCrit,
       furySplash:fury?FURY_SPLASH:null,
       dmgMul:(1+supportDmg)*(1+alignDmg)*moltresDmgMul,
-      rateMul:(1+supportRate)*(1+alignRate)*moltresRateMul,
+      rateMul:(1+supportRate)*(1+alignRate)*moltresRateMul*
+        ((u.celebiRateDebuffUntil||0)>((opts&&opts.time)||0)?0.80:1),
       supportDmg:supportDmg,supportRate:supportRate,
       alignDmg:alignDmg,alignRate:alignRate,alignSize:alignSize,
       alignH:alignH,alignV:alignV,harmony:harmony,
@@ -2289,10 +2296,13 @@ function createZapdosState(deck){
     professorCharges:0,professorUntil:0,professorSummoned:0,
     chargesGained:0,overloads:0};
 }
-function initZapdosUnit(u){
+function initZapdosUnit(u,tb,rng){
   if(!u)return u;
   if(isZapdosSpecies(u.species)){
-    if(typeof u.zapdosCharges!=="number")u.zapdosCharges=0;
+    if(typeof u.zapdosCharges!=="number"){
+      u.zapdosCharges=(tb&&tb.zapdosSpareBatteries&&
+        (rng||Math.random)()<0.35)?zapdosMaxCharges(u):0;
+    }
     if(typeof u.zapdosExtra!=="boolean")u.zapdosExtra=false;
   }else{
     u.zapdosCharges=0;u.zapdosExtra=false;
@@ -2421,7 +2431,7 @@ function zapdosFusionEvent(board,state,tb,cell,opts){
   Object.keys(board).forEach(function(k){
     var u=board[k];
     if(!u||u===opts.excludeUnit||!isZapdosSpecies(u.species))return;
-    if(Math.abs(u.c-cell.c)<=1&&Math.abs(u.r-cell.r)<=1)
+    if(Math.abs(u.c-cell.c)<=2&&Math.abs(u.r-cell.r)<=2)
       adjacent.push(u);
   });
   adjacent.forEach(function(u){
@@ -2429,18 +2439,16 @@ function zapdosFusionEvent(board,state,tb,cell,opts){
     out.gains.push(gain);
     if(gain.gained)out.chargedUnits.push(gain.overloadedTo||u);
   });
-  if(tb.zapdosElectrolysis&&adjacent.length&&rng()<0.5){
+  if(tb.zapdosElectrolysis&&adjacent.length&&rng()<0.15){
     out.electrolysis=true;
-    var cands=zapdosUnits(board).filter(function(u){
-      return (u.frozenUntil||0)>time||(u.sleepUntil||0)>time;})
-      .sort(function(a,b){
-        return Math.max(b.frozenUntil||0,b.sleepUntil||0)-
-          Math.max(a.frozenUntil||0,a.sleepUntil||0);});
-    cands.slice(0,2).forEach(function(u){
-      u.frozenUntil=0;u.sleepUntil=0;
-      u.pop=Math.max(u.pop||0,0.9);
-      out.cleansed.push(u);
-    });
+    var target=opts.excludeUnit;
+    if(target&&((target.frozenUntil||0)>time||(target.sleepUntil||0)>time||
+       target.iceFrozen)){
+      target.frozenUntil=0;target.sleepUntil=0;
+      target.iceFrozen=false;target.iceFrozenBoss=null;
+      target.pop=Math.max(target.pop||0,0.9);
+      out.cleansed.push(target);
+    }
   }
   return out;
 }
@@ -3014,6 +3022,7 @@ function battleUnitViewFields(u,board,tb,giratinaState,phoenixState,shared){
     debuffBlueRatePct:u.aegislashBlueRatePct||0,
     debuffBlueDmgMul:1+Math.min(0.66,(u.aegislashBluePct||0)*(u.aegislashBlueStacks||0)),
     debuffBlueRateMul:1+Math.min(0.30,(u.aegislashBlueRatePct||0)*(u.aegislashBlueStacks||0)),
+    celebiFairy:!!u.celebiFairy,celebiGolden:!!u.celebiGolden,
     debuffRedWeak:u.aegislashWeakStacks||0,
     debuffRedPct:u.aegislashWeakPct||0
   };
@@ -3021,44 +3030,91 @@ function battleUnitViewFields(u,board,tb,giratinaState,phoenixState,shared){
 
 /* ===== BÊNÇÃO DO TEMPO (Celebi) — fusão especial =====
    Arrastar o Celebi para cima de outra carta aliada COM O MESMO
-   nível de fusão dele: ESSA carta sobe +1 nível de fusão e o Celebi
-   é consumido, liberando a casa dele. Devolve mana como a
-   fusão normal (+ mana extra de talento). Celebi sobre Celebi:
-   o alvo sobe, o arrastado é consumido. Outra carta sobre o
-   Celebi segue a fusão normal de mesma forma. Alvo na coroa
-   (nível 7) é inválido — nada é consumido. Talentos: chance de
-   +2 níveis, mana extra e de o Celebi não ser consumido.
-   Motor compartilhado jogador/bot; retorna o evento ou null. */
+   nível de fusão dele: ESSA carta mantém o tipo e sobe +1 nível
+   de fusão e o Celebi é consumido, liberando a casa dele.
+   A carta ajudada ataca 20% mais devagar por 4s. Com talento,
+   Celebi surge com fada da floresta (🧚, dourada no Nv. 15 com
+   25%): fundir com fada invoca Celebi (Crescimento) ou acumula
+   +1,5% de dano do time até +30% (Fúria); fada dourada sobe +2,
+   aplica os dois efeitos e purifica. Motor compartilhado
+   jogador/bot/coop; retorna o evento ou null. */
+var CELEBI_RATE_DEBUFF=0.20, CELEBI_RATE_DEBUFF_DUR=4;
+var CELEBI_RAGE_PER_STACK=0.015, CELEBI_RAGE_MAX_STACKS=20;
+function createCelebiState(deck){
+  var idx=blessSpeciesIdx();
+  return {inDeck:idx>=0&&(deck||[]).indexOf(idx)>=0,rageStacks:0};
+}
+function celebiRageBonus(state){
+  return Math.min(CELEBI_RAGE_MAX_STACKS,(state&&state.rageStacks)||0)*
+    CELEBI_RAGE_PER_STACK;
+}
+function initCelebiUnit(u,board,tb,rng){
+  if(!u||!isBlessSpecies(u.species))return u;
+  if(u.celebiFairy===undefined){
+    var cap=(tb&&tb.celebiFairyCap)||0, count=0;
+    Object.keys(board||{}).forEach(function(k){
+      if(board[k]&&board[k].celebiFairy)count++;
+    });
+    u.celebiFairy=cap>0&&count<cap;
+    u.celebiGolden=!!(u.celebiFairy&&tb&&tb.celebiGoldenFairy&&
+      (rng||Math.random)()<0.25);
+  }
+  return u;
+}
+function cleanseUnitNegatives(u){
+  if(!u)return false;
+  var had=(u.frozenUntil||0)>0||(u.sleepUntil||0)>0||u.iceFrozen||
+    (u.celebiRateDebuffUntil||0)>0||(u.aegislashWeakStacks||0)>0;
+  u.frozenUntil=0;u.sleepUntil=0;u.iceFrozen=false;u.iceFrozenBoss=null;
+  u.celebiRateDebuffUntil=0;u.aegislashWeakStacks=0;
+  return had;
+}
+function applyCelebiFruit(enemies,ownerSide,time){
+  var pool=(enemies||[]).filter(function(e){
+    return e&&!e.dead&&e.hp>0&&
+      (typeof coopCanTarget!=="function"||coopCanTarget(ownerSide,e));
+  }).sort(function(a,b){return (b.maxHp||b.hp)-(a.maxHp||a.hp);});
+  var e=pool[0]; if(!e)return null;
+  var boss=e.kind==="boss"||e.kind==="mini"||e.boss||e.mini;
+  e.hp-=Math.max(1,(e.maxHp||e.hp)*(boss?0.02:0.08));
+  if(typeof applySlow==="function")applySlow(e,0.65,3,time||0);
+  e.pop=Math.max(e.pop||0,0.9);
+  return e;
+}
 function canBlessMerge(board,fromKey,toKey){
   var src=board[fromKey], tgt=board[toKey];
-  /* Regra do Jefferson (1.81): a Bênção só sobe carta com
-     EXATAMENTE o mesmo nível de fusão do Celebi — acima ou
-     abaixo recusa sem consumir. Vale jogador, bot e coop
-     (motor compartilhado). */
   return !!(src&&tgt&&src!==tgt&&isBlessSpecies(src.species)&&
     !src.iceFrozen&&!tgt.iceFrozen&&
     src.stage===tgt.stage&&tgt.stage<FUSION_MAX-1);
 }
-function applyBlessMerge(board,fromKey,toKey,tb,time,rng){
+function applyBlessMerge(board,fromKey,toKey,tb,time,rng,state){
   if(!canBlessMerge(board,fromKey,toKey))return null;
   var src=board[fromKey], tgt=board[toKey];
-  rng=rng||Math.random;
-  var gain=1;
-  if(tb&&tb.blessDoubleChance&&rng()<tb.blessDoubleChance)gain=2;
+  rng=rng||Math.random; tb=tb||emptyTalentBonuses();
+  initCelebiUnit(src,board,tb,rng);
+  var fairy=!!src.celebiFairy, golden=!!src.celebiGolden;
+  var gain=golden?2:1;
   var fromStage=tgt.stage;
   tgt.stage=Math.min(FUSION_MAX-1,tgt.stage+gain);
   tgt.pop=Math.max(tgt.pop||0,1);
   tgt.blessFxUntil=(time||0)+1.4;
-  var survived=!!(tb&&tb.blessSurviveChance&&rng()<tb.blessSurviveChance);
-  if(survived){
-    src.pop=Math.max(src.pop||0,0.8);
-    src.blessFxUntil=(time||0)+1.4;
-  }else{
-    delete board[fromKey]; /* Celebi consumido: casa dele libera */
+  var purified=!!(golden||(fairy&&tb.celebiPurify));
+  if(purified)cleanseUnitNegatives(tgt);
+  else tgt.celebiRateDebuffUntil=(time||0)+CELEBI_RATE_DEBUFF_DUR;
+  var twin=tb.celebiFairyTwin?2:1;
+  var invokeCelebi=(fairy&&(tb.celebiFairyGrowth||golden))?twin:0;
+  var rageStacks=0;
+  if(fairy&&(tb.celebiFairyRage||golden)){
+    rageStacks=twin;
+    if(state)state.rageStacks=Math.min(CELEBI_RAGE_MAX_STACKS,
+      (state.rageStacks||0)+rageStacks);
   }
+  delete board[fromKey]; /* Celebi consumido: casa dele libera */
   return {from:src,to:tgt,fromStage:fromStage,toStage:tgt.stage,
-    gain:tgt.stage-fromStage,survived:survived,
-    mana:mergeManaReward(typeof baseSummonCost==="function"&&G?baseSummonCost():10,(tb&&tb.blessMana)||0,0),
+    gain:tgt.stage-fromStage,survived:false,fairy:fairy,golden:golden,
+    purified:purified,invokeCelebi:invokeCelebi,rageStacks:rageStacks,
+    fruit:!!tb.celebiFruit,
+    mana:mergeManaReward(typeof baseSummonCost==="function"&&G?baseSummonCost():10,0,0),
     articunoSign:!!(isBlizzardSpecies(tgt.species)&&tgt.iceSign)};
 }
 /* Mana de suporte: por espécie em campo a cada 5s, escalando
@@ -4352,7 +4408,7 @@ function unitStats(u){
     :{dmg:0,rate:0,crit:0,critDmg:0};
   var bubbleMul=(G&&G.heroFx)?heroFxUnitMul(G.heroFx,u,G.time)
     :{dmgMul:1,rateMul:1,crit:0,critDmg:0,bubble:false};
-  var bonusOpts={silenced:aura.silenced,teamDmg:(equip.teamDmg||0)+heroBuff+heroTeam.dmg+(G&&G.mime&&G.time<(G.mime.bonusUntil||0)?0.20:0),
+  var bonusOpts={time:G?G.time:0,silenced:aura.silenced,teamDmg:(equip.teamDmg||0)+heroBuff+heroTeam.dmg+celebiRageBonus(G?G.celebi:null)+(G&&G.mime&&G.time<(G.mime.bonusUntil||0)?0.20:0),
      teamRate:(equip.teamRate||0)+heroTeam.rate,
      alignMul:alignIdx>=0?talentBonuses(alignIdx).alignMul:1,
      supportMulBySpecies:supportMulBySpecies};

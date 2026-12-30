@@ -1581,7 +1581,7 @@ var COOP={
       (units||[]).forEach(function(u){
         var nu={c:u.c,r:u.r,species:u.species,stage:u.stage,cool:0.3,
           pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empoweredUntil:u.empowered?G.time+5:0,empowerKind:u.empowered?"base":null,infectedUntil:u.infected?G.time+5:0,powerOrbs:u.powerOrbs||0,equilibriumSphereUntil:u.equilibriumSphere?G.time+5:0,
-          blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,
+          blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,celebiFairy:!!u.celebiFairy,celebiGolden:!!u.celebiGolden,
           heroBubbleUntil:u.heroBubble?G.time+2:0,
         heroBubbleKind:u.heroBubble||null,
         frozenUntil:u.frozen?G.time+1:0,
@@ -1725,7 +1725,7 @@ var COOP={
             infectedUntil:u.infected?G.time+5:0,
             powerOrbs:u.powerOrbs||0,
             equilibriumSphereUntil:u.equilibriumSphere?G.time+5:0,
-            blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,
+            blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,celebiFairy:!!u.celebiFairy,celebiGolden:!!u.celebiGolden,
             frozenUntil:u.frozen?G.time+1:0,
             iceFrozen:!!(u.iceFrozen||u.petrified),
             cursedUntil:u.cursed?G.time+2:0,
@@ -2206,8 +2206,9 @@ var COOP={
           ok=true;
         }else if(action.kind==="bless"&&isBlessSpecies(from.species)){
           var signBless=isBlizzardSpecies(to.species)&&to.iceSign;
+          if(!sim.celebi)sim.celebi=createCelebiState(deck);
           var bev=applyBlessMerge(sim.board,fromC+","+fromR,toC+","+toR,
-            botTalentBonuses(profile,from.species),sim.time);
+            botTalentBonuses(profile,from.species),sim.time,Math.random,sim.celebi);
           if(bev){
             sim.gainMana(bev.mana);
             if(!sim.giratina)sim.giratina=createGiratinaState(deck);
@@ -2230,6 +2231,11 @@ var COOP={
               botTalentBonuses(profile,engineerSpeciesIdx()),sim.time,Math.random,
               {zapdos:sim.zapdosContext()});
             xerneasOnFusion(sim.xerneasSide(),[from],bev.to,{bless:true});
+            for(var ci3=0;ci3<(bev.invokeCelebi||0);ci3++){
+              var free3=sim.emptyCells(); if(!free3.length)break;
+              sim.place(free3[0][0],free3[0][1],blessSpeciesIdx(),0);
+            }
+            if(bev.fruit)applyCelebiFruit(G.enemies,"partner",sim.time);
             ok=true;
           }
         }else if(action.kind==="swap"&&isSwapSpecies(from.species)&&
@@ -2536,7 +2542,7 @@ var COOP={
     (mine.units||[]).forEach(function(u){
       var nu={c:u.c,r:2-u.r,species:u.species,stage:u.stage,cool:0.3,
         pop:u.pop||0,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empoweredUntil:u.empowered?G.time+5:0,empowerKind:u.empowered?"base":null,infectedUntil:u.infected?G.time+5:0,powerOrbs:u.powerOrbs||0,equilibriumSphereUntil:u.equilibriumSphere?G.time+5:0,
-        blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,
+        blessFxUntil:u.blessFx?G.time+1:0,mimeCopy:u.mimeCopy?{level:7,cardLevel:1,reduction:0.27}:null,engineerShield:u.engineerShield||0,engineerAreaUntil:u.engineerArea?G.time+1:0,engineerRateUntil:u.engineerRate?G.time+1:0,zapdosCharges:u.zapdosCharges||0,zapdosExtra:!!u.zapdosExtra,celebiFairy:!!u.celebiFairy,celebiGolden:!!u.celebiGolden,
         frozenUntil:u.frozen?G.time+1:0,
         iceFrozen:!!(u.iceFrozen||u.petrified),
         cursedUntil:u.cursed?G.time+1:0,
@@ -2879,7 +2885,7 @@ var COOP={
         alignSize:u.alignSize||0,alignH:u.alignH||0,alignV:!!u.alignV,
         harmony:!!u.harmony,fury:!!u.fury,superior:!!u.superior,
         furyNeighbors:u.furyNeighbors||0,talentRows:u.talentRows,
-        blessFx:!!u.blessFx,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empowered:!!u.empowered,infected:!!u.infected,powerOrbs:u.powerOrbs||0,equilibriumSphere:!!u.equilibriumSphere,increment:!!(st.mewtwo&&st.mewtwo.buffIn>0),zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,oracle:!!u.oracle,invoked:!!u.invoked,heroBubble:u.heroBubble||null,giratinaMarks:u.giratinaMarks||0,giratinaMarked:!!u.giratinaMarked,giratinaOrigin:!!u.giratinaOrigin,giratinaTwilight:!!u.giratinaTwilight,giratinaTotal:u.giratinaTotal||0,phoenixEgg:!!u.phoenixEgg,phoenixMega:u.phoenixMega||null,phoenixParticles:u.phoenixParticles||0,aegislashColor:u.aegislashColor||null,debuffBlue:!!u.debuffBlue,debuffBlueStacks:u.debuffBlueStacks||0,debuffRedWeak:u.debuffRedWeak||0,debuffRedPct:u.debuffRedPct||0,
+        blessFx:!!u.blessFx,celebiFairy:!!u.celebiFairy,celebiGolden:!!u.celebiGolden,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empowered:!!u.empowered,infected:!!u.infected,powerOrbs:u.powerOrbs||0,equilibriumSphere:!!u.equilibriumSphere,increment:!!(st.mewtwo&&st.mewtwo.buffIn>0),zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,oracle:!!u.oracle,invoked:!!u.invoked,heroBubble:u.heroBubble||null,giratinaMarks:u.giratinaMarks||0,giratinaMarked:!!u.giratinaMarked,giratinaOrigin:!!u.giratinaOrigin,giratinaTwilight:!!u.giratinaTwilight,giratinaTotal:u.giratinaTotal||0,phoenixEgg:!!u.phoenixEgg,phoenixMega:u.phoenixMega||null,phoenixParticles:u.phoenixParticles||0,aegislashColor:u.aegislashColor||null,debuffBlue:!!u.debuffBlue,debuffBlueStacks:u.debuffBlueStacks||0,debuffRedWeak:u.debuffRedWeak||0,debuffRedPct:u.debuffRedPct||0,
         atk:u.atkAgo!=null?attackAnimState({atkAt:nowT-u.atkAgo,
           atkDx:u.atkDx||0,atkDy:-(u.atkDy||0),atkKind:u.atkKind},nowT):null,
         fallback:SPECIES[u.species]?TYPES[SPECIES[u.species].type].icon:"❓"};

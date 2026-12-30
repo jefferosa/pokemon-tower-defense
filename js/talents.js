@@ -449,12 +449,12 @@ FORM_PATHS.moltres=[
 FORM_PATHS.celebi=[
   {id:"guardiao", name:"Celebi Guardião da Floresta", dex:251, types:["plant","psychic"], type:"plant",
    ability:"Bênção da Floresta", abilityKind:"plant",
-   desc:"O guardião ancestral da floresta: fundir o Celebi tem 20% de chance de subir o aliado em +2 níveis, devolve +6 de mana extra e a aura de suporte fica 50% mais forte.",
-   fx:{dmgMul:1.3, mastery:true, supportMul:1.5, blessDoubleChance:0.20, blessMana:6, splash:{radius:92,factor:0.45}, aura:"#4cc96f"}},
+   desc:"O guardião ancestral da floresta: a fada do Celebi tem 25% de chance de vir dourada — fundir com ela sobe o aliado +2 níveis, invoca Celebi, acumula Fúria da Floresta e purifica o aliado. Aura de suporte 50% mais forte.",
+   fx:{dmgMul:1.3, mastery:true, supportMul:1.5, celebiGoldenFairy:true, splash:{radius:92,factor:0.45}, aura:"#4cc96f"}},
   {id:"viajante", name:"Celebi Viajante do Tempo", dex:251, types:["psychic","plant"], type:"psychic",
    ability:"Salto Temporal", abilityKind:"psychic",
-   desc:"Viaja entre eras: ao fundir para subir um aliado, tem 25% de chance de NÃO ser consumido (volta para a casa dele) e 10% de chance de subir +2 níveis.",
-   fx:{dmgMul:1.32, rateMul:1.12, mastery:true, blessSurviveChance:0.25, blessDoubleChance:0.10, aura:"#f272b8"}}
+   desc:"Viaja entre eras: a fada do Celebi tem 25% de chance de vir dourada — fundir com ela sobe o aliado +2 níveis, invoca Celebi, acumula Fúria da Floresta e purifica o aliado.",
+   fx:{dmgMul:1.32, rateMul:1.12, mastery:true, celebiGoldenFairy:true, aura:"#f272b8"}}
 ];
 /* Dratini/Dragonite (épico): formas finais próprias da árvore. */
 FORM_PATHS.dragoniteCard=[
@@ -635,17 +635,17 @@ var TALENT_TREES={
   zapdos:{formKey:"zapdos",rows:[
     [T("⛓️","Cadeia Elétrica","O dano nos alvos adicionais da cadeia aumenta em 1,5% por nível de fusão, proporcional ao número de Zapdos ligados ao redor dele (máximo contando 8 Zapdos; bônus máximo de +60% nos alvos adicionais).",{zapdosChain:true}),
      T("🎓","Professor","Se não houver Professor em campo, ele surge ao lado do herói quando um Zapdos funde (não ocupa casa e não ataca) por 45s. Cada carga do Professor aumenta o dano de todos os Zapdos em 4% (após 80 cargas, cada uma vale 0,5%; bônus máximo de +120%). O Professor recebe 1 carga sempre que um Zapdos fica totalmente carregado. Ao expirar, as cargas dele persistem e voltam quando ele ressurgir.",{zapdosProfessor:true})],
-    [T("🧪","Eletrólise","Quando uma unidade funde ou sobe de fusão perto de um Zapdos, há 50% de chance de remover os efeitos negativos de até 2 Zapdos (sono e congelamento primeiro).",{zapdosElectrolysis:true}),
-     T("🔋","Sobrecarga","Cargas acima do limite têm 100% de chance de serem enviadas para um Zapdos aleatório que esteja sem cargas. Se todos já tiverem carga, a carga excedente se perde.",{zapdosOverload:true})],
+    [T("🧪","Eletrólise","Quando uma unidade funde ou sobe de fusão perto de um Zapdos, há 15% de chance de remover um efeito negativo dela (sono/congelamento).",{zapdosElectrolysis:true}),
+     T("🔋","Baterias de Reserva","O Zapdos tem 35% de chance de surgir já carregado (cargas iguais ao nível de fusão).",{zapdosSpareBatteries:true})],
     [T("🌩️","Alta Tensão","Cada Zapdos carregado em campo aumenta o dano de todos os Zapdos em 6% (máximo de +60%).",{zapdosHighVoltage:true}),
      T("⚡","Ataque do Raio","Os ataques do Zapdos têm 10% de chance de lançar um raio no alvo principal causando dano igual a 200% do ataque.",{zapdosLightningChance:0.10})]
   ]},
   moltres:{formKey:"moltres",rows:[
-    [T("🔥","Cruz de Brasas","A Fúria Ígnea acende com 3 Moltres ao redor em vez de 4. Com 5 ou mais Moltres em campo, o Moltres em Fúria ataca 20% mais rápido. Almas proporcionais à fusão: fundir/sacrificar Moltres gera almas iguais ao nível de fusão consumido.",{furyNeed:3,furySpeedWithFive:0.20,soulsByFusion:true}),
-     T("👻","Almas Ancestrais","Cada alma vale +3,5% de dano (em vez de +2,5%) e a forma superior da Fúria acende com 15 almas (em vez de 20).",{soulDmg:0.035,soulsToSuperior:15})],
-    [T("⏱️","Ritual Acelerado","A recarga do Sacrifício Ígneo cai de 15s para 10s (−5s).",{sacrificeCdDelta:-5}),
-     T("🌋","Cinzas que Curam","Ao sacrificar, os Moltres restantes acordam de sono/congelamento e o bônus do Sacrifício Ígneo sobe para +30% de dano por 10s (+10% a mais).",{sacrificeCleanse:true,sacrificeBuffBonus:0.10})],
-    [T("☀️","Sol Interior","O Moltres em Fúria ganha +7% de dano para cada Moltres em campo (contando ele).",{furyDmgPerMoltres:0.07}),
+    [T("👻","Arauto das Almas","Fundir ou sacrificar Moltres gera almas iguais ao nível de fusão consumido. Cada alma dá +2,5% de dano a todos os Moltres; cercado com 20 almas, vira a forma demoníaca.",{soulsByFusion:true}),
+     T("🔥","Almas Ancestrais","Cada alma vale +3,5% de dano (em vez de +2,5%) e a forma demoníaca cercada acende com 15 almas (em vez de 20).",{soulDmg:0.035,soulsToSuperior:15})],
+    [T("⏱️","Grande Ritual","A recarga do Sacrifício Ígneo cai de 15s para 10s (−5s) e fundir/sacrificar Moltres tem 40% de chance de gerar +1 alma extra por Moltres consumido.",{sacrificeCdDelta:-5,moltresSoulChance:0.40}),
+     T("🌋","Cinzas que Curam","Ao sacrificar, limpa sono/congelamento de 1 Moltres restante e o bônus do Sacrifício Ígneo sobe para +30% de dano por 10s (+10% a mais).",{sacrificeCleanse:true,sacrificeBuffBonus:0.10})],
+    [T("☀️","Unidade do Culto","A Fúria acende com 3 Moltres ao redor em vez de 4 (casas de canto do sacrifício não contam como vizinho da Fúria). O Moltres em Fúria ganha +7% de dano para cada Moltres em campo e, com 5 ou mais, ataca 20% mais rápido.",{furyNeed:3,furyDmgPerMoltres:0.07,furySpeedWithFive:0.20}),
      T("🦅","Guardião Vingativo","Quando o Guardião Ígneo morre, reduz em 1 o nível de fusão de uma unidade aleatória do dono do campo onde ele estava. Ao abater um monstro, o Moltres tem 12% de chance de invocar um Guardião Ígneo veloz (no PvP, no campo do oponente; nos outros modos, ao seu lado).",{guardianDemote:true,guardianSwiftChance:0.12})]
   ]},
   mewtwo:{formKey:"mewtwo",rows:[
@@ -657,12 +657,12 @@ var TALENT_TREES={
      T("🌱","Noviço","Durante cada Incremento de Mana, a primeira fusão de um Mewtwo invoca outro Mewtwo para o campo, com classe de fusão entre 1 e 3, e produz uma esfera do equilíbrio extra. O Mewtwo ganha um bônus adicional de 10% de dano.",{mewtwoNovice:true,dmgMul:1.10})]
   ]},
   celebi:{formKey:"celebi",rows:[
-    [T("⏰","Bênção Profunda","12% de chance de a fusão do Celebi subir o aliado em +2 níveis de fusão de uma vez (sem passar da coroa).",{blessDoubleChance:0.12}),
-     T("🌿","Aura da Floresta","Suporte ao time 30% mais forte e +6% de dano.",{supportMul:1.30,dmgMul:1.06})],
-    [T("🧪","Seiva Temporal","Fundir o Celebi devolve +4 de mana extra além do normal.",{blessMana:4}),
-     T("🍃","Eco do Tempo","15% de chance de o Celebi NÃO ser consumido ao fundir: o aliado sobe de nível e ele fica em campo.",{blessSurviveChance:0.15})],
-    [T("🌌","Salto de Era","+18% de chance de subir +2 níveis ao fundir (soma com a fileira 1).",{blessDoubleChance:0.18}),
-     T("✨","Tempo Generoso","+10% de chance de não ser consumido ao fundir e suporte ao time 25% mais forte.",{blessSurviveChance:0.10,supportMul:1.25})]
+    [T("🧚","Fada do Crescimento","Um Celebi em campo surge com uma fada da floresta (🧚). Ao fundir um Celebi com fada para subir um aliado, invoca um novo Celebi de fusão 1 numa casa livre.",{celebiFairyGrowth:true,celebiFairyCap:1}),
+     T("🌿","Fada da Fúria","Um Celebi em campo surge com uma fada da floresta (🧚). Ao fundir um Celebi com fada, todo o time ganha +1,5% de dano permanente na partida (acumula até +30%).",{celebiFairyRage:true,celebiFairyCap:1})],
+    [T("🌳","Bosque das Fadas","Até 3 Celebi em campo podem ter fada ao mesmo tempo. Suporte ao time 15% mais forte.",{celebiFairyCap:3,supportMul:1.15}),
+     T("✨","Fadas Gêmeas","Até 2 Celebi em campo podem ter fada e o efeito da fada conta em dobro (invoca 2 Celebi ou +2 acúmulos de Fúria).",{celebiFairyCap:2,celebiFairyTwin:true})],
+    [T("🍎","Fruta Mágica","Ao fundir o Celebi para subir um aliado, ele lança uma fruta mágica no monstro mais forte: dano de 8% da vida máxima (2% em mini-chefe/chefão) e 35% de lentidão por 3s.",{celebiFruit:true}),
+     T("💧","Seiva Purificadora","Fundir um Celebi com fada purifica o aliado ajudado: remove sono, congelamento e enfraquecimentos e cancela a lentidão da Bênção. Suporte ao time 20% mais forte.",{celebiPurify:true,supportMul:1.20})]
   ]},
   charizardLegendary:{formKey:"charizardLegendary",rows:[
     [T("☀️","Marca de Fogo — Mega Charizard Y","Vira Mega Charizard Y permanente: o sol fortalece o cone de fogo (área maior e vizinhos recebem mais dano), a queimadura fica mais forte e fundir Ovos gera o dobro de Partículas de Chama.",{phoenixMegaY:true,abilityMul:1.12}),
@@ -1132,7 +1132,7 @@ function emptyTalentBonuses(){
     mastery:false,form:null,pathId:null,hasSpec:false,splash:null,
     push:0,stunChance:0,manaChance:0,slowOnHit:null,supportMul:1,
     alignMul:1,mergeMana:0,swapCdMul:1,swapCostMul:1,rows:0,
-    blessDoubleChance:0,blessSurviveChance:0,blessMana:0,
+    blessDoubleChance:0,blessSurviveChance:0,blessMana:0,celebiFairyGrowth:false,celebiFairyRage:false,celebiFairyCap:0,celebiFairyTwin:false,celebiFruit:false,celebiPurify:false,celebiGoldenFairy:false,moltresSoulChance:0,
     furyNeed:4,furySpeedWithFive:0,soulsByFusion:false,soulDmg:0,
     soulsToSuperior:0,sacrificeCdDelta:0,sacrificeCleanse:false,
     sacrificeBuffBonus:0,furyDmgPerMoltres:0,moltresPulse:false,
@@ -1149,7 +1149,7 @@ function emptyTalentBonuses(){
     engineerBossPartChance:0,engineerMaxAt:0,engineerPhalanx:false,
     engineerFusionPart:false,engineerPartLevelChance:0,
     zapdosChain:false,zapdosProfessor:false,zapdosElectrolysis:false,
-    zapdosOverload:false,zapdosHighVoltage:false,
+    zapdosOverload:false,zapdosSpareBatteries:false,zapdosHighVoltage:false,
     zapdosLightningChance:0,zapdosMegawatt:false,zapdosChargedCrit:0,
     zubatSaturation:false,zubatWrath:false,zubatSwarm:false,
     zubatThirst:false,zubatVenom:false,zubatBloodBond:false,
@@ -1198,6 +1198,14 @@ function applyTalentFx(b,fx){
   if(fx.blessDoubleChance)b.blessDoubleChance=Math.min(0.45,b.blessDoubleChance+fx.blessDoubleChance);
   if(fx.blessSurviveChance)b.blessSurviveChance=Math.min(0.35,b.blessSurviveChance+fx.blessSurviveChance);
   if(fx.blessMana)b.blessMana+=fx.blessMana;
+  if(fx.celebiFairyGrowth)b.celebiFairyGrowth=true;
+  if(fx.celebiFairyRage)b.celebiFairyRage=true;
+  if(fx.celebiFairyCap)b.celebiFairyCap=Math.max(b.celebiFairyCap,fx.celebiFairyCap);
+  if(fx.celebiFairyTwin)b.celebiFairyTwin=true;
+  if(fx.celebiFruit)b.celebiFruit=true;
+  if(fx.celebiPurify)b.celebiPurify=true;
+  if(fx.celebiGoldenFairy)b.celebiGoldenFairy=true;
+  if(fx.moltresSoulChance)b.moltresSoulChance=Math.max(b.moltresSoulChance,fx.moltresSoulChance);
   if(fx.furyNeed)b.furyNeed=Math.min(b.furyNeed,fx.furyNeed);
   if(fx.furySpeedWithFive)b.furySpeedWithFive=Math.max(b.furySpeedWithFive,fx.furySpeedWithFive);
   if(fx.soulsByFusion)b.soulsByFusion=true;
@@ -1244,6 +1252,7 @@ function applyTalentFx(b,fx){
   if(fx.zapdosProfessor)b.zapdosProfessor=true;
   if(fx.zapdosElectrolysis)b.zapdosElectrolysis=true;
   if(fx.zapdosOverload)b.zapdosOverload=true;
+  if(fx.zapdosSpareBatteries)b.zapdosSpareBatteries=true;
   if(fx.zapdosHighVoltage)b.zapdosHighVoltage=true;
   if(fx.zapdosLightningChance)b.zapdosLightningChance=Math.min(0.35,b.zapdosLightningChance+fx.zapdosLightningChance);
   if(fx.zapdosMegawatt)b.zapdosMegawatt=true;

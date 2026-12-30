@@ -3859,3 +3859,48 @@ elipses + plaquinha, sem partículas).
 Atualização obrigatória 2.36, contentVersion 137, sem APK novo
 nem SQL novo. Teste pendente no celular dela: PvP longo/lotado
 sem congelar e sem aviso repetido; maldição do Xatu legível.
+
+## Otimização sem perder qualidade + fada do Celebi rara (2.37)
+
+Pedidos dele: "melhorasse a otimização sem perder qualidade, pois
+na teoria deveria ser um jogo leve, como o rush royale, que roda
+muito bem com otima qualidade" e "Chance de aparecer celebi com
+fada está bem alta".
+
+Qualidade: a Automática NUNCA reduz nitidez/partículas/formas —
+celular fraco não nasce mais no nível leve (DPR 1,5); DPR cheio
+(teto 2) sempre, fundo do tabuleiro pré-renderizado em 2x (antes
+1x, borrava ao ampliar). O nível adaptativo só espaça cadência
+do espelho do oponente/HUD se o quadro sofrer; redução visual só
+se o jogador escolher Leve/Mínima ou desligar efeitos.
+
+Arquitetura de desenho (mesma imagem final):
+- Sprite chibi assado em cache por tamanho/forma/filtro/brilho
+  (sombra no chão inclusa): sem escalar recorte de 256px,
+  shadowBlur nem filter CSS por unidade/monstro/quadro.
+- Camada estática do tabuleiro (fundo + plataformas das unidades
+  e do herói) em 2x, refeita só quando a composição muda: um
+  drawImage por quadro em vez de fundo + 16 plataformas.
+- Projéteis e partículas pré-renderizados por estilo/forma
+  (projétil em 4 fases de giro), portal em sprites, emoji em
+  sprite em cache (fillText de emoji era dos itens mais caros),
+  barras de HP agrupadas em 4 passadas, brilhos sem shadowBlur
+  nem gradiente por quadro, espelho do oponente com arrays em
+  pool e sem enxugar partículas/textos por qualidade.
+
+Medição (harness Node, PvP lotado: 15 unidades, 80 monstros, 40
+projéteis e 84 partículas por lado; desktop, canvas stub que
+conta operações de rasterização): desenho dos dois tabuleiros
+1,34–1,39 ms de JS/quadro; por quadro, caminhos vetoriais
+2.300 → 656, preenchimentos 1.056 → 108, textos 110 → 44,
+emoji como texto 82 → 16, gradientes 2 → 0, shadowBlur/filtro
+por quadro 0. Qualidade cheia mesmo simulando celular fraco
+(4 núcleos/2 GB): nível visual 0, DPR 2.
+
+Celebi: fada da floresta de 100% (sempre que havia vaga no teto
+do talento) para 25% ao surgir; tetos (1/2/3), fada dourada
+(25% das fadas no Nv. 15) e efeitos dos talentos inalterados.
+
+Atualização obrigatória 2.37, contentVersion 138, sem APK novo
+nem SQL novo. Teste pendente no celular dela: PvP longo/lotado
+nítido, sem congelar e sem aviso repetido.

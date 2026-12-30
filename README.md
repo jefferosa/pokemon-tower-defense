@@ -3643,3 +3643,39 @@ primeiro; igual×igual: mesma pressão/abates/vazamentos.
 
 Atualização obrigatória 2.30, contentVersion 131, sem APK novo e
 sem SQL novo.
+
+## Anti-travamento no meio da partida (2.31)
+
+Relato de Jefferson (30/12/2026): no celular da esposa a partida
+travava no meio e não voltava. Causas prováveis encontradas no
+código: (1) espiral de simulação — quadro lento simulava até
+0,25s em 8 passos, o quadro seguinte ficava mais lento ainda e
+nunca recuperava; (2) erro num passo de simulação/desenho
+repetia no mesmo ponto a cada quadro, congelando a tela;
+(3) custo quadrático com o campo cheio (cada monstro varria
+todos os outros procurando tornado; mira de grupo O(n²) por
+tiro); (4) acúmulos sem teto (textos do bot/parceiro, fila de
+nascimento atrasada, catch-up de spawns do PvP online despejando
+tudo num quadro só, contagens de snapshot sem limite) e
+entidades com NaN que nunca saíam das listas.
+
+Correções: orçamento de ~11ms de simulação por quadro com
+descarte do excesso (sem dívida, sem câmera lenta acumulada) e
+teto de tempo por quadro menor; watchdog com try/catch em
+simulação/desenho/HUD que limpa entidades quebradas, alivia a
+qualidade e continua a partida; qualidade automática reagindo
+mais rápido e com piso pelo tamanho do campo (>70 monstros
+leve, >110 mínimo — só partículas/DPR moderado, sem borrar);
+tornados pré-computados por passo e mira de grupo limitada aos
+60 mais avançados; faxina periódica com tetos (projéteis 220,
+textos 24, guardiões 12, DoTs 8/monstro) sem apagar monstro
+vivo; fila atrasada drenando mais rápido com teto por
+nascimento; catch-up do PvP limitado a 30 levas por snapshot
+(nenhum monstro pulado) e adoção de onda com teto; snapshot do
+cooperativo com tetos (monstros 220, projéteis 56, fila 400);
+painéis do PvP/cooperativo no máximo ~5x/s. Regras vigentes
+intactas: fluxo contínuo, onda compartilhada, cooperativo e
+mana sem teto.
+
+Atualização obrigatória 2.31, contentVersion 132, sem APK novo e
+sem SQL novo.

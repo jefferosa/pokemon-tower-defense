@@ -4432,3 +4432,33 @@ e mesclar com save antigo mantendo liberado e gasto uma vez,
 estado bugado restaurando sem cobrar, reset devolvendo e
 persistindo. Teste pendente dele: abrir o Genesect e conferir
 o Apoio de Fogo liberado com saldo 2.
+
+## 2.52 — Mime Jr. e Mew no mesmo deck
+
+Pedido de Jefferson (30/12/2026): "Mime Jr deve poder ser
+usado em mesmo deck que mew".
+
+- Os dois montam no mesmo deck normalmente (cartas distintas:
+  Mime Jr. épico índice 35, Mew lendário índice 36) e a tela
+  de Cartas mostra a dica explícita da combinação.
+- A Mímica não é bloqueada pelo Mew no deck: Mime Jr. funde
+  com qualquer carta do mesmo nível de fusão, inclusive o Mew.
+- Correção do par: arrastar **Mew sobre Mime Jr.** do mesmo
+  nível agora **funde pela Mímica** — antes o Transformar do
+  Mew interceptava esse arrasto e virava cópia, contrariando o
+  texto da Mímica ("outra carta sobre o Mime Jr."). Vale no
+  jogador (arrasto e contorno de alvo), no bot e no
+  cooperativo (validação compartilhada `canMimeCopy`).
+- O Transformar continua igual nas outras cartas; com o
+  talento de nível 15, o Mew ainda copia um Mime Jr. de nível
+  inferior. Nível diferente e coroa continuam sem fundir.
+
+Atualização obrigatória 2.52, contentVersion 153
+(35× ?v=153), sem APK novo nem SQL novo. Verificação:
+sintaxe de todos os JS; simulação com módulos reais
+(`toggleDeck`, `canMimicMerge`, `canMimeCopy` e
+`dragHoverState`) — 19 checagens verdes: deck com os dois,
+fusão nos dois sentidos e com outra carta, Transformar
+preservado e talento de copiar inferior. Teste pendente
+dele: montar o deck com Mime Jr. + Mew e fundir um sobre o
+outro no aparelho.

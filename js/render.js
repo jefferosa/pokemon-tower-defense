@@ -1326,7 +1326,7 @@ function drawBoard(c,geo,view){
       :Math.max(0,e.hp/e.maxHp);
     if(e.kind==="boss"||e.kind==="miniboss"){
       /* HP do chefe EMBAIXO do sprite dele (2.23, correção de
-         Jefferson): só o número formatado (ex.: 6,8M), acompanhando
+         Jefferson): só o número formatado (ex.: 6,8MI), acompanhando
          o chefe conforme anda — sem faixa central grande, sem
          nome/barra sobre ele. Vale nos três modos e dos dois
          lados (jogador, oponente espelhado e parceiro desenham

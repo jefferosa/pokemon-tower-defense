@@ -25,6 +25,24 @@ function cellCenter(c,r){return cellCenterGeo({BX:BX,BY:BY,CW:CW,CH:CH},c,r);}
 function $(id){return document.getElementById(id);}
 function rand(a,b){return a+Math.random()*(b-a);}
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+/* Números grandes de dano/HP (2.24, pedido de Jefferson):
+   abaixo de 1 milhão mostra o inteiro com separador de milhar
+   (ex.: 850.000, 999.999); a partir de 1 milhão abrevia no
+   estilo dele (6,8MI, 50MI, 2B, 1,5T...), com uma casa decimal
+   só quando ela ajuda (valor escalado < 100) e sem zero à toa.
+   Vale para dano total do fim da batalha, HP do chefe embaixo
+   do sprite, dano flutuante, DPS recomendado e missões de dano. */
+function formatBigNumber(n){
+  n=Math.round(Math.abs(n||0));
+  if(n<1e6)return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+  var units=[["MI",1e6],["B",1e9],["T",1e12],["QA",1e15],["QI",1e18]];
+  var i=0;
+  while(i<units.length-1&&n>=units[i+1][1])i++;
+  var scaled=n/units[i][1];
+  var rounded=scaled<100?Math.round(scaled*10)/10:Math.round(scaled);
+  if(rounded>=1000&&i<units.length-1){i++;rounded=Math.round(n/units[i][1]*10)/10;}
+  return rounded.toString().replace(".",",").replace(",0","")+units[i][0];
+}
 function effectiveness(atk,def){
   if(BEATS[atk] && BEATS[atk].indexOf(def)>=0) return 1.5;
   if(BEATS[def] && BEATS[def].indexOf(atk)>=0) return 0.7;

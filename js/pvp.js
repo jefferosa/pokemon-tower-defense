@@ -3823,7 +3823,7 @@ var PVP={
           :"🏆 "+formatNumber(res.before)+" → "+formatNumber(res.after)+
             (res.protectedLoss?" (0 — sem perda: arena menor)"
               :" ("+(res.delta>=0?"+":"")+res.delta+")"),
-        damageTxt:formatNumber(Math.round(G.totalDamage))+" de dano",
+        damageTxt:formatBigNumber(G.totalDamage)+" de dano",
         heartsTxt:"❤️ "+Math.max(0,G.lives)})+
       card({winner:!won,dex:opp.heroDex||oppHero.dex,name:opp.name,
         heroTxt:heroRarityText(oppHero)+" "+oppHero.name+(this.isBot?" · bot":""),
@@ -3832,7 +3832,7 @@ var PVP={
           ?"🏆 "+formatNumber(opp.trophies||0)+" (amistosa — sem troféus)"
           :"🏆 "+formatNumber(opp.trophies||0)+" no início",
         damageTxt:oppDamage==null?"dano não reportado"
-          :formatNumber(oppDamage)+" de dano",
+          :formatBigNumber(oppDamage)+" de dano",
         heartsTxt:"❤️ "+oppHearts})+
       "</div>"+
       (friendly

@@ -4536,7 +4536,7 @@ function damageEnemy(e,amount,atkType,opts){
   if(dealt>=20&&G.time-(e.dmgFloatAt||0)>0.4){
     e.dmgFloatAt=G.time;
     addFloat(e.x+rand(-14,14),e.y-e.size-18,
-      String(Math.round(dealt)),eff>1?"#ffd93c":"#ffffff",
+      formatBigNumber(dealt),eff>1?"#ffd93c":"#ffffff",
       dealt>=600?21:dealt>=250?18:15);
   }
   if(eff>1 && Math.random()<0.3) addFloat(e.x,e.y-e.size-14,"Super eficaz!","#ffc93c",13);
@@ -5513,14 +5513,15 @@ function endBattle(won){
     $("resultTitle").textContent="🏆 Vitória!";
     $("resultStars").textContent="★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars);
     $("resultText").textContent="Você defendeu o cristal na fase "+phase.name+" com "+"❤️".repeat(Math.max(0,G.lives))+" ("+G.lives+" de 3 corações) e derrotou "+G.kills+" Pokémon selvagens!"+
-      (firstClear?" Primeira vez vencendo esta fase — bônus incluído!":"");
+      (firstClear?" Primeira vez vencendo esta fase — bônus incluído!":"")+
+      " 💥 "+formatBigNumber(G.totalDamage)+" de dano.";
     $("nextBtn").style.display=G.phase+1<PHASES.length?"":"none";
     sfx("win");
   }else{
     coins=G.wave*60; gems=0;
     $("resultTitle").textContent="💔 Sem corações...";
     $("resultStars").textContent="";
-    $("resultText").textContent="As hordas venceram na onda "+G.wave+" de "+phase.waves+". Funda Pokémon mais cedo, use a habilidade do herói e tente de novo!";
+    $("resultText").textContent="As hordas venceram na onda "+G.wave+" de "+phase.waves+". 💥 "+formatBigNumber(G.totalDamage)+" de dano. Funda Pokémon mais cedo, use a habilidade do herói e tente de novo!";
     $("nextBtn").style.display="none";
     sfx("lose");
   }

@@ -183,20 +183,16 @@ function updateHUD(){
 /* ===== HP DO CHEFE EMBAIXO DO SPRITE (2.23) =====
    Correção do pedido de Jefferson (29/12/2026): o HP do chefe
    NÃO é a faixa central grande da 2.21 — é o número formatado
-   embaixo do próprio chefe em campo (ex.: 6,8M), acompanhando
+   embaixo do próprio chefe em campo (ex.: 6,8MI), acompanhando
    ele conforme anda. O desenho fica em js/render.js (vale para
    chefe e mini-chefe nos três modos e dos dois lados, pois
    jogador, oponente espelhado e parceiro usam o mesmo desenho);
    aqui fica só o formatador. A faixa central volta a ser só o
    placar enxuto de corações/onda/minuto (PvP/cooperativo). */
 function formatHpShort(n){
-  n=Math.max(0,Math.ceil(n||0));
-  var trim=function(v){return (Math.round(v*10)/10).toString().replace(".",",")
-    .replace(",0","");};
-  if(n>=1e9)return trim(n/1e9)+"Bi";
-  if(n>=1e6)return trim(n/1e6)+"M";
-  if(n>=10000)return trim(n/1000)+" mil";
-  return formatNumber(n);
+  /* Mesmo formato do dano (2.24): inteiro abaixo do milhão
+     (850.000), abreviado a partir dele (6,8MII, 2B). */
+  return formatBigNumber(Math.max(0,Math.ceil(n||0)));
 }
 /* ===== FUNDIR / TROCAR SÓ ARRASTANDO =====
    Regra do tabuleiro: carta em campo NÃO se move livremente e

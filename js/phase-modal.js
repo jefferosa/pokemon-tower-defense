@@ -141,7 +141,7 @@ var PhaseModal={
         this.coopChestHTML(def,cleared)+
       '</div>'+
       '<div class="coop-room-meta">'+
-        '<span title="Poder recomendado">⚔️ '+formatNumber(def.recommendedDps)+'</span>'+
+        '<span title="Poder recomendado">⚔️ '+formatBigNumber(def.recommendedDps)+'</span>'+
         '<span>'+(infinite?"🌊 ∞ ondas":"🌊 "+def.waves+" ondas")+'</span>'+
         '<span>'+(infinite?"⭐/👑 chefes":"👑 "+def.bossCount+" chefes")+'</span>'+
         '<span>🪙 '+(infinite?"ouro/onda":formatNumber(cleared?def.goldRepeat:def.goldFirst))+'</span>'+
@@ -209,7 +209,7 @@ var PhaseModal={
       "🪙 "+formatNumber(cleared?def.goldRepeat:def.goldFirst)+
         (def.isMilestone?" · "+def.milestoneChest.icon+" "+
           def.milestoneChest.name:""),
-      "💪 Poder recomendado: DPS ~"+formatNumber(def.recommendedDps)
+      "💪 Poder recomendado: DPS ~"+formatBigNumber(def.recommendedDps)
     ];
     return '<div class="phase-modal-scroll coop-setup-scroll">'+
       '<button type="button" class="btn secondary coop-back-btn" '+
@@ -330,7 +330,7 @@ var PhaseModal={
         "🪙 Ouro do Andar "+cdef.floor+": "+formatNumber(cdef.goldRepeat)+" por vitória"+
           (cleared?" (repetir)":" · 1ª conclusão paga "+formatNumber(cdef.goldFirst)+"!")+
           (cdef.isMilestone?" · "+cdef.milestoneChest.icon+" "+cdef.milestoneChest.name+" na 1ª conclusão":""),
-        "💪 Poder recomendado: deck com nível médio ~"+cdef.powerLevel+" · DPS ~"+formatNumber(cdef.recommendedDps),
+        "💪 Poder recomendado: deck com nível médio ~"+cdef.powerLevel+" · DPS ~"+formatBigNumber(cdef.recommendedDps),
         "🔎 Buscar aleatório: parceiro no mesmo andar, amplia ±1 e depois bot aliado · 👥 Convidar amigo: chama alguém da sua lista para este andar",
         cleared?"✓ Andar vencido — repita para farmar ouro (baú de marco só na 1ª vitória)"
           :"🔓 Vença para liberar o Andar "+(cdef.floor+1)];

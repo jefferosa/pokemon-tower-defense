@@ -3092,12 +3092,12 @@ var COOP={
     $("resultStats").innerHTML='<div class="versus-grid">'+
       card({dex:myHero.dex,name:myName,
         heroTxt:heroRarityText(myHero)+" "+myHero.name,
-        damageTxt:formatNumber(Math.round(G.totalDamage))+" de dano"})+
+        damageTxt:formatBigNumber(G.totalDamage)+" de dano"})+
       card({dex:partner.heroDex||partnerHero.dex,name:partner.name,
         heroTxt:heroRarityText(partnerHero)+" "+partnerHero.name+
           (this.isBot?" · bot aliado":" · parceiro"),
         damageTxt:partnerDamage==null?"dano não reportado"
-          :formatNumber(partnerDamage)+" de dano"})+
+          :formatBigNumber(partnerDamage)+" de dano"})+
       "</div>"+
       '<div class="versus-record">🚪 Portão compartilhado · 🌊 Ondas vencidas: '+
       this.wavesSurvived+(infinite?" · 🏆 recorde "+coop.infiniteBest

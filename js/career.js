@@ -15,7 +15,7 @@ var CAREER_TEMPLATES=[
   {event:"campaignWon",icon:"🗺️",base:2,label:function(n){return "Vença "+n+" fases da campanha";}},
   {event:"coopWaves",icon:"🤝",base:20,label:function(n){return "Sobreviva a "+n+" ondas no Cooperativo (vença andares em dupla)";}},
   {event:"kills",icon:"☠️",base:90,label:function(n){return "Derrote "+formatNumber(n)+" monstros";}},
-  {event:"damage",icon:"💥",base:25000,label:function(n){return "Cause "+formatNumber(n)+" de dano em batalhas";}},
+  {event:"damage",icon:"💥",base:25000,label:function(n){return "Cause "+formatBigNumber(n)+" de dano em batalhas";}},
   {event:"cardsObtained",icon:"🃏",base:1000,label:function(n){return "Obtenha "+n+" cópias de cartas";}},
   {event:"cardUpgrade",icon:"⬆️",base:2,label:function(n){return "Atualize cartas ou heróis "+n+" vezes";}},
   {event:"coinsSpent",icon:"🪙",base:10000,label:function(n){return "Gaste "+formatNumber(n)+" moedas";}},
@@ -26,7 +26,7 @@ var CAREER_TEMPLATES=[
 var CAREER_FINALE_TEMPLATES=[
   {event:"pvpWon",icon:"👑",base:3,label:function(n){return "Desafio final: vença "+n+" partidas de PvP ranqueado";}},
   {event:"bossKill",icon:"👹",base:6,label:function(n){return "Desafio final: derrote "+n+" mini-chefes ou chefões";}},
-  {event:"damage",icon:"💥",base:60000,label:function(n){return "Desafio final: cause "+formatNumber(n)+" de dano em batalhas";}},
+  {event:"damage",icon:"💥",base:60000,label:function(n){return "Desafio final: cause "+formatBigNumber(n)+" de dano em batalhas";}},
   {event:"battleWon",icon:"🏆",base:5,label:function(n){return "Desafio final: vença "+n+" batalhas";}},
   {event:"trophiesGained",icon:"🏆",base:120,label:function(n){return "Desafio final: ganhe "+n+" troféus no PvP";}}
 ];
@@ -144,7 +144,7 @@ function careerRewardModal(mission,state){
     rewards:mission.rewards,
     requirement:"Capítulo "+mission.chapter+" · missão "+(mission.index+1)+"/10 — "+mission.label,
     state:done?"✓ Já resgatado":ready?"Missão concluída — pronto para resgatar":
-      isCurrent?"Em andamento: "+formatNumber(c.progress)+"/"+formatNumber(mission.target):
+      isCurrent?"Em andamento: "+(mission.event==="damage"?formatBigNumber(c.progress)+"/"+formatBigNumber(mission.target):formatNumber(c.progress)+"/"+formatNumber(mission.target)):
       "🔒 Conclua a missão anterior para desbloquear esta",
     claimLabel:ready?"Resgatar prêmio":null,
     onClaim:ready?function(){
@@ -193,7 +193,7 @@ function renderCareer(){
       '<div class="career-mission-main"><b>'+(i+1)+". "+m.label+'</b>'+
       (current||done
         ?'<span class="mission-track"><span class="mission-fill" style="width:'+pct+'%"></span></span>'+
-         '<span class="career-mission-prog">'+formatNumber(prog)+"/"+formatNumber(m.target)+'</span>'
+         '<span class="career-mission-prog">'+(m.event==="damage"?formatBigNumber(prog)+"/"+formatBigNumber(m.target):formatNumber(prog)+"/"+formatNumber(m.target))+'</span>'
         :'<span class="career-mission-prog">Conclua a tarefa anterior para desbloquear esta.</span>')+
       '</div>'+
       '<button type="button" class="career-reward-btn r-'+rewardRarityClass(m.rewards[0])+'" '+

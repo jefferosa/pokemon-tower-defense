@@ -103,7 +103,7 @@ var SPECIES = [
   {arena:4, refKind:"vampire", type:"poison",   rarity:"epico", cat:"suporte", target:"first", vampire:true, dex:[41,42,169],   names:["Zubat","Golbat","Crobat"],             dmg:133, rate:1/1.4, crit:0.05, bonusDmg:40, heroCd:6.5,  ability:"Mordida Vampírica",   desc:"Suporte épico: ataca o primeiro da fila a cada 1,4s e, no intervalo de ativação, morde uma unidade aliada da mesma classe de fusão ou menor. A mordida gera mana (sobe com o tempo de partida), empodera o Zubat (+30% de dano por 10s) e a unidade mordida (+15% de dano por 10s); monstros mortos pelo Zubat empoderado geram +5% de mana. Os talentos mudam a mordida: Saturação, Ira, enxame de morcegos, infecção, veneno, laço de sangue e o Lorde."},
   {arena:4, refKind:"chemist", type:"steel",    rarity:"raro",  cat:"suporte", support:[{kind:"dmg",types:["steel","electric"],value:0.12}], target:"strong", dex:[81,82,462],   names:["Magnemite","Magneton","Magnezone"],    dmg:181, rate:1.25, crit:0.05, bonusDmg:54, heroCd:6,  ability:"Campo Magnético",  desc:"Enfraquece a defesa: o alvo recebe cada vez mais dano. Controle tem retorno decrescente; chefes resistem ainda mais."},
   {arena:3, refKind:"crystalmancer", type:"ghost",    rarity:"epico", cat:"dano", target:"short", shortRange:255, dex:[92,93,94], names:["Gastly","Haunter","Gengar"], dmg:300, rate:1.05, crit:0.08, bonusDmg:120, heroCd:5, ability:"Cristal Amaldiçoado", desc:"Cada acerto no mesmo alvo aumenta o dano de todos os Gengar contra ele; trocar de alvo reinicia o acúmulo. A maldição também drena vida e espalha para os vizinhos. Alcance médio-curto."},
-  {arena:2, refKind:"portalKeeper", type:"psychic",  rarity:"epico", cat:"suporte", target:"first", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:113, rate:1.7241, crit:0.05, bonusDmg:34, heroCd:6, ability:"Teletransporte Purificador", desc:"Suporte de reposicionamento, de dano baixo: ataca o primeiro da fila a cada 0,58s (no nível máximo de coleção chega a ~302 de dano). É a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, folha com folha, até heptágono com heptágono) e as duas trocam de posição, sem custo de mana e com recarga de 7s, purificando a carta trocada de efeitos negativos temporários (as bolinhas azul/vermelha do Aegislash só saem fundindo). Depois da troca ele dorme por 2,5s: protegido de efeitos negativos, mas sem atacar, trocar ou fundir. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente (resultado aleatório do deck)."},
+  {arena:2, refKind:"portalKeeper", type:"psychic",  rarity:"epico", cat:"suporte", target:"first", swap:true, dex:[63,64,65], names:["Abra","Kadabra","Alakazam"], dmg:113, rate:1.7241, crit:0.05, bonusDmg:34, heroCd:6, ability:"Teletransporte Purificador", desc:"Suporte de reposicionamento, de dano baixo: ataca o primeiro da fila a cada 0,58s (no nível máximo de coleção chega a ~302 de dano). É a única carta que troca de lugar: arraste Abra/Kadabra/Alakazam para cima de outra carta com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, folha com folha, até heptágono com heptágono) e as duas trocam de posição, sem custo de mana e com recarga de 11s, purificando a carta trocada de efeitos negativos temporários (as bolinhas azul/vermelha do Aegislash só saem fundindo). Depois da troca ele dorme por 2,5s: protegido de efeitos negativos, mas sem atacar, trocar ou fundir. Se arrastar para cima de outro Abra/Kadabra/Alakazam igual, funde normalmente (resultado aleatório do deck)."},
   {arena:5, refKind:"windArcher", type:"dragon",   rarity:"epico", cat:"dano", target:"group",  dex:[147,148,149], names:["Dratini","Dragonair","Dragonite"],     dmg:330, rate:0.95, crit:0.15, bonusDmg:132, heroCd:5, ability:"Furacão do Dragão", desc:"Dano em área e crítico. A cada poucos segundos entra em modo furacão e ataca muito mais rápido por um tempo."},
   /* ===== Cartas de Kanto liberadas por arena (PvP) =====
      Só os 151 de Kanto nesta fase. Linhas de 1–2 estágios repetem a
@@ -131,7 +131,7 @@ var SPECIES = [
      difíceis). Épicos liberam aos poucos a partir da Arena 2. */
   {arena:4, refKind:"tesla", type:"electric", rarity:"lendario", cat:"dano", target:"first", zapdos:true, dex:[145,145,145], names:["Zapdos","Zapdos Alfa","Zapdos Supremo"],dmg:311, rate:1/0.6, crit:0.06, bonusDmg:109, heroCd:4,  ability:"Cadeia de Cargas",desc:"Ataca o primeiro da fila e 4 alvos adicionais com metade do dano. Fusões e subidas de fusão ao redor dele dão 1 carga a cada Zapdos próximo; cada carga aumenta o ataque. Com cargas iguais ao nível de fusão, fica carregado: dano total nos alvos adicionais e +25% de dano."},
   {arena:6, refKind:"cultist", type:"fire",     rarity:"lendario", cat:"dano", target:"first", fury:true, dex:[146,146,146], names:["Moltres","Moltres Alfa","Moltres Supremo"],dmg:304, rate:1.25, crit:0.05, bonusDmg:122, heroCd:5, ability:"Sacrifício Ígneo + Fúria Ígnea", desc:"Queima os inimigos ao longo do tempo e ataca o primeiro da fila, com +1 alvo adicional para cada outro Moltres ao lado. Não sobe de nível de mana na partida: em vez disso, os quatro cantos do tabuleiro ficam marcados para o Sacrifício Ígneo. Cercado pelos quatro lados, MUDA DE FORMA (ritual de chamas erguidas) e entra em Fúria com +350% de dano, área e crítico para os vizinhos; cercado com 20 almas, vira a forma demoníaca de chamas roxas."},
-  {arena:9, refKind:"monk",type:"psychic",  rarity:"lendario", cat:"dano", target:"first", alignment:true, monk:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:626, rate:1/0.7, crit:0.07, bonusDmg:219, heroCd:5.5,  ability:"Incremento de Mana + Harmonia", desc:"Lendário de dano que ataca o primeiro da fila a cada 0,7s. 3 ou mais Mewtwo consecutivos na horizontal aumentam o dano de cada um em 200%; coluna vertical de 3 aumenta a velocidade de ataque em 100%. A Harmonia só ativa no cruzamento da linha cheia (5 Mewtwo) com a coluna cheia (3 Mewtwo): esse Mewtwo recebe os dois bônus, +150% de dano adicional e ataques em área (25% nos vizinhos). Não tem nível de mana: tocar na foto dele ativa o Incremento de Mana, sem custo, aumentando o dano dos Mewtwo por 10s (recarga de 7s depois)."},
+  {arena:9, refKind:"monk",type:"psychic",  rarity:"lendario", cat:"dano", target:"first", alignment:true, monk:true, dex:[150,150,150], names:["Mewtwo","Mewtwo Alfa","Mewtwo Supremo"],dmg:626, rate:1/0.7, crit:0.07, bonusDmg:219, heroCd:5.5,  ability:"Incremento de Mana + Harmonia", desc:"Lendário de dano que ataca o primeiro da fila a cada 0,7s. 3 ou mais Mewtwo consecutivos na horizontal aumentam o dano de cada um em 200%; coluna vertical de 3 aumenta a velocidade de ataque em 100%. A Harmonia só ativa no cruzamento da linha cheia (5 Mewtwo) com a coluna cheia (3 Mewtwo): esse Mewtwo recebe os dois bônus, +150% de dano adicional e ataques em área (25% nos vizinhos). Não tem nível de mana: tocar na foto dele ativa o Incremento de Mana, sem custo, aumentando o dano dos Mewtwo por 9s (recarga de 16s depois)."},
   /* Índice 31 preservado só para migração do save: a carta antiga
      foi removida do elenco/coleção/decks/baús/sorteios e o progresso
      dela migra para o Mew Arlequim (índice 36) ao carregar. */
@@ -236,7 +236,7 @@ var SPECIES = [
 ];
 /* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
    Exige o MESMO nível de fusão/forma ao redor da unidade. */
-var SWAP_MANA_COST=0, SWAP_COOLDOWN=7, SWAP_SLEEP=2.5;
+var SWAP_MANA_COST=0, SWAP_COOLDOWN=11, SWAP_SLEEP=2.5;
 function isSwapSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].swap);}
 function swapAbilityText(){
   return "🔮 Teletransporte Purificador: ataca o primeiro da fila. Arraste esta carta para cima de outra com o mesmo nível de fusão e a mesma forma ao redor (círculo com círculo, folha com folha, até heptágono com heptágono) e as duas trocam de lugar sem custo de mana, com recarga de "+SWAP_COOLDOWN+"s nesta unidade, purificando a carta trocada de efeitos negativos temporários (as bolinhas azul/vermelha do Aegislash só saem fundindo). Depois da troca, Abra/Kadabra/Alakazam dorme por 2,5s: protegido de efeitos negativos, mas sem atacar, trocar ou fundir. Arrastar para cima de outro Abra/Kadabra/Alakazam igual funde normalmente, com resultado aleatório do deck. É a única forma de reposicionar uma carta já em campo.";
@@ -274,10 +274,10 @@ function alignmentText(){
     "recebe os dois bônus, <b>+150% de dano adicional</b> e os ataques dele causam <b>dano em área</b> "+
     "(vizinhos do alvo recebem 25% do dano). <b>Incremento de Mana:</b> o Mewtwo não tem nível de mana; "+
     "toque na foto dele no dock para ativar, sem custo, <b>+40% de dano dos Mewtwo por 9s</b> "+
-    "(+5% por nível de coleção, até +80%), com <b>recarga de 10s</b> depois do bônus. "+
+    "(+5% por nível de coleção, até +80%), com <b>recarga de 16s</b> depois do bônus. "+
     "Vale qualquer nível de fusão; quebrou a linha, o bônus some. "+
     "Carta em campo não se move livremente: a linha se monta invocando e fundindo — só Abra/Kadabra/Alakazam "+
-    "troca de lugar com outra carta do mesmo nível de fusão/forma (sem custo de mana, recarga de 7s), "+
+    "troca de lugar com outra carta do mesmo nível de fusão/forma (sem custo de mana, recarga de 11s), "+
     "arrastando ele para cima dela.";
 }
 /* ===== FÚRIA ÍGNEA (habilidade de UMA lendária: Moltres) =====
@@ -295,7 +295,7 @@ var FURY_CRIT_BONUS=0.15;
 function isFurySpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].fury);}
 function furySpeciesIdx(){return speciesIdxByFlag("fury");}
 var MOLTRES_CORNERS=[[0,0],[4,0],[0,2],[4,2]];
-var MOLTRES_SACRIFICE_CD=15;
+var MOLTRES_SACRIFICE_CD=24;
 var MOLTRES_SACRIFICE_BUFF=0.20;
 var MOLTRES_SACRIFICE_BUFF_DUR=10;
 var MOLTRES_SOUL_DMG=0.025;
@@ -309,7 +309,7 @@ function furyText(){
   return "🔥 <b>Sacrifício Ígneo + Fúria Ígnea (só do Moltres):</b> o Moltres <b>não tem nível de mana na partida</b> — "+
     "ele não aparece para subir com mana e não recebe esse bônus; as outras cartas do deck continuam até o nível 5. "+
     "Com Moltres no deck, os <b>quatro cantos do tabuleiro</b> ficam marcados com chamas. "+
-    "<b>Tocar na foto do Moltres embaixo</b> (recarga de <b>15s</b>, mostrada sobre a foto) ativa o <b>🔥 Sacrifício Ígneo</b> e absorve todos os Moltres nesses cantos — sem Moltres nos cantos, ele entra em recarga e nada acontece: "+
+    "<b>Tocar na foto do Moltres embaixo</b> (recarga de <b>24s</b>, mostrada sobre a foto) ativa o <b>🔥 Sacrifício Ígneo</b> e absorve todos os Moltres nesses cantos — sem Moltres nos cantos, ele entra em recarga e nada acontece: "+
     "devolve <b>100% do custo atual de Invocar por Moltres sacrificado (até 200 por Moltres)</b>, os Moltres restantes ganham "+
     "<b>+20% de dano por 10s</b> e cada <b>2 sacrificados</b> invocam um <b>Guardião Ígneo</b> — no PvP ele nasce "+
     "no campo do oponente; nos outros modos, luta ao seu lado por 12s. Sem Moltres nos cantos, o toque avisa e a recarga não é consumida. "+
@@ -517,7 +517,7 @@ function zapdosText(){
 /* ===== XERNEAS LENDÁRIO (Invocador) =====
    Escala ancorada no nível de coleção 7 (nasce nele): 89 de dano
    (+22 por nível), ataque a cada 1,5s, Substituição com recarga
-   de 26s (−1s por nível, até 18s no Nv. 15) e recarga do herói
+   de 34s (−1s por nível, até 26s no Nv. 15) e recarga do herói
    de 5% (+0,5% por nível). DPS de suporte lendário bem abaixo
    das lendárias de dano — a força dele é invocar unidades. */
 function isSummonerSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].summoner);}
@@ -527,7 +527,7 @@ function xerneasStats(level){
   var up=Math.max(0,level-7);
   var dmg=89+22*up;
   return {dmg:dmg,bonusDmg:27+7*up,interval:1.5,rate:1/1.5,
-    heroCd:5+0.5*up,substitutionCd:Math.max(18,26-up)};
+    heroCd:5+0.5*up,substitutionCd:Math.max(26,34-up)};
 }
 function xerneasText(){
   return "🦌 <b>Invocação + Substituição (só do Xerneas):</b> lendário de "+
@@ -543,7 +543,7 @@ function xerneasText(){
     "como fusão dele. <b>Substituição:</b> o Xerneas <b>não tem nível de mana</b>; "+
     "<b>tocar na foto dele embaixo</b> transforma <b>qualquer carta aleatória "+
     "do tabuleiro</b> em <b>outra aleatória do deck</b>, na <b>mesma classe de "+
-    "fusão</b> (recarga de <b>26s, −1s por nível de coleção</b>). Com o talento "+
+    "fusão</b> (recarga de <b>34s, −1s por nível de coleção, até 26s</b>). Com o talento "+
     "<b>Invocação Aprimorada</b>, ela transforma <b>somente um Xerneas "+
     "aleatório da classe de fusão mais alta</b> — sem Xerneas em campo, o "+
     "toque avisa e a recarga não é consumida. A recarga do "+
@@ -678,7 +678,7 @@ function speciesRate(idx,level){
 /* ===== GENESECT LENDÁRIO (chaves e peças, 2.38; fiel ao
    Robô na 2.42, pedido de Jefferson) =====
    Sem nível de mana. Fundir envolvendo Genesect concede 1 chave;
-   o botão na foto concede 1 chave (recarga 12s). Tocar num
+   o botão na foto concede 1 chave (recarga 20s). Tocar num
    Genesect em campo gasta 1 chave e instala 1 peça (de 1 em 1,
    como a referência): +8,5% de dano por peça, escalando até
    50 peças. Atributos da referência: 828 de dano no Nv. 7 e
@@ -694,7 +694,7 @@ function genesectStats(level){
   var dmg=Math.round(828*Math.pow(3286/828,(level-7)/8));
   return {dmg:dmg,bonusDmg:Math.round(dmg*0.35),
     interval:0.6,rate:1/0.6,
-    heroCd:4+0.5*Math.max(0,level-7),keyCd:12,partsPerKey:1};
+    heroCd:4+0.5*Math.max(0,level-7),keyCd:20,partsPerKey:1};
 }
 function genesectPartsDmgMul(parts){
   parts=Math.max(0,parts||0);
@@ -713,7 +713,7 @@ function genesectText(){
   return "🔩 <b>Chaves e Peças (só do Genesect):</b> lendário robótico de <b>dano</b> da Arena 9, "+
     "alvo <b>primeiro da fila</b>, <b>828 de dano no Nv. 7 (3.286 no Nv. 15) a cada 0,6s</b> — <b>carta de evento</b>: só é ganha em evento (trilha/loja de fichas), nunca em baú, loja comum, passe ou sorteio. "+
     "Ele <b>não tem nível de mana</b> na partida. <b>Fundir</b> envolvendo um Genesect concede <b>1 chave</b> "+
-    "(o número pequeno na foto dele no dock) e <b>tocar na foto</b> concede <b>1 chave</b> (recarga de 12s). "+
+    "(o número pequeno na foto dele no dock) e <b>tocar na foto</b> concede <b>1 chave</b> (recarga de 20s). "+
     "<b>Toque num Genesect em campo</b> para gastar 1 chave e instalar <b>1 peça</b> nele (de 1 em 1): cada peça dá "+
     "<b>+8,5% de dano, escalando até 50 peças</b>. Ele <b>muda de forma</b> ao atualizar: "+
     "com <b>14 peças</b> vira o <b>Genesect Reforçado</b> e com <b>20 peças</b> o <b>Genesect Supremo</b>. "+
@@ -728,7 +728,7 @@ function genesectText(){
    horizontal +200% de dano, vertical +100% de velocidade,
    Harmonia (só 5 na linha + 3 na coluna, desde a 2.04) +150%
    e área de 25%. Incremento 40% +5%/nível (até 80%),
-   9s de duração e 10s de recarga; recarga do herói
+   9s de duração e 16s de recarga; recarga do herói
    5,5% +0,5%/nível. */
 function isMonkSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].monk);}
 function monkSpeciesIdx(){return speciesIdxByFlag("monk");}
@@ -737,7 +737,7 @@ function mewtwoStats(level){
   var up=level-7;
   return {dmg:626+47*up,bonusDmg:219+16*up,interval:0.7,rate:1/0.7,
     heroCd:Math.max(0,5.5+0.5*up),
-    incrementPct:0.40+0.05*up,incrementDuration:9,incrementCd:10,
+    incrementPct:0.40+0.05*up,incrementDuration:9,incrementCd:16,
     horizontalDmgPct:2.00,verticalRatePct:1.00,
     intersectionDmgPct:1.50,areaPct:0.25};
 }
@@ -751,7 +751,7 @@ function mewtwoText(){
     "Sem nível de mana: toque na foto dele para ativar o <b>Incremento "+
     "de Mana</b> sem custo — <b>+40% de dano dos Mewtwo por 9s</b> "+
     "(+5% por nível de coleção, até +80% no Nv. 15), recarga de "+
-    "<b>10s</b> depois do bônus."+
+    "<b>16s</b> depois do bônus."+
     "Só com o Incremento ativo ele assume a forma dourada de meditação; só na Harmonia (5 na linha + 3 na coluna), a forma com a cruz de luz rosa-violeta; com os dois juntos, a mesma forma da cruz fica amarela/dourada. Ao expirar o Incremento, volta à cruz normal se ainda estiver no cruzamento.";
 }
 /* ===== ZUBAT ÉPICO (Vampiro) =====
@@ -861,12 +861,12 @@ var HEROES = [
      abilityBase é o dano base;
      o dano efetivo multiplica
      pela raridade (heroPowerMul). */
-  {id:"pikachu",   name:"Pikachu",   dex:25,  type:"electric", rarity:"comum",    cat:"dano",     weapon:"Cajado do Trovão", price:0,   dmg:624, rate:0, cd:21, abilityBase:4030, utility:18, control:1.3, ability:"Barril Elétrico", desc:"Não ataca sozinho. Ao ativar: coloca um barril elétrico no caminho que bloqueia os monstros e buffa o time; ao ser destruído ou expirar (6s, até 8,5s com pontos), explode em área. As outras habilidades dão crítico ao time, técnica secreta e fúria contra chefes. Recarga 21s."},
-  {id:"venusaur",  name:"Venusaur",  dex:3,   type:"plant",    rarity:"raro",     cat:"suporte",  weapon:"Cajado da Floresta", price:140, dmg:676, rate:0, cd:27, abilityBase:3770, utility:34, control:2.3, dotBase:988, buff:0.25, buffDur:6, ability:"Roubo de Seiva", desc:"Não ataca sozinho. Ao ativar: raízes prendem e envenenam todos os monstros, o cristal recupera vida e você rouba parte da mana do outro jogador no PvP (copia no cooperativo/campanha). Frasco de esporos e benefício mútuo geram mana. Recarga 27s."},
-  {id:"blastoise", name:"Blastoise", dex:9,   type:"water",    rarity:"raro",     cat:"controle", weapon:"Canhão de Água", price:140, dmg:728, rate:0, cd:23, abilityBase:3510, utility:32, push:125, slowFactor:0.35, slowDur:3.8, ability:"Roubo de Corrente", desc:"Não ataca sozinho. Ao ativar: jato empurra e desacelera todos os monstros e você rouba parte da mana do outro jogador no PvP (copia no cooperativo/campanha). Frasco de maré e benefício mútuo geram mana. Recarga 23s."},
-  {id:"charizard", name:"Charizard", dex:6,   type:"fire",     rarity:"epico",    cat:"dano",     weapon:"Espada de Fogo", price:450, dmg:832, rate:0, cd:25, abilityBase:3900, utility:22, dotBase:1352, ability:"Bolha de Brasas", desc:"Não ataca sozinho. Ao ativar: explosão de fogo em todos os inimigos e unidades suas ganham bolha que protege contra um efeito negativo, aumenta o dano e gera mana ao estourar. Defesa oculta, surto e bênção completam o kit. Recarga 25s."},
-  {id:"gengar",    name:"Gengar",    dex:94,  type:"ghost",    rarity:"epico",    cat:"controle", weapon:"Cajado Sombrio", price:450, dmg:780, rate:0, cd:29, abilityBase:3380, utility:42, control:3.8, push:55, dotBase:936, ability:"Bolha Sombria", desc:"Não ataca sozinho. Ao ativar: pesadelo em todos os inimigos e unidades suas ganham bolha que protege contra um efeito negativo, aumenta o dano e gera mana ao estourar. Defesa oculta, surto e bênção completam o kit. Recarga 29s."},
-  {id:"dragonite", name:"Dragonite", dex:149, type:"dragon",   rarity:"lendario", cat:"dano",     weapon:"Lança do Vendaval", price:999, dmg:1120, rate:0, cd:27, abilityBase:5000, utility:38, push:90, slowFactor:0.45, slowDur:3.2, ability:"Lacaio", desc:"Não ataca sozinho. Ao ativar: meteoros em todos os inimigos, um Guardião Espectral acompanha o primeiro monstro causando dano em área e unidades inimigas são paralisadas no PvP (na campanha/cooperativo a onda é segurada). Arraste uma unidade até o retrato do herói para virar lacaio. Recarga 27s."}
+  {id:"pikachu",   name:"Pikachu",   dex:25,  type:"electric", rarity:"comum",    cat:"dano",     weapon:"Cajado do Trovão", price:0,   dmg:624, rate:0, cd:30, abilityBase:4030, utility:18, control:1.3, ability:"Barril Elétrico", desc:"Não ataca sozinho. Ao ativar: coloca um barril elétrico no caminho que bloqueia os monstros e buffa o time; ao ser destruído ou expirar (6s, até 8,5s com pontos), explode em área. As outras habilidades dão crítico ao time, técnica secreta e fúria contra chefes. Recarga 30s."},
+  {id:"venusaur",  name:"Venusaur",  dex:3,   type:"plant",    rarity:"raro",     cat:"suporte",  weapon:"Cajado da Floresta", price:140, dmg:676, rate:0, cd:38, abilityBase:3770, utility:34, control:2.3, dotBase:988, buff:0.25, buffDur:6, ability:"Roubo de Seiva", desc:"Não ataca sozinho. Ao ativar: raízes prendem e envenenam todos os monstros, o cristal recupera vida e você rouba parte da mana do outro jogador no PvP (copia no cooperativo/campanha). Frasco de esporos e benefício mútuo geram mana. Recarga 38s."},
+  {id:"blastoise", name:"Blastoise", dex:9,   type:"water",    rarity:"raro",     cat:"controle", weapon:"Canhão de Água", price:140, dmg:728, rate:0, cd:33, abilityBase:3510, utility:32, push:125, slowFactor:0.35, slowDur:3.8, ability:"Roubo de Corrente", desc:"Não ataca sozinho. Ao ativar: jato empurra e desacelera todos os monstros e você rouba parte da mana do outro jogador no PvP (copia no cooperativo/campanha). Frasco de maré e benefício mútuo geram mana. Recarga 33s."},
+  {id:"charizard", name:"Charizard", dex:6,   type:"fire",     rarity:"epico",    cat:"dano",     weapon:"Espada de Fogo", price:450, dmg:832, rate:0, cd:36, abilityBase:3900, utility:22, dotBase:1352, ability:"Bolha de Brasas", desc:"Não ataca sozinho. Ao ativar: explosão de fogo em todos os inimigos e unidades suas ganham bolha que protege contra um efeito negativo, aumenta o dano e gera mana ao estourar. Defesa oculta, surto e bênção completam o kit. Recarga 36s."},
+  {id:"gengar",    name:"Gengar",    dex:94,  type:"ghost",    rarity:"epico",    cat:"controle", weapon:"Cajado Sombrio", price:450, dmg:780, rate:0, cd:42, abilityBase:3380, utility:42, control:3.8, push:55, dotBase:936, ability:"Bolha Sombria", desc:"Não ataca sozinho. Ao ativar: pesadelo em todos os inimigos e unidades suas ganham bolha que protege contra um efeito negativo, aumenta o dano e gera mana ao estourar. Defesa oculta, surto e bênção completam o kit. Recarga 42s."},
+  {id:"dragonite", name:"Dragonite", dex:149, type:"dragon",   rarity:"lendario", cat:"dano",     weapon:"Lança do Vendaval", price:999, dmg:1120, rate:0, cd:39, abilityBase:5000, utility:38, push:90, slowFactor:0.45, slowDur:3.2, ability:"Lacaio", desc:"Não ataca sozinho. Ao ativar: meteoros em todos os inimigos, um Guardião Espectral acompanha o primeiro monstro causando dano em área e unidades inimigas são paralisadas no PvP (na campanha/cooperativo a onda é segurada). Arraste uma unidade até o retrato do herói para virar lacaio. Recarga 39s."}
 ];
 var ENEMIES = {
   plant:   [{name:"Caterpie",dex:10},{name:"Oddish",dex:43},{name:"Bellsprout",dex:69},{name:"Tangela",dex:114}],

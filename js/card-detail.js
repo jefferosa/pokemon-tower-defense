@@ -59,7 +59,7 @@ function heroDisplayStats(hero,level){
     power: heroPowerScore(hero),
     rate: 0,
     targeting: "⭐ Só habilidade",
-    cd: hero.cd*tb.cdMul*(1-(equip.cd||0)),
+    cd: Math.max(hero.cd*0.75,hero.cd*tb.cdMul*(1-(equip.cd||0))),
     abilityMul: tb.abilityMul,
     critChance: (tb.critChance||0)+(equip.teamCrit||0),
     equip: equip
@@ -83,8 +83,8 @@ function abilityDetailText(idx){
     return "Primeiro da fila a cada 0,7s. Horizontal +200% de dano, "+
       "vertical +100% de velocidade; Harmonia só com 5 na linha + 3 na coluna: +150% de dano "+
       "e área de 25%. Incremento de Mana sem custo: +"+
-      fmt1(mw.incrementPct*100)+"% de dano dos Mewtwo por 10s (só Incremento: forma dourada de meditação; só Harmonia 5+3: cruz de luz rosa-violeta; os dois juntos: a mesma cruz amarela/dourada), "+
-      "recarga de 7s depois. Recarga do herói −"+
+      fmt1(mw.incrementPct*100)+"% de dano dos Mewtwo por 9s (só Incremento: forma dourada de meditação; só Harmonia 5+3: cruz de luz rosa-violeta; os dois juntos: a mesma cruz amarela/dourada), "+
+      "recarga de 16s depois. Recarga do herói −"+
       fmt1(mw.heroCd).replace(",0","")+"%."+
       (form?" Forma ativa: "+form.name+" — "+form.desc:"");
   }
@@ -449,7 +449,7 @@ var CardDetail={
         tile("⚔️","Dano",fmt1(d.stats.dmg)+gain(d.stats.dmg,d.next&&d.next.dmg),"hot")+
         tile("⏱️","Intervalo de ataque",fmt1(1/d.stats.rate)+"s","hot")+
         (isSwapSpecies(this.idx)?tile("🔮","Recarga da troca",SWAP_COOLDOWN+"s · 0 de mana","hot"):"")+
-        (isFurySpecies(this.idx)?tile("🔥","Recarga do Sacrifício","15s","hot"):"")+
+        (isFurySpecies(this.idx)?tile("🔥","Recarga do Sacrifício","24s","hot"):"")+
         (isHarlequinSpecies(this.idx)?tile("🃏","Redução da cópia","−"+Math.round(mrMimeStats(st.level).copyReduction*100)+"% de dano","hot"):"")+
         (isGiratinaSpecies(this.idx)?tile("👻","Projéteis","1 a 4 pela fusão · ricochete 4× a 40%","hot"):"")+
         (isGiratinaSpecies(this.idx)?tile("🌌","Total de classes","20: +60% · 35: Origem +100% extra","hot"):"")+
@@ -461,7 +461,7 @@ var CardDetail={
         (isVampireSpecies(this.idx)?tile("🦇","Intervalo de ativação (mordida)",fmt1(d.stats.biteInterval)+"s"+(d.next&&d.next.biteInterval<d.stats.biteInterval?' <span class="stat-gain">−0,1s</span>':""),"hot"):"")+
         (isVampireSpecies(this.idx)?tile("✨","Gera mana","5% / 2 por mordida","hot"):"")+
         (isMonkSpecies(this.idx)?tile("🧘","Aum. dano c/ Incremento",fmt1(d.stats.incrementPct*100)+"%"+(d.next?' <span class="stat-gain">+2,5%</span>':""),"hot"):"")+
-        (isMonkSpecies(this.idx)?tile("⏱️","Duração do bônus","10s","hot"):"")+
+        (isMonkSpecies(this.idx)?tile("⏱️","Duração do bônus","9s","hot"):"")+
         (isMonkSpecies(this.idx)?tile("↔️","Aum. dano horizontal","200%","hot"):"")+
         (isMonkSpecies(this.idx)?tile("↕️","Aum. vel. ataque vertical","100%","hot"):"")+
         (isMonkSpecies(this.idx)?tile("✦","Aum. dano por interseção","150%","hot"):"")+
@@ -469,7 +469,7 @@ var CardDetail={
         (isMonkSpecies(this.idx)?tile("🧘","Recarga do Incremento","7s · sem custo","hot"):"")+
         (isSummonerSpecies(this.idx)?tile("🦌","Recarga da Substituição",d.stats.substitutionCd+"s"+(d.next&&d.next.substitutionCd<d.stats.substitutionCd?' <span class="stat-gain">−1s</span>':""),"hot"):"")+
         (isSummonerSpecies(this.idx)?tile("🌿","Invocação ao fundir","1 unidade · casa vazia","hot"):"")+
-        (isGenesectSpecies(this.idx)?tile("🔑","Chave no botão","1 · recarga 12s","hot"):"")+
+        (isGenesectSpecies(this.idx)?tile("🔑","Chave no botão","1 · recarga 20s","hot"):"")+
         (isGenesectSpecies(this.idx)?tile("🔩","Peças por chave","1 · +8,5% dano/peça","hot"):"")+
         tile("💨","Ataques por segundo",fmt1(d.stats.rate)+gain(d.stats.rate,d.next&&d.next.rate),"hot")+
         tile("📏","Alcance",d.shortRange?"Curto ("+d.shortRange+")":"Livre","hot")+

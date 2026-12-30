@@ -87,7 +87,7 @@ function startBattle(phaseIdx,mode){
     hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0,
       /* Herói não ataca constantemente: só a habilidade, com recarga.
          Começa parcialmente carregada para a primeira ativação. */
-      abilityCd:Math.min(12,hero.cd*0.45), pop:0, equip:equip},
+      abilityCd:Math.min(18,hero.cd*0.60), pop:0, equip:equip},
     heroBuffUntil:0, heroBuffDmg:0,
     heroFx:null /* habilidades investíveis do herói (js/hero-skills.js) */
   };
@@ -239,7 +239,7 @@ function activateDockAbility(idx){
 }
 function xerneasDockStatus(){
   var idx=summonerSpeciesIdx();
-  var cdTotal=idx>=0?xerneasStats(META.cards[idx].level).substitutionCd:26;
+  var cdTotal=idx>=0?xerneasStats(META.cards[idx].level).substitutionCd:34;
   var cdLeft=G&&G.xerneas?Math.max(0,(G.xerneas.cdUntil||0)-G.time):0;
   var target=null;
   if(G&&G.xerneas&&cdLeft<=0)
@@ -999,6 +999,8 @@ function genesectDock(side,ctx,rng){
   if(!side||!side.state||!side.state.inDeck)return null;
   var st=side.state,tb=side.tb||emptyTalentBonuses(),time=side.time||0;
   if(tb.genesectProgram){
+    if(time<(st.cdUntil||0))return {ok:false,reason:"cd",
+      cdLeft:st.cdUntil-time};
     if((st.keys||0)<=0)return {ok:false,reason:"keys"};
     var units=genesectUnits(side.board);
     if(!units.length)return {ok:false,reason:"units"};
@@ -1006,7 +1008,7 @@ function genesectDock(side,ctx,rng){
       return e&&!e.dead&&e.hp>0;})
       .sort(function(a,b){return (b.dist||0)-(a.dist||0);}).slice(0,5);
     if(!enemies.length)return {ok:false,reason:"enemies"};
-    st.keys--;
+    st.keys--;st.cdUntil=time+20;
     var best=units.slice().sort(function(a,b){
       return ((ctx.unitDmg?ctx.unitDmg(b):0)-(ctx.unitDmg?ctx.unitDmg(a):0));})[0];
     var amount=(ctx.unitDmg?ctx.unitDmg(best):0)*1.50;
@@ -1026,7 +1028,7 @@ function genesectDock(side,ctx,rng){
   if(time<(st.cdUntil||0))return {ok:false,reason:"cd",
     cdLeft:st.cdUntil-time};
   st.keys=(st.keys||0)+1;st.totalKeys=(st.totalKeys||0)+1;
-  st.cdUntil=time+12;
+  st.cdUntil=time+20;
   return {ok:true,keys:st.keys};
 }
 function playerGenesectSide(){
@@ -1039,10 +1041,9 @@ function genesectDockStatus(){
   var idx=genesectSpeciesIdx();
   var tb=idx>=0?talentBonuses(idx):emptyTalentBonuses();
   var cdLeft=G&&G.genesect?Math.max(0,(G.genesect.cdUntil||0)-G.time):0;
-  return {cdLeft:tb.genesectProgram?0:cdLeft,cdTotal:12,buffLeft:0,
+  return {cdLeft:cdLeft,cdTotal:20,buffLeft:0,
     keys:G&&G.genesect?(G.genesect.keys||0):0,
-    ready:!!(G&&!G.over&&(tb.genesectProgram?
-      (G.genesect&&(G.genesect.keys||0)>0):cdLeft<=0))};
+    ready:!!(G&&!G.over&&cdLeft<=0&&(!tb.genesectProgram||(G.genesect&&(G.genesect.keys||0)>0)))};
 }
 function useGenesectDock(){
   if(!G||G.over||G.paused)return false;
@@ -1116,7 +1117,7 @@ function moltresCount(board){
   return n;
 }
 function moltresSacrificeCd(tb){
-  return Math.max(5,MOLTRES_SACRIFICE_CD+((tb&&tb.sacrificeCdDelta)||0));
+  return Math.max(8,MOLTRES_SACRIFICE_CD+((tb&&tb.sacrificeCdDelta)||0));
 }
 function moltresSoulsThreshold(tb){
   return (tb&&tb.soulsToSuperior)||MOLTRES_SOULS_TO_SUPERIOR;
@@ -2160,7 +2161,7 @@ function stepMimeState(state,board,enemies,time,tb){
      classe de fusão mais alta"), o alvo é SOMENTE um Xerneas
      de verdade em campo, da maior classe — nunca a unidade
      invocada por ele nem outra carta; sem Xerneas em campo,
-     não há alvo e a recarga NÃO é consumida. Recarga 26s −1s por
+     não há alvo e a recarga NÃO é consumida. Recarga 34s −1s por
      nível; Múltipla permite 3 usos seguidos antes da recarga.
    - Oráculo: com talento da fileira 1, cada Xerneas que surge
      tem 30% de virar Oráculo (sprite de chifres brilhando).
@@ -5401,7 +5402,8 @@ function heroAbilityCdTotal(){
   /* Recarga do herói das cartas: vale a maior do deck (não soma). */
   var deckLevels={};
   META.deck.forEach(function(idx){deckLevels[idx]=META.cards[idx].level;});
-  return G.hero.def.cd*tb.cdMul*(1-(equip.cd||0))*deckHeroCdMul(META.deck,deckLevels);
+  return Math.max(G.hero.def.cd*0.75,
+    G.hero.def.cd*tb.cdMul*(1-(equip.cd||0))*deckHeroCdMul(META.deck,deckLevels));
 }
 function heroScale(){
   var equip=G.hero.equip||heroEquipmentBonuses(G.hero.def.id);

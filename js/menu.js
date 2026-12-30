@@ -378,7 +378,7 @@ function deckSynergyHints(deck){
   if(deck.some(function(idx){return isAlignmentSpecies(idx);}))
     hints.push("🧘 Mewtwo no deck: horizontal +200% de dano, vertical +100% de velocidade, Harmonia só com 5 na linha + 3 na coluna; toque na foto p/ Incremento de Mana");
   if(deck.some(function(idx){return isFurySpecies(idx);}))
-    hints.push("🔥 Moltres no deck: toque na foto dele na batalha p/ Sacrifício Ígneo (15s), almas ao fundir/sacrificar e Fúria cercado (+350% de dano, área e crítico p/ os vizinhos)");
+    hints.push("🔥 Moltres no deck: toque na foto dele na batalha p/ Sacrifício Ígneo (24s), almas ao fundir/sacrificar e Fúria cercado (+350% de dano, área e crítico p/ os vizinhos)");
   if(deck.some(function(idx){return isGenesectSpecies(idx);}))
     hints.push("🔩 Genesect no deck: sem nível de mana — fundir e tocar na foto dão chaves; toque num Genesect em campo p/ gastar a chave em 1 peça (+8,5% de dano cada; forma nova com 14 e 20 peças)");
   if(deck.some(function(idx){return isBlessSpecies(idx);}))
@@ -394,7 +394,7 @@ function deckSynergyHints(deck){
   if(deck.some(function(idx){return isVampireSpecies(idx);}))
     hints.push("🦇 Zubat épico no deck: ele morde um aliado da mesma fusão ou menor, gera mana e empodera os dois — talentos viram enxame, infecção e Lorde");
   if(deck.some(function(idx){return isSwapSpecies(idx);}))
-    hints.push("🔮 Abra no deck: arraste ele p/ cima de outra carta da mesma forma de fusão p/ trocar de lugar (sem custo de mana, recarga 7s) e fechar a Harmonia do Mewtwo");
+    hints.push("🔮 Abra no deck: arraste ele p/ cima de outra carta da mesma forma de fusão p/ trocar de lugar (sem custo de mana, recarga 11s) e fechar a Harmonia do Mewtwo");
   if(!hints.length)
     hints.push("✨ Monte suporte + tipos que ele buffa; só o Mewtwo ganha bônus por alinhar");
   var cats=Object.keys(CATEGORIES).filter(function(c){return catCount[c];})

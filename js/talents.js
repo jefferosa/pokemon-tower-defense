@@ -587,7 +587,7 @@ var TALENT_TREES={
   ]},
   alakazam:{formKey:"alakazam",rows:[
     [T("🔮","Mente Focada","+10% de dano e habilidade 10% mais forte.",{dmgMul:1.10,abilityMul:1.10}),
-     T("🌀","Teletransporte Ágil","Trocar de lugar recarrega em 4s (metade). +6% de velocidade.",{swapCdMul:0.5,rateMul:1.06})],
+     T("🌀","Teletransporte Ágil","Trocar de lugar recarrega em 5,5s (metade). +6% de velocidade.",{swapCdMul:0.5,rateMul:1.06})],
     [T("👁️","Precisão Psíquica","+12% de chance de crítico (dano dobrado).",{critChance:0.12}),
      T("🧪","Economia Mental","8% de chance de roubar mana ao acertar (sobe com o tempo de partida).",{swapCostMul:0.5,manaChance:0.08})],
     [T("🧠","Mente Dominante","Confusão suprema: 30% de chance de atordoar e empurrar longe. +8% de dano.",{mastery:true,dmgMul:1.08}),
@@ -644,7 +644,7 @@ var TALENT_TREES={
   moltres:{formKey:"moltres",rows:[
     [T("👻","Arauto das Almas","Fundir ou sacrificar Moltres gera almas iguais ao nível de fusão consumido. Cada alma dá +2,5% de dano a todos os Moltres; cercado com 20 almas, vira a forma demoníaca.",{soulsByFusion:true}),
      T("🔥","Almas Ancestrais","Cada alma vale +3,5% de dano (em vez de +2,5%) e a forma demoníaca cercada acende com 15 almas (em vez de 20).",{soulDmg:0.035,soulsToSuperior:15})],
-    [T("⏱️","Grande Ritual","A recarga do Sacrifício Ígneo cai de 15s para 10s (−5s) e fundir/sacrificar Moltres tem 40% de chance de gerar +1 alma extra por Moltres consumido.",{sacrificeCdDelta:-5,moltresSoulChance:0.40}),
+    [T("⏱️","Grande Ritual","A recarga do Sacrifício Ígneo cai de 24s para 19s (−5s) e fundir/sacrificar Moltres tem 40% de chance de gerar +1 alma extra por Moltres consumido.",{sacrificeCdDelta:-5,moltresSoulChance:0.40}),
      T("🌋","Cinzas que Curam","Ao sacrificar, limpa sono/congelamento de 1 Moltres restante e o bônus do Sacrifício Ígneo sobe para +30% de dano por 10s (+10% a mais).",{sacrificeCleanse:true,sacrificeBuffBonus:0.10})],
     [T("☀️","Unidade do Culto","A Fúria acende com 3 Moltres ao redor em vez de 4 (casas de canto do sacrifício não contam como vizinho da Fúria). O Moltres em Fúria ganha +7% de dano para cada Moltres em campo e, com 5 ou mais, ataca 20% mais rápido.",{furyNeed:3,furyDmgPerMoltres:0.07,furySpeedWithFive:0.20}),
      T("🦅","Guardião Vingativo","Quando o Guardião Ígneo morre, reduz em 1 o nível de fusão de uma unidade aleatória do dono do campo onde ele estava. Ao abater um monstro, o Moltres tem 12% de chance de invocar um Guardião Ígneo veloz (no PvP, no campo do oponente; nos outros modos, ao seu lado).",{guardianDemote:true,guardianSwiftChance:0.12})]

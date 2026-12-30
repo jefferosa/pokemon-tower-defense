@@ -16,9 +16,9 @@ function heroSkillPoints(level){
 }
 function heroSecondWind(hero){
   var r=hero?hero.rarity:"comum";
-  if(r==="comum")return {restore:0.30,chance:0.15,interval:20};
-  if(r==="raro")return {restore:0.40,chance:0.20,interval:20};
-  return {restore:0.60,chance:0.25,interval:20};
+  if(r==="comum")return {restore:0.30,chance:0.15,interval:30};
+  if(r==="raro")return {restore:0.40,chance:0.20,interval:30};
+  return {restore:0.60,chance:0.25,interval:30};
 }
 function HP(id,icon,label,base,per,max,fmt){
   return {id:id,icon:icon,label:label,base:base,per:per,max:max,fmt:fmt||"int"};
@@ -157,7 +157,7 @@ gengar:[
 ],
 dragonite:[
  HS("lacaio","🐉","Lacaio",
-   "Ao ativar, cria um Guardião Espectral no caminho: ele acompanha o primeiro monstro e causa dano em área. Arraste uma unidade até o retrato do herói para transformá-la em lacaio (1 a cada 5s): o lacaio ataca ao lado do herói, causa dano aumentado contra monstros perto do Guardião e a velocidade de ataque do Guardião é igual à do lacaio. Os ataques do Guardião têm chance de abater um monstro pequeno instantaneamente (nunca mini-chefe ou chefão). Ao ativar, paralisa unidades inimigas aleatórias no PvP ou segura a onda de monstros na campanha/cooperativo por tempo limitado (chefes resistem).",
+   "Ao ativar, cria um Guardião Espectral no caminho: ele acompanha o primeiro monstro e causa dano em área. Arraste uma unidade até o retrato do herói para transformá-la em lacaio (1 a cada 8s): o lacaio ataca ao lado do herói, causa dano aumentado contra monstros perto do Guardião e a velocidade de ataque do Guardião é igual à do lacaio. Os ataques do Guardião têm chance de abater um monstro pequeno instantaneamente (nunca mini-chefe ou chefão). Ao ativar, paralisa unidades inimigas aleatórias no PvP ou segura a onda de monstros na campanha/cooperativo por tempo limitado (chefes resistem).",
    "O Guardião Espectral também desacelera os monstros ao redor dele.",
    [HP("dmgBuff","⚔️","Dano aumentado do lacaio",75,5,20,"pct"),
     HP("paralyzeUnits","⛓️","Unidades inimigas paralisadas",2,1,3),
@@ -591,7 +591,7 @@ function heroFxTransformLacaio(side,unit){
   if(!fx||fx.heroId!=="dragonite"||!unit||unit.iceFrozen)return false;
   if(side.time()<fx.lacaioNext)return false;
   fx.lacaio={species:unit.species,stage:unit.stage,cool:0.2,pop:1};
-  fx.lacaioNext=side.time()+5;
+  fx.lacaioNext=side.time()+8;
   side.floatAt(side.geo().heroX,side.geo().heroY-96,
     "🐉 Lacaio!","#c9b8ff",17);
   return true;

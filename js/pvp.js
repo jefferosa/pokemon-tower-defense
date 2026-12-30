@@ -417,7 +417,7 @@ function BotSim(profile,seed,callbacks){
   var self=this;
   profile.deck.forEach(function(idx){self.cardLevels[idx]=1;});
   this.hero={def:heroById(profile.heroId),level:profile.heroLevel||1,cool:0,
-    abilityCd:Math.min(12,heroById(profile.heroId).cd*0.45),pop:0,
+    abilityCd:Math.min(18,heroById(profile.heroId).cd*0.60),pop:0,
     equip:normalizeEquipmentBonuses(profile.equip)};
   this.heroBuffUntil=0; this.heroBuffDmg=0;
   this.supportManaTimer=0;
@@ -1105,7 +1105,7 @@ BotSim.prototype.useHeroAbility=function(force){
      (force||((alive.length>=crowdAt||boss||leakDanger)&&
        Math.random()<heroUseChance))){
     var equip=this.hero.equip||{};
-    this.hero.abilityCd=this.hero.def.cd*(1-(equip.cd||0))*deckHeroCdMul(this.profile.deck,this.profile.levels); this.hero.pop=1;
+    this.hero.abilityCd=Math.max(this.hero.def.cd*0.75,this.hero.def.cd*(1-(equip.cd||0))*deckHeroCdMul(this.profile.deck,this.profile.levels)); this.hero.pop=1;
     var s=levelMul(this.hero.level)*(this.coopUnified
       ?(1+0.05*((window.COOP&&COOP.wave)||0))
       :(1+0.16*this.timeline/60))*heroPowerMul(this.hero.def)*(1+(equip.abilityDmg||0));
@@ -1169,6 +1169,7 @@ BotSim.prototype.think=function(){
     var genTb=botTalentBonuses(this.profile,genesectSpeciesIdx());
     if(genTb.genesectProgram){
       if(genUnits.length&&(this.genesect.keys||0)>0&&
+         this.time>=(this.genesect.cdUntil||0)&&
          (bossAlive||aliveEnemies.length>=6)){
         var selfGen=this;
         var genEv=genesectDock(this.genesectSide(),{enemies:this.enemies,

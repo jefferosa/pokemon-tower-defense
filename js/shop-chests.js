@@ -396,8 +396,8 @@ function buyOffer(off){
       (isLegendaryCard(off.idx)?" já no Nv. "+LEGENDARY_START_LEVEL:"")+"!")
       :("+"+formatNumber(qty)+(qty===1?" cópia":" cópias")+" de "+SPECIES[off.idx].names[0]+"!"));
   }else if(off.kind==="hero"){
-    META.heroes[off.hero.id].unlocked=true; META.heroId=off.hero.id;
-    toast("🎉 "+off.hero.name+" desbloqueado!");
+    META.heroes[off.hero.id].unlocked=true; setDeckHero(off.hero.id);
+    toast("🎉 "+off.hero.name+" desbloqueado no Deck "+(META.activeDeck+1)+"!");
   }else if(off.kind==="herocopies"){
     META.heroes[off.hero.id].copies+=off.qty;
     toast("+"+formatNumber(off.qty)+" cópias do herói "+off.hero.name+"!");

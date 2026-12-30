@@ -124,7 +124,7 @@ function ensureEquipment(){
   if(EQUIP_VALIDATED){
     var cached=EQUIP_VALIDATED.get(eq);
     if(cached&&cached.items===eq.items&&cached.len===eq.items.length&&
-       cached.equipped===eq.equipped)
+       cached.equipped===eq.equipped&&cached.deckEquipment===META.deckEquipment)
       return eq;
   }
   if(!Array.isArray(eq.items))eq.items=[];
@@ -155,9 +155,35 @@ function ensureEquipment(){
     });
     eq.equipped[h.id]=load;
   });
+  /* 2.19: itens equipados são POR DECK (META.deckEquipment[0..4],
+     slot -> uid) e o mesmo item pode estar em vários decks/heróis.
+     Migração sem perda: os itens que estavam no herói atual são
+     replicados nos 5 decks (depois cada deck muda sozinho);
+     deckMigrated evita ressuscitar item tirado de todos os decks. */
+  if(!Array.isArray(META.deckEquipment))META.deckEquipment=[{},{},{},{},{}];
+  while(META.deckEquipment.length<5)META.deckEquipment.push({});
+  META.deckEquipment=META.deckEquipment.slice(0,5);
+  if(!eq.deckMigrated){
+    var legacyLoad=eq.equipped[META.heroId]||{};
+    var hasDeckLoad=META.deckEquipment.some(function(load){
+      return load&&Object.keys(load).length;});
+    if(!hasDeckLoad&&Object.keys(legacyLoad).length)
+      META.deckEquipment=META.deckEquipment.map(function(){
+        var copy={};Object.keys(legacyLoad).forEach(function(slot){
+          copy[slot]=legacyLoad[slot];});return copy;});
+    eq.deckMigrated=true;
+  }
+  META.deckEquipment.forEach(function(load,di){
+    if(!load||typeof load!=="object")load=META.deckEquipment[di]={};
+    Object.keys(EQUIP_SLOTS).forEach(function(slot){
+      var uid=load[slot];
+      var ok=uid&&eq.items.some(function(it){return it.uid===uid&&it.slot===slot;});
+      if(!ok)delete load[slot];
+    });
+  });
   if(EQUIP_VALIDATED)
     EQUIP_VALIDATED.set(eq,{items:eq.items,len:eq.items.length,
-      equipped:eq.equipped});
+      equipped:eq.equipped,deckEquipment:META.deckEquipment});
   return eq;
 }
 function equipmentByUid(uid){
@@ -201,43 +227,66 @@ function grantForgeMaterial(qty){
   return META.equipment.forge;
 }
 function forgeMaterial(){ensureEquipment();return META.equipment.forge;}
-function equippedItem(heroId,slot){
+/* Itens por deck: heroId fica só por compatibilidade das
+   chamadas antigas — quem manda é o deck (padrão: o ativo). */
+function deckLoad(deckIdx){
   ensureEquipment();
-  var load=META.equipment.equipped[heroId]||{};
+  var i=deckIdx===undefined?META.activeDeck:Math.min(4,Math.max(0,deckIdx|0));
+  return META.deckEquipment[i]||{};
+}
+function equippedItem(heroId,slot,deckIdx){
+  var load=deckLoad(deckIdx);
   return load[slot]?equipmentByUid(load[slot]):null;
 }
-function equipmentOwner(uid){
+function equipmentDecks(uid){
   ensureEquipment();
-  return HEROES.filter(function(h){
-    var load=META.equipment.equipped[h.id]||{};
-    return Object.keys(load).some(function(slot){return load[slot]===uid;});
-  })[0]||null;
+  var out=[];
+  META.deckEquipment.forEach(function(load,di){
+    if(Object.keys(load||{}).some(function(slot){return load[slot]===uid;}))
+      out.push(di+1);
+  });
+  return out;
 }
-function equipItem(heroId,uid){
+function equipmentOwner(uid){
+  var decks=equipmentDecks(uid);
+  if(!decks.length)return null;
+  var hero=heroById(deckHeroId(decks[0]-1));
+  return {id:hero.id,name:hero.name,dex:hero.dex,decks:decks};
+}
+function equipItem(heroId,uid,deckIdx){
   ensureEquipment();
   var it=equipmentByUid(uid);
   if(!it)return false;
-  HEROES.forEach(function(h){
-    var load=META.equipment.equipped[h.id]||{};
-    if(load[it.slot]===uid)delete load[it.slot];
-    META.equipment.equipped[h.id]=load;
-  });
-  META.equipment.equipped[heroId][it.slot]=uid;
+  var i=deckIdx===undefined?META.activeDeck:Math.min(4,Math.max(0,deckIdx|0));
+  /* Não tira dos outros decks: o mesmo item serve em todos. */
+  META.deckEquipment[i][it.slot]=uid;
+  syncLegacyEquipped(i);
   return true;
 }
-function unequipItem(heroId,slot){
+function unequipItem(heroId,slot,deckIdx){
   ensureEquipment();
-  if(META.equipment.equipped[heroId])delete META.equipment.equipped[heroId][slot];
+  var i=deckIdx===undefined?META.activeDeck:Math.min(4,Math.max(0,deckIdx|0));
+  if(META.deckEquipment[i])delete META.deckEquipment[i][slot];
+  syncLegacyEquipped(i);
+}
+/* Espelho legado (equipped[herói]) p/ save antigo não perder o
+   load do deck ativo se voltar uma versão. */
+function syncLegacyEquipped(deckIdx){
+  var heroId=deckHeroId(deckIdx), load=META.deckEquipment[deckIdx]||{};
+  var copy={};Object.keys(load).forEach(function(slot){copy[slot]=load[slot];});
+  META.equipment.equipped[heroId]=copy;
 }
 /* Mapa uid -> herói dono, montado uma vez por desenho/consulta
    em lote (antes cada item consultava todos os heróis). */
 function equipmentOwnerMap(){
   ensureEquipment();
   var map={};
-  HEROES.forEach(function(h){
-    var load=META.equipment.equipped[h.id]||{};
-    Object.keys(load).forEach(function(slot){
-      if(load[slot])map[load[slot]]=h;
+  META.deckEquipment.forEach(function(load,di){
+    var hero=heroById(deckHeroId(di));
+    Object.keys(load||{}).forEach(function(slot){
+      var uid=load[slot]; if(!uid)return;
+      if(!map[uid])map[uid]={id:hero.id,name:hero.name,dex:hero.dex,decks:[]};
+      map[uid].decks.push(di+1);
     });
   });
   return map;
@@ -306,11 +355,11 @@ function craftEquipment(){
   var it=grantEquipment(makeEquipment(null,rarity));
   return {ok:true,item:it};
 }
-function heroEquipmentBonuses(heroId){
+function heroEquipmentBonuses(heroId,deckIdx){
   ensureEquipment();
   var out=emptyEquipmentBonuses();
   Object.keys(EQUIP_SLOTS).forEach(function(slot){
-    var it=equippedItem(heroId,slot);
+    var it=equippedItem(heroId,slot,deckIdx);
     if(!it)return;
     out.items.push(it);
     Object.keys(EQUIP_BONUS_CAPS).forEach(function(k){
@@ -1047,6 +1096,163 @@ function scrollPassToCurrent(){
   el.scrollTop=Math.max(0,el.scrollTop+delta-Math.round(el.clientHeight*0.35));
 }
 
+
+/* ================= BÔNUS SEMANAL DE ELEMENTO (2.19) =================
+   Esclarecimento de Jefferson: nada de facções novas — o bônus
+   semanal é por ELEMENTO do Pokémon (o tipo que a carta/herói
+   já tem: Fogo, Água, Planta, Elétrico, Fantasma etc.).
+   Toda semana (segunda a domingo) 2 elementos ganham o MESMO
+   bônus por 7 dias — rotação determinística pela semana, igual
+   para todos, sem servidor. O bônus escala com quantas cartas
+   dos elementos da semana estão no deck. */
+var ELEMENTS=Object.keys(TYPES).map(function(id){
+  return {id:id,name:TYPES[id].label,icon:TYPES[id].icon,color:TYPES[id].color};
+});
+function elementById(id){
+  for(var i=0;i<ELEMENTS.length;i++)if(ELEMENTS[i].id===id)return ELEMENTS[i];
+  return ELEMENTS[0];
+}
+function speciesElement(idx){
+  var sp=SPECIES[idx]; return elementById(sp?sp.type:"normal");
+}
+function heroElement(hero){return elementById(hero?hero.type:"normal");}
+var BLESSING_MODIFIERS=[
+  {id:"cashback",icon:"💧",name:"Reembolso",
+   text:function(n){return "Fundir unidade do elemento devolve 50 de mana × classe de fusão resultante.";}},
+  {id:"startingMana",icon:"✨",name:"Mana Inicial",
+   text:function(n){return "Unidade do elemento gera 50 de mana ao ser invocada.";}},
+  {id:"critChance",icon:"🎯",name:"Bênção Crítica",
+   text:function(n){return "+"+(7+0.5*n).toFixed(1).replace(".",",")+
+     "% de chance de crítico para unidades do elemento ("+n+" no deck).";}},
+  {id:"acceleration",icon:"💨",name:"Aceleração",
+   text:function(n){return "+"+(30+2.5*n).toFixed(1).replace(".",",")+
+     "% de velocidade de ataque para unidades do elemento ("+n+" no deck).";}},
+  {id:"multiplication",icon:"🪄",name:"Multiplicação",
+   text:function(n){return "+"+(30+5*n)+"% de geração de mana (todas as fontes)"+
+     (n?" com "+n+" carta(s) do elemento no deck.":" — monte carta de dano do elemento no deck.");}}
+];
+var _blessingCache=null;
+function weeklyBlessing(now){
+  var wk=weekKey(now);
+  if(_blessingCache&&_blessingCache.week===wk)return _blessingCache;
+  var rng=seededRng(seedFromString("element-blessing:"+wk));
+  var pool=ELEMENTS.slice(), chosen=[];
+  while(chosen.length<2)
+    chosen.push(pool.splice(Math.floor(rng()*pool.length),1)[0]);
+  var modifier=BLESSING_MODIFIERS[Math.floor(rng()*BLESSING_MODIFIERS.length)];
+  var monday=new Date(wk+"T00:00:00");
+  var endsAt=new Date(monday.getTime()+7*24*3600*1000);
+  _blessingCache={week:wk,elements:chosen,modifier:modifier,endsAt:endsAt};
+  return _blessingCache;
+}
+function blessingTimeLeftText(now){
+  var b=weeklyBlessing(now), ms=b.endsAt-(now||new Date());
+  if(ms<=0)return "terminando";
+  var days=Math.floor(ms/86400000), hours=Math.floor(ms%86400000/3600000);
+  return days>0?days+"d "+hours+"h":hours+"h";
+}
+function isBlessedElement(elementId,now){
+  return weeklyBlessing(now).elements.some(function(f){return f.id===elementId;});
+}
+function isBlessedSpecies(idx,now){
+  return isBlessedElement(speciesElement(idx).id,now);
+}
+function blessingDeckCount(deck,now){
+  return (deck||[]).filter(function(idx){return isBlessedSpecies(idx,now);}).length;
+}
+function blessingRateMul(idx,deck){
+  var b=weeklyBlessing();
+  if(b.modifier.id!=="acceleration"||!isBlessedSpecies(idx))return 1;
+  return 1+(30+2.5*blessingDeckCount(deck))/100;
+}
+function blessingCritChance(idx,deck){
+  var b=weeklyBlessing();
+  if(b.modifier.id!=="critChance"||!isBlessedSpecies(idx))return 0;
+  return (7+0.5*blessingDeckCount(deck))/100;
+}
+function blessingManaMul(deck){
+  var b=weeklyBlessing();
+  if(b.modifier.id!=="multiplication")return 1;
+  var dmg=(deck||[]).filter(function(idx){
+    return isBlessedSpecies(idx)&&SPECIES[idx].cat==="dano";}).length;
+  if(!dmg)return 1;
+  return 1+(30+5*blessingDeckCount(deck))/100;
+}
+function blessingMergeMana(idx,resultStage){
+  var b=weeklyBlessing();
+  if(b.modifier.id!=="cashback"||!isBlessedSpecies(idx))return 0;
+  return 50*Math.max(1,(resultStage|0)+1);
+}
+function blessingSummonMana(idx){
+  var b=weeklyBlessing();
+  if(b.modifier.id!=="startingMana"||!isBlessedSpecies(idx))return 0;
+  return 50;
+}
+function blessingText(deck){
+  var b=weeklyBlessing(), n=blessingDeckCount(deck||META.deck);
+  return b.modifier.icon+" "+b.modifier.name+": "+b.modifier.text(n);
+}
+
+/* ================= CRÍTICO DA CONTA (2.19) =================
+   Percentual global da coleção (selo no menu de Cartas): NÃO é
+   chance — é o bônus de dano crítico. Sobe ao subir o nível das
+   cartas (tabela clássica adaptada: comum maxada +45%, rara
+   +59%, épica +77%, lendária +105% a partir do Nv. 7) e dos
+   heróis (a cada 4 níveis). Carta nova no nível inicial = +0.
+   Em batalha a chance é separada e pequena (base 7% + talentos/
+   itens/elemento da semana/herói) e o acerto crítico causa
+   dano × (1 + crítico da conta/100 + bônus em batalha). */
+var BASE_CRIT_CHANCE=0.07;
+var ACCOUNT_CRIT_INCREMENTS={
+  /* índice 0 = subir do nível inicial p/ o seguinte */
+  comum:   [1,2,2,2,3,3,4,4,4,4,4,4,4,4],          /* soma 45 */
+  raro:    [2,3,3,4,4,4,4,5,5,5,5,5,5,5],          /* soma 59 */
+  epico:   [5,5,5,5,5,5,5,6,6,6,6,6,6,6],          /* soma 77 */
+  lendario:[10,11,12,13,14,15,15,15]                /* 7->15, soma 105 */
+};
+var ACCOUNT_CRIT_HERO_STEP={comum:2,raro:3,epico:4,lendario:6};
+var ACCOUNT_CRIT_CAP=3600;
+function accountCritForCard(rarity,level,unlocked){
+  if(!unlocked)return 0;
+  var table=ACCOUNT_CRIT_INCREMENTS[rarity]||ACCOUNT_CRIT_INCREMENTS.comum;
+  var start=rarity==="lendario"?LEGENDARY_START_LEVEL:1;
+  var steps=Math.max(0,Math.min(table.length,(level|0)-start)), sum=0;
+  for(var i=0;i<steps;i++)sum+=table[i];
+  return sum;
+}
+function accountCritForHero(hero,level,unlocked){
+  if(!unlocked||!hero)return 0;
+  return Math.floor(Math.max(0,level|0)/4)*
+    (ACCOUNT_CRIT_HERO_STEP[hero.rarity]||2);
+}
+function accountCrit(){
+  var sum=0;
+  SPECIES.forEach(function(sp,idx){
+    if(sp.removed)return;
+    var st=META.cards[idx];
+    if(st)sum+=accountCritForCard(sp.rarity,st.level,st.unlocked);
+  });
+  HEROES.forEach(function(h){
+    var st=META.heroes[h.id];
+    if(st)sum+=accountCritForHero(h,st.level,st.unlocked);
+  });
+  return Math.min(ACCOUNT_CRIT_CAP,sum);
+}
+function normalizeAccountCrit(v){
+  v=+v; return isFinite(v)?Math.max(0,Math.min(ACCOUNT_CRIT_CAP,Math.round(v))):0;
+}
+/* Crítico simulado do bot conforme a arena (coleção típica de
+   quem joga nela); prestígio continua subindo devagar. */
+function botAccountCrit(arenaN){
+  var table=[0,50,120,220,350,500,650,800,950,1100,1300];
+  var n=Math.max(1,arenaN|0||1);
+  if(n<table.length)return table[n];
+  return Math.min(ACCOUNT_CRIT_CAP,1300+(n-10)*50);
+}
+function critDamageMul(accountCritPct,extraBonus){
+  return 1+normalizeAccountCrit(accountCritPct)/100+(extraBonus||0);
+}
+
 /* ================= TELA: ITENS DO HERÓI ================= */
 var heroItemsFilter="all", heroItemsSelected=null;
 /* ctx (opcional): contagens pré-computadas do desenho da grade
@@ -1096,11 +1302,12 @@ function renderHeroItems(){
       '<span class="hero-item-detail-icon">'+sel.icon+'</span><div class="hero-item-detail-main">'+
       '<b>'+sel.name+' · Nv. '+sel.level+'</b>'+
       '<span>'+equipmentBonusText(sel)+'</span>'+
-      '<span>'+(owner?"✓ "+owner.name:"Não equipado")+'</span></div>'+
+      '<span>'+(owner?"✓ Deck "+owner.decks.join("·")+" · "+owner.name:"Não equipado")+
+      '</span></div>'+
       '<div class="hero-item-actions">'+
-      (owner&&owner.id===hero.id
-        ?'<button type="button" class="btn small secondary" data-item-unequip="1">Tirar</button>'
-        :'<button type="button" class="btn small green" data-item-equip="1">Equipar em '+hero.name+'</button>')+
+      (owner&&owner.decks.indexOf(META.activeDeck+1)>=0
+        ?'<button type="button" class="btn small secondary" data-item-unequip="1">Tirar do Deck '+(META.activeDeck+1)+'</button>'
+        :'<button type="button" class="btn small green" data-item-equip="1">Equipar no Deck '+(META.activeDeck+1)+'</button>')+
       (levelCost?'<button type="button" class="btn small" data-item-level="1"'+
         (heroItemProgress(sel,ctx).ready?"":" disabled")+'>⬆ Nv. '+(sel.level+1)+
         ' · ×'+levelCost.copies+' · 🔨'+levelCost.forge+'</button>':"")+
@@ -1110,7 +1317,8 @@ function renderHeroItems(){
       '</div></div>';
   }
   el.innerHTML=
-    '<div class="hero-items-top"><b>Itens: '+META.equipment.items.length+'/300</b>'+
+    '<div class="hero-items-top"><b>Deck '+(META.activeDeck+1)+' · ⭐ '+hero.name+
+    ' · Itens: '+META.equipment.items.length+'/300</b>'+
     '<span>🔨 '+formatNumber(ctx.forge)+'</span><span>🪙 '+formatNumber(META.coins)+'</span>'+
     '<button type="button" class="btn small green" id="craftEquipmentBtn"'+
     (ctx.forge>=EQUIP_FORGE_CRAFT.material&&META.coins>=EQUIP_FORGE_CRAFT.gold?"":" disabled")+
@@ -1148,7 +1356,7 @@ function renderHeroItems(){
   });
   var eqBtn=el.querySelector("[data-item-equip]");
   if(eqBtn)eqBtn.addEventListener("click",function(){
-    if(sel&&equipItem(hero.id,sel.uid)){toast("🎒 Equipado em "+hero.name);sfx("coin");}
+    if(sel&&equipItem(hero.id,sel.uid)){toast("🎒 Equipado no Deck "+(META.activeDeck+1));sfx("coin");}
     renderMeta();SaveManager.persistLocal();
   });
   var unBtn=el.querySelector("[data-item-unequip]");

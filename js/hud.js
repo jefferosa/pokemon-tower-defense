@@ -341,6 +341,12 @@ function mergeUnits(fromC,fromR,toC,toR){
     talentBonuses(sel.species).mergeMana||0,
     talentBonuses(clicked.species).mergeMana||0),
     (G.hero.equip&&G.hero.equip.mergeMana)||0)); /* orbe */
+  /* Bênção semanal Reembolso: fundir unidade da facção devolve
+     50 × classe resultante (vale a maior das duas fundidas). */
+  var blessCash=Math.max(blessingMergeMana(sel.species,newStage),
+    blessingMergeMana(clicked.species,newStage));
+  if(blessCash){gainMana(blessCash);
+    addFloat(ctr.x,ctr.y-88,"💧 +"+blessCash+" mana","#7dd3fc",14);}
   if(mimeTrapFusion&&G.mime)addMimeTrap(G.mime,G.time,G.mode==="coop"?COOP_LEAK_DIST:pathLen);
   if(articunoSignFusion)triggerPlayerArticunoFusion(newStage);
   notifyPlayerZapdosFusion({c:toC,r:toR},G.board[key(toC,toR)],zapdosInvolved);

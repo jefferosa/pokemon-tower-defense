@@ -4,13 +4,19 @@ var META = {
   coins: 3000, gems: 60, cores: {}, coreChoiceChests: 3,
   cards: SPECIES.map(function(sp,idx){return {unlocked:idx<5, level:1, copies:0, talents:{}};}),
   heroes: {},
-  /* 5 decks montáveis (slots 1–5). META.deck é
-     sempre o deck ativo (mesma referência de decks[activeDeck]);
-     o herói é global, escolhido na aba Heróis. */
+  /* 5 decks montáveis (slots 1–5). META.deck é sempre o deck
+     ativo (mesma referência de decks[activeDeck]). Desde a 2.19
+     cada deck tem o SEU herói e os SEUS itens equipados
+     (deckHeroes/deckEquipment): trocar o herói/itens de um deck
+     não mexe nos outros, e o mesmo item pode estar equipado em
+     vários decks/heróis ao mesmo tempo. META.heroId é só o
+     espelho do herói do deck ativo (compatibilidade). */
   decks: [[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3,4],[0,1,2,3,4]],
   activeDeck: 0,
   deck: null,
   heroId: "pikachu",
+  deckHeroes: ["pikachu","pikachu","pikachu","pikachu","pikachu"],
+  deckEquipment: [{},{},{},{},{}],
   shop: [],
   endlessBest: {wave:0, damage:0, kills:0}, /* recorde antigo, só histórico no save */
   /* PvP ranqueado: todo jogador começa na Arena 1 com 0 troféus;
@@ -33,7 +39,21 @@ META.deck=META.decks[META.activeDeck];
 function setActiveDeck(i){
   META.activeDeck=Math.min(4,Math.max(0,i|0));
   META.deck=META.decks[META.activeDeck];
+  if(Array.isArray(META.deckHeroes)&&META.deckHeroes[META.activeDeck])
+    META.heroId=META.deckHeroes[META.activeDeck];
   return META.activeDeck;
+}
+/* Herói do deck (padrão: ativo). Cada deck guarda o seu. */
+function deckHeroId(deckIdx){
+  var i=deckIdx===undefined?META.activeDeck:Math.min(4,Math.max(0,deckIdx|0));
+  return (Array.isArray(META.deckHeroes)&&META.deckHeroes[i])||META.heroId||"pikachu";
+}
+function setDeckHero(heroId,deckIdx){
+  var i=deckIdx===undefined?META.activeDeck:Math.min(4,Math.max(0,deckIdx|0));
+  if(!Array.isArray(META.deckHeroes))META.deckHeroes=["pikachu","pikachu","pikachu","pikachu","pikachu"];
+  META.deckHeroes[i]=heroId;
+  if(i===META.activeDeck)META.heroId=heroId;
+  return heroId;
 }
 function decksContaining(idx){
   var out=[];

@@ -1,7 +1,10 @@
 /* Menu: abas, campanha, coleção/deck e heróis. */
 /* ================= ABAS / CARTEIRA ================= */
 function showTab(tab){
-  ["home","campaign","collection","heroes","chests","shop","missions","pass","trophies","career","items","friends"].forEach(function(t){
+  /* Heróis moram dentro de Cartas (2.19): pedidos antigos da
+     aba Heróis abrem Cartas já na sub-aba Herói. */
+  if(tab==="heroes"){collectionSubTab="heroes";tab="collection";}
+  ["home","campaign","collection","chests","shop","missions","pass","trophies","career","items","friends"].forEach(function(t){
     $("tab-"+t).classList.toggle("hidden",t!==tab);
   });
   var btns=$("tabNav").querySelectorAll(".tab-btn");
@@ -235,7 +238,6 @@ function renderMeta(){
   if(visible("home"))renderHome();
   else if(visible("campaign"))renderMenu();
   else if(visible("collection"))renderCollection();
-  else if(visible("heroes"))renderHeroes();
   else if(visible("chests"))renderChests();
   else if(visible("shop"))renderShop();
   else if(visible("missions"))renderMissions();
@@ -372,43 +374,110 @@ function sortedCollectionIdxs(){
       return a-b;
     });
 }
+var collectionSubTab="units"; /* units | heroes (dentro de Cartas) */
 function renderCollection(){
   var bar=$("deckBar");
+  var hero=heroById(deckHeroId()), heroSt=META.heroes[hero.id];
+  var heroDisp=heroDisplay(hero);
+  var equip=heroEquipmentBonuses(hero.id);
+  var heroCd=hero.cd*(1-(equip.cd||0))*
+    deckHeroCdMul(META.deck,META.cards.reduce(function(o,c,i){o[i]=c.level;return o;},{}));
   var slots="";
   for(var i=0;i<5;i++){
     if(i<META.deck.length){
       var idx=META.deck[i];
-      var dd=speciesDisplay(idx);
+      var dd=speciesDisplay(idx), st=META.cards[idx];
+      var need=copiesToNext(st.level,idx);
+      var pct=st.level>=COLLECTION_MAX?100:Math.min(100,st.copies/need*100);
+      var canUp=st.level<COLLECTION_MAX&&st.copies>=need&&
+        META.coins>=cardUpgradeCost(idx,st.level);
       slots+='<button class="deck-slot r-'+SPECIES[idx].rarity+(dd.form?' form-active':'')+'"'+
         (dd.form?' style="border-color:'+dd.form.fx.aura+';box-shadow:0 0 14px '+dd.form.fx.aura+'"':'')+
         ' data-deck-open="'+idx+'" aria-label="Detalhes de '+dd.name+'">'+
-        '<img src="'+imgSrc(dd.dex,dd.chibiKey)+'" alt="">'+talentStonesHTML(META.cards[idx],idx,"slot-stones")+
-        '<span class="slot-name'+(dd.shortName.length>8?' slot-name-long':'')+'">'+dd.shortName+'</span>'+'<span class="slot-form">'+(dd.formLabel||'&nbsp;')+'</span>'+
-        '<span class="slot-level">Nv.'+META.cards[idx].level+'</span></button>';
+        '<span class="slot-element" title="'+speciesElement(idx).name+'">'+speciesElement(idx).icon+'</span>'+
+        (canUp?'<span class="slot-up">⬆</span>':"")+
+        '<img src="'+imgSrc(dd.dex,dd.chibiKey)+'" alt="">'+talentStonesHTML(st,idx,"slot-stones")+
+        '<span class="slot-level">Nv.'+st.level+'</span>'+
+        '<span class="slot-copies"><i style="width:'+pct+'%"></i><b>'+
+        (st.level>=COLLECTION_MAX?"MÁX":formatNumber(st.copies)+"/"+formatNumber(need))+
+        '</b></span></button>';
     }else{
-      slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt=""><span class="slot-name">vazio</span><span class="slot-form">&nbsp;</span><span class="slot-level">&nbsp;</span></div>';
+      slots+='<div class="deck-slot empty"><img src="'+imgSrc(25)+'" alt="">'+
+        '<span class="slot-level">vazio</span><span class="slot-copies"><b>—</b></span></div>';
     }
   }
+  var itemCircles=Object.keys(EQUIP_SLOTS).map(function(slot){
+    var it=equippedItem(hero.id,slot);
+    return '<button type="button" class="deck-item r-'+(it?it.rarity:"comum")+
+      (it?"":" empty")+'" data-deck-items="1" aria-label="Itens do Deck '+
+      (META.activeDeck+1)+' — '+EQUIP_SLOTS[slot].label+
+      (it?": "+it.name+" Nv. "+it.level:": vazio")+'">'+
+      '<span>'+(it?it.icon:"+")+'</span>'+
+      (it?'<b>Nv.'+it.level+'</b>':"")+'</button>';
+  }).join("");
   var tabs="";
   for(var t=0;t<5;t++){
     tabs+='<button type="button" class="deck-tab'+(t===META.activeDeck?" on":"")+
       (META.decks[t].length>=5?"":" incomplete")+'" data-deck-tab="'+t+
-      '" aria-label="Montar o Deck '+(t+1)+'">'+(t+1)+
+      '" aria-label="Usar o Deck '+(t+1)+' (herói '+heroById(deckHeroId(t)).name+')">'+(t+1)+
       (META.decks[t].length>=5?"":" ⚠️")+'</button>';
   }
-  bar.innerHTML='<div class="deck-bar-head"><b>🎴 Deck '+(META.activeDeck+1)+' ('+META.deck.length+'/5)</b>'+
-    '<span>Monte os 5 decks · 🔮 '+coresTotal()+' núcleos</span></div>'+
-    '<div class="deck-bar-note">'+epicLegendaryUnlockText()+'</div>'+
-    '<div class="deck-tabs" role="tablist" aria-label="Decks de 1 a 5">'+tabs+'</div>'+
-    '<div class="deck-bar-slots">'+slots+'</div>'+
-    deckSynergyHTML(META.deck)+
-    '<div class="collection-filters" role="tablist" aria-label="Filtrar a coleção">'+
-    [["all","🎴 Todas"],["dano","⚔️ Dano"],["suporte","✨ Suporte"],
-     ["controle","🌀 Controle"],["tanque","🛡️ Tanque"],["lendario","👑 Lendários"]]
-      .map(function(f){
-        return '<button type="button" class="collection-filter'+
-          (collectionFilter===f[0]?" on":"")+'" data-collection-filter="'+f[0]+'">'+f[1]+'</button>';
-      }).join("")+'</div>';
+  var bless=weeklyBlessing();
+  var blessCount=blessingDeckCount(META.deck);
+  var foundUnits=SPECIES.filter(function(sp,idx){
+    return !sp.removed&&META.cards[idx].unlocked;}).length;
+  var totalUnits=SPECIES.filter(function(sp){return !sp.removed;}).length;
+  var foundHeroes=HEROES.filter(function(h){return META.heroes[h.id].unlocked;}).length;
+  var foundText=collectionSubTab==="heroes"
+    ?"Coleção de Heróis · Encontrou: "+foundHeroes+"/"+HEROES.length
+    :"Encontrou: "+foundUnits+"/"+totalUnits;
+  var filters=[["all","◇ Tudo"]].concat(ELEMENTS.map(function(f){
+      return ["element:"+f.id,f.icon+" "+f.name.split(" ").pop()];}))
+    .concat([["lendario","👑"]]);
+  bar.innerHTML=
+    '<div class="deck-hero-panel r-'+hero.rarity+'">'+
+      '<button type="button" class="deck-hero-back" data-deck-hero="1" '+
+        'aria-label="Herói do Deck '+(META.activeDeck+1)+': '+heroDisp.name+
+        ' nível '+heroSt.level+'. Toque para abrir o herói.">'+
+        '<img src="'+imgSrc(heroDisp.dex,heroDisp.chibiKey)+'" alt="">'+
+        '<span class="deck-hero-level">Nv.'+heroSt.level+'</span>'+
+        '<span class="deck-hero-name">⭐ '+heroDisp.name+'</span></button>'+
+      '<div class="deck-items">'+itemCircles+'</div>'+
+      '<div class="deck-bar-slots">'+slots+'</div>'+
+      '<div class="deck-panel-foot"><span class="deck-hero-cd">🦅 Recarga: '+
+        (Math.round(heroCd*10)/10).toString().replace(".",",")+'s</span>'+
+        '<div class="deck-tabs" role="tablist" aria-label="Decks de 1 a 5">'+tabs+'</div></div>'+
+    '</div>'+
+    '<div class="blessing-row">'+
+      '<div class="blessing-strip" aria-label="Bônus semanal de elemento">'+
+        '<span class="blessing-elements">'+bless.elements.map(function(f){
+          return '<i style="background:'+f.color+'" title="'+f.name+'">'+f.icon+'</i>';
+        }).join("")+'</span>'+
+        '<span class="blessing-text"><b>'+bless.elements.map(function(f){
+            return f.name;}).join(" + ")+'</b><br>'+blessingText(META.deck)+
+          ' <small>· '+blessCount+' no deck · ⏳ '+blessingTimeLeftText()+'</small></span>'+
+      '</div>'+
+      '<button type="button" class="account-crit-seal" data-account-crit="1" '+
+        'aria-label="Crítico da conta: '+accountCrit()+' por cento. Toque para entender.">'+
+        '<span>⚔️</span><b>'+formatNumber(accountCrit())+'%</b></button>'+
+    '</div>'+
+    '<div class="collection-found"><span>'+foundText+'</span>'+
+      '<span class="collection-found-note">🔮 '+coresTotal()+' núcleos</span></div>'+
+    (collectionSubTab==="units"
+      ?'<div class="collection-filters" role="tablist" aria-label="Filtrar por elemento">'+
+        filters.map(function(f){
+          return '<button type="button" class="collection-filter'+
+            (collectionFilter===f[0]?" on":"")+'" data-collection-filter="'+f[0]+'">'+f[1]+'</button>';
+        }).join("")+'</div>'
+      :"")+
+    '<div class="collection-subtabs" role="tablist" aria-label="Cartas">'+
+      '<button type="button" class="collection-subtab'+(collectionSubTab==="units"?" on":"")+
+        '" data-collection-subtab="units">Unidades</button>'+
+      '<button type="button" class="collection-subtab'+(collectionSubTab==="heroes"?" on":"")+
+        '" data-collection-subtab="heroes">Herói</button>'+
+      '<button type="button" class="collection-subtab" data-collection-subtab="items">🎒 Itens</button>'+
+    '</div>'+
+    deckSynergyHTML(META.deck);
   bar.querySelectorAll("[data-deck-tab]").forEach(function(b){
     b.addEventListener("click",function(){
       setActiveDeck(+b.getAttribute("data-deck-tab"));
@@ -423,14 +492,40 @@ function renderCollection(){
       renderCollection();
     });
   });
+  bar.querySelectorAll("[data-collection-subtab]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var sub=b.getAttribute("data-collection-subtab");
+      if(sub==="items"){showTab("items");return;}
+      collectionSubTab=sub; beep(880,.08,"sine",.05); renderCollection();
+    });
+  });
   bar.querySelectorAll("[data-deck-open]").forEach(function(b){
     b.addEventListener("click",function(){CardDetail.openSpecies(+b.getAttribute("data-deck-open"));});
   });
-  var grid=$("cardsGrid"); grid.innerHTML="";
+  var heroBtn=bar.querySelector("[data-deck-hero]");
+  if(heroBtn)heroBtn.addEventListener("click",function(){CardDetail.openHero(hero.id);});
+  bar.querySelectorAll("[data-deck-items]").forEach(function(b){
+    b.addEventListener("click",function(){showTab("items");});
+  });
+  var critBtn=bar.querySelector("[data-account-crit]");
+  if(critBtn)critBtn.addEventListener("click",function(){
+    toast("⚔️ Crítico da conta "+formatNumber(accountCrit())+
+      "%: dano do acerto crítico. Sobe ao subir o nível das cartas e heróis da coleção.");
+  });
+  var grid=$("cardsGrid"), heroesGrid=$("heroesGrid");
+  if(collectionSubTab==="heroes"){
+    grid.classList.add("hidden"); heroesGrid.classList.remove("hidden");
+    renderHeroes(); return;
+  }
+  heroesGrid.classList.add("hidden"); grid.classList.remove("hidden");
+  grid.innerHTML="";
   sortedCollectionIdxs().forEach(function(idx){
     var sp=SPECIES[idx];
     if(collectionFilter==="lendario"&&sp.rarity!=="lendario")return;
-    if(collectionFilter!=="all"&&collectionFilter!=="lendario"&&sp.cat!==collectionFilter)return;
+    if(collectionFilter.indexOf("element:")===0&&
+       speciesElement(idx).id!==collectionFilter.slice(8))return;
+    if(collectionFilter!=="all"&&collectionFilter!=="lendario"&&
+       collectionFilter.indexOf("element:")!==0&&sp.cat!==collectionFilter)return;
     var st=META.cards[idx], inDeck=META.deck.indexOf(idx)>=0, disp=speciesDisplay(idx);
     var arenaLocked=!st.unlocked&&!cardArenaUnlocked(idx);
     var inDecks=decksContaining(idx);
@@ -441,22 +536,21 @@ function renderCollection(){
     card.type="button";
     card.className="card-tile r-"+sp.rarity+(st.unlocked?"":" locked")+(inDeck?" in-deck":"")+(disp.form?" form-active":"");
     if(disp.form)card.style.boxShadow="0 0 16px "+disp.form.fx.aura+", inset 0 0 0 2px "+disp.form.fx.aura;
-    card.setAttribute("aria-label",disp.name+(st.unlocked?", coleção nível "+st.level:
+    card.setAttribute("aria-label",disp.name+", "+speciesElement(idx).name+
+      (st.unlocked?", coleção nível "+st.level:
       arenaLocked?" — libera na Arena "+speciesArena(idx):" — bloqueado")+". Toque para detalhes.");
     card.innerHTML=
       (inDecks.length?'<span class="tile-badge deck-badge">✓ DECK '+inDecks.join("·")+'</span>':"")+
-      (sp.rarity==="lendario"?'<span class="tile-badge legendary-badge">👑 LENDÁRIO</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
-      '<span class="tile-rarity">'+RARITY_LABEL[sp.rarity]+" · "+categoryText(sp)+'</span>'+
+      '<span class="tile-rarity">'+speciesElement(idx).icon+" "+categoryText(sp)+'</span>'+
       '<span class="tile-art"><img src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt=""></span>'+
       talentStonesHTML(st,idx,"tile-stones")+
       '<span class="tile-name">'+disp.name+'</span>'+
-      '<span class="tile-target">'+targetingOf(sp).icon+" "+targetingOf(sp).label+'</span>'+
       (st.unlocked
-        ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+talentProgressText(st,talentDefsFor(sp,idx))+'</span>'+
+        ?'<span class="tile-level">Nv. '+st.level+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
-         '<span class="tile-copies">'+(st.level>=COLLECTION_MAX?"MÁX ⭐":formatNumber(st.copies)+"/"+formatNumber(need)+" cópias")+'</span>'
+         '<span class="tile-copies">'+(st.level>=COLLECTION_MAX?"MÁX ⭐":formatNumber(st.copies)+"/"+formatNumber(need))+'</span>'
         :arenaLocked?'<span class="tile-level">🔒 Arena '+speciesArena(idx)+'</span>'
         :'<span class="tile-level">Baús/loja</span>');
     card.addEventListener("click",function(){CardDetail.openSpecies(idx);});
@@ -512,7 +606,9 @@ function renderHeroes(){
     })
     .forEach(function(entry){
     var h=entry.h;
-    var st=META.heroes[h.id], active=META.heroId===h.id, disp=heroDisplay(h);
+    var st=META.heroes[h.id], active=deckHeroId()===h.id, disp=heroDisplay(h);
+    var heroDecks=META.deckHeroes.map(function(id,di){return id===h.id?di+1:null;})
+      .filter(function(x){return x;});
     var need=heroCopiesToNext(st.level,h), cost=heroUpgradeCost(h,st.level);
     var canUp=st.unlocked&&st.level<COLLECTION_MAX&&st.copies>=need&&META.coins>=cost;
     var pct=st.level>=COLLECTION_MAX?100:Math.min(100,st.copies/need*100);
@@ -521,11 +617,10 @@ function renderHeroes(){
     card.className="card-tile hero-tile r-"+h.rarity+(st.unlocked?"":" locked")+(active?" in-deck":"");
     card.setAttribute("aria-label",heroRarityText(h)+" "+disp.name+(st.unlocked?", nível "+st.level:" — bloqueado. Onde conseguir: "+heroObtainText(h))+". Toque para detalhes.");
     card.innerHTML=
-      (active?'<span class="tile-badge deck-badge">⭐ ATIVO</span>':"")+
-      (h.rarity==="lendario"?'<span class="tile-badge legendary-badge">👑 LENDÁRIO</span>':"")+
+      (heroDecks.length?'<span class="tile-badge deck-badge">⭐ DECK '+heroDecks.join("·")+'</span>':"")+
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
-      '<span class="tile-rarity">'+heroRarityText(h)+" · "+categoryText(h)+'</span>'+
+      '<span class="tile-rarity">'+heroElement(h).icon+" "+heroRarityText(h)+'</span>'+
       '<span class="tile-art"><img src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt=""></span>'+
       /* Herói não tem árvore de talentos: sem símbolo de talento no tile. */
       '<span class="tile-name">'+heroRarity(h).icon+" "+disp.name+'</span>'+

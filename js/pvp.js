@@ -320,6 +320,7 @@ function botProfileFor(playerTrophies){
     heroLevel:Math.max(1,Math.min(COLLECTION_MAX,Math.round(1+power*1.25))),
     heroSkills:botHeroSkills(hero,
       Math.max(1,Math.min(COLLECTION_MAX,Math.round(1+power*1.25)))),
+    accountCrit:botAccountCrit(arena.n),
     /* Equipamentos do bot conforme a arena (sem inventário real):
        um item por slot, cada um com seu bônus próprio (2.16),
        raridade/nível modestos como um jogador daquela arena. */
@@ -410,7 +411,8 @@ BotSim.prototype.geo=function(){
 BotSim.prototype.gainMana=function(amount,source){
   if(!(amount>0))return 0;
   var actual=amount*articunoManaGainMul(this.articuno,this.time)*
-    (this.mime&&this.time<(this.mime.bonusUntil||0)?1.10:1);
+    (this.mime&&this.time<(this.mime.bonusUntil||0)?1.10:1)*
+    blessingManaMul(this.profile.deck);
   if(this.heroFx)actual=heroFxManaGain(this.heroSide(),actual,source);
   this.mana+=actual;
   return actual;
@@ -865,6 +867,7 @@ BotSim.prototype.unitDps=function(u){
     rate:(u.phoenixEgg&&isPhoenixSpecies(u.species))?0:
       rate*emp.rateMul*giratinaRateMul(this.board,u,giratinaTb)*debuffMul.rateMul*
       (phoenixInf?phoenixInf.rateMul:1)*
+      blessingRateMul(u.species,this.profile.deck)*
       xerneasRateMul(this.xerneas,this.time),
     zubatSplash:emp.splash,zubatEmpower:emp,
     type:disp.type,target:debuffTargetMode(u,sp.target||"first"),
@@ -875,7 +878,9 @@ BotSim.prototype.unitDps=function(u){
     fury:!!(bonus&&bonus.fury),superior:!!(bonus&&bonus.superior),
     extraTargets:bonus?bonus.extraTargets||0:0,
     furyCritChance:bonus?bonus.furyCritChance||0:0,
-    critChance:Math.max(0,Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+((this.hero.equip&&this.hero.equip.teamCrit)||0)+
+    critChance:Math.max(0,Math.min(0.75,BASE_CRIT_CHANCE+(tb.critChance||0)+
+      blessingCritChance(u.species,this.profile.deck)+
+      ((this.hero.equip&&this.hero.equip.teamCrit)||0)+
       xerneasCritBonus(this.xerneas,this.time)+
       heroTeam.crit+bubbleMul.crit+
       (bonus?bonus.furyCritChance||0:0)+
@@ -883,7 +888,9 @@ BotSim.prototype.unitDps=function(u){
       (phoenixInf?phoenixInf.critBonus:0)+debuffMul.crit+
       (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0))),
     bonusDmg:bonusDmg*giratinaMul*phoenixMul*xerneasGiftMul(this.xerneas,this.time), heroBubble:bubbleMul.bubble,
-    critDmgMul:((tb.critDmgMul||2)+heroTeam.critDmg+bubbleMul.critDmg+((this.hero.equip&&this.hero.equip.teamCritDmg)||0))*
+    critDmgMul:critDamageMul(this.profile.accountCrit,
+      ((tb.critDmgMul||2)-2)+heroTeam.critDmg+bubbleMul.critDmg+
+      ((this.hero.equip&&this.hero.equip.teamCritDmg)||0))*
       mimeCritDmgMul(this.board,botTalentBonuses(this.profile,harlequinSpeciesIdx()))*link.critDmgMul,
     engineerLink:link,
     engineerArea:this.time<(u.engineerAreaUntil||0)?{radius:92,factor:0.40}:null,
@@ -1350,6 +1357,9 @@ BotSim.prototype.think=function(){
         botTalentBonuses(this.profile,a.species).mergeMana||0,
         botTalentBonuses(this.profile,b.species).mergeMana||0),
         (this.hero.equip&&this.hero.equip.mergeMana)||0));
+      var botCash=Math.max(blessingMergeMana(a.species,pstage+1),
+        blessingMergeMana(b.species,pstage+1));
+      if(botCash)this.gainMana(botCash);
       if(signFusion)this.triggerArticunoFusion(pstage+1);
       this.notifyZapdosFusion({c:b.c,r:b.r},this.board[b.c+","+b.r],
         isZapdosSpecies(a.species)||isZapdosSpecies(b.species)||
@@ -1458,6 +1468,8 @@ BotSim.prototype.think=function(){
       if(score>bestScore){bestScore=score;bestCell=cell;}
     });
     var placedBotUnit=this.place(bestCell[0],bestCell[1],species,0);
+    var botBlessMana=blessingSummonMana(species);
+    if(botBlessMana)this.gainMana(botBlessMana);
     xerneasOnUnitAppeared(this.xerneasSide(),placedBotUnit,{});
     if(this.heroFx){
       heroFxManaSpent(this.heroSide(),cost);
@@ -2125,7 +2137,8 @@ var PVP={
       heroId:META.heroId, heroDex:heroDisp.dex, heroRarity:heroById(META.heroId).rarity,
       heroLevel:META.heroes[META.heroId].level,
       heroSkills:META.heroes[META.heroId].skills||{},
-      equip:normalizeEquipmentBonuses(heroEquipmentBonuses(META.heroId))
+      equip:normalizeEquipmentBonuses(heroEquipmentBonuses(META.heroId)),
+      accountCrit:accountCrit()
     };
   },
 

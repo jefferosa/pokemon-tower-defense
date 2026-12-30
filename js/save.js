@@ -16,13 +16,15 @@ function slimEquipmentForSave(){
       }
       return out;
     }),
-    equipped:eq.equipped||{},nextUid:eq.nextUid||1,forge:eq.forge||0};
+    equipped:eq.equipped||{},nextUid:eq.nextUid||1,forge:eq.forge||0,
+    deckMigrated:!!eq.deckMigrated};
 }
 function exportSave(){
   ensureCores();
   var state={v:1,coins:META.coins,gems:META.gems,cores:META.cores,coreChoiceChests:META.coreChoiceChests||0,cards:META.cards,heroes:META.heroes,
     deck:META.deck,decks:META.decks,activeDeck:META.activeDeck,
-    heroId:META.heroId,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
+    heroId:META.heroId,deckHeroes:META.deckHeroes,
+    deckEquipment:META.deckEquipment,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
     endlessBest:META.endlessBest,pvp:META.pvp,
     equipment:slimEquipmentForSave(),missions:META.missions,
     battlePass:META.battlePass,arenaRewardsClaimed:META.arenaRewardsClaimed,
@@ -168,8 +170,19 @@ function importSave(code){
   }else{
     META.decks=[legacyDeck,legacyDeck.slice(),legacyDeck.slice(),legacyDeck.slice(),legacyDeck.slice()];
   }
+  /* 2.19: herói por deck. Save antigo (só heroId global) replica
+     o herói atual nos 5 decks; depois cada deck muda sozinho. */
+  var legacyHero=META.heroes[state.heroId]&&META.heroes[state.heroId].unlocked
+    ?state.heroId:"pikachu";
+  META.deckHeroes=[];
+  for(var hi=0;hi<5;hi++){
+    var hid=Array.isArray(state.deckHeroes)?state.deckHeroes[hi]:null;
+    META.deckHeroes.push(META.heroes[hid]&&META.heroes[hid].unlocked?hid:legacyHero);
+  }
+  META.deckEquipment=Array.isArray(state.deckEquipment)
+    ?state.deckEquipment:[{},{},{},{},{}];
+  META.heroId=legacyHero;
   setActiveDeck(state.activeDeck===undefined?0:state.activeDeck);
-  META.heroId=META.heroes[state.heroId]&&META.heroes[state.heroId].unlocked?state.heroId:"pikachu";
   unlockedUpTo=Math.min(PHASES.length-1,Math.max(0,state.unlockedUpTo|0));
   starsByPhase=state.stars||{}; clearedPhases=state.cleared||{};
   var eb=state.endlessBest||{};

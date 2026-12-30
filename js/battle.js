@@ -82,6 +82,7 @@ function startBattle(phaseIdx,mode){
     giratina:null, /* total/marcas/Sombras do Giratina */
     phoenix:null, /* Ovos/Partículas do Charizard Fênix */
     totalDamage:0, minibossesKilled:0, bossesKilled:0, wavesSurvived:0, rewarded:false,
+    accountCrit:accountCrit(), /* crítico da conta (2.19) */
     hero:{def:hero, level:META.heroes[hero.id].level, x:HERO_X, y:HERO_Y, cool:0,
       /* Herói não ataca constantemente: só a habilidade, com recarga.
          Começa parcialmente carregada para a primeira ativação. */
@@ -178,6 +179,8 @@ function summon(){
     heroFxManaSpent(playerHeroSide(),cost);
     heroFxOnSummon(playerHeroSide(),cost);
   }
+  var blessMana=blessingSummonMana(sp);
+  if(blessMana)gainMana(blessMana);
   var ctr=cellCenter(cell[0],cell[1]);
   burst(ctr.x,ctr.y,TYPES[SPECIES[sp].type].color,14);
   sfx("summon"); updateHUD(); trackMission("summon",1);
@@ -983,7 +986,8 @@ function articunoManaGainMul(state,time){
 function gainMana(amount,source){
   if(!G||!(amount>0))return 0;
   var actual=amount*articunoManaGainMul(G.articuno,G.time)*
-    (G.mime&&G.time<(G.mime.bonusUntil||0)?1.10:1);
+    (G.mime&&G.time<(G.mime.bonusUntil||0)?1.10:1)*
+    blessingManaMul(META.deck);
   if(G.heroFx)actual=heroFxManaGain(playerHeroSide(),actual,source);
   G.mana+=actual;
   return actual;
@@ -4382,6 +4386,7 @@ function unitStats(u){
       giratinaRateMul(G?G.board:{},u,giratinaTb)*debuffMul.rateMul*
       (phoenixInf?phoenixInf.rateMul:1)*
       xerneasRateMul(G?G.xerneas:null,G?G.time:0)*
+      blessingRateMul(u.species,META.deck)*
       ((G&&G.time<(u.slimeUntil||0))?0.5:1)*
       ((G&&G.time<(u.virusUntil||0))?0.4:1)*
       ((G&&G.time<(u.burnUntil||0))?0.55:1), /* baba/infecção/queima */
@@ -4393,7 +4398,8 @@ function unitStats(u){
     furyNeighbors:bonus?bonus.furyNeighbors||0:0,
     extraTargets:bonus?bonus.extraTargets||0:0,
     furyCritChance:bonus?bonus.furyCritChance||0:0,
-    critChance:Math.max(0,Math.min(0.75,(sp.crit||0)+(tb.critChance||0)+
+    critChance:Math.max(0,Math.min(0.75,BASE_CRIT_CHANCE+(tb.critChance||0)+
+      blessingCritChance(u.species,META.deck)+
       xerneasCritBonus(G?G.xerneas:null,G?G.time:0)+
       heroTeam.crit+bubbleMul.crit+((equip&&equip.teamCrit)||0)+
       (bonus?bonus.furyCritChance||0:0)+
@@ -4404,7 +4410,9 @@ function unitStats(u){
     bonusDmg:finalBonusDmg*giratinaMul*phoenixMul*
       xerneasGiftMul(G?G.xerneas:null,G?G.time:0),
     heroBubble:bubbleMul.bubble,
-    critDmgMul:((tb.critDmgMul||2)+heroTeam.critDmg+bubbleMul.critDmg+((equip&&equip.teamCritDmg)||0))*
+    critDmgMul:critDamageMul(G?G.accountCrit:accountCrit(),
+      ((tb.critDmgMul||2)-2)+heroTeam.critDmg+bubbleMul.critDmg+
+      ((equip&&equip.teamCritDmg)||0))*
       mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul,
     furySplash:bonus?bonus.furySplash:null,
     target: debuffTargetMode(u,sp.target||"first"),

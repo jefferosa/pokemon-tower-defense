@@ -516,6 +516,8 @@ function coopBotProfile(floor){
     }
   });
   profile.heroLevel=Math.min(profile.heroLevel||1,cap+1);
+  profile.accountCrit=Math.round(normalizeAccountCrit(profile.accountCrit)*
+    Math.min(1,cap/COLLECTION_MAX));
   profile.coopAlly=true;
   profile.heroSkills=botHeroSkills(heroById(profile.heroId),
     profile.heroLevel);
@@ -584,7 +586,8 @@ var COOP={
       heroRarity:heroById(META.heroId).rarity,
       heroLevel:META.heroes[META.heroId].level,
       heroSkills:META.heroes[META.heroId].skills||{},
-      equip:normalizeEquipmentBonuses(equip)
+      equip:normalizeEquipmentBonuses(equip),
+      accountCrit:accountCrit()
     };
   },
 
@@ -2096,6 +2099,8 @@ var COOP={
         xerneasConsumeSummonCost(sim.xerneas);
         var cell=pick(empties), sp=pick(deck);
         var placedPartnerUnit=sim.place(cell[0],cell[1],sp,0);
+        var partnerBlessMana=blessingSummonMana(sp);
+        if(partnerBlessMana)sim.gainMana(partnerBlessMana);
         xerneasOnUnitAppeared(sim.xerneasSide(),placedPartnerUnit,{});
         if(sim.heroFx){
           heroFxManaSpent(sim.heroSide(),cost);
@@ -2169,6 +2174,9 @@ var COOP={
             botTalentBonuses(profile,from.species).mergeMana||0,
             botTalentBonuses(profile,to.species).mergeMana||0),
             (sim.hero.equip&&sim.hero.equip.mergeMana)||0));
+          var partnerCash=Math.max(blessingMergeMana(from.species,newStage),
+            blessingMergeMana(to.species,newStage));
+          if(partnerCash)sim.gainMana(partnerCash);
           if(signFusion)sim.triggerArticunoFusion(newStage);
           sim.notifyZapdosFusion({c:toC,r:toR},sim.board[toC+","+toR],
             isZapdosSpecies(from.species)||isZapdosSpecies(to.species)||

@@ -34,7 +34,8 @@ function speciesDisplayStats(idx,level){
     rate: speciesRate(idx,level)*tb.rateMul,
     targeting: targetingText(sp),
     abilityMul: tb.abilityMul, mastery: tb.mastery,
-    critChance: Math.min(0.75,(sp.crit||0)+(tb.critChance||0)),
+    critChance: Math.min(0.75,BASE_CRIT_CHANCE+(tb.critChance||0)+
+      blessingCritChance(idx,META.deck)),
     bonusDmg: speciesCollectionBonusDamage(idx,level)*tb.dmgMul,
     heroCd: speciesHeroCd(idx,level),
     activation:a?a.activation:null,
@@ -217,7 +218,9 @@ var CardDetail={
       shortRange:hero.shortRange||0,
       defs:hdefs, hasTalents:hdefs.length>0,
       need:heroCopiesToNext(hst.level,hero), cost:heroUpgradeCost(hero,hst.level),
-      inDeck:META.heroId===hero.id, hero:hero
+      inDeck:deckHeroId()===hero.id, hero:hero,
+      heroDecks:META.deckHeroes.map(function(id,di){return id===hero.id?di+1:null;})
+        .filter(function(x){return x;})
     };
   },
   canUpgrade:function(d){
@@ -297,7 +300,10 @@ var CardDetail={
                     :"➕ Usar no Deck "+(META.activeDeck+1))+
            (d.inDecks&&d.inDecks.length?'<br><span>nos decks '+d.inDecks.join(", ")+'</span>':"")+'</button>'
         :'<button class="btn '+(d.inDeck?"secondary":"green")+' detail-action" id="detailMainBtn" '+(d.inDeck?"disabled":"")+'>'+
-           (d.inDeck?"✓ Herói ativo":"⭐ Usar este herói")+'</button>';
+           (d.inDeck?"✓ Herói do Deck "+(META.activeDeck+1)
+                    :"⭐ Usar no Deck "+(META.activeDeck+1))+
+           (d.heroDecks&&d.heroDecks.length
+             ?'<br><span>nos decks '+d.heroDecks.join(", ")+'</span>':"")+'</button>';
       var missing=[];
       if(d.state.level<COLLECTION_MAX){
         if(d.state.copies<d.need)missing.push("faltam "+formatNumber(d.need-d.state.copies)+" cópias");
@@ -340,6 +346,8 @@ var CardDetail={
         '<p class="detail-rarity">'+(d.rarity==="lendario"?"👑 ":"")+
           (this.kind==="hero"?d.rarityLabel:"Carta "+d.rarityLabel.toLowerCase())+
           " · "+d.category+" · "+typesLabel(d.types)+
+          " · "+(this.kind==="hero"?heroElement(d.hero):speciesElement(this.idx)).icon+" "+
+          (this.kind==="hero"?heroElement(d.hero):speciesElement(this.idx)).name+
           (this.kind==="species"?' · ⚔️ Arena '+speciesArena(this.idx):'')+
           (d.form?' · forma de talento':'')+'</p>'+
         '<img class="detail-img" src="'+d.img+'" alt="'+d.name+'">'+
@@ -369,6 +377,11 @@ var CardDetail={
         ?'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +20% de dano</b>, <b>🐌 +0,5% de desaceleração</b>, <b>🧊 +3 de geladura</b> e <b>⭐ +0,5% de recarga do herói</b></p>'
         :'<p class="detail-up-note">Recompensa por atualização: <b>⚔️ +12% de dano</b> permanente</p>')
              :'<p class="detail-up-note">⭐ Coleção no nível máximo</p>')+
+      '<p class="detail-up-note">⚔️ Crítico da conta: <b>'+
+      formatNumber(accountCrit())+'%</b> · esta '+(this.kind==="hero"?"herói":"carta")+
+      ' contribui <b>+'+(this.kind==="hero"
+        ?accountCritForHero(d.hero,st.level,st.unlocked)
+        :accountCritForCard(d.rarity,st.level,st.unlocked))+'%</b></p>'+
       this.actionsHTML(d);
   },
   attrsTabHTML:function(d){
@@ -779,7 +792,8 @@ var CardDetail={
         '</div>';
     }).join("");
     return '<div class="detail-info-head"><img src="'+d.img+'" alt=""><div>'+
-        '<h2>🎒 Itens</h2><p>'+d.name+'</p></div></div>'+
+        '<h2>🎒 Itens do Deck '+(META.activeDeck+1)+'</h2><p>'+d.name+
+        ' · o mesmo item pode estar em vários decks</p></div></div>'+
       '<p class="path-note">Bônus atuais: <b>'+
       (eq.items.length?equipmentBonusText({bonuses:eq}):"nenhum")+
       '</b></p>'+slots+
@@ -834,13 +848,15 @@ var CardDetail={
         if(!d.state.unlocked){
           if(d.hero.rarity!=="raro"){self.close();showTab("chests");return;}
           if(META.gems<d.hero.price)return;
-          META.gems-=d.hero.price; d.state.unlocked=true; META.heroId=d.hero.id;
-          toast("🎉 "+d.hero.name+" desbloqueado!"); sfx("chest");
-          renderMeta();
-        }else if(META.heroId!==d.hero.id){
-          META.heroId=d.hero.id;
-          toast("⭐ "+d.hero.name+" é seu herói agora!"); sfx("coin");
-          renderMeta();
+          META.gems-=d.hero.price; d.state.unlocked=true;
+          setDeckHero(d.hero.id);
+          toast("🎉 "+d.hero.name+" desbloqueado no Deck "+(META.activeDeck+1)+"!"); sfx("chest");
+          renderMeta(); SaveManager.persistLocal();
+        }else if(deckHeroId()!==d.hero.id){
+          setDeckHero(d.hero.id);
+          toast("⭐ "+d.hero.name+" é o herói do Deck "+(META.activeDeck+1)+"!");
+          sfx("coin");
+          renderMeta(); SaveManager.persistLocal();
         }
       }
       self.render();

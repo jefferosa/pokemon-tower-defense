@@ -3178,3 +3178,83 @@ ida e volta do save enxuto e migração de item legado — tudo
 ok; troca de aba desenha só a tela aberta. Atualização
 obrigatória 2.18, contentVersion 119, sem APK novo e sem SQL
 novo. Sensação no PC só confirma após publicar.
+
+## Menu de Cartas, herói/itens por deck, elemento semanal e crítico da conta (2.19)
+
+Pedido de Jefferson em 29/12/2026, com prints da referência e
+pesquisa de crítico/facção
+(`~/workspace/research_notes/rush-royale-critico-faccao-20261230-0006/report.md`).
+Esclarecimento dele no mesmo dia: **o bônus semanal é por
+elemento do Pokémon** (Fogo, Água, Planta, Elétrico, Fantasma
+etc. — o tipo que a carta já tem), sem facções novas.
+
+- **Menu de Cartas novo**: painel do deck ativo com o **herói
+  equipado atrás do deck** (arte grande, nível, nome), itens
+  equipados em círculos com nível, as 5 cartas com nível e
+  barra de cópias, recarga do herói e **números 1–5 embaixo do
+  deck** para trocar de deck. Clicar no herói abre o detalhe
+  dele (arte, nível, cópias, habilidades, selecionar/atualizar).
+  Embaixo: faixa do bônus semanal de elemento + selo do
+  crítico da conta, contador **Encontrou: X/Y**, filtros por
+  elemento e sub-abas **Unidades | Herói | Itens** (a coleção
+  de heróis mora dentro de Cartas; a navegação inferior troca
+  Heróis por Itens). Ordenação liberadas primeiro por raridade
+  mantida; só a sub-aba visível desenha (lição da 2.18).
+- **Herói e itens por deck**: cada um dos 5 decks tem seu
+  próprio herói (`deckHeroes`) e seus itens equipados
+  (`deckEquipment`, slot → uid). Trocar herói/itens de um deck
+  não mexe nos outros, e **o mesmo item pode estar equipado em
+  vários decks/heróis** ao mesmo tempo (item equipado em
+  qualquer deck não é consumido como cópia). Migração sem
+  perda: save antigo replica o herói atual e os itens dele nos
+  5 decks; depois cada deck muda sozinho (`deckMigrated` evita
+  ressuscitar item tirado de todos). Batalha, PvP e cooperativo
+  usam herói+itens do deck ativo.
+- **Bônus semanal de elemento**: toda semana (segunda a
+  domingo) **2 elementos** ganham o mesmo bônus por 7 dias,
+  rotação determinística pela semana (igual para todos, sem
+  servidor), com tempo restante na faixa de Cartas. Modificadores
+  em rodízio, escalando com as cartas dos elementos da semana
+  no deck: **Reembolso** (fundir unidade do elemento devolve
+  50 de mana × classe resultante), **Mana Inicial** (+50 ao
+  invocar unidade do elemento), **Bênção Crítica**
+  (+7% +0,5%/carta de chance de crítico do elemento),
+  **Aceleração** (+30% +2,5%/carta de velocidade do elemento) e
+  **Multiplicação** (+30% +5%/carta de geração de mana, com
+  carta de dano do elemento no deck). Vale para jogador, bot e
+  parceiro (inclusive ações do parceiro online no cooperativo).
+- **Crítico da conta**: percentual global no selo de Cartas.
+  Não é chance — é o bônus de dano crítico, somando os níveis
+  de toda a coleção: carta maxada vale **comum +45%, rara
+  +59%, épica +77%, lendária +105%** (incrementos por nível na
+  tabela clássica adaptada; lendária conta a partir do Nv. 7,
+  carta nova = +0) e herói soma a cada 4 níveis
+  (+2/+3/+4/+6% por passo conforme a raridade). Teto 3.600%
+  (coleção máxima ≈ 3.385%). Em batalha a **chance** é
+  separada e pequena: **base 7%** para todas (substitui o
+  crítico por espécie no rolamento genérico; golpes especiais
+  de crítico do Machamp/Dragonite seguem próprios) + talentos,
+  itens, elemento da semana e herói; o acerto crítico causa
+  **dano × (1 + crítico da conta/100 + bônus em batalha)**
+  (talentos/itens de dano crítico somam por cima). Bot tem
+  crítico simulado por arena (Arena 1: 50% → Arena 10: 1.300%,
+  prestígio +50/arena); perfil online transmite o valor com
+  teto anti-adulteração; bot aliado do cooperativo escala pelo
+  teto de nível do andar.
+- Simulação de contas: iniciante 0% (crítico ainda sem bônus,
+  sobe rápido upando), média (tudo Nv. 6, lendárias 7) ≈ 616%
+  e coleção alta (tudo Nv. 12, lendárias 11) ≈ 2.170% — com
+  chance base de 7%, o multiplicador médio de dano vai de
+  1,00× a ≈1,43× e ≈2,52× nesses estágios; é o eixo de
+  progressão da coleção, com o bot acompanhando por arena.
+
+Verificação em simulação com o código real: tabelas de
+crítico somando 45/59/77/105, herói por deck isolado, mesmo
+item em 2 decks sem vazar ao trocar, migração replicando nos
+5 decks sem ressuscitar, semana determinística com 2
+elementos, os 5 modificadores aplicando nos valores certos e
+menu renderizando (45 unidades, 6 heróis, 20 renders em
+~11ms com DOM falso). Sem navegador headless neste ambiente:
+visual no celular/PC só confirma após publicar. Atualização
+obrigatória 2.19, contentVersion 120, sem APK novo e sem SQL
+novo.

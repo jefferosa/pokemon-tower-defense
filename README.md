@@ -3611,3 +3611,35 @@ ganha de novo nem perde nada.
 
 Atualização obrigatória 2.29, contentVersion 130, sem APK novo e
 sem SQL novo.
+
+## PvP: onda compartilhada puxada por quem mata mais rápido (2.30)
+
+Pedido de Jefferson (30/12/2026): matar mais rápido não pode
+castigar quem mata recebendo monstros mais fortes enquanto o
+outro, matando devagar, fica na vantagem — as ondas avançam
+junto para os dois, e quem avança faz os monstros das duas
+ondas nascerem juntos para o rival.
+
+Por fora continua o fluxo contínuo da 2.28 (sem contador, texto
+ou pausa de onda). Por baixo dos panos, cada monstro do fluxo
+nasce marcado com a onda oculta atual — a mesma nos dois
+tabuleiros. A onda avança quando um lado mata 75% dos monstros
+dela (meta inicial: 9 abates) ou pelo relógio, se os dois forem
+lentos (duração nominal de 12,5s caindo até 9s). Ao avançar, os
+próximos monstros dos DOIS lados já nascem da onda nova, com a
+força do instante nominal dela (adiantamento com teto de 20s
+sobre o relógio), enquanto os restantes da onda anterior
+continuam no campo de quem não limpou: as duas ondas juntas
+para o lado lento, nunca castigo solo para o lado rápido.
+Pressão, guardião, mini-chefe e chefe não contam para a meta.
+Vale igual para jogador, bot (abates do bot puxam a onda também)
+e oponente online (broadcast `waveadvance` + onda no snapshot;
+quem recebe adota a onda e os próximos monstros nascem dela).
+Chefe a cada minuto absorvendo, HP em degraus e Death Wave após
+o minuto 10 seguem como antes; depois do chefe a onda recomeça
+sem adiantamento acumulado. Simulação rápido×lento: pressão
+recebida idêntica dos dois lados, lento acumulando e vazando
+primeiro; igual×igual: mesma pressão/abates/vazamentos.
+
+Atualização obrigatória 2.30, contentVersion 131, sem APK novo e
+sem SQL novo.

@@ -860,6 +860,7 @@ function drawBoard(c,geo,view){
       var isBless=view.selectedInfo.bless&&o.stage<FUSION_MAX-1;
       var isCopy=!isBless&&view.selectedInfo.harlequin&&
         o.species!==view.selectedInfo.species&&
+        !(isMimicSpecies(o.species)&&o.stage===view.selectedInfo.stage)&&
         (o.stage===view.selectedInfo.stage||
          (view.selectedInfo.copyLower&&o.stage<view.selectedInfo.stage));
       var isMimic=!isBless&&!isCopy&&

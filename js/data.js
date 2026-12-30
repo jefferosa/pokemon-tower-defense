@@ -381,6 +381,9 @@ function mrMimeStats(level){
     copyReduction:Math.max(0.05,0.27-0.04*Math.max(0,level-7))};
 }
 function canMimicMerge(a,b,deck){
+  /* 2.52: o deck NÃO entra na decisão — Mime Jr. e Mew podem
+     estar juntos no mesmo deck e a Mímica continua valendo,
+     inclusive Mime Jr. + Mew do mesmo nível de fusão. */
   if(!a||!b||a===b||a.stage!==b.stage||a.stage>=FUSION_MAX-1)return false;
   /* Congelada nas pedras de gelo do chefe: não funde (1.86). */
   if(a.iceFrozen||b.iceFrozen)return false;
@@ -395,7 +398,7 @@ function mimicText(){
     "arraste o <b>Mime Jr. sobre outra carta</b>, ou <b>outra carta sobre o Mime Jr.</b> O resultado é uma carta aleatória do deck "+
     "no nível seguinte e os <b>efeitos de fusão da outra unidade funcionam como de costume</b> (Sinal de Gelo, almas do Moltres etc.). "+
     "Mime Jr. com Mime Jr. funde normalmente. <b>Não funde com nível diferente nem na coroa.</b> "+
-    "O <b>Mew Arlequim no mesmo deck não bloqueia</b> a Mímica. A diferença é simples: o Mime Jr. <b>é consumido na fusão</b>; o Mew <b>fica em campo como cópia</b> com Transformar.";
+    "O <b>Mew Arlequim pode estar no mesmo deck</b> e não bloqueia a Mímica: <b>Mime Jr. sobre o Mew ou Mew sobre o Mime Jr.</b>, no mesmo nível, <b>funde pela Mímica</b> (o Transformar não intercepta esse par). A diferença é simples: o Mime Jr. <b>é consumido na fusão</b>; nas outras cartas, o Mew <b>fica em campo como cópia</b> com Transformar.";
 }
 function harlequinText(){
   return "🃏 <b>Transformar do Arlequim (só do Mew):</b> carta <b>lendária de suporte especial</b> da Arena 5, de dano baixo: "+
@@ -407,7 +410,7 @@ function harlequinText(){
     "o time ganha <b>+20% de dano</b> e <b>+10% de ganho de mana</b> no período seguinte. "+
     "Com o talento de nível 15 <b>Mew Arlequim Supremo</b>, ele também copia unidade de <b>nível inferior</b> e assume o nível dela. "+
     "<b>Dois Mew do mesmo nível de fusão fundem normalmente</b>, como qualquer carta (Transformar é só em outra carta). "+
-    "O Mew é uma carta separada do Mime Jr. épico: o Mime Jr. funde como cópia e some; o Mew permanece em campo copiando.";
+    "O Mew é uma carta separada do Mime Jr. épico e os dois podem ir no mesmo deck: Mime Jr. + Mew do mesmo nível fundem pela Mímica; nas outras unidades, o Mew permanece em campo copiando.";
 }
 
 /* ===== VÍNCULO MAGNÉTICO (Magnemite Engenheiro épico) =====

@@ -387,6 +387,9 @@ function deckSynergyHints(deck){
     hints.push("🎭 Mime Jr. no deck: funde com qualquer carta do mesmo nível de fusão e é consumido");
   if(deck.some(function(idx){return isHarlequinSpecies(idx);}))
     hints.push("🃏 Mew no deck: arraste ele p/ cima de outra unidade do mesmo nível p/ usar Transformar, virar cópia dela e juntar cartas de baralho");
+  if(deck.some(function(idx){return isMimicSpecies(idx);})&&
+     deck.some(function(idx){return isHarlequinSpecies(idx);}))
+    hints.push("🎭🃏 Mime Jr. + Mew no mesmo deck: os dois jogam juntos e, no mesmo nível de fusão, um sobre o outro funde pela Mímica");
   if(deck.some(function(idx){return isEngineerSpecies(idx);}))
     hints.push("🧲 Magnemite épico no deck: Magnemites vizinhos em cruz ficam vinculados e cada um a mais aumenta o dano de todos do vínculo");
   if(deck.some(function(idx){return isZapdosSpecies(idx);}))

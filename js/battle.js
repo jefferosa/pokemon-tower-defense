@@ -2100,6 +2100,11 @@ function canMimeCopy(src,tgt,tb){
      nível fundem normalmente (fusão normal), no jogador, no bot
      e no cooperativo. */
   if(tgt.species===src.species)return false;
+  /* 2.52: Mime Jr. do MESMO nível não é alvo de Transformar —
+     esse par funde pela Mímica (Mime Jr. e Mew podem estar no
+     mesmo deck). Com o talento de copiar nível inferior, um
+     Mime Jr. abaixo do Mew continua podendo ser copiado. */
+  if(isMimicSpecies(tgt.species)&&tgt.stage===src.stage)return false;
   if(tgt.stage===src.stage)return true;
   return !!(tb&&tb.mimeCopyLower&&tgt.stage<src.stage);
 }

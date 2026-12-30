@@ -1334,8 +1334,9 @@ BotSim.prototype.think=function(){
     }
   }
 
-  /* Cópia do Mr. Mime do bot: copia a unidade mais forte do
-     mesmo nível (ou inferior com talento 15). */
+  /* Transformar do Mew do bot: copia a unidade mais forte do
+     mesmo nível (ou inferior com talento 15), exceto Mime Jr.
+     do mesmo nível, que funde pela Mímica (2.52). */
   var botMime=units.filter(function(u){
     return isHarlequinSpecies(u.species)&&!u.mimeCopy;})[0];
   if(botMime){
@@ -1389,8 +1390,9 @@ BotSim.prototype.think=function(){
     .filter(function(list){
       return list.length>=2&&list[0].stage<Math.min(FUSION_MAX-1,botFusionCap-1);
     });
-  /* Mime Jr. do bot funde com qualquer carta do mesmo nível,
-     salvo com Mr. Mime no deck (Mímica sempre falha). */
+  /* Mime Jr. do bot funde com qualquer carta do mesmo nível —
+     inclusive o Mew, mesmo com os dois no mesmo deck (2.52);
+     o Transformar do bot não intercepta esse par. */
   units.forEach(function(u){
     if(!isMimicSpecies(u.species)||u.stage>=Math.min(FUSION_MAX-1,botFusionCap-1))return;
     var partner=units.filter(function(o){

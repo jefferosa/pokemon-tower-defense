@@ -283,7 +283,8 @@ function mergeUnits(fromC,fromR,toC,toR){
   var sel=G.board[key(fromC,fromR)], clicked=G.board[key(toC,toR)];
   if(!sel||!clicked||sel===clicked)return false;
   /* Fusão normal entre cartas iguais; Mime Jr. funde com qualquer
-     carta do mesmo nível (falha com Mr. Mime no deck). */
+     carta do mesmo nível — inclusive o Mew, mesmo com os dois
+     juntos no deck (2.52). */
   if(!canMimicMerge(sel,clicked,META.deck))return false;
   var phoenixPlan=phoenixFusionPlan([sel,clicked]);
   var newSpecies=phoenixPlan.forceSpecies!==null
@@ -598,11 +599,12 @@ function dragHoverState(drag){
     return {cell:cell,kind:"bless",label:"SOLTE P/ SUBIR +1 ⏰"};
   }
   if(isHarlequinSpecies(source.species)&&!source.mimeCopy&&
-     target.species!==source.species){
-    /* Cópia do Palco só em OUTRA carta. Mr. Mime sobre outro
-       Mr. Mime cai na fusão normal abaixo (mesma carta, mesmo
-       nível), como qualquer carta — antes esta ramificação
-       interceptava o alvo igual e a fusão nunca acontecia. */
+     target.species!==source.species&&
+     !(isMimicSpecies(target.species)&&target.stage===source.stage)){
+    /* Transformar só em OUTRA carta. Mew sobre outro Mew cai na
+       fusão normal abaixo; Mew sobre Mime Jr. do mesmo nível cai
+       na Mímica abaixo (2.52) — antes esta ramificação
+       interceptava esse par e a fusão nunca acontecia. */
     if(canMimeCopy(source,target,talentBonuses(source.species)))
       return {cell:cell,kind:"copy",label:"SOLTE P/ TRANSFORMAR 🃏"};
     return {cell:cell,kind:"invalid",label:"SÓ MESMO NÍVEL"};

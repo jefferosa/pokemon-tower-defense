@@ -4785,6 +4785,10 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 .deck-mini .dm-counter-moltres{background:rgba(124,45,18,.94)}
 .deck-mini .dm-counter-moltres.counter-hot{background:rgba(88,28,135,.96);
   border-color:#e9d5ff}
+.deck-mini .dm-counter-genesect{background:rgba(30,27,75,.94)}
+.deck-mini .dm-counter-genesect.counter-mid{background:rgba(8,145,178,.96)}
+.deck-mini .dm-counter-genesect.counter-hot{background:rgba(124,58,237,.96);
+  box-shadow:0 0 10px rgba(34,211,238,.9)}
 .deck-mini .dm-counter-giratina{background:rgba(46,16,101,.94)}
 .deck-mini .dm-counter-giratina.counter-mid{background:rgba(120,53,15,.96);
   border-color:#fbbf24}

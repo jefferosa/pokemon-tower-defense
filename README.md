@@ -4246,3 +4246,26 @@ JS; simulação medindo o tempo real de cada recarga ativável
 Xerneas Nv. 7/15, Abra com/sem talento, os 6 heróis com e sem
 reduções empilhadas) e cache. Teste pendente dele: jogar e
 sentir o ritmo novo das habilidades e do herói.
+
+## 2.46 — Herói ativa sem monstro no campo
+
+Pedido de Jefferson (30/12/2026): "Tem que permitir usar a
+habilidade do heroi mesmo sem monstro no campo".
+
+- Campo vazio não bloqueia mais o botão do herói (jogador,
+  parceiro do cooperativo e bot forçado): Pikachu coloca o
+  barril, Venusaur/Blastoise ligam o bônus de mana (e o
+  coração do Venusaur), Charizard/Gengar dão bolhas às
+  unidades e Dragonite chama o lich/segura a onda.
+- Sem gastar recarga à toa: se não há monstro nem unidade
+  elegível para as bolhas do Charizard/Gengar, a ativação é
+  recusada sem consumir recarga nem contar missão.
+- O bot autônomo continua guardando a habilidade para
+  multidão/chefe/perigo, sem desperdiçar em campo vazio.
+
+Atualização obrigatória 2.46, contentVersion 147 (35× ?v=147),
+sem APK novo nem SQL novo. Verificação: sintaxe de todos os
+JS; simulação com os 6 heróis ativando com campo vazio e com
+monstro, mais Charizard/Gengar sem alvo/unidade recusando sem
+gastar (22 checagens). Teste pendente dele: ativar o herói
+com o caminho vazio.

@@ -5195,3 +5195,107 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 #resultOverlay.pvp-parchment .btn-row{
   background:linear-gradient(180deg,rgba(30,64,175,0),#1e40af 38%);
 }
+
+/* =====================================================================
+   2.22: MENU DE CARTAS COM ESPAÇO (pedido de Jefferson, 29/12/2026)
+   "não consigo ver todos os elementos, talvez por um scroll lateral,
+   tem pouco espaço para ver as cartas e os submenus unidades, herói
+   e item devem ficar em baixo acima dos outros menus"
+   - Filtros de elemento: faixa com rolagem lateral visível, setinhas
+     nas pontas e rodinha do mouse (JS em renderCollection).
+   - Submenus Unidades | Herói | Itens: barra fixa embaixo, acima da
+     navegação principal, visível em Cartas e em Itens; o espaço dela
+     é reservado no padding da área de rolagem só nessas telas.
+   - Topo compacto (painel do deck, faixa de bônus, contador) para a
+     grade de cartas ganhar altura. Só a sub-aba visível desenha.
+   ===================================================================== */
+.collection-subtabs-bar{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(var(--nav-height) + env(safe-area-inset-bottom,0px));
+  z-index:29;width:min(100vw,var(--app-width));
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;
+  padding:7px 10px 13px; /* respiro p/ o botão Batalha elevado */
+  background:linear-gradient(180deg,rgba(10,32,86,.97),rgba(6,22,64,.99));
+  border-top:2px solid rgba(255,255,255,.16);
+  box-shadow:0 -10px 26px rgba(0,0,0,.38);
+}
+.collection-subtabs-bar.hidden{display:none!important}
+.collection-subtabs-bar .collection-subtab{min-height:48px}
+#menuScreen.has-collection-subtabs .menu-scroll{
+  padding-bottom:calc(var(--nav-height) + 79px + env(safe-area-inset-bottom,0px));
+}
+
+/* Filtros: rolagem lateral alcançável em celular e PC */
+.collection-filters-wrap{display:flex;align-items:stretch;gap:5px;margin-top:7px}
+.collection-filters-wrap .collection-filters{
+  flex:1;min-width:0;margin-top:0;padding:1px 1px 5px;
+  overflow-x:auto;overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;
+  scrollbar-width:thin;scrollbar-color:rgba(147,197,253,.65) transparent;
+}
+.collection-filters-wrap .collection-filters::-webkit-scrollbar{height:5px;display:block}
+.collection-filters-wrap .collection-filters::-webkit-scrollbar-thumb{
+  background:rgba(147,197,253,.65);border-radius:999px}
+.collection-filters-wrap .collection-filters::-webkit-scrollbar-track{background:transparent}
+.collection-filters-arrow{
+  flex:none;width:30px;border-radius:11px;cursor:pointer;
+  border:2px solid #35507a;background:#16294d;color:#dbeafe;
+  font:inherit;font-size:20px;font-weight:1000;line-height:1;
+  display:grid;place-items:center;padding:0 0 3px;
+}
+.collection-filters-arrow:active{background:#2563eb;color:#fff}
+.collection-filters .collection-filter{min-height:34px;padding:4px 11px}
+
+/* Topo compacto: mais altura para a grade */
+#tab-collection .panel{padding:8px}
+.deck-hero-panel{padding:7px 9px 8px;border-radius:18px}
+.deck-hero-back img{height:118px;top:-10px}
+.deck-hero-name{font-size:15.5px;top:6px}
+.deck-hero-level{top:28px;font-size:13.5px;padding:3px 9px}
+.deck-items{min-height:42px;gap:6px}
+.deck-item{width:42px;height:42px;border-width:2.5px}
+.deck-item span{font-size:20px}
+.deck-item b{bottom:-6px;font-size:10px}
+.deck-hero-panel .deck-bar-slots{margin-top:16px}
+.deck-hero-panel .deck-slot{padding:4px 2px 3px}
+.deck-hero-panel .deck-slot img{height:42px}
+.deck-hero-panel .slot-level{font-size:11.5px;margin-top:1px}
+.slot-copies{height:14px;margin-top:2px}
+.slot-copies b{font-size:10px;line-height:14px}
+.deck-panel-foot{margin-top:6px}
+.deck-hero-cd{font-size:12.5px}
+.deck-tab{min-width:34px;min-height:31px;font-size:14px}
+.blessing-row{margin-top:7px;gap:7px}
+.blessing-strip{padding:6px 9px;border-radius:12px;gap:8px}
+.blessing-elements i{width:31px;height:31px;border-radius:9px;font-size:17px}
+.blessing-text{font-size:11.5px;line-height:1.25}
+.account-crit-seal{width:66px}
+.account-crit-seal span{font-size:17px}
+.account-crit-seal b{font-size:15px}
+.collection-found{margin-top:7px;padding:4px 13px;font-size:13.5px}
+#tab-collection .deck-synergy{margin-top:6px}
+#tab-collection .deck-synergy summary{font-size:12.5px;line-height:1.3}
+.menu-scroll .collection-grid{grid-auto-rows:132px;margin-top:8px}
+.menu-scroll .collection-grid .tile-art{height:50px}
+.menu-scroll .collection-grid .tile-art img{height:50px;max-height:50px}
+@media (min-width:520px){
+  .deck-hero-back img{height:132px}
+}
+@media (max-width:380px){
+  .deck-item{width:38px;height:38px}.deck-item span{font-size:18px}
+  .deck-items{min-height:38px}
+  .deck-hero-panel .deck-slot img{height:38px}
+  .deck-hero-back img{height:106px}
+  .deck-tab{min-width:30px;min-height:29px}
+  .blessing-text{font-size:11px}
+  .collection-subtabs-bar .collection-subtab{min-height:46px;font-size:15px}
+  .menu-scroll .collection-grid{grid-auto-rows:124px}
+}
+@media (max-height:720px){
+  .deck-hero-panel .deck-slot img{height:38px}
+  .deck-items{min-height:38px}
+  .deck-item{width:38px;height:38px}
+  .deck-hero-panel .deck-bar-slots{margin-top:12px}
+  .menu-scroll .collection-grid{grid-auto-rows:124px}
+  .menu-scroll .heroes-grid{grid-auto-rows:178px}
+}

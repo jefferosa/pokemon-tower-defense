@@ -3951,3 +3951,50 @@ Atualização obrigatória 2.38, contentVersion 139, sem APK novo
 nem SQL novo. Teste pendente dele: Genesect em campo (toque p/
 gastar chave, contador no dock, laser) e Moltres Nv. 15 com a
 nova aparência.
+
+## 2.39 — Evento semanal, Genesect de evento e Loja unificada
+
+Genesect vira carta de evento (`eventOnly`): fora de loja, baús
+(inclusive Baú Lendário e baú lendário do cooperativo), trilha,
+passe e sorteios comuns — o pool comum exclui `eventOnly` e só
+`source="event"` o inclui; quem já tem mantém. Fortalecido para
+500 +65/nível a cada 0,6s (DPS base 833 no Nv. 7, abaixo do
+Mewtwo 894; com 10 peças 1.542 e com 25 peças 3.438 — a carta
+mais forte da atualidade quando investida, sem punir quem não
+tem no começo da partida).
+
+Navegação inferior: Loja / Cartas / Batalha / Itens / Evento,
+com ícones desenhados (baú dourado com cristais, cartas
+coloridas, troféu) no lugar dos emojis. Baús e Loja juntam na
+mesma aba Loja, com sub-abas Ofertas | Baús e rolagem própria;
+pedidos antigos da aba Baús abrem a Loja já nos baús. Compra e
+abertura de baú sem mudança de regra/preço.
+
+Nova aba Evento (`js/events.js`): rotação automática semanal
+(segunda a domingo), estreia na semana de 28/12/2026 com o
+Festival de Talentos do Genesect; depois Estrela da Semana →
+Combinação de Espelho → Torneio dos Mestres → Festival.
+Formatos jogáveis de verdade contra bot, decks pré-montados dos
+dois lados em nível de evento 11 (coleção não pesa; deck/hero
+do jogador restaurados ao fim, inclusive no save durante a
+batalha): Espelho = mesmo deck; Mestres = escolher 1 de 4
+decks, usado descansa 2 partidas; Festival = deck com Genesect
++ missões semanais; Estrela = lendária da semana no deck,
+vitória vale 200 pontos. Sem troféus. Trilha de 12 estágios
+(100 pts cada; vitória 100, derrota 25): Genesect no estágio 6
+do Festival e no 12 dos outros formatos; fichas 🎟️ persistem
+entre eventos (vitória 12, derrota 4, missões e trilha) e a
+loja de fichas vende o Genesect garantido por 100 fichas.
+Progresso semanal reseta na virada; fichas não. Save antigo
+entra com evento zerado, sem perda.
+
+Atualização obrigatória 2.39, contentVersion 140 (35× ?v=140,
+incluindo o novo js/events.js), sem APK novo nem SQL novo.
+Verificação Node: sintaxe de todos os JS; simulação com 21
+checagens (rotação de 4 formatos com estreia no Festival,
+Genesect fora dos pools comuns e dentro do pool de evento,
+DPS base/investido, estágio 6 entregando o Genesect sem claim
+duplo, missão, loja de fichas 100→1 cópia, pontos/fichas da
+vitória, decks pré-montados válidos). Teste pendente dele:
+ícones/abas no celular, comprar na Loja unificada, batalhar no
+evento e resgatar trilha/missão.

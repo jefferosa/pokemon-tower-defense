@@ -1101,21 +1101,24 @@ BotSim.prototype.useHeroAbility=function(force){
   var leakDanger=alive.some(function(e){
     return (e.dist||0)>pathLen*0.68;});
   var crowdAt=this.arena>=4?4:5;
-  if(this.hero.abilityCd<=0&&alive.length&&
+  var equip=this.hero.equip||{};
+  var s=levelMul(this.hero.level)*(this.coopUnified
+    ?(1+0.05*((window.COOP&&COOP.wave)||0))
+    :(1+0.16*this.timeline/60))*heroPowerMul(this.hero.def)*(1+(equip.abilityDmg||0));
+  var side=this.heroSide(s);
+  /* Campo vazio não bloqueia quando forçado pelo parceiro
+     (2.46); o bot autônomo continua guardando a recarga e só
+     ativa com multidão/chefe/perigo, sem desperdiçar à toa. */
+  if(this.hero.abilityCd<=0&&heroFxCanActivate(side)&&
      (force||((alive.length>=crowdAt||boss||leakDanger)&&
        Math.random()<heroUseChance))){
-    var equip=this.hero.equip||{};
     this.hero.abilityCd=Math.max(this.hero.def.cd*0.75,this.hero.def.cd*(1-(equip.cd||0))*deckHeroCdMul(this.profile.deck,this.profile.levels)); this.hero.pop=1;
-    var s=levelMul(this.hero.level)*(this.coopUnified
-      ?(1+0.05*((window.COOP&&COOP.wave)||0))
-      :(1+0.16*this.timeline/60))*heroPowerMul(this.hero.def)*(1+(equip.abilityDmg||0));
     var self=this, hid=this.hero.def.id, type=this.hero.def.type;
     markAttackAnim(this.hero,this.geo().heroX,this.geo().heroY,
       this.geo().heroX-120,this.geo().heroY-160,"hero",this.time);
     ringFx(this.fxParticles,this.geo().heroX,this.geo().heroY-10,
       attackStyleFor(null,type,type),64);
     /* Mesmo kit investível do jogador (js/hero-skills.js). */
-    var side=this.heroSide(s);
     heroFxActivate(side);
     var wind=heroFxSecondWind(side);
     if(wind>0)this.hero.abilityCd=Math.max(0,

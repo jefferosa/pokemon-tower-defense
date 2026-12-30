@@ -667,6 +667,25 @@ function heroFxReceive(side,ev){
   }
   return false;
 }
+/* Campo vazio não bloqueia o herói (2.46): todos têm efeito
+   útil sem monstro (barril, mana/coração, bolhas, lich/onda).
+   Só não vale gastar a recarga quando não há monstro NEM
+   unidade elegível para as bolhas do Charizard/Gengar. */
+function heroFxCanActivate(side){
+  if(!side||!side.hero)return false;
+  var alive=side.enemies().some(function(e){
+    return !e.dead&&side.canTarget(e);
+  });
+  if(alive)return true;
+  if(side.hero.id==="charizard"||side.hero.id==="gengar"){
+    var time=side.time(), board=side.board()||{};
+    return Object.keys(board).some(function(k){
+      return board[k]&&time>=(board[k].heroBubbleUntil||0);
+    });
+  }
+  return ["pikachu","venusaur","blastoise","dragonite"]
+    .indexOf(side.hero.id)>=0;
+}
 /* Ativável principal de cada herói. */
 function heroFxActivate(side){
   var fx=side.fx, hero=side.hero, time=side.time(), s=side.scale();

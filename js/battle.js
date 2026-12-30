@@ -5421,19 +5421,16 @@ function heroScale(){
 function useAbility(){
   if(!G||G.over||G.paused||G.hero.abilityCd>0)return;
   if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest){
-    if(!G.enemies.some(function(e){
-      return !e.dead&&coopCanTarget("player",e);
-    })){
-      toast("Sem inimigo em campo!");return;
-    }
+    /* Campo vazio não bloqueia (2.46); o anfitrião valida se
+       há efeito útil antes de gastar a recarga do parceiro. */
     COOP.sendAction({kind:"hero"});return;
   }
   var h=G.hero.def, s=heroScale();
-  var alive=G.enemies.filter(function(e){
-    return !e.dead&&coopCanTarget("player",e);
-  });
   var hType=h.type;
-  if(!alive.length){toast("Sem inimigo em campo!");return;}
+  var side=playerHeroSide(s);
+  if(!heroFxCanActivate(side)){
+    toast("Sem alvo para a habilidade!");return;
+  }
   var crit=false; /* crítico de equipamento é do time (amuleto) */
   G.hero.abilityCd=heroAbilityCdTotal(); G.hero.pop=1; G.shake=Math.max(G.shake,5);
   markAttackAnim(G.hero,G.hero.x,G.hero.y,G.hero.x-120,G.hero.y-160,"hero",G.time);
@@ -5442,7 +5439,6 @@ function useAbility(){
   addFloat(G.hero.x+30,G.hero.y-70,h.ability+(crit?" CRÍTICO!":"!"),"#ffc93c",20);
   /* Kit investível do herói (js/hero-skills.js): a habilidade
      principal de cada raridade + Segundo Vento. */
-  var side=playerHeroSide(s);
   heroFxActivate(side);
   var wind=heroFxSecondWind(side);
   if(wind>0)G.hero.abilityCd=Math.max(0,

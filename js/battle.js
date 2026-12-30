@@ -1122,7 +1122,9 @@ function spendGenesectKeyOn(u){
   var ev=genesectSpendKey(playerGenesectSide(),u);
   if(!ev)return false;
   var ctr=cellCenter(u.c,u.r);
-  burst(ctr.x,ctr.y,"#22d3ee",16);
+  if(typeof genesectUpgradeFx==="function")
+    genesectUpgradeFx(G.particles,ctr.x,ctr.y,ev);
+  else burst(ctr.x,ctr.y,"#22d3ee",16);
   addFloat(ctr.x,ctr.y-58,"🔩 "+ev.parts,"#a5f3fc",16);
   if(ev.perfect)addFloat(ctr.x,ctr.y-78,"🎯 Ajuste Bem-Sucedido!","#ffd93c",14);
   if(ev.fineUp)addFloat(ctr.x,ctr.y-78,"🔧 Classe de fusão +1!","#7bf0a8",15);

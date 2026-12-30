@@ -2686,7 +2686,10 @@ var COOP={
       screen.classList.add("coop-map");}
     var panel=$("oppPanel"), mid=$("pvpMidBar");
     if(panel)panel.classList.remove("hidden");
+    /* Faixa do chefe (2.21): escondida até um chefe nascer —
+       updateBossBar mostra/esconde conforme o campo. */
     if(mid)mid.classList.add("hidden");
+    if(typeof resetBossStrip==="function")resetBossStrip();
     this.oppDeckSig=""; this.oppPanelSig="";
     this.updatePanel();
   },
@@ -2697,6 +2700,7 @@ var COOP={
     var panel=$("oppPanel"), mid=$("pvpMidBar");
     if(panel)panel.classList.add("hidden");
     if(mid)mid.classList.add("hidden");
+    if(typeof resetBossStrip==="function")resetBossStrip();
     this.oppDeckSig=""; this.oppPanelSig="";
   },
   partnerCardLevels:function(){
@@ -3108,6 +3112,8 @@ var COOP={
       formatNumber(gold)+" Gold</b>"+copiesTxt+
       (chapterChestTxt?" · <b>"+def.milestoneChest.icon+" "+
         def.milestoneChest.name+"</b>":"");
+    $("resultOverlay").classList.remove("pvp-parchment","lose");
+    $("chestsBtn").style.display="";
     $("nextBtn").style.display=won&&this.matchFloor<COOP_TOTAL_FLOORS?"":"none";
     $("nextBtn").textContent="🏰 Andar "+(this.matchFloor+1)+" ▶";
     $("retryBtn").textContent="🤝 Jogar cooperativo de novo";

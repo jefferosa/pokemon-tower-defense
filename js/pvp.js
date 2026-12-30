@@ -3418,6 +3418,7 @@ var PVP={
     var panel=$("oppPanel"), mid=$("pvpMidBar");
     if(panel)panel.classList.remove("hidden");
     if(mid)mid.classList.remove("hidden");
+    if(typeof resetBossStrip==="function")resetBossStrip();
     this.oppDeckSig=""; this.oppPanelSig="";
     this.updateOppPanel();
   },
@@ -3427,7 +3428,17 @@ var PVP={
     var panel=$("oppPanel"), mid=$("pvpMidBar");
     if(panel)panel.classList.add("hidden");
     if(mid)mid.classList.add("hidden");
+    if(typeof resetBossStrip==="function")resetBossStrip();
     this.oppDeckSig=""; this.oppPanelSig="";
+  },
+  /* Chefe/mini-chefe do oponente p/ a faixa central (2.21): bot
+     simulado lê os inimigos dele; online lê o snapshot (hp/maxHp
+     já viajavam p/ o espelho). Null sem chefe em campo. */
+  oppBossInfo:function(){
+    var list=(this.isBot&&this.bot)?this.bot.enemies
+      :(this.oppState&&this.oppState.enemies)||[];
+    return typeof pickBossForStrip==="function"
+      ?pickBossForStrip(list):null;
   },
   oppCardLevels:function(){
     if(this.isBot&&this.bot)
@@ -3712,29 +3723,42 @@ var PVP={
     }
     var arenaBefore=currentArena();
     var friendly=!!this.friendly;
+    var arenaN=arenaPowerLevel(arenaBefore.n);
+    /* Recompensas enxutas (2.21, molde da referência): vitória
+       troféus nas dezenas + ouro nas centenas + material de forja,
+       bônus de arena e de primeira vitória do dia em troféus;
+       derrota bem menor. PvP NÃO dá carta/cópia (regra mantida):
+       o item pontual é núcleo de elemento ocasional. */
+    var todayKey=typeof localDateKey==="function"?localDateKey():"";
+    var firstWin=!friendly&&won&&todayKey&&
+      pvpState().lastFirstWinDay!==todayKey;
+    var reward=friendly?{coins:0,forge:0,arenaBonusTrophies:0,
+        firstWinTrophies:0,coreChance:0}
+      :pvpRewardTable(won,arenaBefore.n,{firstWin:firstWin});
+    var bonusTrophies=reward.arenaBonusTrophies+reward.firstWinTrophies;
     /* Amistosa: NÃO mexe em troféus/arena, não conta para
        ranqueada/Trilha/missões/passe/carreira e não paga
        recompensa — nada de farmar combinando partida. */
     var res=friendly
-      ?{before:pvpTrophies(),after:pvpTrophies(),delta:0,
+      ?{before:pvpTrophies(),after:pvpTrophies(),delta:0,baseDelta:0,
+        bonusTrophies:0,
         arenaBefore:arenaBefore,arenaAfter:arenaBefore,
         oppArena:arenaForTrophies(opp.trophies||0).n,
         protectedLoss:false}
       :applyPvpTrophies(won,opp.trophies,
         {oppArena:arenaForTrophies(opp.trophies||0).n,
-         isBot:!!this.isBot});
+         isBot:!!this.isBot,bonusTrophies:bonusTrophies});
+    if(firstWin)pvpState().lastFirstWinDay=todayKey;
     if(!friendly&&window.Account&&Account.syncPublicStats)
       Account.syncPublicStats();
-    var arenaN=arenaPowerLevel(arenaBefore.n);
-    /* 1.88 (Jefferson): PvP NÃO dá carta/cópia — cartas vêm de
-       missões, baús, carreira e recompensas de troféus (Trilha/
-       subir de arena). Vitória/derrota pagam só troféus + ouro
-       (ouro um pouco maior para compensar a saída das cópias). */
-    var coins=friendly?0:(won?900+arenaN*300:300+arenaN*75);
-    /* Vitória comum não farma gema/núcleo: prêmio grande é
-       SUBIR de arena (uma vez por arena), missões e passe. */
-    var gems=0;
+    var coins=reward.coins;
     META.coins+=coins;
+    if(reward.forge&&typeof grantForgeMaterial==="function")
+      grantForgeMaterial(reward.forge);
+    var coreGot=null;
+    if(!friendly&&won&&Math.random()<reward.coreChance&&
+       typeof grantRandomCores==="function")
+      coreGot=grantRandomCores(1);
     var arenaPrize=null;
     if(!friendly&&res.arenaAfter.n>res.arenaBefore.n)
       arenaPrize=claimArenaReward(res.arenaAfter.n);
@@ -3828,14 +3852,50 @@ var PVP={
         :'<div class="versus-record">📊 Seu PvP: '+pvpState().wins+"V · "+
           pvpState().losses+"D</div>");
     $("resultStats").classList.remove("hidden");
-    $("resultRewards").innerHTML=friendly
-      ?"🤝 Amistosa: <b>sem recompensa</b> — só pela diversão!"
-      :"Recompensas: <b>🪙 +"+formatNumber(coins)+"</b>"+
-        (gems?" · <b>💎 +"+gems+"</b>":"");
+    /* Pergaminho de recompensa (2.21): linhas com ícones e total,
+       como na referência, sem premium/anúncio. */
+    var overlay=$("resultOverlay");
+    overlay.classList.add("pvp-parchment");
+    overlay.classList.toggle("lose",!won);
+    var signed=function(v){return (v>0?"+":"")+v;};
+    var line=function(icon,label,vals){
+      return '<div class="pvp-reward-line"><span class="pr-icon">'+icon+
+        '</span><span class="pr-label">'+label+'</span>'+
+        '<span class="pr-vals">'+vals+"</span></div>";};
+    if(friendly){
+      $("resultRewards").innerHTML='<div class="pvp-reward-scroll">'+
+        "<h3>Recompensa</h3>"+
+        line("🤝","Amistosa","sem recompensa")+
+        '<div class="pvp-reward-total"><b>Total</b>'+
+        "<span>🏆 0</span><span>🪙 0</span></div></div>";
+    }else{
+      var coreTxt=coreGot&&typeof coresGotText==="function"
+        ?coresGotText(coreGot):"";
+      var lines=line(won?"🏆":"💔",won?"Vitória":"Derrota",
+        "🏆 "+signed(res.baseDelta)+"&nbsp;&nbsp;🪙 "+coins+
+        "&nbsp;&nbsp;🔨 "+reward.forge);
+      if(coreGot)lines+=line("🔮","Núcleo de elemento",
+        esc(coreTxt));
+      if(reward.arenaBonusTrophies)lines+=line("🎖️",
+        "Arena "+res.arenaBefore.n+" · "+esc(res.arenaBefore.name),
+        "🏆 +"+reward.arenaBonusTrophies);
+      if(reward.firstWinTrophies)lines+=line("🌅",
+        "Primeira vitória do dia","🏆 +"+reward.firstWinTrophies);
+      if(res.protectedLoss)lines+=line("🛡️",
+        "Arena menor — sem perda","🏆 0");
+      $("resultRewards").innerHTML='<div class="pvp-reward-scroll">'+
+        "<h3>Recompensa</h3>"+lines+
+        '<div class="pvp-reward-total"><b>Total</b>'+
+        "<span>🏆 "+signed(res.delta)+"</span>"+
+        "<span>🪙 "+coins+"</span>"+
+        "<span>🔨 "+reward.forge+"</span>"+
+        (coreGot?"<span>🔮 1</span>":"")+"</div></div>";
+    }
     $("nextBtn").style.display="none";
+    $("chestsBtn").style.display="none";
     $("retryBtn").textContent=friendly&&this.rematchFriend
       ?"🔁 Revanche amistosa":"⚔️ Jogar PvP de novo";
-    $("menuBtn").textContent="Voltar ao início";
+    $("menuBtn").textContent="Continuar";
     sfx(won?"win":"lose");
     setTimeout(function(){$("resultOverlay").classList.add("show");},650);
     updateHUD(); renderMeta(); SaveManager.persistLocal();

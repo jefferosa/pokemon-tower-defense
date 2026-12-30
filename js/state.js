@@ -21,7 +21,7 @@ var META = {
   endlessBest: {wave:0, damage:0, kills:0}, /* recorde antigo, só histórico no save */
   /* PvP ranqueado: todo jogador começa na Arena 1 com 0 troféus;
      só o PvP mexe aqui (campanha/cooperativo são só recompensas). */
-  pvp: {trophies:0, wins:0, losses:0, best:0},
+  pvp: {trophies:0, wins:0, losses:0, best:0, lastFirstWinDay:""},
   /* Progressão: equipamentos do herói, missões, passe mensal e
      prêmios de arena já pagos (js/progression.js). */
   equipment: {items:[], equipped:{}, nextUid:1, forge:0},

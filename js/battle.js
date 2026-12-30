@@ -5531,6 +5531,8 @@ function endBattle(won){
   if(won){trackMission("battleWon",1);trackMission("campaignWon",1);}
   addPassXp(won?15:6);
   $("resultStats").classList.add("hidden");
+  $("resultOverlay").classList.remove("pvp-parchment","lose");
+  $("chestsBtn").style.display="";
   $("retryBtn").textContent="↻ Jogar de novo";
   $("menuBtn").textContent="Voltar ao início";
   $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+formatNumber(coins)+"</b>"+(gems?" · <b>💎 +"+gems+"</b>":"")+

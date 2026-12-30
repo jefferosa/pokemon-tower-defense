@@ -111,8 +111,38 @@ function trophyDelta(myTrophies,oppTrophies,won,opts){
   return -clamp(28-diff/20);
 }
 
+/* ===== Recompensas do PvP (2.21, enxutas como na referência) =====
+   Vitória paga troféus na casa das dezenas, ouro nas centenas e um
+   pouco de material de forja; bônus de troféus pela arena e pela
+   primeira vitória do dia somam linha a linha no resultado.
+   Derrota paga bem menos. PvP continua NÃO dando carta/cópia
+   (regra de 29/12/2026): o item pontual é núcleo de elemento
+   ocasional (35% na vitória), nunca carta. Ouro grande continua
+   vindo do cooperativo/campanha — PvP é troféu e progressão.
+   Tabela (arena = arenaPowerLevel, teto 10):
+     vitória: ouro 120+10·arena (130–220), forja 7+arena (8–17),
+       bônus de arena +2+arena troféus (3–12; Arena 6 = +8),
+       1ª vitória do dia +18 troféus, núcleo 35% ×1
+     derrota: ouro 25+5·arena (30–75), forja 2+⌊arena/3⌋ (2–5) */
+var PVP_FIRST_WIN_TROPHIES=18;
+var PVP_WIN_CORE_CHANCE=0.35;
+function pvpRewardTable(won,arenaN,opts){
+  opts=opts||{};
+  var a=arenaPowerLevel(arenaN||1);
+  if(won)return {
+    coins:120+10*a, forge:7+a,
+    arenaBonusTrophies:2+a,
+    firstWinTrophies:opts.firstWin?PVP_FIRST_WIN_TROPHIES:0,
+    coreChance:PVP_WIN_CORE_CHANCE
+  };
+  return {coins:25+5*a,forge:2+Math.floor(a/3),
+    arenaBonusTrophies:0,firstWinTrophies:0,coreChance:0};
+}
+
 /* Aplica o resultado de uma partida PvP: troféus, vitórias/derrotas
-   e recorde. opts: {oppArena, isBot}. Retorna {delta,before,after,
+   e recorde. opts: {oppArena, isBot, bonusTrophies} — bônus de
+   arena/primeira vitória do dia (só na vitória, 2.21) somam ao
+   delta base. Retorna {delta,baseDelta,bonusTrophies,before,after,
    arenaBefore,arenaAfter,oppArena,protectedLoss}. */
 function applyPvpTrophies(won,oppTrophies,opts){
   opts=opts||{};
@@ -123,13 +153,16 @@ function applyPvpTrophies(won,oppTrophies,opts){
     ?Math.max(1,Math.floor(opts.oppArena))
     :arenaForTrophies(oppTrophies||0).n;
   var protectedLoss=!won&&!opts.isBot&&arenaBefore.n<oppArena;
-  var delta=trophyDelta(before,oppTrophies,won,
+  var baseDelta=trophyDelta(before,oppTrophies,won,
     {oppArena:oppArena,isBot:!!opts.isBot});
+  var bonus=won?Math.max(0,opts.bonusTrophies|0):0;
+  var delta=baseDelta+bonus;
   st.trophies=Math.max(0,before+delta);
   if(won)st.wins=(st.wins|0)+1;else st.losses=(st.losses|0)+1;
   st.best=Math.max(st.best|0,st.trophies);
   return {
     delta:st.trophies-before, /* pode ser menor em módulo no piso 0 */
+    baseDelta:baseDelta,bonusTrophies:bonus,
     before:before, after:st.trophies,
     arenaBefore:arenaBefore,
     arenaAfter:arenaForTrophies(st.trophies),

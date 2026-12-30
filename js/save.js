@@ -191,7 +191,9 @@ function importSave(code){
      como todo jogador — campanha, recorde e recursos são preservados. */
   var pv=state.pvp||{};
   META.pvp={trophies:Math.max(0,pv.trophies|0),wins:Math.max(0,pv.wins|0),
-    losses:Math.max(0,pv.losses|0),best:Math.max(0,pv.best|0)};
+    losses:Math.max(0,pv.losses|0),best:Math.max(0,pv.best|0),
+    lastFirstWinDay:typeof pv.lastFirstWinDay==="string"
+      ?pv.lastFirstWinDay:""};
   /* Progressão nova: save antigo entra com inventário vazio,
      missões/passe do zero e arenas já alcançadas como premiadas —
      recursos, cartas, talentos, troféus e recorde preservados. */

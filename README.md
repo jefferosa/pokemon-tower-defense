@@ -4074,3 +4074,80 @@ clique duplo/sem cristais no refresh pago, merge da vitrine,
 regras e medidas do layout em 360/390/560px, cache). Teste
 pendente dele: aba Evento no celular até o fim da rolagem,
 ícone novo da Loja/baús e ofertas iguais ao reabrir no mesmo dia.
+
+## 2.42 — Genesect fiel ao Robô, loja/baús e chefe do evento
+
+Pedidos de Jefferson (30/12/2026): "Genesect não ficou igual o
+robo, primeiro que o robo muda de forma em determinados niveis
+de atualização. Genesect está atualizando 5 niveis a cada
+clique, tem que ser de 1 em 1"; "Deixe com os mesmos talentos e
+atributos do robo, só faça pequenas adaptações"; "Atualizar
+loja 10 cristais"; "compro e eles reaparecem para comprar
+novamente"; "Aba de baus não deixa dar scroll pela rodinha do
+mouser"; e a batalha do evento travou no primeiro chefe, tela
+tremendo sem o chefe aparecer.
+
+Pesquisa do Robô relida
+(`research_notes/rush-royale-robo-formas-20261230-1935`):
+1 chave = 1 peça, +8,5% de dano/peça escalando até 50, dano
+828 no Nv. 7 e 3.286 no Nv. 15 a cada 0,6s, marcos de 14 peças
+(Calibração Fina/Programa Geral) e 20 peças (laser), talentos
+com os valores pesquisados. Não públicos: limiares visuais
+exatos das formas e marcos de área/velocidade base — os marcos
+inventados da 2.38 (10 área, 25 +100%, 40 velocidade, +1% após
+50) saíram; as formas usam os marcos públicos 14/20 como
+limiares visuais adaptados.
+
+- **Genesect**: 1 chave instala **1 peça** (Ajuste Perfeito:
+  60% de 1 extra grátis). Dano 828 (Nv. 7) → 3.286 (Nv. 15) a
+  cada 0,6s, crescimento geométrico entre os pontos públicos.
+  Talentos pelos valores pesquisados: Calibração Fina = bônus
+  das peças 50% mais forte com 14+ peças; Programa Geral =
+  salva de foguetes a 150% do dano do Genesect mais forte no
+  botão e +30% de dano com 14+ peças; Sistema de Defesa 70%
+  de limpar negativos ao gastar chave; Apoio de Fogo fusão 6+
+  +3% de dano crítico/peça até +90%; Módulo de Velocidade
+  +35% dano/velocidade por 20s no Genesect da chave; Nv. 15
+  Canhão Supremo com 20+ peças, laser 20% a 325%/475%.
+- **Formas por peças**: 14 = **Genesect Reforçado** (canhões
+  laterais, placas de aço, linhas ciano), 20 = **Genesect
+  Supremo** (canhão duplo com núcleo ciano, detalhes dourados)
+  — sprites chibi novas com pose de ataque própria
+  (`649-reinforced` célula 1792,256 e `649-supreme` célula
+  256,512 de sheet-3/attack-3; fontes em genesect-src/),
+  visíveis em campo (jogador, bot, espelho, parceiro), na foto
+  do dock (forma mais avançada em campo) e no talento máximo.
+- **Loja**: atualizar ofertas custa **💎 10** (confirmação
+  mantida). Comprado não reaparece: a compra grava na hora e
+  registra a identidade da oferta em `shopSoldKeys` (viaja no
+  save, unido na mescla do mesmo dia/refresh e reaplicado na
+  lista escolhida mesmo se as listas divergirem — era a mescla
+  com lista divergente que ressuscitava a oferta). A mescla
+  local também ganhou o ancestral (último código conhecido),
+  para o delta de recursos não desfazer a compra.
+- **Baús/Loja**: rodinha do mouse funciona. Causa: as grades
+  internas tinham overflow próprio com altura do conteúdo e
+  overscroll contido — a rodinha era capturada pela grade, que
+  não tinha para onde rolar. Agora só `.shop-scroll` rola
+  (CSS) e um ouvinte de `wheel` garante o giro sobre qualquer
+  cartão; toque no celular inalterado.
+- **Chefe do evento travando**: causa reproduzida em simulação
+  — o deck do bot do Festival tem Zubat e `stepZubatSide`
+  chamava `side.time()` como função, mas os adaptadores passam
+  `side.time` como número; a exceção repetia a cada quadro a
+  partir da primeira mordida, congelando a simulação (o tremor
+  do chefe nunca decaía e o chefe não andava/aparecia).
+  Corrigido para usar o `time` já lido do adaptador. Tremor/
+  flash agora decaem antes de qualquer tick e o chefe do
+  jogador nasce mesmo se o spawn do bot falhar.
+
+Atualização obrigatória 2.42, contentVersion 143 (35× ?v=143),
+sem APK novo nem SQL novo. Verificação: sintaxe de todos os
+JS; simulação headless da batalha do evento (Festival) até o
+primeiro chefe (nasceu Mr. Mime a 1:00) e além (chefes 2 e 3,
+sem exceção); 28 checagens (atributos/formas/1 peça por clique/
+talentos/salva 150%, refresh 💎10, sold persistente em
+export/import e em mescla divergente, rodinha, cache). Teste
+pendente dele: Genesect subindo de 1 em 1 e mudando de forma
+com 14/20 peças, comprar na loja e reabrir, rodinha nos baús
+no PC e batalha do evento passando do primeiro chefe.

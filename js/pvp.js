@@ -1118,7 +1118,7 @@ BotSim.prototype.useHeroAbility=function(force){
     if(wind>0)this.hero.abilityCd=Math.max(0,
       this.hero.abilityCd-this.hero.def.cd*wind);
     if(!this.coopUnified)
-      this.enemies=this.enemies.filter(function(en){return !en.dead;});
+      compactAlive(this.enemies);
     return true;
   }
   return false;
@@ -1748,7 +1748,7 @@ BotSim.prototype.step=function(dt){
       });
     });
     if(!this.coopUnified)
-      this.enemies=this.enemies.filter(function(en){return !en.dead;});
+      compactAlive(this.enemies);
   }
   if(this.heroFx)heroFxStep(this.heroSide(),dt);
   if(this.engineer)stepEngineerState(this.engineer,this.board,
@@ -1756,6 +1756,15 @@ BotSim.prototype.step=function(dt){
     {zapdos:this.zapdosContext()});
   var i,e;
   var stepAura=pvpBossAura(this.enemies,this.time);
+  /* Criaturas/tornados uma vez por passo (antes cada monstro
+     varria todos os outros: O(n²) no campo cheio do bot). */
+  var botCreatures=[],botTornadoes=[];
+  for(var bci=0;bci<this.enemies.length;bci++){
+    var bo=this.enemies[bci];
+    if(bo.creature&&!bo.dead)botCreatures.push(bo);
+    if(typeof minibossTornadoActive==="function"&&
+       minibossTornadoActive(bo,this.time))botTornadoes.push(bo);
+  }
   /* No mapa único quem move/vaza os monstros dos dois fluxos é o
      motor principal (js/battle.js); aqui o parceiro só ataca. */
   for(i=this.coopUnified?-1:this.enemies.length-1;i>=0;i--){
@@ -1775,14 +1784,12 @@ BotSim.prototype.step=function(dt){
     var slow=this.time<e.slowUntil?e.slowFactor:1;
     var iceSpeed=articunoEnemySpeedFactor(e,this.articuno,this.time);
     slow=Math.min(slow,iceSpeed.frost)*iceSpeed.path;
-    if(!e.creature&&this.enemies.some(function(o){
-      return o.creature&&!o.dead&&Math.hypot(o.x-e.x,o.y-e.y)<150;
+    if(!e.creature&&botCreatures.some(function(o){
+      return Math.hypot(o.x-e.x,o.y-e.y)<150;
     }))slow*=1.20;
     if(this.time<e.stunUntil)slow=0;
-    if(typeof minibossTornadoActive==="function"&&
-       this.enemies.some(function(o){
-         return minibossTornadoActive(o,this.time)&&
-           Math.hypot(o.x-e.x,o.y-e.y)<170;},this))slow*=1.35;
+    if(botTornadoes.length&&botTornadoes.some(function(o){
+         return Math.hypot(o.x-e.x,o.y-e.y)<170;}))slow*=1.35;
     if(typeof bossDashActive==="function"&&bossDashActive(e,this.time))
       slow=Math.max(slow,2.1);
     var desiredDist=e.dist+e.speed*slow*
@@ -1827,7 +1834,7 @@ BotSim.prototype.step=function(dt){
       }
     },this);
     if(!this.coopUnified)
-      this.enemies=this.enemies.filter(function(en){return !en.dead;});
+      compactAlive(this.enemies);
   }
   /* Unidades atacam com a MESMA mira do jogador: alcance livre,
      curto alcance só perto, prioridade por característica.
@@ -2144,7 +2151,7 @@ BotSim.prototype.step=function(dt){
         self.damage(e,st.dmg*0.35,"fire");
       });
       if(!self.coopUnified)
-        self.enemies=self.enemies.filter(function(en){return !en.dead;});
+        compactAlive(self.enemies);
     }
     if(u.cool<=0&&self.enemies.length){
       var ctr=cellCenterGeo(self.geo(),u.c,u.r);
@@ -2154,7 +2161,7 @@ BotSim.prototype.step=function(dt){
     }
   });
   if(!this.coopUnified)
-    this.enemies=this.enemies.filter(function(en){return !en.dead;});
+    compactAlive(this.enemies);
   /* Chefe do bot resolvido (morto ou vazado): avisa a partida para
      liberar a espera sincronizada quando o jogador também resolver. */
   if(this.bossGate&&!this.bossResolved&&this.bossN>0&&
@@ -2167,6 +2174,93 @@ BotSim.prototype.step=function(dt){
 };
 
 /* ================= PVP (online + bot) ================= */
+
+/* 2.36: validação na origem do snapshot do oponente. Unidade
+   com species inválido (versão diferente/dado corrompido) não
+   entra: antes ela quebrava computeBoardBonuses/desenho a cada
+   quadro e disparava a recuperação sem parar. Números são
+   forçados finitos e listas têm teto. */
+function sanitizeOppSnapshot(p){
+  if(!p||typeof p!=="object")return null;
+  function num(v,def){v=+v;return isFinite(v)?v:def;}
+  function clamp(v,lo,hi){return Math.min(hi,Math.max(lo,v));}
+  p.hearts=clamp(num(p.hearts,3),0,9);
+  p.kills=Math.max(0,num(p.kills,0));
+  p.damage=Math.max(0,num(p.damage,0));
+  p.mana=num(p.mana,0);
+  ["timeline","waveNominalAt","nextSpawnAt","nextBossIn","summonLockIn"]
+    .forEach(function(k){p[k]=num(p[k],0);});
+  ["bossN","spawnIndex","waveN","aliveMonsters","matchArena"]
+    .forEach(function(k){p[k]=Math.max(0,Math.floor(num(p[k],0)));});
+  if(!Array.isArray(p.recentSpawns))p.recentSpawns=[];
+  else p.recentSpawns=p.recentSpawns.slice(-12);
+  if(!Array.isArray(p.cardLevels))p.cardLevels=[];
+  else p.cardLevels=p.cardLevels.slice(0,16)
+    .map(function(v){return clamp(num(v,1),1,5);});
+  var seen={};
+  p.units=(Array.isArray(p.units)?p.units:[]).slice(0,15)
+    .filter(function(u){
+      if(!u||typeof u!=="object")return false;
+      var sp=Math.floor(num(u.species,-1));
+      if(!SPECIES[sp])return false;
+      u.species=sp;
+      u.c=clamp(Math.floor(num(u.c,0)),0,4);
+      u.r=clamp(Math.floor(num(u.r,0)),0,2);
+      var k=u.c+","+u.r;
+      if(seen[k])return false;
+      seen[k]=1;
+      u.stage=clamp(Math.floor(num(u.stage,0)),0,6);
+      u.dex=clamp(Math.floor(num(u.dex,1)),1,1025);
+      u.xatuIn=clamp(num(u.xatuIn,0),0,10);
+      u.xatuDemote=clamp(Math.floor(num(u.xatuDemote,1)),1,2);
+      return true;
+    });
+  p.enemies=(Array.isArray(p.enemies)?p.enemies:[]).slice(0,160)
+    .filter(function(e){return e&&typeof e==="object";})
+    .map(function(e){
+      e.dex=clamp(Math.floor(num(e.dex,1)),1,1025);
+      e.size=clamp(num(e.size,1),0.2,4);
+      e.distFrac=clamp(num(e.distFrac,0),0,1.2);
+      e.hpFrac=clamp(num(e.hpFrac,1),0,1);
+      e.hp=Math.max(0,num(e.hp,0));
+      e.maxHp=Math.max(1,num(e.maxHp,1));
+      if(["common","fast","tank","miniboss","boss"].indexOf(e.kind)<0)
+        e.kind="common";
+      e.icons=String(e.icons||"").slice(0,12);
+      e.name=String(e.name||"").slice(0,40);
+      return e;
+    });
+  p.projectiles=(Array.isArray(p.projectiles)?p.projectiles:[])
+    .slice(-24).filter(function(pr){
+      return pr&&isFinite(+pr.x)&&isFinite(+pr.y)&&
+        isFinite(+pr.tx)&&isFinite(+pr.ty);
+    });
+  if(p.hero&&typeof p.hero==="object"){
+    p.hero.dex=clamp(Math.floor(num(p.hero.dex,25)),1,1025);
+    p.hero.abilityCd=num(p.hero.abilityCd,0);
+  }else p.hero=null;
+  if(p.bossGate&&typeof p.bossGate!=="object")p.bossGate=null;
+  return p;
+}
+function sanitizeOppProfile(p){
+  if(!p||typeof p!=="object")return p;
+  if(Array.isArray(p.deck))
+    p.deck=p.deck.slice(0,16).map(function(v){return Math.floor(+v);})
+      .filter(function(v){return SPECIES[v];});
+  if(p.cards&&typeof p.cards==="object")
+    Object.keys(p.cards).forEach(function(k){
+      if(!SPECIES[+k])delete p.cards[k];
+      else if(p.cards[k])p.cards[k].level=
+        Math.min(15,Math.max(1,+p.cards[k].level||1));
+    });
+  return p;
+}
+function compactAlive(list){
+  var w=0;
+  for(var i=0;i<list.length;i++)if(!list[i].dead)list[w++]=list[i];
+  list.length=w;
+  return list;
+}
 var PVP={
   state:"idle", /* idle|searching|inviting|matched|countdown|playing|finished */
   opponent:null, isBot:false, bot:null,
@@ -2589,7 +2683,7 @@ var PVP={
          aceitar e mandar o "ready" — aí a partida confirma. */
       if(self.state!=="matched"&&
          !(self.friendly&&self.state==="inviting"))return;
-      if(guest)self.opponent=guest;
+      if(guest)self.opponent=sanitizeOppProfile(guest);
       if(self.friendly){
         clearTimeout(self.challengeTimer); self.challengeTimer=null;
         clearInterval(self.challengeResendTimer);
@@ -2634,13 +2728,13 @@ var PVP={
       var p=msg&&msg.payload; if(!p)return;
       self.seed=p.seed>>>0;
       if(p.friendly)self.friendly=true;
-      if(p.host){self.opponent=p.host;
+      if(p.host){self.opponent=sanitizeOppProfile(p.host);
         self.matchArena=p.matchArena||
           pvpMatchArena(currentArena().n,p.host.arena);}
       self.beginCountdown(p.startAt||Date.now()+3000);
     });
     ch.on("broadcast",{event:"state"},function(msg){
-      self.oppState=msg&&msg.payload;
+      self.oppState=sanitizeOppSnapshot(msg&&msg.payload);
       self.lastOppSeen=Date.now();
       /* Relógio/agendador da partida: o anfitrião é a referência.
          O convidado adota relógio, índice de leva e próximo
@@ -3112,7 +3206,7 @@ var PVP={
           atkAgo:(u.atkAt!==undefined&&G.time-u.atkAt<FX_ATK_DUR)
             ?Math.round((G.time-u.atkAt)*100)/100:null,
           atkDx:u.atkDx||0,atkDy:u.atkDy||0,atkKind:u.atkKind||"shot",
-          heroBubble:G.time<(u.heroBubbleUntil||0)
+          xatuIn:u.xatuUntil?Math.round(Math.max(0,u.xatuUntil-G.time)*10)/10:0,xatuDemote:u.xatuDemote||1,debuffStun:(u.stunUntil||0)>G.time,debuffCurse:(u.curseUntil||0)>G.time,debuffCharm:(u.charmUntil||0)>G.time,heroBubble:G.time<(u.heroBubbleUntil||0)
             ?(u.heroBubbleKind||"charizard"):null,
           frozen:(u.frozenUntil||0)>G.time},
           battleUnitViewFields(u,G.board,viewTb,G.giratina,G.phoenix,viewShared));
@@ -3163,6 +3257,20 @@ var PVP={
   },
   broadcastState:function(){
     if(this.isBot||!this.matchChannel||!G)return;
+    /* Coalescência: no máximo ~4 envios/s, com trailing — tocar
+       invocar/fundir em sequência não serializa o estado inteiro
+       a cada toque no celular fraco. */
+    var now=performance.now();
+    if(now-(this.lastStateSentAt||0)<250){
+      if(!this.stateTimer){
+        var self=this;
+        this.stateTimer=setTimeout(function(){
+          self.stateTimer=null;self.broadcastState();
+        },260-(now-(this.lastStateSentAt||0)));
+      }
+      return;
+    }
+    this.lastStateSentAt=now;
     try{
       this.matchChannel.send({type:"broadcast",event:"state",
         payload:this.snapshotState()});
@@ -3679,11 +3787,8 @@ var PVP={
     if(this.isBot&&this.bot){
       var bot=this.bot;
       var alignIdx=alignmentSpeciesIdx();
-      var supportMulBySpecies={};
-      bot.profile.deck.forEach(function(di){
-        var sm=botTalentBonuses(bot.profile,di).supportMul;
-        if(sm&&sm!==1)supportMulBySpecies[di]=sm;
-      });
+      var supportMulBySpecies=supportMulBySpeciesFor(bot.profile.deck,
+        function(di){return botTalentBonuses(bot.profile,di);});
       var botBonusOpts={silenced:pvpBossAura(bot.enemies).silenced,
          alignMul:alignIdx>=0?botTalentBonuses(bot.profile,alignIdx).alignMul:1,
          supportMulBySpecies:supportMulBySpecies};
@@ -3723,7 +3828,7 @@ var PVP={
             zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:fusionLevel(u.stage),
             zapdosCharged:zapdosIsCharged(u),zapdosExtra:!!u.zapdosExtra,
             oracle:!!u.oracle,invoked:!!u.xerneasInvokedId,
-            heroBubble:bot.time<(u.heroBubbleUntil||0)
+            xatuIn:u.xatuUntil?Math.max(0,u.xatuUntil-bot.time):0,xatuDemote:u.xatuDemote||1,debuffStun:(u.stunUntil||0)>bot.time,debuffCurse:(u.curseUntil||0)>bot.time,debuffCharm:(u.charmUntil||0)>bot.time,heroBubble:bot.time<(u.heroBubbleUntil||0)
               ?(u.heroBubbleKind||"charizard"):null,
             atk:attackAnimState(u,bot.time),
             fallback:TYPES[SPECIES[u.species].type].icon},
@@ -3794,10 +3899,12 @@ var PVP={
     var oppHeroDef=heroById(this.opponent.heroId||"pikachu");
     var bonuses2=computeBoardBonuses(board,oppHeroDef,
       {silenced:pvpBossAura(st.enemies||[]).silenced});
+    var rawByKey={};
+    (st.units||[]).forEach(function(x){rawByKey[x.c+","+x.r]=x;});
     units.forEach(function(u){
       var b=bonuses2[key(u.c,u.r)]||{};
       u.buffed=!!b.buffed;u.isSupport=!!b.isSupport;u.alignSize=b.alignSize||0;
-      var raw=(st.units||[]).filter(function(x){return x.c===u.c&&x.r===u.r;})[0]||{};
+      var raw=rawByKey[u.c+","+u.r]||{};
       u.alignH=raw.alignH!=null?raw.alignH:(b.alignH||0);
       u.alignV=raw.alignV!=null?raw.alignV:!!b.alignV;
       u.harmony=raw.harmony!=null?raw.harmony:!!b.harmony;
@@ -3816,7 +3923,7 @@ var PVP={
       u.zapdosMaxCharges=raw.zapdosMaxCharges||fusionLevel(u.stage);
       u.zapdosCharged=!!raw.zapdosCharged;u.zapdosExtra=!!raw.zapdosExtra;
       u.oracle=!!raw.oracle;u.invoked=!!raw.invoked;
-      u.heroBubble=raw.heroBubble||null;
+      u.heroBubble=raw.heroBubble||null;u.xatuIn=Math.max(0,Math.min(10,+raw.xatuIn||0));u.xatuDemote=raw.xatuDemote||1;u.debuffStun=!!raw.debuffStun;u.debuffCurse=!!raw.debuffCurse;u.debuffCharm=!!raw.debuffCharm;
       u.giratinaMarks=raw.giratinaMarks||0;
       u.giratinaMarked=!!raw.giratinaMarked;
       u.giratinaOrigin=!!raw.giratinaOrigin;

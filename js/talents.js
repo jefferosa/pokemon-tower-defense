@@ -1037,7 +1037,20 @@ function phoenixMegaDisplay(state,idx){
     form:{id:"mega-x",name:"Mega Charizard X",dex:10034,chibiKey:"10034",
       fx:{aura:"#2563eb"}}};
 }
+/* 2.36: display em cache — draw/snapshot/unitStats pediam um
+   objeto novo por unidade a cada quadro/ataque. A chave cobre
+   nível de coleção e talentos (forma final). */
+var SPECIES_DISPLAY_CACHE={};
 function speciesDisplay(idx){
+  var st0=META.cards[idx];
+  var cacheKey=idx+"|"+(st0?st0.level:0)+"|"+(st0&&st0.unlocked?1:0)+
+    "|"+talentSig(st0&&st0.talents);
+  if(SPECIES_DISPLAY_CACHE[cacheKey])return SPECIES_DISPLAY_CACHE[cacheKey];
+  var out=speciesDisplayFresh(idx);
+  if(Object.keys(SPECIES_DISPLAY_CACHE).length>240)SPECIES_DISPLAY_CACHE={};
+  return SPECIES_DISPLAY_CACHE[cacheKey]=out;
+}
+function speciesDisplayFresh(idx){
   var sp=SPECIES[idx], st=META.cards[idx], form=speciesForm(idx);
   if(form){var dn=deckShortName(form.name,sp.names[0]);
     return {name:form.name,shortName:dn.short,formLabel:deckFormLabel(dn.label),
@@ -1316,7 +1329,15 @@ function botTalentBonuses(profile,idx){
   if(Object.keys(TALENT_BONUS_CACHE).length>300)TALENT_BONUS_CACHE={};
   return TALENT_BONUS_CACHE[sig]=bonusesFromTalentState({talents:st},idx);
 }
+var BOT_DISPLAY_CACHE={};
 function botSpeciesDisplay(profile,idx){
+  var bkey=idx+"|"+talentSig(botTalentStateFor(profile,idx));
+  if(BOT_DISPLAY_CACHE[bkey])return BOT_DISPLAY_CACHE[bkey];
+  var out=botSpeciesDisplayFresh(profile,idx);
+  if(Object.keys(BOT_DISPLAY_CACHE).length>240)BOT_DISPLAY_CACHE={};
+  return BOT_DISPLAY_CACHE[bkey]=out;
+}
+function botSpeciesDisplayFresh(profile,idx){
   var sp=SPECIES[idx];
   var form=activeFormForSpecies({talents:botTalentStateFor(profile,idx)},idx);
   if(form)return {name:form.name,dex:form.dex,type:form.type,types:form.types,

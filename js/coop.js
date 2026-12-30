@@ -1588,7 +1588,7 @@ var COOP={
         iceFrozen:!!(u.iceFrozen||u.petrified),
         cursedUntil:u.cursed?G.time+2:0,
         slimeUntil:u.slime?G.time+2:0,
-          swapCdUntil:G.time+(u.swapCdIn||0)};
+          swapCdUntil:G.time+(u.swapCdIn||0),xatuUntil:u.xatuIn?G.time+u.xatuIn:0,xatuDemote:u.xatuDemote||1,stunUntil:u.debuffStun?G.time+1:0,curseUntil:u.debuffCurse?G.time+2:0,charmUntil:u.debuffCharm?G.time+2:0};
         initArticunoUnit(nu,profile
           ?botTalentBonuses(profile,u.species)
           :talentBonuses(u.species),G.time);
@@ -1730,7 +1730,7 @@ var COOP={
             iceFrozen:!!(u.iceFrozen||u.petrified),
             cursedUntil:u.cursed?G.time+2:0,
             slimeUntil:u.slime?G.time+2:0,
-            swapCdUntil:G.time+(u.swapCdIn||0)};
+            swapCdUntil:G.time+(u.swapCdIn||0),xatuUntil:u.xatuIn?G.time+u.xatuIn:0,xatuDemote:u.xatuDemote||1,stunUntil:u.debuffStun?G.time+1:0,curseUntil:u.debuffCurse?G.time+2:0,charmUntil:u.debuffCharm?G.time+2:0};
           initArticunoUnit(nu,botTalentBonuses(profile,u.species),G.time);
           nu.iceSign=!!u.iceSign; nu.iceKing=!!u.iceKing;
           initZapdosUnit(nu);
@@ -2380,7 +2380,7 @@ var COOP={
           ?(u.heroBubbleKind||"charizard"):null,
         frozen:(u.frozenUntil||0)>time,
         iceFrozen:!!u.iceFrozen,
-        cursed:(u.cursedUntil||0)>time,debuffCurse:(u.curseUntil||0)>time,debuffCharm:(u.charmUntil||0)>time,debuffStun:(u.stunUntil||0)>time,
+        cursed:(u.cursedUntil||0)>time,debuffCurse:(u.curseUntil||0)>time,debuffCharm:(u.charmUntil||0)>time,debuffStun:(u.stunUntil||0)>time,xatuIn:u.xatuUntil?Math.max(0,u.xatuUntil-time):0,xatuDemote:u.xatuDemote||1,
         slime:(u.slimeUntil||0)>time,
         meteorMark:(u.meteorMarkUntil||0)>time,
         fusionMark:(u.fusionMarkUntil||0)>time,
@@ -2552,7 +2552,7 @@ var COOP={
         meteorMarkUntil:u.meteorMark?G.time+1:0,
         fusionMarkUntil:u.fusionMark?G.time+1:0,
         assassinMarkUntil:u.assassinMark?G.time+1:0,
-        swapCdUntil:G.time+(u.swapCdIn||0),
+        swapCdUntil:G.time+(u.swapCdIn||0),xatuUntil:u.xatuIn?G.time+u.xatuIn:0,xatuDemote:u.xatuDemote||1,stunUntil:u.debuffStun?G.time+1:0,curseUntil:u.debuffCurse?G.time+2:0,charmUntil:u.debuffCharm?G.time+2:0,
         atkAt:u.atkAgo!=null?G.time-u.atkAgo:undefined,
         atkDx:u.atkDx||0,atkDy:u.atkDy||0,atkKind:u.atkKind||"shot",
         giratinaMarks:u.giratinaMarks||0,giratinaMarked:!!u.giratinaMarked,
@@ -2823,7 +2823,7 @@ var COOP={
             formId:disp.form?disp.form.id:null,
             frozen:(u.frozenUntil||0)>sim.time,
             iceFrozen:!!u.iceFrozen,
-            cursed:(u.cursedUntil||0)>sim.time,debuffCurse:(u.curseUntil||0)>sim.time,debuffCharm:(u.charmUntil||0)>sim.time,debuffStun:(u.stunUntil||0)>sim.time,
+            cursed:(u.cursedUntil||0)>sim.time,debuffCurse:(u.curseUntil||0)>sim.time,debuffCharm:(u.curseUntil||0)>sim.time,debuffStun:(u.stunUntil||0)>sim.time,xatuIn:u.xatuUntil?Math.max(0,u.xatuUntil-sim.time):0,xatuDemote:u.xatuDemote||1,
             slime:(u.slimeUntil||0)>sim.time,
             meteorMark:(u.meteorMarkUntil||0)>sim.time,
             fusionMark:(u.fusionMarkUntil||0)>sim.time,
@@ -2887,7 +2887,7 @@ var COOP={
         alignSize:u.alignSize||0,alignH:u.alignH||0,alignV:!!u.alignV,
         harmony:!!u.harmony,fury:!!u.fury,superior:!!u.superior,
         furyNeighbors:u.furyNeighbors||0,talentRows:u.talentRows,
-        blessFx:!!u.blessFx,celebiFairy:!!u.celebiFairy,celebiGolden:!!u.celebiGolden,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empowered:!!u.empowered,infected:!!u.infected,powerOrbs:u.powerOrbs||0,equilibriumSphere:!!u.equilibriumSphere,increment:!!(st.mewtwo&&st.mewtwo.buffIn>0),zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,oracle:!!u.oracle,invoked:!!u.invoked,heroBubble:u.heroBubble||null,giratinaMarks:u.giratinaMarks||0,giratinaMarked:!!u.giratinaMarked,giratinaOrigin:!!u.giratinaOrigin,giratinaTwilight:!!u.giratinaTwilight,giratinaTotal:u.giratinaTotal||0,phoenixEgg:!!u.phoenixEgg,phoenixMega:u.phoenixMega||null,phoenixParticles:u.phoenixParticles||0,aegislashColor:u.aegislashColor||null,debuffBlue:!!u.debuffBlue,debuffBlueStacks:u.debuffBlueStacks||0,debuffRedWeak:u.debuffRedWeak||0,debuffRedPct:u.debuffRedPct||0,
+        blessFx:!!u.blessFx,celebiFairy:!!u.celebiFairy,celebiGolden:!!u.celebiGolden,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empowered:!!u.empowered,infected:!!u.infected,powerOrbs:u.powerOrbs||0,equilibriumSphere:!!u.equilibriumSphere,increment:!!(st.mewtwo&&st.mewtwo.buffIn>0),zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,oracle:!!u.oracle,invoked:!!u.invoked,heroBubble:u.heroBubble||null,xatuIn:u.xatuIn||0,xatuDemote:u.xatuDemote||1,debuffStun:!!u.debuffStun,debuffCurse:!!u.debuffCurse,debuffCharm:!!u.debuffCharm,giratinaMarks:u.giratinaMarks||0,giratinaMarked:!!u.giratinaMarked,giratinaOrigin:!!u.giratinaOrigin,giratinaTwilight:!!u.giratinaTwilight,giratinaTotal:u.giratinaTotal||0,phoenixEgg:!!u.phoenixEgg,phoenixMega:u.phoenixMega||null,phoenixParticles:u.phoenixParticles||0,aegislashColor:u.aegislashColor||null,debuffBlue:!!u.debuffBlue,debuffBlueStacks:u.debuffBlueStacks||0,debuffRedWeak:u.debuffRedWeak||0,debuffRedPct:u.debuffRedPct||0,
         atk:u.atkAgo!=null?attackAnimState({atkAt:nowT-u.atkAgo,
           atkDx:u.atkDx||0,atkDy:-(u.atkDy||0),atkKind:u.atkKind},nowT):null,
         fallback:SPECIES[u.species]?TYPES[SPECIES[u.species].type].icon:"❓"};

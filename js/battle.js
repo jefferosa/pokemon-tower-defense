@@ -139,6 +139,11 @@ function startBattle(phaseIdx,mode){
 }
 function key(c,r){return c+","+r;}
 function placeUnit(c,r,speciesIdx,stage){
+  /* Validação na origem: unidade inválida nunca entra no campo
+     (era o tipo de dado que quebrava a cada quadro depois). */
+  if(!G||!SPECIES[speciesIdx])return null;
+  c=Math.min(4,Math.max(0,c|0));r=Math.min(2,Math.max(0,r|0));
+  stage=Math.min(6,Math.max(0,stage|0));
   var u={c:c,r:r,species:speciesIdx,stage:stage,cool:rand(0,.3),pop:1};
   initArticunoUnit(u,talentBonuses(speciesIdx),G?G.time:0);
   initZapdosUnit(u,talentBonuses(speciesIdx));
@@ -149,6 +154,7 @@ function placeUnit(c,r,speciesIdx,stage){
   initGiratinaUnit(u);initPhoenixUnit(u);initAegislashUnit(u);
   G.board[key(c,r)]=u;
   if(G.heroFx)heroFxOnSummonUnit(playerHeroSide(),u);
+  return u;
 }
 function emptyCells(){
   var out=[];
@@ -363,6 +369,9 @@ function dockCounterState(idx){
   }
   return null;
 }
+function setAttrDirty(el,name,val){
+  if(el&&el._attrCache!==val){el._attrCache=val;el.setAttribute(name,val);}
+}
 function updateBattleCards(){
   if(!G)return;
   META.deck.forEach(function(idx){
@@ -388,8 +397,9 @@ function updateBattleCards(){
       var st=isSummoner?xerneasDockStatus():
         isMonk?mewtwoDockStatus():moltresDockStatus();
       if(b._costEl)setTextDirty(b._costEl,"");
-      b.style.setProperty("--ability-cd",
-        (st.cdTotal>0?Math.round(st.cdLeft/st.cdTotal*100):0)+"%");
+      var cdPct=(st.cdTotal>0?Math.round(st.cdLeft/st.cdTotal*100):0)+"%";
+      if(b._cdPct!==cdPct){b._cdPct=cdPct;
+        b.style.setProperty("--ability-cd",cdPct);}
       b.classList.toggle("ability-ready",st.ready);
       b.classList.remove("ability-empty");
       b.classList.toggle("ability-cooldown",st.cdLeft>0);
@@ -398,21 +408,24 @@ function updateBattleCards(){
         :"pronta";
       var abilityName=isSummoner?"a Substituição":
         isMonk?"o Incremento de Mana":"o Sacrifício Ígneo";
-      b.setAttribute("aria-label",speciesDisplay(idx).name+
+      setAttrDirty(b,"aria-label",speciesDisplay(idx).name+
         " — toque na foto para ativar "+abilityName+" ("+estado+")"+
         (counter?". "+counter.label+".":"."));
-      b.title=speciesDisplay(idx).name+" · "+
+      var titleNoMana=speciesDisplay(idx).name+" · "+
         (isSummoner?"Substituição":isMonk?"Incremento de Mana":
           "Sacrifício Ígneo")+" ("+estado+")";
+      if(b._titleCache!==titleNoMana){b._titleCache=titleNoMana;
+        b.title=titleNoMana;}
       return;
     }
     if(b._costEl)setTextDirty(b._costEl,maxed?"Nv. 5 MÁX":"🧪 "+cost);
-    b.setAttribute("aria-label",
+    setAttrDirty(b,"aria-label",
       speciesDisplay(idx).name+" ("+targetingText(sp)+") — carta nível "+level+" de "+BATTLE_CARD_MAX+
       (counter?", "+counter.label:"")+
       (maxed?". Nível máximo na partida.":
        ". Toque para subir ao nível "+(level+1)+" por "+cost+" de mana: +38% de dano e +12% de velocidade de ataque."));
-    b.title=speciesDisplay(idx).name+" · "+targetingText(sp)+" · L."+level+(maxed?" (Nv. 5 MÁX)":" · ⬆ 🧪"+cost+" → +38% dano, +12% velocidade");
+    var titleCard=speciesDisplay(idx).name+" · "+targetingText(sp)+" · L."+level+(maxed?" (Nv. 5 MÁX)":" · ⬆ 🧪"+cost+" → +38% dano, +12% velocidade");
+    if(b._titleCache!==titleCard){b._titleCache=titleCard;b.title=titleCard;}
   });
 }
 function upgradeBattleCard(idx){
@@ -1499,28 +1512,52 @@ function receiveArticunoEffect(event){
 }
 
 /* Bônus finais por casa: {dmgMul,rateMul,supportDmg,supportRate,align} */
+/* 2.36: multiplicadores de suporte do deck em cache (eram
+   reconstruídos em unitStats/draw/oppView a cada chamada). */
+var SUPPORT_MUL_CACHE={};
+function supportMulBySpeciesFor(deck,tbFor){
+  var key=(deck||[]).join(",");
+  var hit=SUPPORT_MUL_CACHE[key];
+  if(hit)return hit;
+  var out={};
+  (deck||[]).forEach(function(di){
+    var sm=tbFor(di).supportMul;
+    if(sm&&sm!==1)out[di]=sm;
+  });
+  if(Object.keys(SUPPORT_MUL_CACHE).length>32)SUPPORT_MUL_CACHE={};
+  return SUPPORT_MUL_CACHE[key]=out;
+}
 var BOARD_BONUS_CACHE={};
+/* Assinatura numérica (dois hashes de 32 bits) em vez de montar
+   uma string longa com join a cada chamada — computeBoardBonuses
+   é chamado por ataque, por quadro e por snapshot. */
 function boardBonusSignature(board,heroDef,opts){
-  var parts=[heroDef?heroDef.id:"-",opts&&opts.silenced?1:0,
-    Math.round(((opts&&opts.teamDmg)||0)*1000),
-    Math.round(((opts&&opts.teamRate)||0)*1000),
-    Math.round(((opts&&opts.alignMul)||1)*1000),
-    (opts&&opts.moltresSouls)||0,
-    Math.round(((opts&&opts.moltresBuff)||0)*1000),
-    (opts&&opts.moltresFuryNeed)||4,
-    Math.round(((opts&&opts.moltresSoulDmg)||0)*10000),
-    (opts&&opts.moltresSoulsToSuperior)||20,
-    Math.round(((opts&&opts.moltresFurySpeedWithFive)||0)*1000),
-    Math.round(((opts&&opts.moltresFuryDmgPerMoltres)||0)*1000)];
+  var h1=2166136261,h2=42424242;
+  function mix(n){n=n|0;h1=Math.imul(h1^n,16777619);h2=Math.imul(h2^(n+0x9e37),2654435761);}
+  function mixStr(str){str=String(str||"");for(var i=0;i<str.length;i++)mix(str.charCodeAt(i));}
+  mixStr(heroDef?heroDef.id:"-");
+  mix(opts&&opts.silenced?1:0);
+  mix(Math.round(((opts&&opts.teamDmg)||0)*1000));
+  mix(Math.round(((opts&&opts.teamRate)||0)*1000));
+  mix(Math.round(((opts&&opts.alignMul)||1)*1000));
+  mix((opts&&opts.moltresSouls)||0);
+  mix(Math.round(((opts&&opts.moltresBuff)||0)*1000));
+  mix((opts&&opts.moltresFuryNeed)||4);
+  mix(Math.round(((opts&&opts.moltresSoulDmg)||0)*10000));
+  mix((opts&&opts.moltresSoulsToSuperior)||20);
+  mix(Math.round(((opts&&opts.moltresFurySpeedWithFive)||0)*1000));
+  mix(Math.round(((opts&&opts.moltresFuryDmgPerMoltres)||0)*1000));
   if(opts&&opts.supportMulBySpecies)
     Object.keys(opts.supportMulBySpecies).forEach(function(k){
-      parts.push(k+"x"+Math.round(opts.supportMulBySpecies[k]*100));
+      mix(+k);mix(Math.round(opts.supportMulBySpecies[k]*100));
     });
+  var now=(opts&&opts.time)||0;
   Object.keys(board).forEach(function(k){
-    var u=board[k];parts.push(k+":"+u.species+":"+u.stage+
-      ((u.celebiRateDebuffUntil||0)>((opts&&opts.time)||0)?":cs":""));
+    var u=board[k];
+    mix(u.c*8+u.r);mix(u.species);mix(u.stage);
+    mix((u.celebiRateDebuffUntil||0)>now?1:0);
   });
-  return parts.join("|");
+  return h1+":"+h2;
 }
 function computeBoardBonuses(board,heroDef,opts){
   /* Cache por assinatura: o tabuleiro só muda ao invocar/fundir/
@@ -4263,7 +4300,7 @@ function applyXatuToBoard(board,tb,time,rng,floatFn,centerFn){
       nb.stunUntil=Math.max(nb.stunUntil||0,time+1.2);
     });
   }
-  debuffFloatAt(floatFn,centerFn,target,"🦉 Atordoado!","#5eead4",15);
+  debuffFloatAt(floatFn,centerFn,target,"🦉 Maldição −"+target.xatuDemote+" em "+(tb.xatuFast?"2,5":"5")+"s","#d8b4fe",16);
   return target;
 }
 function stepXatuPending(board,time,floatFn){
@@ -4414,11 +4451,7 @@ function unitStats(u){
   var equip=(G&&G.hero&&G.hero.equip)||{teamDmg:0,teamRate:0};
   var heroBuff=(G&&G.time<(G.heroBuffUntil||0))?(G.heroBuffDmg||0):0;
   var alignIdx=alignmentSpeciesIdx();
-  var supportMulBySpecies={};
-  META.deck.forEach(function(di){
-    var sm=talentBonuses(di).supportMul;
-    if(sm&&sm!==1)supportMulBySpecies[di]=sm;
-  });
+  var supportMulBySpecies=supportMulBySpeciesFor(META.deck,talentBonuses);
   var moltresIdx=furySpeciesIdx();
   var heroTeam=(G&&G.heroFx)?heroFxTeamBonuses(G.heroFx,G.time)
     :{dmg:0,rate:0,crit:0,critDmg:0};
@@ -4433,7 +4466,11 @@ function unitStats(u){
   var bonus=(G&&G.board)?computeBoardBonuses(G.board,G.hero?G.hero.def:null,
     bonusOpts)[key(u.c,u.r)]:null;
   var engTb=talentBonuses(engineerSpeciesIdx());
-  var link=(G&&G.board)?engineerLinkInfo(G.board,u,engTb,
+  /* Vínculo do Engenheiro só existe com Magnemite no deck/campo:
+     sem ele, nada de BFS por ataque. */
+  var hasEngineer=META.deck.indexOf(engineerSpeciesIdx())>=0||
+    isEngineerSpecies(u.species);
+  var link=(G&&G.board&&hasEngineer)?engineerLinkInfo(G.board,u,engTb,
     META.cards[engineerSpeciesIdx()]?META.cards[engineerSpeciesIdx()].level:1)
     :{dmgMul:1,critDmgMul:1,size:0,bonus:0};
   var engineerArea=(G&&G.time<(u.engineerAreaUntil||0))
@@ -4531,65 +4568,50 @@ function unitStats(u){
    dist/hp/kind e x/y. shortRange>0 filtra quem está perto (curto alcance);
    sem shortRange, qualquer ponto do caminho vale. */
 function pickTarget(enemies,mode,x,y,shortRange,exclude,ownerSide){
-  var pool=[];
+  /* 2.36: modos simples em uma passada, sem montar pool nem
+     filtrar de novo (era alocação por tiro, nos dois tabuleiros).
+     Só "group" monta a lista (teto de 60, como antes). */
+  var best=null,bd=0,pool=null,seen=0;
   for(var i=0;i<enemies.length;i++){
     var e=enemies[i];
     if(e.dead||e.hp<=0)continue;
-    /* Cooperativo: monstro do outro fluxo só é alvo depois que
-       entra na faixa do meio — vale para toda mira, inclusive
-       curto alcance/perto/grupo/chefe. */
     if(!coopCanTarget(ownerSide,e))continue;
     if(exclude&&exclude.indexOf(e)>=0)continue;
     if(shortRange&&Math.hypot(e.x-x,e.y-y)>shortRange)continue;
-    pool.push(e);
-  }
-  if(!pool.length)return null;
-  var best=pool[0], i2, e2;
-  if(mode==="random")return pool[Math.floor(Math.random()*pool.length)];
-  if(mode==="short"||mode==="near"){
-    var bd=Math.hypot(best.x-x,best.y-y);
-    for(i2=1;i2<pool.length;i2++){e2=pool[i2];
-      var d=Math.hypot(e2.x-x,e2.y-y);
-      if(d<bd){bd=d;best=e2;}}
-    return best;
-  }
-  if(mode==="boss"){
-    var bosses=pool.filter(function(e){return e.kind==="boss";});
-    if(!bosses.length)bosses=pool.filter(function(e){return e.kind==="miniboss";});
-    if(bosses.length){pool=bosses;best=pool[0];}
-    mode="first";
-  }
-  if(mode==="strong"){
-    for(i2=1;i2<pool.length;i2++)if(pool[i2].hp>best.hp)best=pool[i2];
-    return best;
-  }
-  if(mode==="weak"){
-    for(i2=1;i2<pool.length;i2++)if(pool[i2].hp<best.hp)best=pool[i2];
-    return best;
-  }
-  if(mode==="group"){
-    /* 2.31: campo lotado não vira O(n²) por tiro — avalia os
-       60 mais avançados (o grupo relevante é o da frente). */
-    if(pool.length>60)
-      pool=pool.slice().sort(function(a,b){return b.dist-a.dist;}).slice(0,60);
-    var bestScore=-1; best=pool[0];
-    for(i2=0;i2<pool.length;i2++){
-      var score=0;
-      for(var j=0;j<pool.length;j++)
-        if(Math.hypot(pool[j].x-pool[i2].x,pool[j].y-pool[i2].y)<95)score++;
-      if(score>bestScore||(score===bestScore&&pool[i2].dist>best.dist)){
-        bestScore=score;best=pool[i2];
-      }
+    if(mode==="group"){(pool||(pool=[])).push(e);continue;}
+    if(mode==="boss"&&e.kind!=="boss"&&e.kind!=="miniboss")continue;
+    seen++;
+    if(mode==="random"){
+      if(Math.random()<1/seen)best=e;
+      continue;
     }
-    return best;
+    if(!best){best=e;bd=Math.hypot(e.x-x,e.y-y);continue;}
+    if(mode==="short"||mode==="near"){
+      var d=Math.hypot(e.x-x,e.y-y);
+      if(d<bd){bd=d;best=e;}
+    }else if(mode==="strong"){if(e.hp>best.hp)best=e;}
+    else if(mode==="weak"){if(e.hp<best.hp)best=e;}
+    else if(mode==="boss"){
+      var rank=e.kind==="boss"?2:1, brank=best.kind==="boss"?2:1;
+      if(rank>brank||(rank===brank&&e.dist>best.dist))best=e;
+    }
+    else if(e.dist>best.dist)best=e; /* first */
   }
-  /* first: o mais avançado no caminho */
-  for(i2=1;i2<pool.length;i2++)if(pool[i2].dist>best.dist)best=pool[i2];
+  if(mode!=="group")return best;
+  if(!pool||!pool.length)return null;
+  if(pool.length>60)
+    pool=pool.slice().sort(function(a,b){return b.dist-a.dist;}).slice(0,60);
+  var bestScore=-1;best=pool[0];
+  for(var i2=0;i2<pool.length;i2++){
+    var score=0;
+    for(var j=0;j<pool.length;j++)
+      if(Math.hypot(pool[j].x-pool[i2].x,pool[j].y-pool[i2].y)<95)score++;
+    if(score>bestScore||(score===bestScore&&pool[i2].dist>best.dist)){
+      bestScore=score;best=pool[i2];
+    }
+  }
   return best;
 }
-/* Vários alvos distintos pela mesma prioridade de mira (Fúria
-   Ígnea do Moltres: 1 alvo + 1 por Moltres vizinho). Sem monstros
-   suficientes, devolve os que houver. */
 function pickTargets(enemies,mode,x,y,shortRange,count,ownerSide){
   var out=[];
   count=Math.max(1,count||1);
@@ -4601,6 +4623,10 @@ function pickTargets(enemies,mode,x,y,shortRange,count,ownerSide){
   return out;
 }
 function enemyStatusIcons(e,time){
+  /* Ícones mudam devagar: cache de 120ms por monstro (era
+     reconstruído por monstro/quadro nos dois tabuleiros). */
+  if(e&&e._iconsAt!==undefined&&time-e._iconsAt<0.12&&time>=e._iconsAt)
+    return e._icons||"";
   var icons="";
   if(time<e.stunUntil)icons+="💫";
   if(frostActive(e,time))icons+="🧊"+(e.frostStacks||0);
@@ -4620,6 +4646,7 @@ function enemyStatusIcons(e,time){
   if((e.coopSplitGen||0)>0)icons+="🍮";
   if((e.aegislashEnemyStacks||0)>0)icons+="🔴";
   (e.dots||[]).forEach(function(d){icons+=d.kind==="fire"?"🔥":d.kind==="ghost"?"👻":"☠";});
+  if(e){e._icons=icons;e._iconsAt=time;}
   return icons;
 }
 function damageEnemy(e,amount,atkType,opts){
@@ -5361,12 +5388,15 @@ function update(dt){
   }
   var bossAura=(G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies,G.time)
     :{enemySpeedMul:1};
-  var creatures=G.enemies.filter(function(o){return o.creature&&!o.dead;});
-  /* 2.31: tornados ativos uma vez por passo (antes cada monstro
-     varria todos os outros: O(n²) no campo cheio). */
-  var tornadoes=(typeof minibossTornadoActive==="function")
-    ?G.enemies.filter(function(o){return minibossTornadoActive(o,G.time);})
-    :[];
+  /* Criaturas e tornados ativos uma vez por passo, numa passada
+     só (antes cada monstro varria todos os outros: O(n²)). */
+  var creatures=[],tornadoes=[];
+  for(var ci2=0;ci2<G.enemies.length;ci2++){
+    var co=G.enemies[ci2];
+    if(co.creature&&!co.dead)creatures.push(co);
+    if(typeof minibossTornadoActive==="function"&&
+       minibossTornadoActive(co,G.time))tornadoes.push(co);
+  }
   for(var i=G.enemies.length-1;i>=0;i--){
     var e=G.enemies[i];
     if(e.flash>0)e.flash-=dt;

@@ -1016,11 +1016,15 @@ var ARENA_W=720, ARENA_H=720;
 var PATH=[], pathSegs=[], pathLen=0;
 var PORTAL_X=40, PORTAL_Y=544, CRYSTAL_X=680, CRYSTAL_Y=544;
 var HERO_X=612, HERO_Y=544;
+/* 2.36: geometria em cache por altura — draw() pedia uma nova
+   (caminho+segmentos alocados) a cada quadro, e o coop idem. */
+var ARENA_GEO_CACHE={};
 function arenaGeometry(height){
   /* Altura mínima menor e caminho mais justo ao tabuleiro: no PvP
      dividido o tabuleiro do oponente cabe sem achatar as casas e o
      do jogador não precisa de cenário exagerado para compensar. */
   var H=Math.max(410,Math.min(1450,Math.round(height)||720));
+  if(ARENA_GEO_CACHE[H])return ARENA_GEO_CACHE[H];
   var by=Math.round((H-368)/2)+34;
   var top=by-34, bottom=by+334;
   var path=[[40,bottom],[40,top],[680,top],[680,bottom]];
@@ -1031,7 +1035,7 @@ function arenaGeometry(height){
     segs.push({x1:path[i][0],y1:path[i][1],x2:path[i+1][0],y2:path[i+1][1],len:segLen,start:len});
     len+=segLen;
   }
-  return {W:720,H:H,BX:76,BY:by,CW:112,CH:100,topY:top,bottomY:bottom,
+  return ARENA_GEO_CACHE[H]={W:720,H:H,BX:76,BY:by,CW:112,CH:100,topY:top,bottomY:bottom,
     path:path,segs:segs,pathLen:len,
     portalX:40,portalY:bottom,crystalX:680,crystalY:bottom,
     heroX:612,heroY:bottom};
@@ -1086,13 +1090,15 @@ function coopPathSegs(path){
   }
   return {segs:segs,pathLen:len};
 }
+var COOP_GEO_CACHE=null,COOP_PARTNER_GEO_CACHE=null;
 function coopGeometry(){
+  if(COOP_GEO_CACHE)return COOP_GEO_CACHE;
   var playerPath=[[40,828],[40,COOP_MID_Y],
     [COOP_GATE_X,COOP_MID_Y]];
   var partnerPath=[[40,52],[40,COOP_MID_Y],
     [COOP_GATE_X,COOP_MID_Y]];
   var pp=coopPathSegs(playerPath), pa=coopPathSegs(partnerPath);
-  return {coop:true,W:720,H:COOP_MAP_H,BX:76,BY:542,partnerBY:86,
+  return COOP_GEO_CACHE={coop:true,W:720,H:COOP_MAP_H,BX:76,BY:542,partnerBY:86,
     CW:112,CH:84,midY:COOP_MID_Y,gateX:COOP_GATE_X,gateY:COOP_MID_Y,
     topY:52,bottomY:828,path:playerPath,segs:pp.segs,pathLen:pp.pathLen,
     partnerPath:partnerPath,partnerSegs:pa.segs,
@@ -1102,8 +1108,9 @@ function coopGeometry(){
     partnerHeroX:612,partnerHeroY:52};
 }
 function coopPartnerGeometry(){
+  if(COOP_PARTNER_GEO_CACHE)return COOP_PARTNER_GEO_CACHE;
   var g=coopGeometry();
-  return {coop:true,W:720,H:g.H,BX:g.BX,BY:g.partnerBY,CW:g.CW,CH:g.CH,
+  return COOP_PARTNER_GEO_CACHE={coop:true,W:720,H:g.H,BX:g.BX,BY:g.partnerBY,CW:g.CW,CH:g.CH,
     midY:g.midY,gateX:g.gateX,gateY:g.gateY,topY:g.topY,bottomY:g.bottomY,
     path:g.partnerPath,segs:g.partnerSegs,pathLen:g.partnerPathLen,
     portalX:40,portalY:g.partnerPortalY,crystalX:g.gateX,crystalY:g.gateY,
@@ -1143,6 +1150,16 @@ function enemySpriteHalf(e){
   return size*((e&&(e.kind==="boss"||e.kind==="miniboss"))?1.35:1.175);
 }
 function crystalTouchDist(e,coop){
+  /* tamanho/tipo do monstro não mudam: distância de toque em
+     cache no próprio monstro (era conta por monstro/passo). */
+  if(e&&typeof e==="object"){
+    var ck=coop?"_leakCoop":"_leakArena";
+    if(e[ck]!==undefined)return e[ck];
+    return e[ck]=crystalTouchDistFresh(e,coop);
+  }
+  return crystalTouchDistFresh(e,coop);
+}
+function crystalTouchDistFresh(e,coop){
   var total=coop?COOP_LEAK_DIST:ARENA_CRYSTAL_DIST;
   /* sprite é desenhado centrado em pos.y-4: na descida, a borda
      de baixo toca a ponta (centro-54) com o centro a

@@ -354,7 +354,13 @@ var SaveManager={
   },
   startAutosave:function(){
     var self=this;
-    setInterval(function(){self.persistLocal();},3000);
+    setInterval(function(){
+      /* Em batalha ativa o progresso não muda (recompensa é no
+         fim): não serializar o save inteiro a cada 3s no meio
+         da luta. Esconder/fechar a aba continua salvando. */
+      if(window.G&&G.active&&!G.over)return;
+      self.persistLocal();
+    },3000);
     document.addEventListener("visibilitychange",function(){if(document.hidden)self.persistLocal();});
     window.addEventListener("beforeunload",function(){self.persistLocal();});
     window.addEventListener("pagehide",function(){self.persistLocal();});

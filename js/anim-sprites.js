@@ -483,9 +483,10 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
      normal no ritmo do golpe (e do passo, andando). Parado é só
      a pose normal, imóvel. Sem pose de ataque pronta, fica a
      normal com o giro leve — fallback sem quebrar. */
-  var attackPose=chibiEntry(dex,opts,true);
   var inStrike=(opts.atk!=null&&opts.atk>=0.12&&opts.atk<=0.88)||
     (opts.state==="walk"&&(((opts.phase||0)%1)+1)%1>=0.5);
+  /* Pose de ataque só é buscada no golpe/passo (era por sprite/quadro). */
+  var attackPose=inStrike?chibiEntry(dex,opts,true):null;
   if(inStrike&&attackPose&&attackPose.state==="ready"&&attackPose.canvas)
     chibi=attackPose;
   var hasChibi=!!(chibi&&chibi.state==="ready"&&chibi.canvas);
@@ -493,7 +494,7 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
   var entry=(!hasChibi&&wantAnim&&typeof document!=="undefined")
     ?animGifEntry(dex):null;
   var animated=!!(entry&&entry.state==="ready");
-  var im=(typeof imgFor==="function")?imgFor(dex):null;
+  var im=(!hasChibi&&!animated&&typeof imgFor==="function")?imgFor(dex):null;
   if(!hasChibi&&!animated&&(!im||!im.complete||!im.naturalWidth))
     return false;
   var dw,dh;
@@ -664,32 +665,39 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
 /* ---- fantasmas de morte (só visual, por tabuleiro) ---- */
 var ANIM_DEATH_GHOSTS={};
 var ANIM_SEEN_ENEMIES={};
+var ANIM_TRACK_STAMP=0;
 function animTrackDeaths(boardId,enemies,time,geo){
   boardId=boardId||"board";
   var seen=ANIM_SEEN_ENEMIES[boardId]||(ANIM_SEEN_ENEMIES[boardId]=new Map());
   var ghosts=ANIM_DEATH_GHOSTS[boardId]||(ANIM_DEATH_GHOSTS[boardId]=[]);
-  var alive=new Set();
-  (enemies||[]).forEach(function(e){
-    if(!e||typeof e!=="object")return;
-    alive.add(e);
-    var pos=(e.x!==undefined&&e.y!==undefined)?{x:e.x,y:e.y}
-      :posAtGeo(geo,e.dist||0);
-    var hpFrac=e.hpFrac!==undefined?e.hpFrac
+  /* Carimbo em vez de Set novo + objeto novo por monstro/quadro:
+     o registro de cada monstro é reusado e marcado. */
+  var stamp=++ANIM_TRACK_STAMP;
+  var list=enemies||[];
+  for(var i=0;i<list.length;i++){
+    var e=list[i];
+    if(!e||typeof e!=="object")continue;
+    var info=seen.get(e);
+    if(!info){info={frames:0};seen.set(e,info);}
+    info.stamp=stamp;info.frames++;
+    if(e.x!==undefined&&e.y!==undefined){info.x=e.x;info.y=e.y;}
+    else{var pos=posAtGeo(geo,e.dist||0);info.x=pos.x;info.y=pos.y;}
+    info.dex=e.dex;info.size=e.size||21;info.kind=e.kind||null;
+    info.dist=e.dist||0;info.side=e.side||null;
+    info.hpFrac=e.hpFrac!==undefined?e.hpFrac
       :(e.maxHp?Math.max(0,e.hp/e.maxHp):1);
-    var prev=seen.get(e);
-    seen.set(e,{frames:(prev?prev.frames:0)+1,x:pos.x,y:pos.y,
-      dex:e.dex,size:e.size||21,kind:e.kind||null,dist:e.dist||0,side:e.side||null,
-      hpFrac:hpFrac,flash:e.flash||0,time:time});
-  });
-  var vanished=[];
+    info.flash=e.flash||0;info.time=time;
+  }
+  var vanished=null;
   seen.forEach(function(info,e){
-    if(!alive.has(e)){vanished.push(info);seen.delete(e);}
+    if(info.stamp!==stamp){
+      (vanished||(vanished=[])).push(info);seen.delete(e);
+    }
   });
   if(ghosts.length&&time<ghosts[0].start-0.5)ghosts.length=0;
-  if(vanished.length>0&&vanished.length<=3){
+  if(vanished&&vanished.length<=3){
     vanished.forEach(function(info){
       if(info.frames<3)return;
-      /* 2.33: vazou encostando no cristal — sem fantasma de morte */
       if(typeof crystalTouchDist==="function"&&
          info.dist>crystalTouchDist(info,!!(geo&&geo.coop))-6)return;
       if(info.hpFrac>0.62&&!(info.flash>0))return;
@@ -698,8 +706,8 @@ function animTrackDeaths(boardId,enemies,time,geo){
         facing:animEnemyFacing(geo,info),start:time});
     });
   }
-  for(var i=ghosts.length-1;i>=0;i--)
-    if(time-ghosts[i].start>0.55)ghosts.splice(i,1);
+  for(var gi=ghosts.length-1;gi>=0;gi--)
+    if(time-ghosts[gi].start>0.55)ghosts.splice(gi,1);
   return ghosts;
 }
 function animEnemyFacing(geo,e){

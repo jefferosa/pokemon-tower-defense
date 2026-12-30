@@ -36,104 +36,106 @@ function mirrorY(y){return OPP_GEO.H-y;}
    das unidades viram (r → 2−r), monstros/herói/projéteis/partículas
    têm o y invertido e o gesto de ataque aponta para o lado certo.
    Devolve cópias — o estado da simulação não é tocado. */
+var MIRROR_POOL={units:[],lines:[],enemies:[],projectiles:[],
+  particles:[],floats:[],guardians:[]};
+function mirrorCopy(pool,i,src){
+  var m=pool[i]||(pool[i]={});
+  for(var k in m)if(!(k in src))delete m[k];
+  for(var kk in src)m[kk]=src[kk];
+  return m;
+}
 function mirrorOppView(view){
   if(!view)return view;
-  var out={};
-  for(var k in view)out[k]=view[k];
-  var flipAtk=function(atk){
+  /* Pool de objetos reusados por índice: o espelho copiava cada
+     unidade/monstro/projétil/partícula a cada quadro. */
+  var out=MIRROR_POOL.out||(MIRROR_POOL.out={});
+  for(var k in out)if(!(k in view))delete out[k];
+  for(var k2 in view)out[k2]=view[k2];
+  var flipAtk=function(pool,i,atk){
     if(!atk)return atk;
-    var a={}; for(var kk in atk)a[kk]=atk[kk];
+    var a=mirrorCopy(pool,i,atk);
     a.dy=-(atk.dy||0);
     return a;
   };
-  out.units=(view.units||[]).map(function(u){
-    var m={}; for(var kk in u)m[kk]=u[kk];
+  out.units=(view.units||[]).map(function(u,i){
+    var m=mirrorCopy(MIRROR_POOL.units,i,u);
     m.r=ROWS-1-u.r;
-    m.atk=flipAtk(u.atk);
+    m.atk=flipAtk(MIRROR_POOL.unitAtk||(MIRROR_POOL.unitAtk=[]),i,u.atk);
     return m;
   });
-  out.lines=(view.lines||[]).map(function(line){
-    var m={}; for(var kk in line)m[kk]=line[kk];
-    m.cells=(line.cells||[]).map(function(cell){
-      return {c:cell.c,r:ROWS-1-cell.r};
+  out.lines=(view.lines||[]).map(function(line,i){
+    var m=mirrorCopy(MIRROR_POOL.lines,i,line);
+    m.cells=(line.cells||[]).map(function(cell,ci){
+      var pool=MIRROR_POOL.lineCells||(MIRROR_POOL.lineCells={});
+      var arr=pool[i]||(pool[i]=[]);
+      var cm=arr[ci]||(arr[ci]={});
+      cm.c=cell.c;cm.r=ROWS-1-cell.r;
+      return cm;
     });
     return m;
   });
-  out.enemies=(view.enemies||[]).map(function(e){
-    var m={}; for(var kk in e)m[kk]=e[kk];
+  out.enemies=(view.enemies||[]).map(function(e,i){
+    var m=mirrorCopy(MIRROR_POOL.enemies,i,e);
     if(e.y!==undefined)m.y=mirrorY(e.y);
-    /* sem x/y (snapshot online), o dist cai no caminho espelhado */
     return m;
   });
   if(view.hero){
-    var hero={}; for(var hk in view.hero)hero[hk]=view.hero[hk];
+    var hero=mirrorCopy(MIRROR_POOL.heroArr||(MIRROR_POOL.heroArr=[]),0,view.hero);
     hero.y=mirrorY(view.hero.y);
-    hero.atk=flipAtk(view.hero.atk);
+    hero.atk=flipAtk(MIRROR_POOL.heroAtk||(MIRROR_POOL.heroAtk=[]),0,view.hero.atk);
     out.hero=hero;
   }
-  out.projectiles=(view.projectiles||[]).map(function(pr){
-    var m={}; for(var kk in pr)m[kk]=pr[kk];
+  out.projectiles=(view.projectiles||[]).map(function(pr,i){
+    var m=mirrorCopy(MIRROR_POOL.projectiles,i,pr);
     m.y=mirrorY(pr.y);
     if(pr.ty!==undefined)m.ty=mirrorY(pr.ty);
-    if(pr.target)m.target={x:pr.target.x,y:mirrorY(pr.target.y)};
+    if(pr.target){
+      var tp=MIRROR_POOL.projTarget||(MIRROR_POOL.projTarget=[]);
+      var t=tp[i]||(tp[i]={});
+      t.x=pr.target.x;t.y=mirrorY(pr.target.y);
+      m.target=t;
+    }
     if(m.tx!==undefined&&m.ty!==undefined)
       m.ang=Math.atan2(m.ty-m.y,m.tx-m.x);
     else if(pr.ang!==undefined)m.ang=-pr.ang;
     return m;
   });
-  out.particles=(view.particles||[]).map(function(pa){
-    var m={}; for(var kk in pa)m[kk]=pa[kk];
+  out.particles=(view.particles||[]).map(function(pa,i){
+    var m=mirrorCopy(MIRROR_POOL.particles,i,pa);
     if(pa.y!==undefined)m.y=mirrorY(pa.y);
     if(pa.vy!==undefined)m.vy=-pa.vy;
     if(pa.grav!==undefined)m.grav=-pa.grav;
     if(pa.y1!==undefined)m.y1=mirrorY(pa.y1);
     if(pa.y2!==undefined)m.y2=mirrorY(pa.y2);
-    if(pa.rot!==undefined)m.rot=-pa.rot;
-    if(pa.vr!==undefined&&pa.shape!=="ring")m.vr=-pa.vr;
     return m;
   });
-  if(view.heroFx){
-    var hf={}; for(var hk2 in view.heroFx)hf[hk2]=view.heroFx[hk2];
-    var flipEnt=function(o){
-      if(!o)return o;
-      var m={}; for(var kk in o)m[kk]=o[kk];
-      if(o.y!==undefined)m.y=mirrorY(o.y);
-      return m;
-    };
-    hf.barrel=flipEnt(view.heroFx.barrel);
-    hf.lich=flipEnt(view.heroFx.lich);
-    hf.lacaio=flipEnt(view.heroFx.lacaio);
-    hf.traps=(view.heroFx.traps||[]).map(flipEnt);
-    out.heroFx=hf;
-  }
-  if(view.giratina){
-    out.giratina={inDeck:!!view.giratina.inDeck,total:view.giratina.total||0,
-      shadows:(view.giratina.shadows||[]).map(function(sh){
-        var m={};for(var kk in sh)m[kk]=sh[kk];
-        if(sh.y!==undefined)m.y=mirrorY(sh.y);
-        if(sh.atk)m.atk=flipAtk(sh.atk);
-        return m;
-      })};
-  }
-  out.floats=(view.floats||[]).map(function(fl){
-    var m={}; for(var kk in fl)m[kk]=fl[kk];
-    m.y=mirrorY(fl.y);
+  out.floats=(view.floats||[]).map(function(fl,i){
+    var m=mirrorCopy(MIRROR_POOL.floats,i,fl);
+    if(fl.y!==undefined)m.y=mirrorY(fl.y);
+    return m;
+  });
+  out.guardians=(view.guardians||[]).map(function(g,i){
+    var m=mirrorCopy(MIRROR_POOL.guardians,i,g);
+    if(g.y!==undefined)m.y=mirrorY(g.y);
     return m;
   });
   return out;
 }
-
-/* Canvas na resolução real do aparelho (devicePixelRatio, teto 3):
-   o desenho lógico continua 720×H, mas a escala é UNIFORME nos dois
-   eixos — se o espaço da tela não tiver exatamente a proporção
-   lógica, a cena é centrada com respiro nas bordas em vez de
-   achatar casas, Pokémon e formas de fusão. Vale para o tabuleiro
-   do jogador e para o espelho do oponente. */
 var canvasViews={};
 var canvasRectCache={};
 if(window.addEventListener)window.addEventListener("resize",function(){
   canvasRectCache={}; BOARD_BG_CACHE={};
 });
+var TEXT_WIDTH_CACHE={};
+function textWidth(c,txt){
+  var k=c.font+"|"+txt;
+  var w=TEXT_WIDTH_CACHE[k];
+  if(w===undefined){
+    if(Object.keys(TEXT_WIDTH_CACHE).length>400)TEXT_WIDTH_CACHE={};
+    w=TEXT_WIDTH_CACHE[k]=c.measureText(txt).width;
+  }
+  return w;
+}
 function fitCanvas(cnv,c,logicalH,bg){
   if(!cnv||!c)return null;
   /* Medir o canvas força layout: cache de 500ms (resize limpa).
@@ -173,8 +175,16 @@ function fitCanvas(cnv,c,logicalH,bg){
   };
   canvasViews[cnv.id]=view;
   c.setTransform(1,0,0,1,0,0);
+  /* Só as margens: o fundo do tabuleiro cobre a área lógica.
+     Preencher o canvas inteiro a cada desenho era uma passada
+     de rasterização cheia a mais, nos dois tabuleiros. */
   c.fillStyle=bg||"#8fce4e";
-  c.fillRect(0,0,bw,bh);
+  var ox=Math.floor(view.offsetX),oy=Math.floor(view.offsetY);
+  var lw=Math.ceil(ARENA_W*scale),lh=Math.ceil(logicalH*scale);
+  if(oy>0)c.fillRect(0,0,bw,oy);
+  if(oy+lh<bh)c.fillRect(0,oy+lh,bw,bh-oy-lh);
+  if(ox>0)c.fillRect(0,oy,ox,lh);
+  if(ox+lw<bw)c.fillRect(ox+lw,oy,bw-ox-lw,lh);
   c.setTransform(scale,0,0,scale,view.offsetX,view.offsetY);
   c.imageSmoothingEnabled=true;
   if("imageSmoothingQuality" in c)
@@ -652,7 +662,7 @@ function drawXerneasSpiritsOn(c,state,x,y){
   var txt=parts.join(" · ");
   c.save();
   c.font="900 12px Nunito,sans-serif";c.textAlign="center";
-  var w=c.measureText(txt).width+18;
+  var w=textWidth(c,txt)+18;
   c.fillStyle="rgba(6,60,35,.88)";
   roundRectOn(c,x-w/2,y-78,w,19,9);c.fill();
   c.strokeStyle="rgba(126,231,135,.95)";c.lineWidth=1.6;
@@ -677,7 +687,7 @@ function drawPhoenixParticlesOn(c,state,x,y){
   if(!state||!state.inDeck||!(state.particles>0))return;
   var txt="🔥 "+state.particles;
   c.save();c.font="900 12px Nunito,sans-serif";c.textAlign="center";
-  var w=c.measureText(txt).width+18;
+  var w=textWidth(c,txt)+18;
   c.fillStyle="rgba(69,26,3,.88)";
   roundRectOn(c,x-w/2,y-98,w,19,9);c.fill();
   c.strokeStyle="rgba(251,146,60,.95)";c.lineWidth=1.6;
@@ -966,6 +976,33 @@ function drawBoard(c,geo,view){
       c.fillText(dIcon,ctr.x-geo.CW/2+16,ctr.y-geo.CH/2+20);
       c.restore();
     }
+    if(u.xatuIn>0){
+      /* Maldição do Xatu bem visível (pedido dele): aura roxa
+         pulsante + contagem regressiva sobre a carta, sem
+         partículas caras — duas elipses e uma plaquinha. */
+      var pulse=0.5+0.5*Math.sin(time*7);
+      var urgent=u.xatuIn<=1.05;
+      c.save();
+      c.strokeStyle="rgba(168,85,247,"+(0.55+pulse*0.45)+")";
+      c.lineWidth=urgent?6:4.5;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,55+pulse*3,50+pulse*3,0,0,6.29);c.stroke();
+      c.strokeStyle="rgba(216,180,254,"+(0.35+pulse*0.4)+")";
+      c.lineWidth=2.5;
+      c.beginPath();c.ellipse(ctr.x,ctr.y-2,62+pulse*4,57+pulse*4,0,0,6.29);c.stroke();
+      c.fillStyle="rgba(88,28,135,.92)";
+      var pillW=74,pillH=26,pillX=ctr.x-pillW/2,pillY=ctr.y-geo.CH/2-4;
+      c.beginPath();
+      if(c.roundRect)c.roundRect(pillX,pillY,pillW,pillH,13);
+      else c.rect(pillX,pillY,pillW,pillH);
+      c.fill();
+      c.strokeStyle=urgent?"#f0abfc":"rgba(216,180,254,.95)";
+      c.lineWidth=2;c.stroke();
+      c.font="900 16px Nunito,sans-serif";c.textAlign="center";
+      c.fillStyle="#ffffff";
+      c.fillText("🦉 −"+(u.xatuDemote||1)+" · "+Math.ceil(u.xatuIn)+"s",
+        ctr.x,pillY+18);
+      c.restore();
+    }
     if(u.debuffBlue||u.debuffRedWeak){
       /* Bolinha azul/vermelha pequena em cima da carta, permanente
          até fundir. Se tiver os dois efeitos, as duas aparecem. */
@@ -1009,7 +1046,7 @@ function drawBoard(c,geo,view){
       if(u.giratinaMarks>0){
         var gTxt="👻 "+u.giratinaMarks;
         c.font="900 11px Nunito,sans-serif";c.textAlign="center";
-        var gW=Math.max(48,c.measureText(gTxt).width+14);
+        var gW=Math.max(48,textWidth(c,gTxt)+14);
         c.fillStyle="rgba(46,16,101,.88)";
         roundRectOn(c,ctr.x-gW/2,ctr.y-geo.CH/2+3,gW,17,8);c.fill();
         c.strokeStyle="rgba(216,180,254,.95)";c.lineWidth=1.6;
@@ -1055,7 +1092,7 @@ function drawBoard(c,geo,view){
          mostra; fica só o contador discreto de cargas. */
       var zTxt="⚡ "+zCharges+"/"+zMax+(u.zapdosExtra?" +":"");
       c.font="900 11px Nunito,sans-serif";c.textAlign="center";
-      var zW=Math.max(52,c.measureText(zTxt).width+16);
+      var zW=Math.max(52,textWidth(c,zTxt)+16);
       var zX=ctr.x-zW/2, zY=ctr.y-geo.CH/2+3;
       c.fillStyle=zCharged?"rgba(69,26,3,.88)":"rgba(30,41,59,.82)";
       roundRectOn(c,zX,zY,zW,17,8);c.fill();
@@ -1155,7 +1192,7 @@ function drawBoard(c,geo,view){
         u.assassinMark?"rgba(127,29,29,.92)":
         u.iceFrozen?"rgba(8,47,73,.94)":"rgba(131,24,67,.92)";
       c.font="900 12px Nunito,sans-serif";c.textAlign="center";
-      var markW=c.measureText(markTxt).width+18;
+      var markW=textWidth(c,markTxt)+18;
       c.fillStyle=markColor;
       roundRectOn(c,ctr.x-markW/2,ctr.y-geo.CH/2+2,markW,19,9);c.fill();
       c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=1.6;
@@ -1230,7 +1267,7 @@ function drawBoard(c,geo,view){
       if(!monkParts.length){c.restore();}
       else{
       var monkTxt=monkParts.join(" · ");
-      var monkW=c.measureText(monkTxt).width+18;
+      var monkW=textWidth(c,monkTxt)+18;
       c.fillStyle="rgba(59,7,100,.88)";
       roundRectOn(c,ctr.x-monkW/2,ctr.y+geo.CH/2-24,monkW,19,9);c.fill();
       c.strokeStyle="rgba(240,171,252,.95)";c.lineWidth=1.6;
@@ -1363,7 +1400,7 @@ function drawBoard(c,geo,view){
         if(e._hpTxt!==hpTxt){
           e._hpTxt=hpTxt;
           c.font="900 21px 'Baloo 2',Nunito,sans-serif";
-          e._hpTxtW=c.measureText(hpTxt).width;
+          e._hpTxtW=textWidth(c,hpTxt);
         }
         var hpHalf=e._hpTxtW/2;
         var hpX=Math.max(hpHalf+8,Math.min(720-hpHalf-8,pos.x));
@@ -1385,7 +1422,7 @@ function drawBoard(c,geo,view){
           (typeof e.nextAbilityAt==="number"
             ?" · "+Math.max(0,Math.ceil(e.nextAbilityAt-time))+"s":" · ativa");
         c.font="900 15px Nunito,sans-serif";c.textAlign="center";
-        var abHalf=Math.min(340,c.measureText(abTxt).width/2);
+        var abHalf=Math.min(340,textWidth(c,abTxt)/2);
         var abX=Math.max(abHalf+10,Math.min(710-abHalf,pos.x));
         var abY=Math.max(24,pos.y-e.size*1.25-14);
         c.fillStyle=flash?"rgba(190,18,60,.92)":"rgba(30,10,50,.78)";
@@ -1489,7 +1526,7 @@ function draw(){
       frozen:(u.frozenUntil||0)>G.time,sleeping:((u.sleepUntil||0)>G.time),
       iceFrozen:!!u.iceFrozen,
       bossHit:(u.bossHitUntil||0)>G.time?(u.bossHitIcon||"👑"):null,
-      cursed:(u.cursedUntil||0)>G.time,debuffCurse:(u.curseUntil||0)>G.time,debuffCharm:(u.charmUntil||0)>G.time,debuffStun:(u.stunUntil||0)>G.time,slime:(u.slimeUntil||0)>G.time,
+      cursed:(u.cursedUntil||0)>G.time,debuffCurse:(u.curseUntil||0)>G.time,debuffCharm:(u.charmUntil||0)>G.time,debuffStun:(u.stunUntil||0)>G.time,slime:(u.slimeUntil||0)>G.time,xatuIn:u.xatuUntil?Math.max(0,u.xatuUntil-G.time):0,xatuDemote:u.xatuDemote||1,
       meteorMark:(u.meteorMarkUntil||0)>G.time,
       fusionMark:(u.fusionMarkUntil||0)>G.time,
       assassinMark:(u.assassinMarkUntil||0)>G.time,

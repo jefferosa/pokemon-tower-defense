@@ -15,7 +15,16 @@ var FX_MAX_VISUAL_PROJECTILES=24;
    aparelho já nascia no nível leve e a imagem ficava desfocada sem
    necessidade. Só cai se o FPS realmente sofrer (loop em hud.js)
    e volta a subir quando folgar. */
-var FX_QUALITY_FLOOR=0;
+/* Celular fraco detectado (poucos núcleos/memória) já começa no
+   nível leve — DPR 1,5, ainda legível — em vez de travar nos
+   primeiros minutos até a adaptação perceber. PC e celular bom
+   começam nítidos como antes. */
+var FX_WEAK_DEVICE=(typeof navigator!=="undefined"&&
+  ((navigator.hardwareConcurrency||8)<=4||
+   (navigator.deviceMemory||8)<=2)&&
+  typeof window!=="undefined"&&window.matchMedia&&
+  window.matchMedia("(pointer:coarse)").matches);
+var FX_QUALITY_FLOOR=FX_WEAK_DEVICE?1:0;
 var FX_AUTO_FLOOR=FX_QUALITY_FLOOR;
 var FX_QUALITY_LEVEL=FX_QUALITY_FLOOR;
 function fxQualityLevel(){return FX_QUALITY_LEVEL;}

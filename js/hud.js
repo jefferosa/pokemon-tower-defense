@@ -120,7 +120,20 @@ function updateBossCountdown(){
   mini.classList.toggle("boss-imminent",info.miniImminent);
   boss.classList.toggle("boss-imminent",info.bossImminent);
 }
+/* 2.36: updateHUD é chamado a cada abate/mana — coalescer para
+   no máximo ~11x/s com trailing, em vez de dezenas de vezes/s
+   no campo cheio (DOM/layout no celular fraco). */
+var HUD_LAST_RUN=0,HUD_TIMER=0;
 function updateHUD(){
+  var now=performance.now();
+  if(now-HUD_LAST_RUN>=90){
+    HUD_LAST_RUN=now;updateHUDNow();return;
+  }
+  if(!HUD_TIMER)HUD_TIMER=setTimeout(function(){
+    HUD_TIMER=0;HUD_LAST_RUN=performance.now();updateHUDNow();
+  },95-(now-HUD_LAST_RUN));
+}
+function updateHUDNow(){
   if(!G)return;
   var phase=PHASES[G.phase], pvp=G.mode==="pvp",
       coop=G.mode==="coop";

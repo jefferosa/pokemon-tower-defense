@@ -5599,3 +5599,16 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   font-weight:800;line-height:1.35}
 .chests-grid .card{grid-template-columns:78px minmax(0,1fr)}
 @media (max-width:380px){.chests-grid .card{grid-template-columns:64px minmax(0,1fr)}}
+
+/* ===== 2.42: Loja/Baús rolam pela rodinha do mouse =====
+   Causa: .shop-grid/.chests-grid tinham overflow-y próprio com
+   altura do conteúdo e overscroll contido — a rodinha era
+   capturada pela grade interna, que não tinha para onde rolar,
+   e nunca chegava ao .shop-scroll. Agora só o .shop-scroll
+   rola (toque e rodinha); as grades são só conteúdo. */
+.shop-scroll{overflow-y:auto;overflow-x:hidden;min-height:0;flex:1;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  touch-action:pan-y;scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.35) transparent;padding-bottom:14px}
+.shop-scroll .shop-grid,.shop-scroll .chests-grid{
+  overflow:visible;flex:none;height:auto;min-height:0}

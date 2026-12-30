@@ -3534,3 +3534,27 @@ cima para escolher as próximas"*.
 
 Atualização obrigatória 2.26, contentVersion 127, sem APK novo e
 sem SQL novo.
+
+## Campanha legível e rolável de verdade (2.27)
+
+Correção pedida por Jefferson (30/12/2026), com print: *"Quebrando
+texto e ainda não está rolando, não consigo iniciar as próximas
+fases"*.
+
+- **Cartões largos, um por linha**: número dourado, nome/ondas/chefão
+  com largura de verdade (sem quebrar palavra — `overflow-wrap`,
+  `word-break` e `hyphens` normais) e arte do chefão à direita;
+  estrelas no canto. Em 360px sobram ~194px para o texto (nome mais
+  longo, "Cemitério de Lavender", cabe em duas linhas inteiras) e em
+  390px ~202px; no PC (560px) ~360px.
+- **Rolagem na tela inteira**: quem rola na Campanha é a
+  `.menu-scroll` (classe `campaign-scroll` ligada no `showTab`), com
+  aba/painel/lista em altura do conteúdo e `overflow:visible` — nada
+  de caixinha interna travando o deslize. `touch-action:pan-y` em
+  tudo da aba, barra de rolagem visível e respiro inferior da
+  navegação mantido, então deslize no celular e rodinha no PC
+  alcançam a Fase 24. Abrir a Campanha posiciona na fase atual e
+  redesenhos preservam a rolagem (agora medida no scroller da tela).
+
+Atualização obrigatória 2.27, contentVersion 128, sem APK novo e
+sem SQL novo.

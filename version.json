@@ -1,1 +1,1 @@
-{"changelog": "Subir nível de carta/herói grava na hora e não reverte ao fechar: cópias gastas não voltam na sincronização.", "contentVersion": 151, "mandatory": true, "version": "2.50"}
+{"changelog": "Talento pago não bloqueia de novo: liberar grava na hora e fileira paga é restaurada na sincronização sem cobrar outra vez.", "contentVersion": 152, "mandatory": true, "version": "2.51"}

@@ -104,13 +104,19 @@ function pvpEarlyPressure(arenaN){
    de quantas levas cada um limpou. Prestígio tem teto na força
    da Arena 10. */
 function pvpBaseHpAtTime(timeline,arenaN){
-  var growth=2.50+0.95*pvpEarlyPressure(arenaN);
-  var t=Math.max(0,timeline);
-  /* Depois do 2º minuto a curva acelera: quem já vazou no chefão
-     não fica passeando até o próximo chefe — a leva seguinte
-     decide. */
-  return 780*(1+(arenaPowerLevel(arenaN||1)-1)*0.32)* /* escala nova ×26 */
-    Math.pow(growth,t/60+Math.max(0,t-120)/90);
+  var t=Math.max(0,timeline), min=t/60;
+  /* Curva em degraus por minuto (2.20, molde da referência):
+     começo suave (min 0–2), aceleração no meio (2–10) e fase
+     final tipo Death Wave depois do minuto 10 — HP efetivo
+     +12% a cada 10s por cima do degrau, encerrando partida
+     longa em poucos minutos. Nas arenas baixas a pressão é
+     maior (expoente >1) para decidir cedo; nas altas o deck
+     forte/crítico da conta acompanha com expoente menor. */
+  var bands=[[2,2.45],[4,2.75],[7,2.85],[10,3.00],[Infinity,1.90]];
+  var exp=0.82+0.28*pvpEarlyPressure(arenaN);
+  var mul=Math.pow(hpCurveMul(min,bands),exp);
+  if(t>600)mul*=Math.pow(1.12,(t-600)/10); /* Death Wave */
+  return 780*(1+(arenaPowerLevel(arenaN||1)-1)*0.32)*mul;
 }
 /* Leva agendada nº `index` (contador interno único da partida,
    invisível ao jogador), nascendo no instante `timeline`:
@@ -124,10 +130,13 @@ function pvpSpawnSpecs(index,seed,arenaN,timeline){
   var count=Math.min(26,11+Math.floor(timeline/40));
   var specs=[];
   var make=function(type,mon,kind,hp){
-    var speed=48+rng()*8+Math.min(9,timeline/28), leak=1, size=21;
+    /* Velocidade sobe tarde (2.20): +1/min após o minuto 10,
+       junto da Death Wave, com teto. */
+    var speed=48+rng()*8+Math.min(9,timeline/28)+
+      Math.min(6,Math.max(0,timeline-600)/60), leak=1, size=21;
     var reward=manaRewardForKind(kind,pvpManaProgress(timeline));
-    if(kind==="fast"){hp*=0.6;speed*=1.5;size=18;}
-    if(kind==="tank"){hp*=3.1;speed*=0.62;size=28;}
+    if(kind==="fast"){hp*=ENEMY_HP_MUL.fast;speed*=1.5;size=18;}
+    if(kind==="tank"){hp*=ENEMY_HP_MUL.tank;speed*=0.62;size=28;}
     if(kind==="miniboss"){speed=42;size=38;}
     if(kind==="boss"){speed=36;leak=2;size=46;}
     return {type:type,name:mon.name,dex:mon.dex,kind:kind,
@@ -147,7 +156,7 @@ function pvpSpawnSpecs(index,seed,arenaN,timeline){
      dos monstros e idêntico dos dois lados; não conta como o
      chefe do minuto e não entra na absorção dele. */
   if(timeline>=150&&typeof coopMinibossSpec==="function"){
-    var mini=coopMinibossSpec(index,6,baseHp,1.15,pvpManaProgress(timeline));
+    var mini=coopMinibossSpec(index,ENEMY_HP_MUL.miniboss,baseHp,1.15,pvpManaProgress(timeline));
     mini.hp*=0.9+rng()*0.2;
     specs.splice(Math.floor(specs.length/2),0,mini);
   }

@@ -338,11 +338,16 @@ function coopDifficulty(floor){
 }
 function coopHpMul(floor){
   var f=Math.max(1,Math.min(COOP_TOTAL_FLOORS,floor|0));
-  /* Reforço 2.03 com teto: +12% no Andar 1 até +55% do Andar
-     12 em diante, sem explodir os andares altos. */
+  /* Curva por andar em degraus (2.20): sobe forte nos primeiros
+     andares (deck e crítico da conta crescendo rápido), depois
+     o passo por andar diminui conforme o DPS da dupla satura —
+     âncoras próximas às da 2.03 nos Andares 9/40/100, sem o
+     termo linear que distorcia o começo. O reforço 2.03 com
+     teto (+12% no Andar 1 até +55% do Andar 12) continua. */
   var boost=1.12+0.43*Math.min(1,Math.max(0,f-1)/11);
-  return (1+0.34*(f-1))*Math.pow(1.055,f-1)*
-    coopDifficulty(f).hpMul*boost;
+  var curve=hpCurveMul(f-1,
+    [[8,1.24],[19,1.12],[39,1.09],[Infinity,1.07]]);
+  return curve*coopDifficulty(f).hpMul*boost;
 }
 function coopFloorDef(floor){
   if(coopIsInfinite(floor)){
@@ -418,9 +423,18 @@ function coopWaveSpecs(floor,wave,seed){
   var rng=mulberry32((seed^Math.imul(floor,2246822519)^
     Math.imul(wave,2654435761))>>>0);
   var types=coopTypes(floor);
+  /* Andar Infinito em degraus (2.20): +8,5%/onda até a 10,
+     +11% até a 25 e fase final íngreme de +20%/onda daí em
+     diante (molde Death Wave) — a corrida sempre termina. */
   var hpMul=def.infinite
-    ?def.hpMul*Math.pow(1.085,Math.max(0,wave-1)):def.hpMul;
-  var baseHp=(416+312*Math.min(wave,14))*hpMul;
+    ?def.hpMul*hpCurveMul(Math.max(0,wave-1),
+      [[10,1.085],[25,1.11],[Infinity,1.20]]):def.hpMul;
+  /* HP do comum por onda em degraus (2.20): suave nas ondas
+     1–2, acelera da 3 (comuns) e mais da 6/10, sem o teto
+     linear antigo na onda 14. Base 640 já conta o DPS de
+     DOIS jogadores (tabuleiros somados no mesmo fluxo). */
+  var baseHp=640*hpCurveMul(Math.max(0,wave-1),
+    [[2,1.06],[5,1.10],[9,1.15],[14,1.20],[Infinity,1.18]])*hpMul;
   var diff=coopDifficulty(floor);
   var count=Math.min(32,7+Math.min(wave,14)+
     Math.floor(Math.min(floor,COOP_TOTAL_FLOORS)/8)+diff.extraCount);
@@ -430,8 +444,8 @@ function coopWaveSpecs(floor,wave,seed){
   var make=function(type,mon,kind,hp){
     var speed=(42+rng()*7)*speedMul, leak=1, size=21;
     var reward=manaRewardForKind(kind,coopManaProgress(floor,wave));
-    if(kind==="fast"){hp*=0.6;speed*=1.5;size=18;}
-    if(kind==="tank"){hp*=3.1;speed*=0.62;size=28;}
+    if(kind==="fast"){hp*=ENEMY_HP_MUL.fast;speed*=1.5;size=18;}
+    if(kind==="tank"){hp*=ENEMY_HP_MUL.tank;speed*=0.62;size=28;}
     if(kind==="miniboss"){speed=35*speedMul;size=38;}
     if(kind==="boss"){speed=29*speedMul;leak=2;size=46;}
     return {type:type,name:mon.name,dex:mon.dex,kind:kind,
@@ -460,7 +474,7 @@ function coopWaveSpecs(floor,wave,seed){
   for(var mi=0;mi<miniCount;mi++){
     var miniSpec=coopMinibossSpec(
       floorN*3+wave+mi*3,
-      Math.min(12,6.5+floorN*0.12)*diff.minibossMul,
+      Math.min(14,7+floorN*0.12)*diff.minibossMul,
       baseHp,speedMul,coopManaProgress(floor,wave));
     miniSpec.hp*=0.9+rng()*0.2;
     specs.splice(Math.floor(specs.length*(mi+1)/(miniCount+1)),

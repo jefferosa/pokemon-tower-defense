@@ -127,7 +127,15 @@ function pvpBossBaseHp(n,arenaN,timeline){
      nos corações em poucos minutos. */
   var arenaMul=1+(arenaPowerLevel(arenaN||1)-1)*0.45;
   var pair=Math.floor((n-1)/2);
-  return 88400*(tier==="boss"?2.45:1)*Math.pow(2.3,pair)*arenaMul; /* escala nova ×26 */
+  /* Degraus do chefe (2.20): a base dobra e pouco a cada par
+     (mais rápido que o comum, como na referência a partir do
+     4º marco), acelera mais do 7º chefe em diante e, depois
+     do 10º (minuto 10), entra na Death Wave junto dos comuns:
+     +12% de HP efetivo a cada 10s de partida além disso. */
+  var accel=Math.pow(1.18,Math.max(0,pair-2));
+  var deathWave=n>10?Math.pow(1.12,(n-10)*6):1;
+  return 88400*(tier==="boss"?2.45:1)*Math.pow(3.2,pair)*
+    arenaMul*accel*deathWave;
 }
 /* Especificação do chefe nº n para um lado da partida. O HP base
    segue a sequência do chefe e cresce a cada par, para a partida

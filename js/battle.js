@@ -470,7 +470,11 @@ function startWave(){
   G.wave++; G.waveActive=true; G.spawnTimer=0;
   var isBossWave = G.wave===p.waves;
   var count = isBossWave ? 6+G.wave : 7+G.wave*2;
-  var baseHp = (520 + G.wave*390) * p.hpMul; /* escala nova de dano (×26) */
+  /* HP do comum por onda em degraus (2.20): suave nas ondas
+     1–2, acelera da 3 e mais da 6, vezes o multiplicador da
+     fase — sem o crescimento linear antigo. */
+  var baseHp = 760*hpCurveMul(Math.max(0,G.wave-1),
+    [[2,1.12],[5,1.22],[Infinity,1.30]]) * p.hpMul;
   G.spawnQueue=[];
   for(var i=0;i<count;i++){
     var roll=Math.random(), kind="normal";
@@ -483,12 +487,16 @@ function startWave(){
      bem mais HP que o comum, habilidade própria, não é o chefe
      da fase. Um por onda a partir da onda 4. */
   if(G.wave>=4&&typeof coopMinibossSpec==="function"){
-    var mini=coopMinibossSpec(G.phase*7+G.wave,7,baseHp,1,
+    var mini=coopMinibossSpec(G.phase*7+G.wave,
+      ENEMY_HP_MUL.miniboss+G.phase*0.7,baseHp,1,
       campaignManaProgress(G.phase,G.wave));
     G.spawnQueue.splice(Math.floor(G.spawnQueue.length/2),0,mini);
   }
   if(isBossWave){
-    G.spawnQueue.push(makeEnemySpec(p.bossType,{name:p.boss,dex:p.bossDex},"boss",baseHp*22));
+    /* Chefe da fase escala mais rápido que o comum (2.20):
+       22× o comum na fase 1 até 36× na fase final. */
+    G.spawnQueue.push(makeEnemySpec(p.bossType,{name:p.boss,dex:p.bossDex},"boss",
+      baseHp*(22+G.phase*2)));
   }
   G.waveTotal=G.spawnQueue.length;
   G.waveStartedAt=G.time;
@@ -498,8 +506,8 @@ function makeEnemySpec(type,mon,kind,baseHp){
   var hp=baseHp*rand(.9,1.1), speed=rand(42,49), leak=1, size=21;
   var reward=manaRewardForKind(kind,
     campaignManaProgress(G?G.phase:0,G?G.wave:1));
-  if(kind==="fast"){hp*=.6;speed*=1.5;size=18;}
-  if(kind==="tank"){hp*=3.1;speed*=.62;size=28;} /* tanque tira 1 coração */
+  if(kind==="fast"){hp*=ENEMY_HP_MUL.fast;speed*=1.5;size=18;}
+  if(kind==="tank"){hp*=ENEMY_HP_MUL.tank;speed*=.62;size=28;} /* tanque tira 1 coração */
   if(kind==="miniboss"){speed=35;leak=1;size=38;}
   if(kind==="boss"){speed=29;leak=2;size=46;} /* chefão tira 2 corações */
   return {type:type,name:mon.name,dex:mon.dex,kind:kind,hp:hp,speed:speed,reward:reward,leak:leak,size:size};

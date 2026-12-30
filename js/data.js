@@ -857,6 +857,31 @@ var FUSION_DMG_MUL=[1,2.2,4.6,9.2,17.5,32,56];
 var FUSION_RATE_MUL=[1,1.07,1.14,1.21,1.28,1.35,1.42];
 var FUSION_ABILITY_MUL=[1,1.18,1.36,1.54,1.72,1.90,2.08];
 var FUSION_SUPPORT_MUL=[1,1.35,1.7,2.05,2.4,2.75,3.1];
+/* ===== ESCALA DE HP DOS MONSTROS (2.20) =====
+   Curva em DEGRAUS, no molde da referência: começo suave,
+   aceleração no meio e fase final íngreme tipo Death Wave
+   (HP efetivo +10–15% a cada 10s). `bands` é uma lista de
+   [até onde, fator por unidade de progresso] — minuto no PvP,
+   onda no cooperativo/campanha, andar na curva de andares.
+   O progresso fracionário interpola dentro do degrau, então
+   não há salto brusco na virada de minuto/onda. */
+function hpCurveMul(progress,bands){
+  var x=Math.max(0,progress||0), mul=1, prev=0;
+  for(var i=0;i<bands.length;i++){
+    var until=bands[i][0], factor=bands[i][1];
+    var seg=Math.min(x,until)-prev;
+    if(seg>0)mul*=Math.pow(factor,seg);
+    if(x<=until)break;
+    prev=until;
+  }
+  return mul;
+}
+/* Múltiplos de HP por tipo, relativos ao comum do mesmo
+   instante/onda: rápido < comum < tanque < mini-chefe << chefe.
+   (Chefe do PvP tem fórmula própria em js/pvp-bosses.js, com
+   absorção por cima; chefe de coop/campanha usa fator próprio
+   por andar/fase sobre estes múltiplos de referência.) */
+var ENEMY_HP_MUL={fast:0.6,normal:1,tank:3.6,miniboss:9,boss:32};
 function fusionLevel(stage){return Math.max(1,Math.min(FUSION_MAX,(stage||0)+1));}
 function fusionShape(stage){return FUSION_SHAPES[fusionLevel(stage)-1];}
 function fusionLabel(stage){

@@ -4151,3 +4151,33 @@ export/import e em mescla divergente, rodinha, cache). Teste
 pendente dele: Genesect subindo de 1 em 1 e mudando de forma
 com 14/20 peças, comprar na loja e reabrir, rodinha nos baús
 no PC e batalha do evento passando do primeiro chefe.
+
+## 2.43 — Moltres talento máximo cercado
+
+Pedido de Jefferson (30/12/2026): "Moltres está voltando para a
+forma sem talento maximo quando cercado, crie mais duas formas
+novas com telento maximo para o moltres, modo furia e 20 almas".
+
+- Causa: `moltresStateChibiKey` priorizava Fúria/demoníaca
+  comuns sobre a forma de talento máximo (2.38), então cercado
+  ele perdia o branco-dourado.
+- Duas formas novas chibi com pose de ataque própria, branco-
+  dourado e halo mantidos: **Fúria suprema** (`146-supreme-fury`,
+  crista de chamas bem maior, olhos bravos, asas em chamas) e
+  **demoníaca suprema** (`146-supreme-demon`, dourada/roxa com
+  chifres, halo roxo/dourado e almas), células 512,512 e
+  768,512 de sheet-3/attack-3; fontes em moltres-src/.
+- `moltresFormChibiKey(supreme,fury,superior)` em utils.js decide
+  em campo (jogador, bot, espelho, parceiro, arrasto e Guardião),
+  na foto do dock (forma mais avançada em campo) e o detalhe do
+  talento máximo mostra as três formas lado a lado. Sem talento
+  máximo, Fúria/demoníaca atuais inalteradas; 20 almas, ou 15
+  com o talento Almas Ancestrais, como já era.
+
+Atualização obrigatória 2.43, contentVersion 144 (35× ?v=144),
+sem APK novo nem SQL novo. Verificação: sintaxe de todos os JS;
+simulação das combinações com/sem talento máximo × cercado/20
+almas (6 casos) e mapas idle/ataque/cor das 5 chaves; sprites
+conferidas lado a lado a partir das folhas. Teste pendente dele:
+cercar o Moltres de talento máximo e juntar 20 almas (15 com
+talento) no aparelho.

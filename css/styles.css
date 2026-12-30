@@ -5528,3 +5528,74 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
  .event-decks{grid-template-columns:1fr}
  .bottom-nav .nav-art{width:34px;height:34px}
 }
+
+/* ===== 2.41: Evento legível + baú dourado + ofertas do dia =====
+   Causa da quebra (print 30/12): .btn global tem width:100% e,
+   dentro dos flex do Evento, o botão tomava a linha inteira e
+   espremia o texto numa coluna estreita, quebrando palavra a
+   palavra e sobrepondo a trilha. Aqui o Evento empilha texto e
+   botão, e botão de linha tem largura própria. */
+#tab-event:not(.hidden){display:flex;flex-direction:column;height:100%;min-height:0}
+#tab-event .event-panel{flex:1;min-height:0;display:flex;flex-direction:column}
+#tab-event .event-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;
+  padding:2px 2px 26px;scrollbar-width:thin;
+  scrollbar-color:rgba(255,255,255,.35) transparent}
+#tab-event .event-scroll>*{flex:0 0 auto;min-width:0;max-width:100%}
+#tab-event .event-hero,#tab-event .event-play,#tab-event .event-deck,
+#tab-event .event-stage,#tab-event .event-mission,#tab-event .event-shop-item{
+  min-width:0;max-width:100%;box-sizing:border-box}
+#tab-event .event-hero-main,#tab-event .event-play>div,
+#tab-event .event-stage-label,#tab-event .event-mission>span,
+#tab-event .event-shop-item>span{min-width:0}
+#tab-event .event-hero h2,#tab-event .event-hero p,#tab-event .event-kicker,
+#tab-event .event-play b,#tab-event .event-play small,
+#tab-event .event-stage-label,#tab-event .event-mission>span,
+#tab-event .event-shop-item>span,#tab-event .event-next{
+  overflow-wrap:normal;word-break:normal;hyphens:none}
+.event-play{flex-direction:column;align-items:stretch;gap:10px}
+.event-play>div{flex:none;width:100%}
+.event-play b{font-size:17px;line-height:1.25}
+.event-play small{font-size:13.5px;line-height:1.4}
+.event-play .btn{width:100%;flex:none;min-height:52px}
+.event-stage{display:grid;grid-template-columns:28px minmax(0,1fr) auto;
+  grid-template-areas:"n label btn" "n pts btn";column-gap:9px;row-gap:1px;
+  align-items:center}
+.event-stage-n{grid-area:n}
+.event-stage-label{grid-area:label}
+.event-stage small{grid-area:pts}
+.event-stage .btn,.event-stage-done{grid-area:btn;justify-self:end}
+.event-stage .btn,.event-mission .btn,.event-shop-item .btn{
+  width:auto;flex:0 0 auto;min-width:96px;min-height:44px;padding:9px 12px}
+.event-mission,.event-shop-item{gap:10px}
+.event-deck .btn{width:100%}
+.event-deck-cards{flex-wrap:wrap}
+.event-track{grid-template-columns:1fr 1fr}
+@media (max-width:640px){
+  .event-track{grid-template-columns:minmax(0,1fr)}
+  .event-decks{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:430px){
+  .event-hero{gap:9px;padding:13px}
+  .event-hero h2{font-size:21px}
+  .event-hero p{font-size:13.5px}
+  .event-card-spot{flex:0 0 86px;padding:9px 5px}
+  .event-card-spot img{width:60px;height:60px}
+  .event-wallet span{font-size:12.5px;padding:5px 9px}
+  .event-stage .btn{min-width:92px}
+  .event-mission,.event-shop-item{padding:10px}
+}
+/* Baú dourado novo: navegação, sub-aba e cartões de baú. */
+.bottom-nav .nav-art-chest{width:46px;height:46px}
+@media (max-width:430px){.bottom-nav .nav-art-chest{width:40px;height:40px}}
+.shop-subtab{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.subtab-chest{width:26px;height:26px;flex:0 0 auto;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.chests-grid .chest-art{display:grid;place-items:center}
+.chests-grid .chest-svg{width:72px;height:72px;display:block;
+  filter:drop-shadow(0 6px 7px rgba(0,0,0,.45))}
+@media (max-width:380px){.chests-grid .chest-svg{width:58px;height:58px}}
+.shop-daily-note{margin:0 2px 8px;color:#bfdbfe;font-size:13px;
+  font-weight:800;line-height:1.35}
+.chests-grid .card{grid-template-columns:78px minmax(0,1fr)}
+@media (max-width:380px){.chests-grid .card{grid-template-columns:64px minmax(0,1fr)}}

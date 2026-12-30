@@ -5061,83 +5061,14 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 }
 
 /* =====================================================================
-   2.21: FAIXA DO CHEFE + PERGAMINHO DE RESULTADO DO PVP
-   Barra grande de HP entre os tabuleiros (PvP, dois chefes) e no
-   topo da batalha (cooperativo/campanha), no estilo da referência:
-   faixa escura, retrato do chefe, nome + habilidade e HP formatado
-   dentro da barra vermelha. Resultado do PvP em pergaminho azul/
-   dourado com linhas de recompensa e total, sem premium/anúncio.
+   2.21: PERGAMINHO DE RESULTADO DO PVP
+   (A faixa grande de HP do chefe da 2.21 foi removida na 2.23:
+   o HP agora é o número formatado embaixo do sprite do chefe em
+   campo, desenhado no canvas em js/render.js. A faixa central
+   voltou a ser só o placar enxuto de corações/minuto do PvP.)
+   Resultado do PvP em pergaminho azul/dourado com linhas de
+   recompensa e total, sem premium/anúncio.
    ===================================================================== */
-#battleScreen.coop-map .pvp-mid{display:flex!important}
-#battleScreen.coop-map .pvp-mid.hidden{display:none!important}
-.pvp-mid.boss-strip{
-  flex-direction:column;align-items:stretch;gap:3px;
-  padding:4px 8px 5px;
-  background:linear-gradient(180deg,#1e293b,#0f172a);
-  border-top:2px solid rgba(255,201,60,.55);
-  border-bottom:2px solid rgba(0,0,0,.55);
-}
-.boss-strip-score{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  min-height:20px;
-}
-.boss-row{
-  display:grid;grid-template-columns:86px 34px minmax(0,1fr);
-  align-items:center;gap:7px;
-}
-.boss-row.hidden{display:none!important}
-.boss-row-label{
-  font-size:11px;font-weight:1000;line-height:1.1;color:#fde68a;
-  text-align:right;text-shadow:0 1px 2px rgba(0,0,0,.7);
-}
-.boss-row-img{
-  width:34px;height:34px;object-fit:contain;
-  filter:drop-shadow(0 3px 3px rgba(0,0,0,.55));
-}
-.boss-row-main{min-width:0;display:flex;flex-direction:column;gap:2px}
-.boss-row-name{
-  font-family:"Baloo 2","Nunito",sans-serif;font-size:13.5px;
-  font-weight:800;line-height:1.1;color:#fff;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis;
-  text-shadow:0 1px 2px rgba(0,0,0,.7);
-}
-.boss-row .boss-track{
-  position:relative;height:16px;margin:0;border-radius:8px;
-  background:rgba(0,0,0,.65);
-  border:1.5px solid rgba(255,255,255,.45);overflow:hidden;
-}
-.boss-row .boss-fill{
-  position:absolute;inset:0;border-radius:8px;
-  background:linear-gradient(180deg,#fda4af,#e11d48 55%,#9f1239);
-  transform-origin:left center;transform:scaleX(1);
-  transition:transform .18s linear;
-}
-.boss-row .boss-hp{
-  position:absolute;inset:0;display:flex;align-items:center;
-  justify-content:center;font-family:"Baloo 2","Nunito",sans-serif;
-  font-size:12.5px;font-weight:800;color:#fff;line-height:1;
-  text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.6);
-}
-.boss-row.low .boss-fill{
-  background:linear-gradient(180deg,#fecdd3,#f43f5e 55%,#be123c);
-  animation:bossPulse .55s infinite alternate;
-}
-.boss-row.resolved{opacity:.62}
-.boss-row.resolved .boss-fill{
-  background:linear-gradient(180deg,#86efac,#16a34a);
-}
-@media (max-width:380px){
-  .boss-row{grid-template-columns:68px 30px minmax(0,1fr);gap:5px}
-  .boss-row-label{font-size:10px}
-  .boss-row-img{width:30px;height:30px}
-  .boss-row-name{font-size:12.5px}
-  .boss-row .boss-track{height:15px}
-}
-@media (prefers-reduced-motion:reduce){
-  .boss-row .boss-fill{transition:none}
-  .boss-row.low .boss-fill{animation:none}
-}
-
 /* Pergaminho de resultado do PvP (só PvP; campanha/cooperativo
    seguem no modal comum). */
 #resultOverlay.pvp-parchment .modal{

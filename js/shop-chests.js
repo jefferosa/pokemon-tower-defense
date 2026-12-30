@@ -28,7 +28,7 @@ var CHESTS=[
   {id:"poke", name:"Poké Baú", art:"🧰", currency:"coins", price:1000, slots:3,  lendarioW:0.001, epicoW:0.10, raroW:0.32, heroChance:0.03, heroRarityW:{comum:75,raro:25}, copyQty:{comum:20,raro:8,epico:2,lendario:1},   coreChance:0.03, coreQty:1, equipChance:0.18, equipBoost:0,   desc:"3 cartas · cópias por carta: comum ×20 · rara ×8 · épica ×2 · 🎒 às vezes · herói 3% · 🔮 núcleo 3%"},
   {id:"grande",name:"Grande Baú",art:"🎁", currency:"gems", price:30,  slots:6,  lendarioW:0.004, epicoW:0.24, raroW:0.40, heroChance:0.12, heroRarityW:{comum:25,raro:65,epico:10}, copyQty:{comum:30,raro:12,epico:3,lendario:1}, coreChance:0.12, coreQty:1, equipChance:0.45, equipBoost:0.5, desc:"6 cartas · 1 épico garantido (Arena 2+) · cópias: comum ×30 · rara ×12 · épica ×3 · 🎒 provável · herói 12% · 🔮 núcleo 12%"},
   {id:"lendario",name:"Baú Lendário",art:"💎", currency:"gems", price:1000, slots:4, lendarioW:0, epicoW:0.35, raroW:0.40, heroChance:0.08, heroRarityW:{comum:20,raro:55,epico:25}, copyQty:{comum:10,raro:5,epico:2,lendario:1}, coreChance:0.20, coreQty:1, equipChance:0.30, equipBoost:1, minArena:2, legendaryChestChance:0.50, desc:"4 cartas · 1 épico garantido · cópias: comum ×10 · rara ×5 · épica ×2 · 🎒 30% · herói 8% · 🔮 núcleo 20%"},
-  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:500,  slots:5, lendarioW:0,  epicoW:0.35, raroW:0.42, heroChance:0.12, heroRarityW:{comum:10,raro:50,epico:37,lendario:3}, copyQty:{comum:12,raro:6,epico:2,lendario:1}, coreChance:0.15, coreQty:1, equipChance:0.35, equipBoost:1, legendaryChestChance:0.30, desc:"5 cartas · 1 épico garantido (Arena 2+) · cópias: comum ×12 · rara ×6 · épica ×2 · 🎒 35% · herói 12% (única chance de herói 👑) · 🔮 núcleo 15%"}
+  {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:500,  slots:5, lendarioW:0,  epicoW:0.35, raroW:0.42, heroChance:0.12, heroRarityW:{comum:10,raro:50,epico:37,lendario:3}, copyQty:{comum:12,raro:6,epico:2,lendario:1}, coreChance:0.15, coreQty:1, equipChance:0.35, equipBoost:1, legendaryChestChance:0.30, desc:"5 cartas · 1 épico garantido (Arena 2+) · cópias: comum ×12 · rara ×6 · épica ×2 · 🎒 35% · herói 12% (👑 = 5 peças) · 🔮 núcleo 15%"}
 ];
 function rollHeroRarity(weights){
   var total=0, r;
@@ -109,6 +109,14 @@ function grantHero(rewards,chest){
   var locked=pool.filter(function(h){return !META.heroes[h.id].unlocked;});
   var h=locked.length&&Math.random()<0.85?pick(locked):pick(pool);
   var st=META.heroes[h.id], isNew=!st.unlocked;
+  /* 2.25: herói lendário bloqueado NÃO desbloqueia no baú —
+     saem 5 peças do quebra-cabeça (100 desbloqueiam). */
+  if(h.rarity==="lendario"&&isNew){
+    var res=grantLegendaryHeroPieces(h,5);
+    rewards.push({kind:"heroPieces",hero:h,qty:5,total:res.total,
+      unlockedNow:res.unlockedNow,rarity:h.rarity});
+    return;
+  }
   var qty=isNew?1:heroCopiesQty(h.rarity);
   st.unlocked=true; if(!isNew)st.copies+=qty;
   rewards.push({kind:"hero",hero:h,qty:qty,isNew:isNew,rarity:h.rarity});
@@ -217,6 +225,14 @@ function openChest(ch){
         '<div class="rqty">×'+formatNumber(rw.qty)+" cópias</div>"+
         '<div class="stats">'+RARITY_LABEL[rw.rarity]+(rw.isNew?" · desbloqueado!":"")+
         (rw.isNew&&rw.rarity==="lendario"?" · já vem no Nv. "+LEGENDARY_START_LEVEL+"!":"")+'</div>';
+    }else if(rw.kind==="heroPieces"){
+      d.innerHTML=(rw.unlockedNow?'<span class="new-tag">NOVO HERÓI!</span>':"")+
+        '<img src="'+imgSrc(rw.hero.dex)+'" alt="'+rw.hero.name+'">'+
+        '<div class="rname">🧩 '+rw.hero.name+'</div>'+
+        '<div class="rqty">+'+rw.qty+' peças · '+rw.total+'/100</div>'+
+        '<div class="stats">'+(rw.unlockedNow
+          ?"Quebra-cabeça completo — herói lendário desbloqueado!"
+          :"Junte 100 peças para desbloquear o herói lendário")+'</div>';
     }else if(rw.kind==="hero"){
       d.innerHTML=(rw.isNew?'<span class="new-tag">NOVO HERÓI!</span>':"")+
         '<img src="'+imgSrc(rw.hero.dex)+'" alt="'+rw.hero.name+'">'+

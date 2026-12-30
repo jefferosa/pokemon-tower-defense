@@ -287,6 +287,8 @@ var CardDetail={
       mainBtn=this.kind==="hero"
         ?(d.hero.rarity==="raro"
           ?'<button class="btn green detail-action" id="detailMainBtn" '+(META.gems<d.hero.price?"disabled":"")+'>Desbloquear · 💎 '+d.hero.price+'</button>'
+          :d.hero.rarity==="lendario"
+          ?'<button class="btn green detail-action" id="detailMainBtn">🧩 Juntar peças no Passe</button>'
           :'<button class="btn green detail-action" id="detailMainBtn">🧰 Ver onde conseguir</button>')
         :!cardArenaUnlocked(this.idx)
           ?'<button class="btn green detail-action" id="detailMainBtn" disabled>🔒 Libera na Arena '+
@@ -335,6 +337,33 @@ var CardDetail={
     if(this.kind==="species"&&isPhoenixSpecies(this.idx))body+='<p>'+phoenixText()+'</p>';
     return expandBoxHTML("✨ Habilidade completa · "+d.ability,body,true);
   },
+  heroPuzzleHTML:function(d){
+    if(this.kind!=="hero"||d.hero.rarity!=="lendario")return "";
+    var prog=heroPiecesProgress(d.hero);
+    var src=imgSrc(d.hero.dex);
+    var cells="";
+    for(var i=0;i<100;i++){
+      var col=i%10,row=Math.floor(i/10);
+      var filled=i<prog.pieces;
+      cells+='<span class="hero-puzzle-cell'+(filled?" filled":"")+
+        '" style="background-image:url('+src+');'+
+        'background-position:'+(col*100/9)+'% '+(row*100/9)+'%"></span>';
+    }
+    return '<section class="hero-puzzle" aria-label="Quebra-cabeça de '+
+      d.hero.name+': '+prog.pieces+' de 100 peças">'+
+      '<div class="hero-puzzle-head"><b>🧩 Quebra-cabeça do '+d.hero.name+'</b>'+
+      '<span>'+prog.pieces+'/100 peças</span></div>'+
+      '<div class="hero-puzzle-grid">'+cells+'</div>'+
+      '<div class="level-track hero-puzzle-track"><div class="level-fill" style="width:'+
+      prog.pieces+'%"></div></div>'+
+      '<p>'+(prog.unlocked
+        ?"✓ Herói desbloqueado! Peças novas vão para o banco ("+prog.bank+
+         "/20) e a cada 20 viram 1 cópia para subir o nível."
+        :"Junte <b>100 peças</b> para desbloquear. Passe de Batalha: <b>+15/mês</b> "+
+         "(3 nos níveis 5, 10, 15, 20 e 25) · Arena 10: <b>+20</b> · "+
+         "Baú Mestre: <b>+5</b> quando sai herói lendário.")+
+      '</p></section>';
+  },
   cardTabHTML:function(d){
     var st=d.state;
     var pct=st.level>=COLLECTION_MAX?100:Math.min(100,st.copies/d.need*100);
@@ -358,6 +387,7 @@ var CardDetail={
           '<span>'+(st.level>=COLLECTION_MAX?"Nível máximo ⭐ (15)":formatNumber(st.copies)+"/"+formatNumber(d.need)+" cópias para o Nv. "+(st.level+1))+'</span></div>'+
         '</div>'+
       '</div>'+
+      this.heroPuzzleHTML(d)+
       this.statTilesHTML(d)+
       this.abilityBoxHTML(d)+
       (this.kind==="hero"
@@ -846,6 +876,7 @@ var CardDetail={
         toggleDeck(self.idx);
       }else{
         if(!d.state.unlocked){
+          if(d.hero.rarity==="lendario"){self.close();showTab("pass");return;}
           if(d.hero.rarity!=="raro"){self.close();showTab("chests");return;}
           if(META.gems<d.hero.price)return;
           META.gems-=d.hero.price; d.state.unlocked=true;

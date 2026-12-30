@@ -42,6 +42,7 @@ function adminApply(){
   HEROES.forEach(function(h){
     var st=META.heroes[h.id];
     st.unlocked=true;st.level=COLLECTION_MAX;st.copies=Math.max(st.copies,999);
+    if(h.rarity==="lendario")st.pieces=100;
     st.skills=botHeroSkills(h,COLLECTION_MAX);
   });
   unlockedUpTo=PHASES.length-1;

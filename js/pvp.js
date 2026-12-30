@@ -3844,7 +3844,7 @@ var PVP={
     /* Pergaminho de recompensa (2.21): linhas com ícones e total,
        como na referência, sem premium/anúncio. */
     var overlay=$("resultOverlay");
-    overlay.classList.add("pvp-parchment");
+    overlay.classList.add("pvp-parchment","result-parchment");
     overlay.classList.toggle("lose",!won);
     var signed=function(v){return (v>0?"+":"")+v;};
     var line=function(icon,label,vals){

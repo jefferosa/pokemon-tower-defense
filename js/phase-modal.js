@@ -339,12 +339,15 @@ var PhaseModal={
       desc=p.desc;
       bossImg=imgSrc(p.bossDex); bossAlt="Chefão final: "+p.boss;
       var typeNames=p.types.map(function(t){return TYPES[t].icon+" "+TYPES[t].label;}).join(" · ");
-      var rewardCoins=600+this.phase*300+(clearedPhases[this.phase]?0:1000);
-      var rewardGems=clearedPhases[this.phase]?0:2+Math.floor(this.phase/2);
-      var rewardCore=!clearedPhases[this.phase]&&this.phase>=3?1:0;
+      var crw=campaignRewards(this.phase,!clearedPhases[this.phase]);
       chips=["🌊 "+p.waves+" ondas","👑 Chefão final: "+p.boss,
-        "🎁 Recompensa: 🪙 "+formatNumber(rewardCoins)+(rewardGems?" + 💎 "+rewardGems:"")+(rewardCore?" + 🔮 núcleo aleatório":""),
+        "🎁 Recompensa: 🪙 "+formatNumber(crw.coins)+
+          (crw.gems?" + 💎 "+crw.gems:"")+
+          (crw.coreQty?" + 🔮 núcleo ×"+crw.coreQty:"")+
+          (crw.coreChoiceQty?" + 🎁 escolha de núcleo ×"+crw.coreChoiceQty:""),
         clearedPhases[this.phase]?"✓ Fase vencida · "+starTxt:"⭐ "+starTxt];
+      if(p.modifier)chips.splice(2,0,p.modifier+
+        " · 💪 dificuldade "+(this.phase+1)+"/"+PHASES.length);
     }
     var deckValid=META.deck.length>=5;
     var startBtn=locked

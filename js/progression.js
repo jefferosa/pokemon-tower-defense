@@ -393,8 +393,122 @@ function equipmentLabel(it){
   return it?it.icon+" "+it.name+" Nv. "+it.level:"—";
 }
 
+/* ================= HERÓI LENDÁRIO POR PEÇAS (2.25) =================
+   Pedido de Jefferson (30/12/2026): herói lendário ficou difícil
+   de pegar — desbloquear exige 100 peças de quebra-cabeça dele
+   (grade 10×10 com a imagem, na tela do herói). O Passe dá 15
+   peças do herói lendário em destaque no mês (3 nos níveis
+   5/10/15/20/25, dentro da faixa de 10–20 pedida); fontes
+   pontuais: Arena 10 = 20 peças (uma vez) e Baú Mestre, quando
+   sai herói lendário, = 5 peças. Nenhuma fonte desbloqueia direto.
+   Quem já tinha o Dragonite mantém desbloqueado (puzzle 100/100).
+   Depois do desbloqueio, cópia de herói continua servindo para
+   subir nível como sempre; peça nova vai para um banco e a cada
+   20 peças vira 1 cópia (o resto fica guardado). */
+var LEGENDARY_HERO_PIECES_REQUIRED=100;
+var LEGENDARY_HERO_PIECES_PER_COPY=20;
+function legendaryHeroes(){
+  return HEROES.filter(function(h){return h.rarity==="lendario";});
+}
+function featuredLegendaryHero(monthKey){
+  var pool=legendaryHeroes();
+  if(!pool.length)return HEROES[HEROES.length-1];
+  var key=monthKey||localMonthKey();
+  return pool[seedFromString("pass-hero:"+key)%pool.length];
+}
+function ensureHeroPieces(hero){
+  if(!hero||hero.rarity!=="lendario")return 0;
+  if(!META.heroes[hero.id])
+    META.heroes[hero.id]={unlocked:false,level:1,copies:0,talents:{},skills:{}};
+  var st=META.heroes[hero.id];
+  if(st.pieces===undefined||st.pieces===null){
+    if(st.unlocked)st.pieces=LEGENDARY_HERO_PIECES_REQUIRED;
+    else if((st.copies|0)>0){
+      /* Save antigo bloqueado com cópias: cada cópia vira 10 peças. */
+      st.pieces=Math.min(LEGENDARY_HERO_PIECES_REQUIRED,(st.copies|0)*10);
+      st.copies=0;
+    }else st.pieces=0;
+  }
+  st.pieces=Math.max(0,Math.min(LEGENDARY_HERO_PIECES_REQUIRED,st.pieces|0));
+  st.pieceBank=Math.max(0,Math.min(LEGENDARY_HERO_PIECES_PER_COPY-1,st.pieceBank|0));
+  if(st.pieces>=LEGENDARY_HERO_PIECES_REQUIRED)st.unlocked=true;
+  if(st.unlocked)st.pieces=LEGENDARY_HERO_PIECES_REQUIRED;
+  return st.pieces;
+}
+function ensureAllHeroPieces(){
+  HEROES.forEach(ensureHeroPieces);
+}
+function heroPiecesProgress(hero){
+  if(!hero||hero.rarity!=="lendario")return null;
+  var st=META.heroes[hero.id];
+  return {pieces:ensureHeroPieces(hero),
+    required:LEGENDARY_HERO_PIECES_REQUIRED,
+    unlocked:!!st.unlocked,bank:st.pieceBank|0};
+}
+function grantLegendaryHeroPieces(hero,qty){
+  qty=Math.max(0,qty|0);
+  ensureHeroPieces(hero);
+  var st=META.heroes[hero.id];
+  var res={hero:hero,qty:qty,total:st.pieces,unlockedNow:false,
+    copies:0,bank:st.pieceBank|0};
+  if(!qty)return res;
+  if(!st.unlocked){
+    var before=st.pieces;
+    st.pieces=Math.min(LEGENDARY_HERO_PIECES_REQUIRED,before+qty);
+    res.total=st.pieces;
+    if(st.pieces>=LEGENDARY_HERO_PIECES_REQUIRED){
+      st.unlocked=true;res.unlockedNow=true;
+      var excess=before+qty-LEGENDARY_HERO_PIECES_REQUIRED;
+      if(excess>0){
+        var bank=(st.pieceBank|0)+excess;
+        res.copies=Math.floor(bank/LEGENDARY_HERO_PIECES_PER_COPY);
+        st.copies+=res.copies;
+        st.pieceBank=bank%LEGENDARY_HERO_PIECES_PER_COPY;
+      }
+    }
+    res.bank=st.pieceBank|0;
+    return res;
+  }
+  var totalBank=(st.pieceBank|0)+qty;
+  res.copies=Math.floor(totalBank/LEGENDARY_HERO_PIECES_PER_COPY);
+  st.copies+=res.copies;
+  st.pieceBank=totalBank%LEGENDARY_HERO_PIECES_PER_COPY;
+  res.bank=st.pieceBank;res.total=LEGENDARY_HERO_PIECES_REQUIRED;
+  return res;
+}
+function legendaryHeroPiecesGrantText(res){
+  var h=res.hero;
+  if(res.unlockedNow)
+    return "🧩 "+h.name+" completou as 100 peças e foi desbloqueado!"+
+      (res.copies?" +"+res.copies+" cópia(s) do excedente.":"");
+  if(res.total>=LEGENDARY_HERO_PIECES_REQUIRED)
+    return "🧩 +"+res.qty+" peças de "+h.name+
+      (res.copies?" viraram +"+res.copies+" cópia(s)":"")+
+      " (banco: "+res.bank+"/"+LEGENDARY_HERO_PIECES_PER_COPY+
+      " p/ próxima cópia)";
+  return "🧩 +"+res.qty+" peças de "+h.name+" ("+res.total+"/"+
+    LEGENDARY_HERO_PIECES_REQUIRED+")";
+}
+/* Cópia de herói lendário bloqueado NÃO desbloqueia mais direto:
+   vira 10 peças. Desbloqueado, cópia segue para subir nível. */
+function grantHeroReward(hero,qty){
+  qty=Math.max(1,qty|0||1);
+  var st=META.heroes[hero.id];
+  if(hero.rarity==="lendario"&&!st.unlocked)
+    return legendaryHeroPiecesGrantText(
+      grantLegendaryHeroPieces(hero,qty*10));
+  if(!st.unlocked){
+    st.unlocked=true;
+    return heroRarity(hero).icon+" "+heroRarityText(hero)+" "+
+      hero.name+" desbloqueado!";
+  }
+  st.copies+=qty;
+  return heroRarity(hero).icon+" "+hero.name+" ×"+qty+" cópias";
+}
+
 /* ================= RECOMPENSAS GENÉRICAS =================
-   kind: coins|gems|core|coreChoice|card|heroCopies|equipment|forge|chest
+   kind: coins|gems|core|coreChoice|card|cardSpecific|heroCopies|
+   heroPieces|equipment|forge|chest|legendaryChest
    Retorna texto curto do que foi entregue. */
 function rewardText(rw){
   if(!rw)return "";
@@ -405,7 +519,11 @@ function rewardText(rw){
     case "coreChoice":return "🎁 "+rw.qty+" Baú"+(rw.qty>1?"s":"")+" de escolha de núcleo";
     case "shards":return "🎁 "+rw.qty+" Baú"+(rw.qty>1?"s":"")+" de escolha de núcleo";
     case "card":return "🎴 "+formatNumber(rw.qty)+" cópias ("+RARITY_LABEL[rw.rarity||"comum"]+")";
-    case "cardSpecific":return "👑 "+SPECIES[rw.idx].names[0]+" ×"+rw.qty+" (carta lendária — já vem no Nv. "+LEGENDARY_START_LEVEL+"!)";
+    case "cardSpecific":return "👑 "+SPECIES[rw.idx].names[0]+" ×"+(rw.qty||1);
+    case "heroPieces":{
+      var ph=rw.heroId?heroById(rw.heroId):featuredLegendaryHero();
+      return "🧩 "+rw.qty+" peças de "+ph.name;
+    }
     case "heroCopies":return (rw.rarity?heroRarity({rarity:rw.rarity}).icon+" ":"⭐ ")+rw.qty+" cópias de herói"+(rw.rarity?" "+RARITY_LABEL[rw.rarity].toLowerCase():"");
     case "equipment":return "🎒 Item de herói"+
       (rw.slot?" · "+EQUIP_SLOTS[rw.slot].label:"");
@@ -471,15 +589,18 @@ function grantReward(rw){
       (rewards[0].isNew?(rewards[0].rarity==="lendario"
         ?" (NOVO! Já vem no Nv. "+LEGENDARY_START_LEVEL+"!)":" (NOVO!)"):"");
   }
+  if(rw.kind==="heroPieces"){
+    var ph2=rw.heroId?heroById(rw.heroId):featuredLegendaryHero();
+    return legendaryHeroPiecesGrantText(
+      grantLegendaryHeroPieces(ph2,rw.qty));
+  }
   if(rw.kind==="heroCopies"){
     var pool=rw.heroId?[heroById(rw.heroId)]
       :HEROES.filter(function(x){return !rw.rarity||x.rarity===rw.rarity;});
     if(!pool.length)pool=HEROES.slice();
     var lockedPool=pool.filter(function(x){return !META.heroes[x.id].unlocked;});
     var h=lockedPool.length?pick(lockedPool):pick(pool);
-    var st=META.heroes[h.id];
-    if(!st.unlocked){st.unlocked=true;return heroRarity(h).icon+" "+heroRarityText(h)+" "+h.name+" desbloqueado!";}
-    st.copies+=rw.qty;return heroRarity(h).icon+" "+h.name+" ×"+rw.qty+" cópias";
+    return grantHeroReward(h,rw.qty);
   }
   if(rw.kind==="forge"){
     grantForgeMaterial(rw.qty);
@@ -544,6 +665,64 @@ function grantReward(rw){
 function grantRewards(list){
   return (list||[]).map(grantReward).filter(Boolean);
 }
+/* Rótulo curto p/ trilha do passe e linhas de resultado: ícone +
+   quantidade + nome curto, sem frase longa quebrando linha a linha. */
+function rewardShortText(rw){
+  if(!rw)return "";
+  switch(rw.kind){
+    case "coins":return "🪙 "+formatNumber(rw.qty);
+    case "gems":return "💎 "+rw.qty;
+    case "core":return "🔮 Núcleo ×"+rw.qty;
+    case "coreChoice":case "shards":return "🎁 Escolha de núcleo ×"+rw.qty;
+    case "card":return rewardIcon(rw)+" Carta "+
+      {comum:"comum",raro:"rara",epico:"épica",lendario:"lendária"}[rw.rarity||"comum"]+
+      " ×"+formatNumber(rw.qty);
+    case "cardSpecific":return "👑 "+SPECIES[rw.idx].names[0]+" ×"+(rw.qty||1);
+    case "heroPieces":{
+      var ph=rw.heroId?heroById(rw.heroId):featuredLegendaryHero();
+      return "🧩 "+ph.name+" ×"+rw.qty;
+    }
+    case "heroCopies":return rewardIcon(rw)+" Herói "+(rw.rarity?RARITY_LABEL[rw.rarity].toLowerCase():"")+" ×"+rw.qty;
+    case "equipment":return "🎒 Item "+(rw.rarity?RARITY_LABEL[rw.rarity].toLowerCase():"de herói");
+    case "forge":return "🔨 Forja ×"+rw.qty;
+    case "chest":return rewardIcon(rw)+" "+(rw.name||"Baú");
+    case "legendaryChest":return "👑 Carta lendária";
+    default:return rewardText(rw);
+  }
+}
+/* Pergaminho de resultado compartilhado (2.25): cooperativo e
+   campanha usam o mesmo visual azul/dourado do PvP — linhas com
+   ícone/rótulo/valor e total, sem parede de texto. */
+function resultRewardLinesHTML(lines,totalLines,title){
+  var esc=function(t){return String(t==null?"":t).replace(/[&<>"]/g,
+    function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
+  return '<div class="pvp-reward-scroll result-reward-scroll">'+
+    '<h3>'+esc(title||"Recompensas")+'</h3>'+
+    (lines||[]).map(function(l){
+      return '<div class="pvp-reward-line"><span class="pr-icon">'+esc(l.icon)+
+        '</span><span class="pr-label">'+esc(l.label)+'</span>'+
+        '<span class="pr-vals">'+esc(l.value)+'</span></div>';
+    }).join("")+
+    (totalLines&&totalLines.length
+      ?'<div class="pvp-reward-total"><b>TOTAL</b>'+
+       totalLines.map(function(t){return "<span>"+esc(t)+"</span>";}).join("")+
+       "</div>":"")+
+    "</div>";
+}
+/* Recompensa da campanha num lugar só (batalha + modal da fase).
+   Fases 1–8 mantêm os valores antigos; as novas (2.25) sobem
+   devagar, sem farm de gema/núcleo repetindo fase. */
+function campaignRewards(phaseIdx,firstClear){
+  var idx=Math.max(0,phaseIdx|0);
+  var coins=idx<8?600+idx*300:2700+(idx-7)*220;
+  if(firstClear)coins+=idx<8?1000:1000+(idx-7)*120;
+  return {
+    coins:coins,
+    gems:firstClear?Math.min(12,2+Math.floor(idx/2)):0,
+    coreQty:firstClear&&idx>=3?(idx>=15?2:1):0,
+    coreChoiceQty:firstClear&&idx>=PHASES.length-1?2:0
+  };
+}
 
 /* ===== PRÊMIOS VISUAIS + MODAL DE INFORMAÇÕES =====
    Usado pelo Passe, pela Trilha de Troféus e pela Carreira:
@@ -562,6 +741,7 @@ function rewardIcon(rw){
     case "equipment":return "🎒";
     case "forge":return "🔨";
     case "chest":return rw.chestId==="mestre"?"👑":rw.chestId==="grande"?"🎁":"🧰";
+    case "heroPieces":return "🧩";
     case "heroCopies":return rw.rarity?heroRarity({rarity:rw.rarity}).icon:"⭐";
     case "card":return rw.rarity==="lendario"?"👑":rw.rarity==="epico"?"🔮":
       rw.rarity==="raro"?"💠":"🎴";
@@ -570,7 +750,7 @@ function rewardIcon(rw){
 }
 function rewardRarityClass(rw){
   if(!rw)return "comum";
-  if(rw.kind==="legendaryChest"||rw.kind==="cardSpecific")return "lendario";
+  if(rw.kind==="legendaryChest"||rw.kind==="cardSpecific"||rw.kind==="heroPieces")return "lendario";
   if(rw.kind==="chest")return rw.chestId==="mestre"?"lendario":
     rw.chestId==="grande"?"epico":"raro";
   if(rw.kind==="gems"||rw.kind==="forge")return "raro";
@@ -589,7 +769,16 @@ function rewardDescription(rw){
       " liberada na sua arena, para subir o nível de coleção dela.";
     case "cardSpecific":return SPECIES[rw.idx].names[0]+", carta lendária que já vem no nível de coleção "+
       LEGENDARY_START_LEVEL+" ao ser adquirida.";
-    case "heroCopies":return "Cópias de herói"+(rw.rarity?" "+RARITY_LABEL[rw.rarity].toLowerCase():"")+
+    case "heroPieces":{
+      var ph3=rw.heroId?heroById(rw.heroId):featuredLegendaryHero();
+      var prog=heroPiecesProgress(ph3);
+      return "Peças do quebra-cabeça de "+ph3.name+": juntando 100, o herói lendário desbloqueia. "+
+        "Você tem "+prog.pieces+"/100"+(prog.unlocked?
+          " (já desbloqueado — peça nova vira cópia a cada 20).":".");
+    }
+    case "heroCopies":return rw.rarity==="lendario"
+      ?"Herói lendário bloqueado não desbloqueia direto: cada cópia vira 10 peças do quebra-cabeça (100 desbloqueiam). Já desbloqueado, a cópia sobe o nível."
+      :"Cópias de herói"+(rw.rarity?" "+RARITY_LABEL[rw.rarity].toLowerCase():"")+
       " para desbloquear ou subir o nível do herói.";
     case "equipment":return "Item de herói"+(rw.slot?" ("+EQUIP_SLOTS[rw.slot].label+")":"")+
       ". Equipe e melhore em Menu → Itens do herói.";
@@ -605,6 +794,7 @@ function rewardDescription(rw){
 function rewardIsBig(rw){
   return !!rw&&(["legendaryChest","cardSpecific","equipment","forge","core","coreChoice","shards"].indexOf(rw.kind)>=0||
     (rw.kind==="chest"&&rw.chestId!=="poke")||
+    rw.kind==="heroPieces"||
     (rw.kind==="heroCopies"&&(rw.rarity==="epico"||rw.rarity==="lendario"))||
     (rw.kind==="gems"&&rw.qty>=15));
 }
@@ -800,33 +990,54 @@ function passLevelFromXp(xp){
     need:level>=PASS_MAX_LEVEL?0:passXpForLevel(level+1)};
 }
 function passRewardsForMonth(monthKey){
+  /* 2.25 (Jefferson): passe ENXUTO — UM prêmio claro por nível,
+     sem empilhar moeda+gema+item+forja no mesmo nível. No último
+     nível vai SÓ uma cópia de carta lendária (Charizard Lendário).
+     Peças do herói lendário em destaque: 3 nos níveis 5/10/15/20/25
+     = 15 peças por passe (faixa pedida: 10–20). Nível já resgatado
+     continua resgatado; o não resgatado passa a valer esta tabela. */
   var rng=seededRng(seedFromString("pass-rewards:"+monthKey));
   var slots=Object.keys(EQUIP_SLOTS);
+  var hero=featuredLegendaryHero(monthKey);
+  var equip=function(level,rarity){
+    return {kind:"equipment",rarity:rarity,
+      slot:slots[Math.floor(rng()*slots.length)],seedHint:level};
+  };
+  var table={
+    1:{kind:"coins",qty:1200},
+    2:{kind:"forge",qty:20},
+    3:{kind:"card",rarity:"comum",qty:30},
+    4:{kind:"gems",qty:5},
+    5:{kind:"heroPieces",heroId:hero.id,qty:3},
+    6:{kind:"coins",qty:2000},
+    7:{kind:"heroCopies",rarity:"raro",qty:1},
+    8:{kind:"forge",qty:30},
+    9:{kind:"card",rarity:"raro",qty:25},
+    10:{kind:"heroPieces",heroId:hero.id,qty:3},
+    11:{kind:"coins",qty:3000},
+    12:{kind:"coreChoice",qty:1},
+    13:equip(13,"raro"),
+    14:{kind:"heroCopies",rarity:"epico",qty:1},
+    15:{kind:"heroPieces",heroId:hero.id,qty:3},
+    16:{kind:"gems",qty:10},
+    17:{kind:"card",rarity:"epico",qty:12},
+    18:{kind:"forge",qty:50},
+    19:{kind:"coins",qty:5000},
+    20:{kind:"heroPieces",heroId:hero.id,qty:3},
+    21:{kind:"core",qty:1},
+    22:equip(22,"epico"),
+    23:{kind:"card",rarity:"raro",qty:40},
+    24:{kind:"gems",qty:15},
+    25:{kind:"heroPieces",heroId:hero.id,qty:3},
+    26:{kind:"forge",qty:80},
+    27:{kind:"coreChoice",qty:2},
+    28:{kind:"chest",chestId:"grande",name:"Grande Baú"},
+    29:{kind:"coins",qty:8000},
+    30:{kind:"cardSpecific",idx:legendaryCharizardIdx(),qty:1}
+  };
   var out=[];
-  for(var level=1;level<=PASS_MAX_LEVEL;level++){
-    var rw;
-    if(level===30)rw=[{kind:"heroCopies",rarity:"lendario",qty:1},
-      {kind:"cardSpecific",idx:legendaryCharizardIdx(),qty:1},
-      {kind:"equipment",rarity:"lendario",slot:slots[Math.floor(rng()*3)],seedHint:level},
-      {kind:"gems",qty:30},{kind:"coreChoice",qty:3}];
-    else if(level===14)rw=[{kind:"heroCopies",rarity:"epico",qty:1},{kind:"coins",qty:10000}];
-    else if(level===7)rw=[{kind:"heroCopies",rarity:"raro",qty:2},{kind:"coins",qty:5000}];
-    else if(level===25)rw=[{kind:"equipment",rarity:"epico",slot:slots[Math.floor(rng()*3)],seedHint:level},
-      {kind:"coreChoice",qty:2}];
-    else if(level===20)rw=[{kind:"core",qty:2},{kind:"gems",qty:15}];
-    else if(level===15)rw=[{kind:"gems",qty:20},{kind:"equipment",rarity:"raro",slot:slots[Math.floor(rng()*3)],seedHint:level}];
-    else if(level===10)rw=[{kind:"equipment",rarity:"raro",slot:slots[Math.floor(rng()*3)],seedHint:level},
-      {kind:"coins",qty:8000}];
-    else if(level%5===0)rw=[{kind:"chest",chestId:level>=20?"mestre":"grande",
-      name:level>=20?"Baú Mestre":"Grande Baú"}];
-    else if(level%4===0)rw=[{kind:"gems",qty:4+Math.floor(rng()*5)}];
-    else if(level%3===0)rw=[{kind:"card",rarity:level>=18?"epico":"raro",
-      qty:level>=18?30+Math.floor(rng()*3)*10:120+Math.floor(rng()*5)*20}];
-    else if(level%7===0)rw=[{kind:"heroCopies",rarity:"raro",qty:2}];
-    else rw=[{kind:"coins",qty:1000+level*250+Math.floor(rng()*10)*100}];
-    if(level%3===0)rw.push({kind:"forge",qty:20+level*2});
-    out.push({level:level,rewards:rw});
-  }
+  for(var level=1;level<=PASS_MAX_LEVEL;level++)
+    out.push({level:level,rewards:[table[level]]});
   return out;
 }
 function ensurePass(now){
@@ -898,15 +1109,14 @@ function arenaReward(arenaN){
      seedHint:arenaN},
     {kind:"forge",qty:25+arenaN*10}
   ];
-  /* Herói por arena: raro na 3, épico na 6 e lendário só na 10. */
+  /* Herói por arena: raro na 3, épico na 6. Na 10, 20 peças do
+     herói lendário em destaque (2.25: 100 peças desbloqueiam,
+     nenhuma fonte entrega o herói direto). Carta lendária NÃO é
+     recompensa por subir de arena. */
   if(arenaN===3)rw.push({kind:"heroCopies",rarity:"raro",qty:1});
   if(arenaN===6)rw.push({kind:"heroCopies",rarity:"epico",qty:1});
-  if(arenaN===10){
-    /* Só o HERÓI lendário: carta lendária NÃO é recompensa por
-       subir de arena — ela se adquire por sorte em baú ou compra
-       cara na loja, a partir da arena em que libera. */
-    rw.push({kind:"heroCopies",rarity:"lendario",qty:1});
-  }
+  if(arenaN===10)
+    rw.push({kind:"heroPieces",heroId:featuredLegendaryHero().id,qty:20});
   return rw;
 }
 function ensureArenaRewards(){
@@ -968,6 +1178,7 @@ function claimArenaReward(arenaN){
 }
 
 function ensureProgression(now){
+  ensureAllHeroPieces();
   ensureEquipment();ensureMissions(now);ensurePass(now);ensureArenaRewards();
   if(window.ensureTrophyRoad)ensureTrophyRoad();
   if(window.ensureCareer)ensureCareer();
@@ -1045,26 +1256,34 @@ function renderPass(){
   var pass=META.battlePass, theme=passTheme(pass.month);
   var info=passLevelFromXp(pass.xp);
   var pct=info.level>=PASS_MAX_LEVEL?100:Math.round(info.into/info.need*100);
-  var adm=window.ADMIN&&ADMIN.enabled;
   var hue=seedFromString("pass-hue:"+pass.month)%360;
+  var hero=featuredLegendaryHero(pass.month);
+  var prog=heroPiecesProgress(hero);
+  /* 2.25: trilha legível — nó do nível à esquerda e UM prêmio
+     ocupando o resto da largura (antes o prêmio ficava espremido
+     em meia tela e o texto quebrava linha a linha). */
   var rows=passRewardsForMonth(pass.month).map(function(entry){
     var unlocked=info.level>=entry.level;
     var claimed=pass.claimed.indexOf(entry.level)>=0;
-    var big=entry.rewards.some(rewardIsBig)||entry.level===PASS_MAX_LEVEL;
     var main=entry.rewards[0];
-    return '<div class="pass-track-row'+(entry.level%2?" left":" right")+
+    var big=rewardIsBig(main)||entry.level===PASS_MAX_LEVEL;
+    return '<div class="pass-track-row'+
       (claimed?" claimed":unlocked?" done":" locked")+(big?" big":"")+
       (entry.level===info.level+1?" next":"")+'"'+
       (entry.level===Math.max(1,info.level)?' id="passCurrentLevel"':"")+'>'+
-      '<button type="button" class="pass-prize r-'+rewardRarityClass(main)+'" data-pass-prize="'+entry.level+'"'+
-      ' aria-label="Informações do prêmio do nível '+entry.level+' do passe">'+
+      '<span class="pass-node'+(unlocked?" unlocked":"")+
+        (entry.level===PASS_MAX_LEVEL?" final":"")+'"><span>'+entry.level+'</span></span>'+
+      '<button type="button" class="pass-prize r-'+rewardRarityClass(main)+
+      '" data-pass-prize="'+entry.level+'"'+
+      ' aria-label="Informações do prêmio do nível '+entry.level+' do passe: '+
+      rewardShortText(main)+'">'+
       '<span class="pass-prize-icon">'+rewardIcon(main)+'</span>'+
-      '<span class="pass-prize-text"><b>'+entry.rewards.map(rewardText).join(" + ")+'</b>'+
+      '<span class="pass-prize-text"><b>'+rewardShortText(main)+'</b>'+
       '<span>'+(claimed?"✓ Resgatado":unlocked?"Liberado — toque para resgatar":"🔒 Nível "+entry.level)+'</span></span>'+
-      (claimed?'<span class="pass-prize-check">✓</span>':unlocked?'<span class="pass-prize-check ready">!</span>':"")+
-      '</button>'+
-      '<span class="pass-node'+(unlocked?" unlocked":"")+(entry.level===PASS_MAX_LEVEL?" final":"")+'"><span>'+entry.level+'</span></span>'+
-      '<span class="pass-track-side">'+(big?"⭐ Prêmio grande":"")+'</span></div>';
+      (big?'<span class="pass-prize-big" aria-hidden="true">⭐</span>':"")+
+      (claimed?'<span class="pass-prize-check">✓</span>'
+        :unlocked?'<span class="pass-prize-check ready">!</span>':"")+
+      '</button></div>';
   }).join("");
   el.innerHTML=
     (pass.notice?'<p class="prog-note pass-notice">'+pass.notice+'</p>':"")+
@@ -1072,14 +1291,23 @@ function renderPass(){
     '<span class="pass-theme-icon">'+theme.icon+'</span><div class="pass-hero-main">'+
     '<span class="pass-hero-kicker">🎟️ Passe de Batalha · grátis, jogando</span>'+
     '<h2>Passe de '+passMonthLabel(pass.month)+'</h2>'+
-    '<p>Tema: <b>'+theme.name+'</b> · recompensas mudam todo mês</p>'+
+    '<p>Tema: <b>'+theme.name+'</b> · um prêmio por nível</p>'+
     '<span class="pass-time-left">'+passTimeRemainingText()+'</span></div></div>'+
+    '<div class="pass-featured-hero">'+
+      '<img src="'+imgSrc(hero.dex)+'" alt="">'+
+      '<div class="pass-featured-main"><b>🧩 Herói lendário do passe: '+hero.name+'</b>'+
+      '<span>'+(prog.unlocked
+        ?"✓ Desbloqueado · peças novas viram cópia a cada 20 (banco "+prog.bank+"/20)"
+        :prog.pieces+"/100 peças · este passe dá 15 (3 nos níveis 5, 10, 15, 20 e 25)")+
+      '</span>'+
+      '<span class="mission-track"><span class="mission-fill" style="width:'+
+      prog.pieces+'%"></span></span></div></div>'+
     '<div class="pass-progress"><div class="pass-progress-head"><b>Nível '+info.level+'/'+PASS_MAX_LEVEL+'</b>'+
     '<span>'+(info.level>=PASS_MAX_LEVEL?"⭐ Passe completo!":
       info.into+"/"+info.need+" XP p/ nível "+(info.level+1))+'</span></div>'+
     '<span class="mission-track"><span class="mission-fill" style="width:'+pct+'%"></span></span></div>'+
-    '<p class="prog-note">A trilha desce <b>de cima pra baixo</b>: nível 1 no topo, 30 embaixo. '+
-    'Toque num prêmio para ver as informações e resgatar. XP vem das <b>missões</b> (principal) e um pouco de cada partida. '+
+    '<p class="prog-note">Toque num prêmio para ver e resgatar. XP vem das <b>missões</b> e um pouco de cada partida. '+
+    'No <b>nível 30</b> vai só <b>👑 Charizard Lendário ×1</b>. '+
     'Na virada do mês, o liberado não resgatado é <b>coletado automaticamente</b>.</p>'+
     '<div class="pass-track" aria-label="Trilha de prêmios do passe, do nível 1 ao 30">'+rows+'</div>';
   el.querySelectorAll("[data-pass-prize]").forEach(function(b){

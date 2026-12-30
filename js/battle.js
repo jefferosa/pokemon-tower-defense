@@ -469,7 +469,9 @@ function startWave(){
   if(G.wave>=p.waves)return;
   G.wave++; G.waveActive=true; G.spawnTimer=0;
   var isBossWave = G.wave===p.waves;
-  var count = isBossWave ? 6+G.wave : 7+G.wave*2;
+  /* 2.25: fases novas trazem countMul/speedMul/miniCount/bossMul;
+     fases antigas usam 1 (comportamento idêntico ao de antes). */
+  var count = Math.round((isBossWave ? 6+G.wave : 7+G.wave*2)*(p.countMul||1));
   /* HP do comum por onda em degraus (2.20): suave nas ondas
      1–2, acelera da 3 e mais da 6, vezes o multiplicador da
      fase — sem o crescimento linear antigo. */
@@ -481,22 +483,33 @@ function startWave(){
     if(G.wave>=3 && roll<0.22) kind="fast";
     else if(G.wave>=4 && roll>0.82) kind="tank";
     var type=pick(p.types);
-    G.spawnQueue.push(makeEnemySpec(type,pick(ENEMIES[type]),kind,baseHp));
+    var spec=makeEnemySpec(type,pick(ENEMIES[type]),kind,baseHp);
+    spec.speed*=p.speedMul||1;
+    G.spawnQueue.push(spec);
   }
   /* Mini-chefe nas ondas normais (2.03), junto dos monstros:
      bem mais HP que o comum, habilidade própria, não é o chefe
-     da fase. Um por onda a partir da onda 4. */
-  if(G.wave>=4&&typeof coopMinibossSpec==="function"){
-    var mini=coopMinibossSpec(G.phase*7+G.wave,
-      ENEMY_HP_MUL.miniboss+G.phase*0.7,baseHp,1,
-      campaignManaProgress(G.phase,G.wave));
-    G.spawnQueue.splice(Math.floor(G.spawnQueue.length/2),0,mini);
+     da fase. Um por onda a partir da onda 4; fases novas (2.25)
+     sobem para 2–3 nas ondas finais (miniCount/miniFrom). O fator
+     de HP tem teto para não explodir nas fases 20+. */
+  if(G.wave>=(p.miniFrom||4)&&typeof coopMinibossSpec==="function"){
+    var miniN=isBossWave?1:Math.max(1,p.miniCount||1);
+    for(var mi=0;mi<miniN;mi++){
+      var mini=coopMinibossSpec(G.phase*7+G.wave+mi*3,
+        ENEMY_HP_MUL.miniboss+(G.phase<8?G.phase*0.7:4.9+Math.min(G.phase-8,8)*0.15),baseHp,
+        p.speedMul||1,campaignManaProgress(G.phase,G.wave));
+      var pos=Math.floor(G.spawnQueue.length*(mi+1)/(miniN+1));
+      G.spawnQueue.splice(pos,0,mini);
+    }
   }
   if(isBossWave){
     /* Chefe da fase escala mais rápido que o comum (2.20):
-       22× o comum na fase 1 até 36× na fase final. */
-    G.spawnQueue.push(makeEnemySpec(p.bossType,{name:p.boss,dex:p.bossDex},"boss",
-      baseHp*(22+G.phase*2)));
+       22× o comum na fase 1, com teto nas fases novas (2.25)
+       vezes o bossMul da fase. */
+    var bossSpec=makeEnemySpec(p.bossType,{name:p.boss,dex:p.bossDex},"boss",
+      baseHp*(22+Math.min(G.phase,14)*2)*(p.bossMul||1));
+    bossSpec.speed*=p.speedMul||1;
+    G.spawnQueue.push(bossSpec);
   }
   G.waveTotal=G.spawnQueue.length;
   G.waveStartedAt=G.time;
@@ -5497,46 +5510,76 @@ function endBattle(won){
   if(G.mode==="pvp"){PVP.finish(won,won?"opponent-hearts":"hearts");return;}
   if(G.mode==="coop"){COOP.finish(won,won?"cleared":"hearts");return;}
   G.over=true; G.active=false;
-  var phase=PHASES[G.phase], coins, gems, coreQty=0, coreGot=null;
+  var phase=PHASES[G.phase];
+  var firstClear=won&&!clearedPhases[G.phase];
+  var rw=won?campaignRewards(G.phase,firstClear)
+    :{coins:G.wave*60,gems:0,coreQty:0,coreChoiceQty:0};
+  var stars=0, coreGot=null;
   if(won){
-    var firstClear=!clearedPhases[G.phase];
-    coins=600+G.phase*300+(firstClear?1000:0);
-    /* Gemas/núcleos raros: campanha repetida não farma. Primeira
-       vitória paga pouco; o grosso vem de arena, missões e passe. */
-    gems=firstClear?2+Math.floor(G.phase/2):0;
-    coreQty=firstClear&&G.phase>=3?1:0;
+    stars=Math.max(1,Math.min(3,G.lives)); /* 3 corações = 3 estrelas */
     clearedPhases[G.phase]=true;
-    var stars=Math.max(1,Math.min(3,G.lives)); /* 3 corações = 3 estrelas */
     if(!starsByPhase[G.phase]||stars>starsByPhase[G.phase])starsByPhase[G.phase]=stars;
     if(G.phase===unlockedUpTo&&unlockedUpTo<PHASES.length-1)unlockedUpTo++;
     if(G.phase+1<PHASES.length&&selectedPhase===G.phase)selectedPhase=G.phase+1;
-    $("resultTitle").textContent="🏆 Vitória!";
-    $("resultStars").textContent="★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars);
-    $("resultText").textContent="Você defendeu o cristal na fase "+phase.name+" com "+"❤️".repeat(Math.max(0,G.lives))+" ("+G.lives+" de 3 corações) e derrotou "+G.kills+" Pokémon selvagens!"+
-      (firstClear?" Primeira vez vencendo esta fase — bônus incluído!":"")+
-      " 💥 "+formatBigNumber(G.totalDamage)+" de dano.";
-    $("nextBtn").style.display=G.phase+1<PHASES.length?"":"none";
     sfx("win");
-  }else{
-    coins=G.wave*60; gems=0;
-    $("resultTitle").textContent="💔 Sem corações...";
-    $("resultStars").textContent="";
-    $("resultText").textContent="As hordas venceram na onda "+G.wave+" de "+phase.waves+". 💥 "+formatBigNumber(G.totalDamage)+" de dano. Funda Pokémon mais cedo, use a habilidade do herói e tente de novo!";
-    $("nextBtn").style.display="none";
-    sfx("lose");
-  }
-  META.coins+=coins; META.gems+=gems; if(coreQty)coreGot=grantRandomCores(coreQty);
+  }else sfx("lose");
+  META.coins+=rw.coins; META.gems+=rw.gems;
+  if(rw.coreQty)coreGot=grantRandomCores(rw.coreQty);
+  if(rw.coreChoiceQty)grantCoreChoiceChests(rw.coreChoiceQty);
   trackMission("battlePlayed",1);
   if(window.trackCareer){trackCareer("damage",Math.round(G.totalDamage));trackCareer("kills",G.kills);}
   if(won){trackMission("battleWon",1);trackMission("campaignWon",1);}
   addPassXp(won?15:6);
-  $("resultStats").classList.add("hidden");
-  $("resultOverlay").classList.remove("pvp-parchment","lose");
+  /* 2.25: vitória (e derrota) da campanha no mesmo pergaminho
+     azul/dourado do PvP — título, cartões, linhas e total. */
+  $("resultTitle").textContent=won
+    ?"🏆 Fase "+(G.phase+1)+" vencida!"
+    :"💔 Sem corações...";
+  $("resultStars").textContent=won
+    ?"★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars):"";
+  $("resultText").innerHTML='<span class="result-subtitle">'+
+    phase.emoji+" "+phase.name+" · 🌊 "+(won?phase.waves:G.wave)+
+    "/"+phase.waves+" ondas · "+
+    "❤️".repeat(Math.max(0,G.lives))+
+    (firstClear?" · 🎉 primeira conclusão":"")+
+    (won&&G.phase+1<PHASES.length
+      ?" · 🔓 Fase "+(G.phase+2)+" liberada":"")+
+    (won&&G.phase+1>=PHASES.length?" · 👑 campanha completa!":"")+
+    "</span>";
+  var hero=G.hero.def;
+  $("resultStats").innerHTML='<div class="versus-grid result-solo-grid">'+
+    '<div class="versus-card winner"><img src="'+imgSrc(hero.dex)+'" alt="">'+
+    '<b class="versus-name">Você</b>'+
+    '<span class="versus-hero">'+heroRarityText(hero)+" "+hero.name+"</span>"+
+    '<span class="versus-damage">💥 '+formatBigNumber(G.totalDamage)+' de dano</span></div>'+
+    '<div class="versus-card"><img src="'+imgSrc(phase.bossDex)+'" alt="">'+
+    '<b class="versus-name">'+phase.boss+"</b>"+
+    '<span class="versus-hero">👑 Chefão da fase</span>'+
+    '<span class="versus-damage">🎯 '+formatNumber(G.kills)+' derrotados</span></div>'+
+    "</div>";
+  $("resultStats").classList.remove("hidden");
+  var lines=[{icon:"🪙",label:won?"Moedas da fase":"Moedas pelas ondas",
+    value:"+"+formatNumber(rw.coins)}];
+  if(rw.gems)lines.push({icon:"💎",label:"Gemas (1ª conclusão)",
+    value:"+"+rw.gems});
+  if(coreGot)lines.push({icon:"🔮",label:"Núcleo de elemento",
+    value:coresGotText(coreGot)});
+  if(rw.coreChoiceQty)lines.push({icon:"🎁",
+    label:"Baú de escolha de núcleo",value:"×"+rw.coreChoiceQty});
+  lines.push({icon:"🎟️",label:"XP do Passe",value:"+"+(won?15:6)});
+  var total=["🪙 "+formatNumber(rw.coins)];
+  if(rw.gems)total.push("💎 "+rw.gems);
+  $("resultRewards").innerHTML=resultRewardLinesHTML(lines,total,
+    won?"Recompensas":"Recompensa parcial");
+  var overlay=$("resultOverlay");
+  overlay.classList.remove("pvp-parchment");
+  overlay.classList.add("result-parchment");
+  overlay.classList.toggle("lose",!won);
+  $("nextBtn").style.display=won&&G.phase+1<PHASES.length?"":"none";
+  $("nextBtn").textContent="Fase "+(G.phase+2)+" ▶";
   $("chestsBtn").style.display="";
   $("retryBtn").textContent="↻ Jogar de novo";
   $("menuBtn").textContent="Voltar ao início";
-  $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+formatNumber(coins)+"</b>"+(gems?" · <b>💎 +"+gems+"</b>":"")+
-    (coreGot?" · <b>🔮 "+coresGotText(coreGot)+"</b>":"");
   setTimeout(function(){$("resultOverlay").classList.add("show");},650);
   updateHUD(); renderWallet(); SaveManager.persistLocal();
 }

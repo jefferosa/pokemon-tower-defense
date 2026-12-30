@@ -33,7 +33,8 @@ var META = {
   /* Cooperativo: andares liberados/concluídos (farm de ouro). */
   coop: {unlocked:1, cleared:{}, wins:0, plays:0, chapterChests:{}, infiniteBest:0, infinitePlays:0, infiniteUnlocked:false}
 };
-HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.rarity==="comum", level:1, copies:0, talents:{}, skills:{}};});
+HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.rarity==="comum", level:1, copies:0, talents:{}, skills:{},
+  pieces:h.rarity==="lendario"?0:undefined, pieceBank:0};});
 META.deck=META.decks[META.activeDeck];
 /* Troca o deck ativo (1–5) mantendo META.deck apontando para ele. */
 function setActiveDeck(i){

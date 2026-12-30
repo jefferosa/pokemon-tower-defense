@@ -281,24 +281,40 @@ function renderMeta(){
    entre os 5 decks e Iniciar batalha) — sem detalhe espremido embaixo. */
 function renderMenu(){
   var route=$("phaseRoute"); route.innerHTML="";
+  /* 2.25: 24 fases em capítulos de 8, lista com rolagem própria
+     (CSS) e a fase atual visível ao abrir. Ordem é a da campanha:
+     liberadas em sequência, bloqueadas depois com cadeado. */
+  var chapters=["🌿 Capítulo 1 · Kanto","🐉 Capítulo 2 · Além da Montanha",
+    "👑 Capítulo 3 · Trono Lendário"];
   PHASES.forEach(function(p,idx){
+    if(idx%8===0){
+      var head=document.createElement("div");
+      head.className="phase-chapter-head";
+      head.textContent=chapters[idx/8]||("Capítulo "+(idx/8+1));
+      route.appendChild(head);
+    }
     var locked = idx>unlockedUpTo;
     var btn=document.createElement("button");
     btn.type="button";
-    btn.className="phase-btn"+(idx===selectedPhase?" selected":"")+(locked?" locked":"");
+    btn.className="phase-btn"+(idx===selectedPhase?" selected":"")+(locked?" locked":"")+
+      (idx===unlockedUpTo&&!clearedPhases[idx]?" current":"");
+    if(idx===unlockedUpTo)btn.id="phaseCurrentBtn";
     btn.setAttribute("aria-label","Fase "+(idx+1)+" "+p.name+(locked?" — bloqueada. Toque para ver o requisito.":
       ". Toque para ver detalhes, escolher o time e iniciar a batalha."));
     var stars=starsByPhase[idx]||0;
     var starTxt=locked?"🔒":("★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars));
     btn.innerHTML='<span class="phase-node">'+(idx+1)+'</span>'+
       '<span class="phase-main"><span class="pname">'+p.emoji+" "+p.name+'</span>'+
-      '<span class="pmeta">'+p.waves+' ondas · 👑 '+p.boss+'</span></span>'+
+      '<span class="pmeta">'+p.waves+' ondas · 👑 '+p.boss+
+      (p.modifier?" · "+p.modifier:"")+'</span></span>'+
       '<span class="stars">'+starTxt+'</span>';
     btn.addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openPhase(idx);});
     route.appendChild(btn);
   });
+  var cur=$("phaseCurrentBtn");
+  if(cur&&route.scrollHeight>route.clientHeight)
+    route.scrollTop=Math.max(0,cur.offsetTop-route.clientHeight/3);
 }
-
 /* ================= COLEÇÃO / DECK ================= */
 /* Dicas simples de sinergia para montar os decks pensando em
    combinações: categorias, suporte+tipo e Sincronia do Mewtwo. */
@@ -676,7 +692,12 @@ function renderHeroes(){
         ?'<span class="tile-level">Coleção Nv. '+st.level+" · "+heroSkillProgressText(h,st)+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
          '<span class="tile-copies">'+(st.level>=COLLECTION_MAX?"MÁX ⭐":formatNumber(st.copies)+"/"+formatNumber(need)+" cópias")+'</span>'
-        :'<span class="tile-level">🔒 '+heroObtainShort(h)+'</span>');
+        :(h.rarity==="lendario"
+          ?'<span class="tile-level">🧩 '+ensureHeroPieces(h)+'/100 peças</span>'+
+           '<span class="level-track"><span class="level-fill" style="width:'+
+           ensureHeroPieces(h)+'%"></span></span>'+
+           '<span class="tile-copies">Passe +15/mês · Arena 10 +20 · Baú Mestre +5</span>'
+          :'<span class="tile-level">🔒 '+heroObtainShort(h)+'</span>'));
     card.addEventListener("click",function(){CardDetail.openHero(h.id);});
     grid.appendChild(card);
   });

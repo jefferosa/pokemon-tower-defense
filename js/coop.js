@@ -2995,7 +2995,7 @@ var COOP={
     META.coins+=gold;
     /* Cópias comuns/raras de quebra; lendária só do baú de marco
        (Andar 6, 12, 18...), uma vez por marco. */
-    var copiesTxt="";
+    var copiesTxt="", copiesLine=null;
     if(won||(infinite&&this.wavesSurvived>=10)){
       var rarity=Math.random()<0.35?"raro":"comum";
       var pool=poolForRarity(rarity);
@@ -3004,9 +3004,15 @@ var COOP={
         var qtyBase=infinite?COOP_TOTAL_FLOORS:this.matchFloor;
         var qty=rarity==="raro"?Math.min(24,8+Math.round(qtyBase/2)):Math.min(60,20+qtyBase);
         grantCard(pick(pool),qty,rewards);
-        if(rewards[0])copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+
-          " ×"+formatNumber(rewards[0].qty)+
-          (rewards[0].isNew?" (NOVO!)":"");
+        if(rewards[0]){
+          copiesTxt=" · 🎴 "+SPECIES[rewards[0].idx].names[0]+
+            " ×"+formatNumber(rewards[0].qty)+
+            (rewards[0].isNew?" (NOVO!)":"");
+          copiesLine={icon:"🎴",
+            label:SPECIES[rewards[0].idx].names[0]+
+              (rewards[0].isNew?" (NOVO!)":""),
+            value:"×"+formatNumber(rewards[0].qty)};
+        }
       }
     }
     /* Baú de marco a cada 3 andares (6/12/18... = lendário),
@@ -3043,52 +3049,33 @@ var COOP={
         '<span class="versus-hero">'+esc(o.heroTxt)+"</span>"+
         '<span class="versus-damage">💥 '+esc(o.damageTxt)+"</span></div>";
     };
+    /* 2.25: cooperativo no mesmo pergaminho azul/dourado do PvP —
+       título, cartões dos dois com dano, linhas e total, sem a
+       parede de texto do modal antigo. */
     $("resultTitle").textContent=infinite
       ?"♾️ Andar Infinito: "+this.wavesSurvived+" ondas!"
       :won?"🤝 Andar "+this.matchFloor+" vencido!"
       :"💔 O portão caiu no Andar "+this.matchFloor;
     $("resultStars").textContent=won?"🏰":infinite?"♾️":"";
+    var heartsLeft=Math.max(0,this.onlineGuest?G.lives:this.sharedHearts());
     var stageEnd=won&&firstClear&&this.matchFloor===def.stageDef.lastFloor;
-    $("resultText").innerHTML=(infinite
-      ?"Vocês defenderam o <b>🚪 portão do meio</b> por <b>"+
-        this.wavesSurvived+" ondas</b> no Andar Infinito."+
-        (newRecord?"<br><b>🏆 Novo recorde da dupla!</b>"
-          :"<br>Recorde: <b>"+coop.infiniteBest+" ondas</b>.")+
-        "<br>Ouro pelas ondas sobrevividas."
-      :won
-      ?"Vocês defenderam o <b>🚪 portão do meio</b> e limparam as <b>"+
-        def.waves+" ondas</b> do Andar "+this.matchFloor+" · "+
-        esc(def.name)+" com <b>"+"❤️".repeat(Math.max(0,this.onlineGuest?G.lives:this.sharedHearts()))+
-        "</b> do portão."+
-        (firstClear?"<br><b>🎉 Primeira conclusão — bônus de ouro incluído!</b>":"")+
-        (stageEnd&&def.stage<5
-          ?"<br><b>"+def.stageDef.icon+" Estágio "+def.stage+
-           " completo! Estágio "+(def.stage+1)+" liberado ("+
-           COOP_STAGES[def.stage].floors+" andares · 25 ondas/andar · "+
-           "5 chefes/andar)!</b>":"")+
-        (stageEnd&&def.stage===5
-          ?"<br><b>♾️ Todos os estágios completos — Andar Infinito liberado!</b>":"")+
-        (chapterChestTxt?"<br><b>"+def.milestoneChest.icon+" "+
-          def.milestoneChest.name+" do Andar "+this.matchFloor+": "+
-          esc(chapterChestTxt)+"</b>"
-          :def.isMilestone&&coop.chapterChests[this.matchFloor/3]
-          ?"<br>"+def.milestoneChest.icon+" Baú deste marco já ganho "+
-           "na primeira vitória ✓ — repetir paga ouro de farm."
-          :"")+
-        (firstClear&&this.matchFloor<COOP_TOTAL_FLOORS
-          ?"<br>🔓 Andar "+(this.matchFloor+1)+" liberado!":"")
-      :(reason==="surrender"
-        ?"Você encerrou a defesa do portão na onda <b>"+
-          Math.max(1,this.wave)+" de "+def.waves+"</b>."
-        :reason==="partner-surrender"
-        ?"Seu parceiro encerrou a defesa do portão na onda <b>"+
-          Math.max(1,this.wave)+" de "+def.waves+"</b>."
-        :"Os <b>❤️❤️❤️ da dupla</b> acabaram e o <b>🚪 portão do meio</b> caiu na onda <b>"+
-          Math.max(1,this.wave)+" de "+def.waves+"</b>.")+
-        " Ouro parcial pelas ondas vencidas.")+
-      "<br>✨ Mana dividida: você recebeu <b>"+this.sharedManaFromPartner+
-      "</b> do parceiro e mandou <b>"+this.sharedManaToPartner+"</b> para ele."+
-      " · ⏱ "+formatCountdown(G.time);
+    $("resultText").innerHTML='<span class="result-subtitle">'+
+      (infinite
+        ?"🚪 Portão defendido por "+this.wavesSurvived+" ondas"+
+          (newRecord?" · 🏆 novo recorde!":" · recorde "+coop.infiniteBest)
+        :won
+        ?def.name+" · 🌊 "+def.waves+" ondas · "+"❤️".repeat(heartsLeft)+
+          (firstClear?" · 🎉 primeira conclusão":"")+
+          (stageEnd&&def.stage<5
+            ?" · "+def.stageDef.icon+" Estágio "+(def.stage+1)+" liberado":"")+
+          (stageEnd&&def.stage===5?" · ♾️ Andar Infinito liberado":"")+
+          (firstClear&&this.matchFloor<COOP_TOTAL_FLOORS
+            ?" · 🔓 Andar "+(this.matchFloor+1)+" liberado":"")
+        :(reason==="surrender"?"Você encerrou a defesa"
+          :reason==="partner-surrender"?"O parceiro encerrou a defesa"
+          :"🚪 O portão caiu")+
+          " na onda "+Math.max(1,this.wave)+" de "+def.waves)+
+      " · ⏱ "+formatCountdown(G.time)+"</span>";
     $("resultStats").innerHTML='<div class="versus-grid">'+
       card({dex:myHero.dex,name:myName,
         heroTxt:heroRarityText(myHero)+" "+myHero.name,
@@ -3099,18 +3086,33 @@ var COOP={
         damageTxt:partnerDamage==null?"dano não reportado"
           :formatBigNumber(partnerDamage)+" de dano"})+
       "</div>"+
-      '<div class="versus-record">🚪 Portão compartilhado · 🌊 Ondas vencidas: '+
+      '<div class="versus-record">🚪 Portão compartilhado · 🌊 Ondas: '+
       this.wavesSurvived+(infinite?" · 🏆 recorde "+coop.infiniteBest
         :"/"+def.waves+" · "+def.stageDef.icon+" Estágio "+def.stage+
          " · 👑 "+def.bossCount+" chefes")+
-      " · 🏰 Liberado até o Andar "+coop.unlocked+
-      (coopInfiniteUnlocked()?" + ♾️ Infinito":"")+"</div>";
+      " · ✨ mana dividida: recebeu "+this.sharedManaFromPartner+
+      " · mandou "+this.sharedManaToPartner+"</div>";
     $("resultStats").classList.remove("hidden");
-    $("resultRewards").innerHTML="Recompensas: <b>🪙 +"+
-      formatNumber(gold)+" Gold</b>"+copiesTxt+
-      (chapterChestTxt?" · <b>"+def.milestoneChest.icon+" "+
-        def.milestoneChest.name+"</b>":"");
-    $("resultOverlay").classList.remove("pvp-parchment","lose");
+    var lines=[{icon:"🪙",
+      label:infinite?"Ouro pelas ondas":won?"Ouro do andar":"Ouro parcial",
+      value:"+"+formatNumber(gold)}];
+    if(copiesLine)lines.push(copiesLine);
+    if(chapterChestTxt)lines.push({icon:def.milestoneChest.icon,
+      label:def.milestoneChest.name+" do Andar "+this.matchFloor,
+      value:"1ª vitória"});
+    else if(won&&def.isMilestone&&coop.chapterChests[this.matchFloor/3])
+      lines.push({icon:def.milestoneChest.icon,
+        label:def.milestoneChest.name,value:"já ganho ✓"});
+    lines.push({icon:"🎟️",label:"XP do Passe",value:"+"+(won?18:7)});
+    $("resultRewards").innerHTML=resultRewardLinesHTML(lines,
+      ["🪙 "+formatNumber(gold)],won?"Recompensas":"Recompensa parcial")+
+      (chapterChestTxt
+        ?'<p class="result-chest-detail">'+def.milestoneChest.icon+" "+
+          esc(chapterChestTxt)+"</p>":"");
+    var overlay=$("resultOverlay");
+    overlay.classList.remove("pvp-parchment");
+    overlay.classList.add("result-parchment");
+    overlay.classList.toggle("lose",!won&&!infinite);
     $("chestsBtn").style.display="";
     $("nextBtn").style.display=won&&this.matchFloor<COOP_TOTAL_FLOORS?"":"none";
     $("nextBtn").textContent="🏰 Andar "+(this.matchFloor+1)+" ▶";

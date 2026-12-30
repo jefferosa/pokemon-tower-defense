@@ -117,6 +117,11 @@ function importSave(code){
       /* Habilidades do herói: save antigo (sem o campo) entra sem
          pontos investidos, com os pontos do nível livres. */
       META.heroes[h.id]={unlocked:!!s.unlocked,level:hlvl,copies:Math.max(0,s.copies|0),talents:conv.talents,talentPaid:conv.paid,
+        /* 2.25: peças do quebra-cabeça do herói lendário. Save antigo
+           sem o campo: desbloqueado entra 100/100 (mantém o herói);
+           bloqueado com cópias converte cada cópia em 10 peças. */
+        pieces:s.pieces===undefined?undefined:Math.max(0,Math.min(100,s.pieces|0)),
+        pieceBank:Math.max(0,Math.min(19,s.pieceBank|0)),
         skills:window.sanitizeHeroSkills?sanitizeHeroSkills(h,hlvl,s.skills):{}};
     }
   });
@@ -185,6 +190,14 @@ function importSave(code){
   setActiveDeck(state.activeDeck===undefined?0:state.activeDeck);
   unlockedUpTo=Math.min(PHASES.length-1,Math.max(0,state.unlockedUpTo|0));
   starsByPhase=state.stars||{}; clearedPhases=state.cleared||{};
+  /* 2.25: campanha expandida (8 → 24 fases). Quem já venceu uma
+     fase tem a seguinte liberada, mesmo que o save antigo estivesse
+     travado no teto antigo (Fase 8 vencida libera a Fase 9 nova). */
+  Object.keys(clearedPhases).forEach(function(k){
+    var idx=k|0;
+    if(clearedPhases[k]&&idx+1<PHASES.length)
+      unlockedUpTo=Math.max(unlockedUpTo,idx+1);
+  });
   var eb=state.endlessBest||{};
   META.endlessBest={wave:Math.max(0,eb.wave|0),damage:Math.max(0,eb.damage|0),kills:Math.max(0,eb.kills|0)};
   /* PvP: save antigo (sem o campo) começa na Arena 1 com 0 troféus,
@@ -260,6 +273,9 @@ function progressScore(state){
         });
       });
       score+=2000+(h.level||1)*80+Math.min(h.copies||0,50)+skillPts*5;
+    }else if(h){
+      /* Peças do herói lendário contam como progresso. */
+      score+=Math.min(h.pieces||0,100)*15+Math.min(h.pieceBank||0,19)*5;
     }
   });
   score+=Math.min(state.coins||0,5000)/10+Math.min(state.gems||0,500)+

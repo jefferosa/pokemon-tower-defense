@@ -56,7 +56,10 @@ function renderHome(){
     META.arenaRewardNotice="";
   }
   var nextPhase=PHASES[Math.min(unlockedUpTo,PHASES.length-1)];
-  $("homeCampaignInfo").textContent="Fase "+(Math.min(unlockedUpTo,PHASES.length-1)+1)+" · "+nextPhase.name;
+  var campaignDone=!!clearedPhases[PHASES.length-1];
+  $("homeCampaignInfo").textContent=campaignDone
+    ?"👑 Campanha completa · "+PHASES.length+" fases"
+    :"Fase "+(Math.min(unlockedUpTo,PHASES.length-1)+1)+" · "+nextPhase.name;
   var coop=ensureCoop();
   var coopStage=coopStageOfFloor(coop.unlocked);
   var pendingChests=coopPendingMilestoneChests();

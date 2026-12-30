@@ -4360,3 +4360,42 @@ sem APK novo nem SQL novo. Verificação: sintaxe de todos os
 JS; simulação do refresh sem confirmação gastando 💎10 uma
 vez, clique duplo barrado e sem cristais sem gastar. Teste
 pendente dele: tocar em atualizar na loja.
+
+
+## 2.50 — Subir nível não reverte ao fechar
+
+Bug relatado por Jefferson (30/12/2026), com prints do
+Genesect Nv. 12 → 13: ao subir o nível da carta, a
+quantidade necessária parecia diminuir em nível mais alto
+e, ao fechar a tela, voltava ao nível anterior com as
+cópias (e o ouro) de volta.
+
+Causas encontradas e corrigidas:
+
+- O botão de atualizar carta/herói **não gravava na hora**:
+  dependia do autosave de 3s. Agora `upgradeCard`/
+  `upgradeHero` chamam `persistLocal()` no ato, e fechar o
+  detalhe da carta também grava.
+- A mescla de saves tratava cópias como "máximo dos dois":
+  Nv. 12 com 12 cópias mesclado com Nv. 13 com 6 voltava a
+  ter 12 cópias (custo do próximo nível parecia menor).
+  Agora cópias usam **delta com ancestral** (igual às
+  moedas); sem ancestral, vale o saldo do nível mais alto.
+  Peças/banco do herói lendário e pontos de habilidade do
+  herói seguem a mesma regra.
+- Envio para a conta que terminava depois de o jogador
+  mexer no progresso importava o código antigo por cima da
+  memória, revertendo a subida. Agora a memória atual é
+  mesclada com o resultado do envio antes de adotar, e o
+  restante sobe no próximo envio.
+
+Custos conferidos na tabela: lendária Nv. 12 → 13 pede
+6 cópias e 70.000 de ouro; Nv. 13 → 14 pede 7 cópias e
+95.000 — custo sobe com o nível, como nos prints.
+
+Atualização obrigatória 2.50, contentVersion 151
+(35× ?v=151), sem APK novo nem SQL novo. Verificação:
+sintaxe de todos os JS; simulação subir nível, fechar/
+reabrir e mesclar save (com e sem ancestral) mantendo
+nível, cópias e ouro, para carta e herói. Teste pendente
+dele: subir o Genesect e fechar a tela.

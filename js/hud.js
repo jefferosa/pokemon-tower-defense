@@ -702,8 +702,8 @@ var frameMsEma=16, qualityCheckAt=0;
    folga (<18,5ms — antes exigia <11ms, impossível a 60Hz, então
    nunca voltava a ficar nítido). Retorna [nível, folgaDesde]. */
 function qualityNextLevel(q,floor,ema,now,goodSince){
-  if(ema>38&&q<2)return [2,0];
-  if(ema>26&&q<2)return [q+1,0];
+  if(ema>34&&q<2)return [2,0];
+  if(ema>22&&q<2)return [q+1,0];
   if(ema<18.5&&q>floor){
     if(!goodSince)return [q,now];
     if(now-goodSince>3000)return [q-1,0];
@@ -716,6 +716,53 @@ var lastDrawAt=0,lastOppDrawAt=0,goodFramesSince=0;
    Ele para quando a batalha está escondida e startBattle chama
    startBattleLoop() para religar. */
 var battleLoopRunning=false;
+/* 2.31 anti-travamento: orçamento de simulação por quadro e
+   watchdog de erro. Antes, um quadro lento simulava até 0,25s
+   em 8 passos — o quadro seguinte ficava ainda mais lento
+   (espiral) e no celular mais fraco a partida congelava e não
+   voltava. Agora o excesso de tempo é descartado (sem dívida),
+   e um erro num passo não repete para sempre no mesmo ponto:
+   limpa entidades quebradas, alivia a qualidade e segue. */
+var frameErrorCount=0, frameErrorToastAt=0;
+function sanitizeBattleState(){
+  if(!G)return;
+  function finite(v){return typeof v==="number"&&isFinite(v);}
+  G.enemies=(G.enemies||[]).filter(function(e){
+    return e&&!e.dead&&finite(e.hp)&&finite(e.dist)&&finite(e.x)&&finite(e.y);
+  });
+  G.enemies.forEach(function(e){
+    e.dots=(e.dots||[]).filter(function(d){
+      return d&&finite(d.dps)&&finite(d.until);});
+    if(!finite(e.slowUntil))e.slowUntil=0;
+    if(!finite(e.stunUntil))e.stunUntil=0;
+    if(!finite(e.speed)||e.speed<0)e.speed=30;
+  });
+  G.projectiles=(G.projectiles||[]).filter(function(pr){
+    return pr&&finite(pr.x)&&finite(pr.y)&&
+      (pr.aegislashBall?(finite(pr.tx)&&finite(pr.ty)):
+       (pr.target&&!pr.target.dead));
+  }).slice(-220);
+  G.particles=(G.particles||[]).filter(function(pa){
+    return pa&&finite(pa.life)&&pa.life>0;}).slice(-84);
+  G.floats=(G.floats||[]).filter(function(fl){
+    return fl&&finite(fl.life)&&fl.life>0;}).slice(-24);
+  if(G.spawnQueue&&G.spawnQueue.length>400)
+    G.spawnQueue=G.spawnQueue.slice(-400);
+  if(!finite(G.time))G.time=0;
+  if(!finite(G.mana))G.mana=0;
+}
+function frameWatchdog(err,where){
+  frameErrorCount++;
+  sanitizeBattleState();
+  if(typeof fxSetQualityLevel==="function")fxSetQualityLevel(2);
+  var now=Date.now();
+  if(now-frameErrorToastAt>8000){
+    try{console.error("battle frame recovered ("+where+")",err);}catch(e){}
+  }
+  if(now-frameErrorToastAt>8000&&typeof toast==="function"){
+    frameErrorToastAt=now; toast("⚙️ Recuperando a partida…");
+  }
+}
 function startBattleLoop(){
   if(battleLoopRunning)return;
   battleLoopRunning=true; lastTs=0;
@@ -734,17 +781,23 @@ function loop(ts){
      lag virando câmera lenta. Agora o tempo decorrido (teto de
      0,25s para não espiralar após uma pausa longa) é simulado em
      passos de até 1/30s e só então desenhado uma vez. */
-  var elapsed=Math.max(0,Math.min(0.25,rawDt||0.016));
+  var elapsed=Math.max(0,Math.min(0.12,rawDt||0.016));
   lastTs=ts;
   /* Qualidade adaptativa: começa nítida; só alivia se o FPS
      realmente sofrer e volta a subir com folga (qualityNextLevel).
      Efeitos reduzidos manuais aliviam por cima disso. */
   if(rawDt>0&&rawDt<0.25){
-    frameMsEma=frameMsEma*0.78+rawDt*1000*0.22;
+    frameMsEma=frameMsEma*0.65+rawDt*1000*0.35;
     if(ts>qualityCheckAt&&typeof fxSetQualityLevel==="function"){
-      qualityCheckAt=ts+500;
+      qualityCheckAt=ts+250;
       var q=fxQualityLevel();
       var floor=(typeof FX_QUALITY_FLOOR!=="undefined")?FX_QUALITY_FLOOR:0;
+      /* Campo muito cheio alivia antes de travar (sem borrar:
+         só partículas/DPR moderado, como nos níveis atuais). */
+      var alive=G.enemies?G.enemies.length:0;
+      if(alive>110)floor=Math.max(floor,2);
+      else if(alive>70)floor=Math.max(floor,1);
+      if(q<floor){fxSetQualityLevel(floor);q=floor;}
       var next=qualityNextLevel(q,floor,frameMsEma,ts,goodFramesSince);
       if(next[0]!==q)fxSetQualityLevel(next[0]);
       goodFramesSince=next[1];
@@ -752,24 +805,40 @@ function loop(ts){
   }
   if(G.active&&!G.paused&&!G.over){
     var simLeft=elapsed*(G.speed||1), guard=0;
-    while(simLeft>0.0001&&guard++<24){
+    var simStart=(typeof performance!=="undefined"&&performance.now)
+      ?performance.now():Date.now();
+    while(simLeft>0.0001&&guard++<12){
       var step=Math.min(1/30,simLeft);
-      update(step); simLeft-=step;
+      try{update(step);}catch(err){frameWatchdog(err,"update");break;}
+      simLeft-=step;
       if(G.over)break;
+      /* Orçamento: passou de ~11ms simulando, descarta o resto
+         deste quadro em vez de acumular dívida (anti-espiral).
+         No PvP/coop o relógio compartilhado anda pelo passo
+         simulado; descartar só atrasa este aparelho um instante,
+         sem congelar — e a sincronização realinha. */
+      var simNow=(typeof performance!=="undefined"&&performance.now)
+        ?performance.now():Date.now();
+      if(simNow-simStart>11)break;
     }
     frameCount++;
-    if(frameCount%15===0){updateAbilityBtn();updateHUD();}
+    if(frameCount%15===0){
+      try{updateAbilityBtn();updateHUD();}
+      catch(err){frameWatchdog(err,"hud");}
+    }
   }
   var qNow=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
   /* Sem teto artificial de desenho: segurar o campo a ~30fps no
      nível mínimo só aumentava a sensação de travamento. O alívio
      vem de DPR/partículas menores; o espelho do PvP continua
      espaçado, mas sem cair para 10fps. */
-  draw();lastDrawAt=ts;
+  try{draw();}catch(err){frameWatchdog(err,"draw");}
+  lastDrawAt=ts;
   if(G.mode==="pvp"){
-    var oppEvery=qNow>=2?50:qNow===1?40:33;
+    var oppEvery=qNow>=2?66:qNow===1?50:33;
     if(!G.active||G.over||ts-lastOppDrawAt>=oppEvery){
-      drawOpponentBoard();lastOppDrawAt=ts;
+      try{drawOpponentBoard();}catch(err){frameWatchdog(err,"opp");}
+      lastOppDrawAt=ts;
     }
   } /* coop: mapa único */
 }

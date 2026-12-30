@@ -1646,7 +1646,7 @@ BotSim.prototype.step=function(dt){
   stepParticlesFx(this.fxParticles,dt);
   this.fxFloats=(this.fxFloats||[]).filter(function(fl){
     fl.life-=dt; fl.y-=34*dt; return fl.life>0;
-  });
+  }).slice(-24); /* teto de textos do bot/parceiro (2.31) */
   this.supportManaTimer+=dt;
   if(this.hero.equip&&this.hero.equip.manaRegen>0){
     this.equipManaAcc=(this.equipManaAcc||0)+this.hero.equip.manaRegen*dt;
@@ -3214,6 +3214,8 @@ var PVP={
     if(typeof waveN!=="number"||waveN<=this.waveN)return false;
     if(this.state!=="playing"||!G||G.over)return false;
     var nominal=this.waveNominalAt;
+    /* 2.31: onda absurda/corrompida não vira loop gigante. */
+    waveN=Math.min(waveN,this.waveN+60);
     while(this.waveN<waveN){
       nominal=pvpNextWaveNominal(nominal,this.timeline);
       this.waveN++;
@@ -3275,7 +3277,11 @@ var PVP={
     if(!G||G.over||hostIndex<=this.spawnIndex)return;
     var byIndex={};
     (recent||[]).forEach(function(r){if(r&&r.i)byIndex[r.i]=r;});
-    while(this.spawnIndex<hostIndex){
+    /* 2.31: no máximo 30 levas por snapshot — o resto vem nos
+       próximos, sem despejar centenas num quadro só após lag.
+       Nenhum monstro é pulado: spawnIndex só avança entregue. */
+    var delivered=0;
+    while(this.spawnIndex<hostIndex&&delivered++<30){
       this.spawnIndex++;
       var r=byIndex[this.spawnIndex]||{};
       var at=typeof r.at==="number"?r.at:this.timeline;
@@ -3592,6 +3598,10 @@ var PVP={
     return (this.opponent&&this.opponent.deck||[]).map(function(){return 1;});
   },
   updateOppPanel:function(){
+    /* 2.31: painel no máximo ~5x/s (era a cada passo). */
+    var nowMs=Date.now();
+    if(nowMs-(this._oppPanelAt||0)<200)return;
+    this._oppPanelAt=nowMs;
     var panel=$("oppPanel");
     if(!panel||!this.opponent)return;
     if(this.state!=="playing"&&this.state!=="finished")return;

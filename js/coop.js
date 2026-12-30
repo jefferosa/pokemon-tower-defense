@@ -2633,7 +2633,7 @@ var COOP={
       return {until:G.time+(g.left||0),cool:0.2,swift:!!g.swift,
         dmg:0,rate:1.1,pop:g.pop||0,seed:g.seed||1};
     });
-    G.enemies=(st.enemies||[]).map(function(e){
+    G.enemies=(st.enemies||[]).slice(0,220).map(function(e){
       var side=e.side==="partner"?"player":"partner";
       var ne={side:side,type:e.type,name:e.name,dex:e.dex,kind:e.kind,
         hp:e.hp,maxHp:e.maxHp,speed:e.speed,reward:e.reward,leak:e.leak,
@@ -2652,8 +2652,9 @@ var COOP={
       var pos=enemyPos(ne); ne.x=pos.x; ne.y=pos.y;
       return ne;
     });
-    G.spawnQueue=new Array(st.spawnQueueCount||0);
-    G.projectiles=(st.projectiles||[]).map(function(pr){
+    /* 2.31: contagem corrompida não aloca fila gigante. */
+    G.spawnQueue=new Array(Math.max(0,Math.min(400,st.spawnQueueCount|0)));
+    G.projectiles=(st.projectiles||[]).slice(-56).map(function(pr){
       var y=coopMirrorY(pr.y), ty=coopMirrorY(pr.ty);
       return {x:pr.x,y:y,tx:pr.tx,ty:ty,type:pr.type,
         ability:pr.ability,species:pr.species,stage:pr.stage||0,
@@ -2727,6 +2728,10 @@ var COOP={
       (left===1?" onda":" ondas")+" até o chefe";
   },
   updatePanel:function(){
+    /* 2.31: painel no máximo ~5x/s (era a cada passo). */
+    var nowMs=Date.now();
+    if(nowMs-(this._panelAt||0)<200)return;
+    this._panelAt=nowMs;
     var panel=$("oppPanel");
     if(!panel||!this.partner)return;
     if(this.state!=="playing"&&this.state!=="finished")return;

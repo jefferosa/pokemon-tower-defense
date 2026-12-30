@@ -4496,7 +4496,11 @@ function pickTarget(enemies,mode,x,y,shortRange,exclude,ownerSide){
     return best;
   }
   if(mode==="group"){
-    var bestScore=-1;
+    /* 2.31: campo lotado não vira O(n²) por tiro — avalia os
+       60 mais avançados (o grupo relevante é o da frente). */
+    if(pool.length>60)
+      pool=pool.slice().sort(function(a,b){return b.dist-a.dist;}).slice(0,60);
+    var bestScore=-1; best=pool[0];
     for(i2=0;i2<pool.length;i2++){
       var score=0;
       for(var j=0;j<pool.length;j++)
@@ -5200,7 +5204,14 @@ function update(dt){
          parceiro descendo de cima, jogador subindo de baixo. */
       if(G.mode==="coop"&&G.spawnQueue.length)
         spawnEnemy(G.spawnQueue.shift());
-      G.spawnTimer=G.mode==="pvp"?0.45:0.5;
+      /* 2.31: fila atrasada (lag/retomada) drena mais rápido em
+         vez de acumular centenas esperando — teto de 4 extras
+         por nascimento para não estourar o quadro. */
+      var backlog=G.spawnQueue.length, extra=0;
+      while(backlog>24&&extra<4&&G.spawnQueue.length){
+        spawnEnemy(G.spawnQueue.shift()); extra++; backlog--;
+      }
+      G.spawnTimer=(G.mode==="pvp"?0.45:0.5)*(backlog>24?0.4:1);
     }
   }
   if(G.articuno)stepArticunoSide(playerArticunoSide(0),dt);
@@ -5279,6 +5290,11 @@ function update(dt){
   var bossAura=(G.mode==="pvp"&&window.pvpBossAura)?pvpBossAura(G.enemies,G.time)
     :{enemySpeedMul:1};
   var creatures=G.enemies.filter(function(o){return o.creature&&!o.dead;});
+  /* 2.31: tornados ativos uma vez por passo (antes cada monstro
+     varria todos os outros: O(n²) no campo cheio). */
+  var tornadoes=(typeof minibossTornadoActive==="function")
+    ?G.enemies.filter(function(o){return minibossTornadoActive(o,G.time);})
+    :[];
   for(var i=G.enemies.length-1;i>=0;i--){
     var e=G.enemies[i];
     if(e.flash>0)e.flash-=dt;
@@ -5322,10 +5338,8 @@ function update(dt){
     if(G.time<e.stunUntil)slow=0;
     if(e.coopResistControl)slow=1; /* Julgamento não desacelera */
     /* Redemoinho: tornado acelera ele e os próximos. */
-    if(typeof minibossTornadoActive==="function"&&
-       G.enemies.some(function(o){
-         return minibossTornadoActive(o,G.time)&&
-           (o.side===e.side)&&
+    if(tornadoes.length&&tornadoes.some(function(o){
+         return (o.side===e.side)&&
            Math.hypot(o.x-e.x,o.y-e.y)<170;}))slow*=1.35;
     if(typeof bossDashActive==="function"&&bossDashActive(e,G.time))
       slow=Math.max(slow,2.1); /* investida */
@@ -5498,7 +5512,26 @@ function update(dt){
   stepParticlesFx(G.particles,dt);
   for(var f=G.floats.length-1;f>=0;f--){
     var fl=G.floats[f]; fl.life-=dt*0.8; fl.y-=34*dt;
-    if(fl.life<=0)G.floats.splice(f,1);
+    if(fl.life<=0||!isFinite(fl.life))G.floats.splice(f,1);
+  }
+  /* 2.31: faxina periódica (~1x/s de jogo) — tetos duros para
+     nada crescer sem limite numa partida longa. Monstro vivo
+     nunca é apagado por teto; só projétil/texto excedente e
+     entidade quebrada (NaN) saem. */
+  G._cleanupAt=(G._cleanupAt||0)+dt;
+  if(G._cleanupAt>=1){
+    G._cleanupAt=0;
+    if(G.projectiles.length>220)G.projectiles.splice(0,G.projectiles.length-220);
+    if(G.floats.length>24)G.floats.splice(0,G.floats.length-24);
+    if(G.guardians&&G.guardians.length>12)
+      G.guardians=G.guardians.slice(-12);
+    for(var ci=G.enemies.length-1;ci>=0;ci--){
+      var ce=G.enemies[ci];
+      if(!ce||ce.dead||!isFinite(ce.hp)||!isFinite(ce.dist)){
+        G.enemies.splice(ci,1); continue;
+      }
+      if(ce.dots&&ce.dots.length>8)ce.dots=ce.dots.slice(-8);
+    }
   }
   /* PvP é POR TEMPO com fluxo contínuo: sem bônus de onda aqui;
      quem mata mais rápido puxa a onda oculta dos dois lados

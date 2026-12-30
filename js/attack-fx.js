@@ -214,7 +214,7 @@ function stepParticlesFx(list,dt){
   var write=0;
   for(var i=0;i<list.length;i++){
     var pa=list[i]; pa.life-=dt;
-    if(pa.life<=0)continue;
+    if(!(pa.life>0))continue; /* NaN também sai (2.31) */
     if(!pa.bolt){
       if(pa.shape==="ring")pa.size+=(pa.vr||60)*dt;
       else{
@@ -244,6 +244,7 @@ function stepVisualProjectiles(list,particles,dt){
   var write=0;
   for(var i=0;i<list.length;i++){
     var pr=list[i], dx=pr.tx-pr.x, dy=pr.ty-pr.y, dist=Math.hypot(dx,dy);
+    if(!isFinite(dist))continue; /* projétil quebrado sai (2.31) */
     var step=pr.speed*dt;
     if(dist<=step+6){
       impactFx(particles,pr.tx,pr.ty,pr,{});

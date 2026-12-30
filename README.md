@@ -4340,3 +4340,23 @@ JS; renderização dos mapas em tamanho de celular e PC
 (PvP/campanha/coop) e efeito disparando na atualização do
 Genesect. Teste pendente dele: ver os mapas e atualizar o
 Genesect no aparelho.
+
+## 2.49 — Loja sem alerta para atualizar
+
+Pedido de Jefferson (30/12/2026): "Tirar o alerta para
+autorizar atualizar a loja, é muito chato".
+
+- Botão "Atualizar ofertas · 💎 10" atualiza **direto ao
+  tocar**, sem `confirm`: gasta 💎10 uma vez, gera a vitrine
+  nova do dia e grava na hora. A trava de clique duplo
+  continua, para não gastar duas vezes.
+- Sem cristais suficientes, avisa no toast e **não gasta
+  nada** nem troca as ofertas.
+- Ajuda dentro do jogo corrigida (dizia 💎5 com confirmação;
+  agora 💎10 direto, sem alerta).
+
+Atualização obrigatória 2.49, contentVersion 150 (35× ?v=150),
+sem APK novo nem SQL novo. Verificação: sintaxe de todos os
+JS; simulação do refresh sem confirmação gastando 💎10 uma
+vez, clique duplo barrado e sem cristais sem gastar. Teste
+pendente dele: tocar em atualizar na loja.

@@ -4307,3 +4307,36 @@ bônus 14+, Programa a cada 2 fusões + salva 75% do crítico,
 Defesa, Ajuste, Apoio, Módulo selecionado/todos, laser) e
 cache. Teste pendente dele: atualizar o Genesect e ver a
 classe de fusão subir com Calibragem Precisa.
+
+
+## 2.48 — Mapas mais bonitos e efeito ao atualizar o Genesect
+
+Pedidos de Jefferson (30/12/2026), com prints de referência:
+"Vamos melhorar os mapas tbm, deixar mais bonitos" e "Ao
+clicar para atualizar robo tbm tem um efeito".
+
+- **Mapas de batalha** (PvP, cooperativo, campanha e evento,
+  pelo mesmo desenhista): caminho de terra com borda de
+  pedras ao redor do tabuleiro, tabuleiro claro lavanda/creme
+  com moldura de pedra e laranjas nos cantos, muros laterais
+  de pedra, decoração no cenário (plantas, presentes, barris,
+  laranjas) e tema pela fase (neve no gelo/festivo, brasa no
+  vulcão, arcano no sombrio/psíquico). Portal com arco de
+  pedras e runas; cristal em pedestal de pedra com
+  estilhaços e brilho.
+- Sem custo novo por quadro: tudo continua na camada
+  estática em cache 2x (um drawImage por quadro), nítido em
+  celular fraco e com unidades/monstros legíveis sobre o
+  tabuleiro claro.
+- **Efeito ao atualizar o Genesect**: ao gastar a chave
+  (toque nele) e na atualização automática do Programa
+  Geral, chave inglesa girando sobre ele, engrenagens/peças
+  voando para dentro, faíscas e anel — maior quando sobe de
+  forma (14/20 peças) ou de classe de fusão.
+
+Atualização obrigatória 2.48, contentVersion 149 (35× ?v=149),
+sem APK novo nem SQL novo. Verificação: sintaxe de todos os
+JS; renderização dos mapas em tamanho de celular e PC
+(PvP/campanha/coop) e efeito disparando na atualização do
+Genesect. Teste pendente dele: ver os mapas e atualizar o
+Genesect no aparelho.

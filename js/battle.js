@@ -5491,7 +5491,6 @@ function update(dt){
     G.nextWaveTimer-=dt;
     if(G.nextWaveTimer<=0)startWave();
   }
-  updateBossBar();
 }
 function endBattle(won){
   if(G.over)return;

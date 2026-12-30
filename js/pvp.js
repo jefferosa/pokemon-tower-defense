@@ -3418,7 +3418,6 @@ var PVP={
     var panel=$("oppPanel"), mid=$("pvpMidBar");
     if(panel)panel.classList.remove("hidden");
     if(mid)mid.classList.remove("hidden");
-    if(typeof resetBossStrip==="function")resetBossStrip();
     this.oppDeckSig=""; this.oppPanelSig="";
     this.updateOppPanel();
   },
@@ -3428,17 +3427,7 @@ var PVP={
     var panel=$("oppPanel"), mid=$("pvpMidBar");
     if(panel)panel.classList.add("hidden");
     if(mid)mid.classList.add("hidden");
-    if(typeof resetBossStrip==="function")resetBossStrip();
     this.oppDeckSig=""; this.oppPanelSig="";
-  },
-  /* Chefe/mini-chefe do oponente p/ a faixa central (2.21): bot
-     simulado lê os inimigos dele; online lê o snapshot (hp/maxHp
-     já viajavam p/ o espelho). Null sem chefe em campo. */
-  oppBossInfo:function(){
-    var list=(this.isBot&&this.bot)?this.bot.enemies
-      :(this.oppState&&this.oppState.enemies)||[];
-    return typeof pickBossForStrip==="function"
-      ?pickBossForStrip(list):null;
   },
   oppCardLevels:function(){
     if(this.isBot&&this.bot)

@@ -2085,8 +2085,7 @@ var COOP={
       var fl=G.floats[f]; fl.life-=dt*0.8; fl.y-=34*dt;
       if(fl.life<=0)G.floats.splice(f,1);
     }
-    updateBossBar();
-  },
+    },
   sendAction:function(action){
     if(!this.onlineGuest||this.state!=="playing"||!G||G.over)return false;
     if(!this.matchChannel)return false;
@@ -2686,10 +2685,10 @@ var COOP={
       screen.classList.add("coop-map");}
     var panel=$("oppPanel"), mid=$("pvpMidBar");
     if(panel)panel.classList.remove("hidden");
-    /* Faixa do chefe (2.21): escondida até um chefe nascer —
-       updateBossBar mostra/esconde conforme o campo. */
+    /* Sem faixa central no cooperativo: parceiro/corações ficam
+       na faixa do parceiro e onda no banner; o HP do chefe vai
+       embaixo do sprite dele (2.23), sem faixa grande. */
     if(mid)mid.classList.add("hidden");
-    if(typeof resetBossStrip==="function")resetBossStrip();
     this.oppDeckSig=""; this.oppPanelSig="";
     this.updatePanel();
   },
@@ -2700,7 +2699,6 @@ var COOP={
     var panel=$("oppPanel"), mid=$("pvpMidBar");
     if(panel)panel.classList.add("hidden");
     if(mid)mid.classList.add("hidden");
-    if(typeof resetBossStrip==="function")resetBossStrip();
     this.oppDeckSig=""; this.oppPanelSig="";
   },
   partnerCardLevels:function(){

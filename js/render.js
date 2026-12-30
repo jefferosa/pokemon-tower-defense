@@ -1325,34 +1325,34 @@ function drawBoard(c,geo,view){
     var pct=e.hpFrac!==undefined?Math.max(0,Math.min(1,e.hpFrac))
       :Math.max(0,e.hp/e.maxHp);
     if(e.kind==="boss"||e.kind==="miniboss"){
-      /* Barra de HP do chefe SOBRE o próprio chefe (larga, com
-         números) — nada de barra na frente do mapa tampando a vista. */
-      /* Nome curto (habilidade vai no selo do HUD) e tudo preso
-         dentro do canvas: nas bordas a placa desliza para dentro,
-         nunca corta na esquerda/topo. */
-      var bw=Math.min(230,e.size*2.9);
-      /* Chefe perto do topo (spawn espelhado do oponente): a placa
-         desce para baixo dele em vez de tampar/cortar no topo. */
-      var barY=pos.y<120?Math.min(geo.H-30,pos.y+e.size+40)
-        :Math.max(42,Math.min(geo.H-30,pos.y-e.size-30));
-      var barX=Math.max(bw/2+8,Math.min(720-bw/2-8,pos.x));
-      c.font="800 19px 'Baloo 2',sans-serif";c.textAlign="center";
-      c.lineWidth=4;c.strokeStyle="rgba(0,0,0,.6)";
-      var bl=(e.kind==="boss"?"👑 ":"⭐ ")+e.name+(e.abilityIcon?" "+e.abilityIcon:"");
-      var blHalf=Math.min(350,c.measureText(bl).width/2);
-      var blX=Math.max(blHalf+8,Math.min(720-blHalf-8,pos.x));
-      c.strokeText(bl,blX,barY-16);c.fillStyle="#ffc93c";c.fillText(bl,blX,barY-16);
-      c.fillStyle="rgba(0,0,0,.55)";roundRectOn(c,barX-bw/2,barY-10,bw,13,6);c.fill();
-      c.fillStyle=pct>.5?"#43d17c":pct>.25?"#ffc93c":"#ff5d73";
-      if(pct>0){roundRectOn(c,barX-bw/2+1.5,barY-8.5,(bw-3)*pct,10,5);c.fill();}
-      if(e.hp!==undefined&&e.maxHp){
-        c.font="900 14px Nunito,sans-serif";
-        var hpTxt=Math.ceil(e.hp)+" / "+Math.ceil(e.maxHp);
-        var hpHalf=c.measureText(hpTxt).width/2;
+      /* HP do chefe EMBAIXO do sprite dele (2.23, correção de
+         Jefferson): só o número formatado (ex.: 6,8M), acompanhando
+         o chefe conforme anda — sem faixa central grande, sem
+         nome/barra sobre ele. Vale nos três modos e dos dois
+         lados (jogador, oponente espelhado e parceiro desenham
+         pelo mesmo caminho). Texto/largura em cache no inimigo:
+         só recalcula quando o número formatado muda. */
+      if(e.hp!==undefined&&e.hp>0){
+        var hpTxt=formatHpShort(e.hp);
+        if(e._hpTxt!==hpTxt){
+          e._hpTxt=hpTxt;
+          c.font="900 21px 'Baloo 2',Nunito,sans-serif";
+          e._hpTxtW=c.measureText(hpTxt).width;
+        }
+        var hpHalf=e._hpTxtW/2;
         var hpX=Math.max(hpHalf+8,Math.min(720-hpHalf-8,pos.x));
-        c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
-        c.strokeText(hpTxt,hpX,barY+17);c.fillStyle="#fff";c.fillText(hpTxt,hpX,barY+17);
+        /* Embaixo do sprite (sprite ~2,7×size de largura, centrado
+           em pos.y-4); perto da borda inferior, sobe só o bastante
+           para não cortar, sem tampar o chefe inteiro. */
+        var hpY=Math.min(geo.H-12,pos.y+e.size*1.25+18);
+        c.font="900 21px 'Baloo 2',Nunito,sans-serif";c.textAlign="center";
+        c.lineWidth=5;c.strokeStyle="rgba(0,0,0,.72)";
+        c.strokeText(hpTxt,hpX,hpY);
+        c.fillStyle=pct>.25?"#fff":"#ff8fa3";
+        c.fillText(hpTxt,hpX,hpY);
       }
+      /* Placa de habilidade ACIMA do chefe, para nunca sobrepor o
+         número de HP embaixo dele. */
       if(e.bossId&&e.abilityShort){
         var flash=(e.abilityFlashUntil||0)>time;
         var abTxt=e.abilityIcon+" "+e.abilityShort+
@@ -1361,7 +1361,7 @@ function drawBoard(c,geo,view){
         c.font="900 15px Nunito,sans-serif";c.textAlign="center";
         var abHalf=Math.min(340,c.measureText(abTxt).width/2);
         var abX=Math.max(abHalf+10,Math.min(710-abHalf,pos.x));
-        var abY=Math.max(24,Math.min(geo.H-14,barY+36));
+        var abY=Math.max(24,pos.y-e.size*1.25-14);
         c.fillStyle=flash?"rgba(190,18,60,.92)":"rgba(30,10,50,.78)";
         roundRectOn(c,abX-abHalf-8,abY-17,(abHalf+8)*2,23,11);c.fill();
         c.strokeStyle=flash?"#fda4af":"rgba(253,164,175,.8)";c.lineWidth=1.8;
@@ -1377,7 +1377,12 @@ function drawBoard(c,geo,view){
     var icons=e.icons!==undefined?e.icons:enemyStatusIcons(e,time);
     if(icons){
       c.font="14px Nunito,sans-serif";c.textAlign="center";
-      c.fillText(icons,Math.max(24,Math.min(696,pos.x)),Math.max(16,pos.y-e.size-34));
+      /* Chefe/mini: ícones acima da placa de habilidade, sem
+         sobrepor a placa nem o número de HP embaixo do sprite. */
+      var iconY=(e.kind==="boss"||e.kind==="miniboss")
+        ?Math.max(16,pos.y-e.size*1.25-42)
+        :Math.max(16,pos.y-e.size-34);
+      c.fillText(icons,Math.max(24,Math.min(696,pos.x)),iconY);
     }
   });
   /* Projéteis e impactos com forma própria por tipo/lendária. */

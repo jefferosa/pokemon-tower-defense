@@ -180,17 +180,15 @@ function updateHUD(){
   updateBossCountdown();
   updateBattleCards();
 }
-/* ===== FAIXA DO CHEFE (2.21) =====
-   Barra grande de HP no estilo da referência: faixa própria entre
-   os dois tabuleiros no PvP (os dois chefes: "Chefes do oponente"
-   em cima, "Seus chefes" embaixo) e no topo da batalha no
-   cooperativo (chefe do parceiro + seu chefe) e na campanha.
-   Nome, retrato, habilidade e HP formatado (6,9M). A placa de
-   habilidade sobre o chefe no canvas e os selos do HUD continuam.
-   Performance: roda a cada passo da simulação, então só escreve
-   no DOM o que mudou (assinatura quantizada: texto do HP e
-   preenchimento em passos de 0,5%); sem chefe, a faixa some nos
-   modos sem placar central e volta a ser só o placar no PvP. */
+/* ===== HP DO CHEFE EMBAIXO DO SPRITE (2.23) =====
+   Correção do pedido de Jefferson (29/12/2026): o HP do chefe
+   NÃO é a faixa central grande da 2.21 — é o número formatado
+   embaixo do próprio chefe em campo (ex.: 6,8M), acompanhando
+   ele conforme anda. O desenho fica em js/render.js (vale para
+   chefe e mini-chefe nos três modos e dos dois lados, pois
+   jogador, oponente espelhado e parceiro usam o mesmo desenho);
+   aqui fica só o formatador. A faixa central volta a ser só o
+   placar enxuto de corações/onda/minuto (PvP/cooperativo). */
 function formatHpShort(n){
   n=Math.max(0,Math.ceil(n||0));
   var trim=function(v){return (Math.round(v*10)/10).toString().replace(".",",")
@@ -199,147 +197,6 @@ function formatHpShort(n){
   if(n>=1e6)return trim(n/1e6)+"M";
   if(n>=10000)return trim(n/1000)+" mil";
   return formatNumber(n);
-}
-/* Chefe/mini-chefe em destaque de uma lista (chefão primeiro,
-   depois o mais avançado) + quantos outros estão em campo. */
-function pickBossForStrip(list,filter){
-  var best=null,extra=0;
-  (list||[]).forEach(function(e){
-    if(!e||e.dead||!(e.hp>0))return;
-    if(e.kind!=="boss"&&e.kind!=="miniboss")return;
-    if(filter&&!filter(e))return;
-    extra++;
-    var rank=e.kind==="boss"?2:1;
-    var dist=e.dist!=null?e.dist:(e.distFrac||0);
-    if(!best||rank>best.rank||(rank===best.rank&&dist>best.dist))
-      best={e:e,rank:rank,dist:dist};
-  });
-  if(!best)return null;
-  var e=best.e;
-  return {name:e.name,dex:e.dex,kind:e.kind,hp:e.hp,maxHp:e.maxHp,
-    abilityIcon:e.abilityIcon||"",abilityShort:e.abilityShort||"",
-    extra:extra-1};
-}
-function bossStripRows(){
-  if(!G)return [];
-  var rows=[];
-  if(G.mode==="pvp"){
-    var gate=window.PVP?PVP.bossGate:null;
-    var gateDef=gate?pvpBossFor(PVP.seed,gate.n):null;
-    var opp=window.PVP&&PVP.oppBossInfo?PVP.oppBossInfo():null;
-    var mine=pickBossForStrip(G.enemies);
-    if(opp)rows.push(Object.assign({label:"Chefes do oponente"},opp));
-    else if(gate&&gate.oppDone)rows.push({label:"Chefes do oponente",
-      name:gateDef.name,dex:gateDef.dex,kind:pvpBossTier(gate.n),
-      hp:0,maxHp:1,resolved:true});
-    if(mine)rows.push(Object.assign({label:"Seus chefes"},mine));
-    else if(gate&&gate.localDone)rows.push({label:"Seus chefes",
-      name:gateDef.name,dex:gateDef.dex,kind:pvpBossTier(gate.n),
-      hp:0,maxHp:1,resolved:true});
-    return rows;
-  }
-  if(G.mode==="coop"){
-    var partner=pickBossForStrip(G.enemies,function(e){
-      return e.side==="partner";});
-    var mineC=pickBossForStrip(G.enemies,function(e){
-      return e.side!=="partner";});
-    if(partner||mineC){
-      /* Um lado resolveu e o outro não: linha "✓ resolvido" segura
-         a altura da faixa, sem pulo do tabuleiro. */
-      var anyBoss=G.enemies.some(function(e){
-        return !e.dead&&e.hp>0&&e.kind==="boss";});
-      rows.push(partner?Object.assign({label:"Chefe do parceiro"},partner)
-        :{label:"Chefe do parceiro",name:"",dex:0,kind:"boss",
-          hp:0,maxHp:1,resolved:true,hide:!anyBoss});
-      rows.push(mineC?Object.assign({label:"Seu chefe"},mineC)
-        :{label:"Seu chefe",name:"",dex:0,kind:"boss",
-          hp:0,maxHp:1,resolved:true,hide:!anyBoss});
-      rows=rows.filter(function(r){return !r.hide;});
-    }
-    return rows;
-  }
-  /* Campanha: chefão e mini-chefe podem coexistir — uma linha p/ cada. */
-  var boss=pickBossForStrip(G.enemies,function(e){return e.kind==="boss";});
-  var mini=pickBossForStrip(G.enemies,function(e){
-    return e.kind==="miniboss";});
-  if(boss)rows.push(Object.assign({label:"Chefão"},boss));
-  if(mini)rows.push(Object.assign({label:"Mini-chefe"},mini));
-  return rows;
-}
-var bossStripSig="",bossStripRowCount=-1;
-function resetBossStrip(){
-  bossStripSig="";bossStripRowCount=-1;
-  [0,1].forEach(function(i){
-    var row=$("bossRow"+i);
-    if(row){row.classList.add("hidden");row._sig="";}
-  });
-}
-function renderBossRow(row,r){
-  var frac=r.maxHp?Math.max(0,Math.min(1,r.hp/r.maxHp)):0;
-  var fillQ=Math.round(frac*200)/200;
-  var nameTxt=(r.kind==="boss"?"👑 ":"⭐ ")+(r.name||"Chefe")+
-    (r.extra>0?" +"+r.extra:"")+
-    (r.resolved?" · ✓ resolvido"
-      :r.abilityIcon?" · "+r.abilityIcon+" "+r.abilityShort:"");
-  var hpTxt=r.resolved?"✓":formatHpShort(r.hp);
-  var sig=r.label+"|"+r.dex+"|"+nameTxt+"|"+hpTxt+"|"+fillQ+
-    "|"+(r.resolved?1:0);
-  if(row._sig===sig)return;
-  row._sig=sig;
-  setTextDirty(row.querySelector(".boss-row-label"),r.label);
-  var img=row.querySelector(".boss-row-img");
-  if(r.dex&&img._dex!==r.dex){img._dex=r.dex;img.src=imgSrc(r.dex);
-    img.alt=r.name||"";}
-  img.style.visibility=r.dex?"visible":"hidden";
-  setTextDirty(row.querySelector(".boss-row-name"),nameTxt);
-  setTextDirty(row.querySelector(".boss-hp"),hpTxt);
-  row.querySelector(".boss-fill").style.transform="scaleX("+fillQ+")";
-  row.classList.toggle("resolved",!!r.resolved);
-  row.classList.toggle("low",!r.resolved&&frac<=0.25);
-  row.title=r.resolved?"Chefe resolvido (derrotado ou vazou)"
-    :(r.name||"Chefe")+": "+formatNumber(Math.ceil(r.hp))+" / "+
-      formatNumber(Math.ceil(r.maxHp))+" de HP";
-}
-function updateBossBar(){
-  var strip=$("pvpMidBar");
-  if(!strip||!G)return;
-  var rows=bossStripRows();
-  /* Campanha não tem placar central próprio: a faixa mostra
-     corações + onda enquanto o chefe está em campo. */
-  var scoreSig="";
-  if(G.mode==="campaign"&&rows.length){
-    var phase=PHASES[G.phase];
-    scoreSig=G.lives+"|"+G.wave+"|"+rows[0].kind;
-    if(strip._scoreSig!==scoreSig){
-      strip._scoreSig=scoreSig;
-      setTextDirty($("pvpMidOpp"),"❤️".repeat(Math.max(0,G.lives))+
-        "🖤".repeat(Math.max(0,G.maxLives-G.lives)));
-      setTextDirty($("pvpMidInfo"),"🌊 Onda "+Math.max(1,G.wave)+
-        "/"+phase.waves);
-      setTextDirty($("pvpMidMe"),rows[0].kind==="boss"?"👑":"⭐");
-    }
-  }
-  var sig=G.mode+"|"+rows.map(function(r){
-    var frac=r.maxHp?Math.max(0,Math.min(1,r.hp/r.maxHp)):0;
-    return r.label+"|"+r.name+"|"+r.dex+"|"+formatHpShort(r.hp)+
-      "|"+Math.round(frac*200)+"|"+(r.extra||0)+"|"+(r.resolved?1:0);
-  }).join(";")+"|"+scoreSig;
-  if(sig===bossStripSig)return;
-  bossStripSig=sig;
-  [0,1].forEach(function(i){
-    var row=$("bossRow"+i);
-    if(!row)return;
-    if(rows[i]){row.classList.remove("hidden");renderBossRow(row,rows[i]);}
-    else{row.classList.add("hidden");row._sig="";}
-  });
-  /* PvP: a faixa é o placar central e fica sempre; cooperativo e
-     campanha: só aparece com chefe/mini-chefe em campo. */
-  if(G.mode!=="pvp")strip.classList.toggle("hidden",rows.length===0);
-  strip.classList.toggle("has-boss",rows.length>0);
-  if(rows.length!==bossStripRowCount){
-    bossStripRowCount=rows.length;
-    layoutBattleArena(); /* arena encolhe/cresce com a faixa */
-  }
 }
 /* ===== FUNDIR / TROCAR SÓ ARRASTANDO =====
    Regra do tabuleiro: carta em campo NÃO se move livremente e

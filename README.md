@@ -3752,3 +3752,34 @@ animação do convidado online):
 
 Atualização obrigatória 2.33, contentVersion 134, sem APK novo
 e sem SQL novo.
+
+## Xerneas, Giratina e Mewtwo revistos (2.34)
+
+Revisão de Jefferson (30/12/2026) após pesquisa das referências
+(relatório em `~/workspace/research_notes/rush-royale-summoner-xerneas-20261230-1813/report.md`;
+textos completos de talento não são públicos, lacunas adaptadas
+à escala do jogo, sem nome da referência visível ao jogador):
+
+- **Xerneas:** invocada com classe de 1 até a do Xerneas
+  envolvido (quase sempre fusão 1; Aprimorada garante fusão 2+);
+  cópia continua não invocando e invoca só ao fundir. Bênção
+  acumula até −30% e Maldição até +20% no custo. Substituição
+  não invoca nem ativa os outros talentos. União com a Natureza
+  só com mais de 10 espíritos: **dano crítico** +30% do time e
+  −15% do oponente por 8s (antes era chance de crítico).
+- **Giratina:** **1 projétil por nível de fusão** (1–7), primeiro
+  a 100%, seguintes a 25%, ricochete em até 4 a 40%; total
+  combinado +3% por ponto, 20 = +60%, 35 = forma Origem +100%
+  (contador só número no dock). Absorção +5,5% por marca,
+  Ataque Furtivo com 150% do dano e Parasita Noturno criando
+  1 Sombra ao surgir chefe/mini-chefe, além do crítico contra
+  eles.
+- **Mewtwo:** linha +dano, coluna +velocidade e Harmonia só
+  com 5 na linha + 3 na coluna, como já era. Incremento sem
+  mana agora **+40% (+5%/nível, até +80%) por 9s**, recarga
+  de 10s. Equilíbrio com teto de 60 esferas e bônus máximo de
+  +60%; Serenidade limpa todos os Mewtwo; Nirvana dá +5% de
+  crítico em Harmonia e área maior durante o Incremento.
+
+Atualização obrigatória 2.34, contentVersion 135, sem APK novo
+e sem SQL novo.

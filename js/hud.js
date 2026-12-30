@@ -739,6 +739,17 @@ var battleLoopRunning=false;
    e um erro num passo não repete para sempre no mesmo ponto:
    limpa entidades quebradas, alivia a qualidade e segue. */
 var frameErrorCount=0, frameErrorToastAt=0;
+/* 2.35: o aviso "Recuperando a partida" aparecia toda hora no
+   celular mais fraco — o watchdog só dispara em EXCEÇÃO, então
+   havia um erro repetindo a cada quadro e a faxina antiga não
+   removia o culpado (só monstros/projéteis/partículas). Agora:
+   faxina profunda (tabuleiro, guardiões, armadilhas, seleção),
+   quarentena progressiva do que quebra (efeitos -> espelho do
+   oponente -> só o essencial) e aviso no máximo 1x por partida.
+   A recuperação em si é silenciosa: qualidade aliviada não é
+   notícia para o jogador. */
+var frameErrorSig="", frameErrorStreak=0, frameSafeMode=0;
+var frameQualityFloorMatch=0;
 function sanitizeBattleState(){
   if(!G)return;
   function finite(v){return typeof v==="number"&&isFinite(v);}
@@ -765,22 +776,64 @@ function sanitizeBattleState(){
     G.spawnQueue=G.spawnQueue.slice(-400);
   if(!finite(G.time))G.time=0;
   if(!finite(G.mana))G.mana=0;
+  /* Faxina profunda (2.35): unidade inválida no tabuleiro era o
+     erro que repetia a cada quadro sem nunca sair da lista. */
+  if(G.board&&typeof SPECIES!=="undefined"){
+    Object.keys(G.board).forEach(function(k){
+      var u=G.board[k];
+      if(!u||!SPECIES[u.species]||!finite(u.c)||!finite(u.r)||
+         !finite(u.stage))delete G.board[k];
+    });
+  }
+  if(G.selected&&G.board&&
+     !G.board[G.selected.c+","+G.selected.r])G.selected=null;
+  G.guardians=(G.guardians||[]).filter(function(g){
+    return g&&finite(g.x)&&finite(g.y);}).slice(-12);
+  if(G.mime&&G.mime.traps)G.mime.traps=G.mime.traps.filter(function(t){
+    return t&&finite(t.x)&&finite(t.y);}).slice(-24);
+  if(G.debuff){
+    if(G.debuff.webs)G.debuff.webs=G.debuff.webs.filter(function(w){
+      return w&&finite(w.x)&&finite(w.y);}).slice(-24);
+    if(G.debuff.puddles)G.debuff.puddles=G.debuff.puddles.filter(function(w){
+      return w&&finite(w.x)&&finite(w.y);}).slice(-24);
+  }
+  if(frameSafeMode>=1){G.particles=[];G.floats=[];}
 }
 function frameWatchdog(err,where){
   frameErrorCount++;
+  var sig=where+"|"+(err&&err.message?err.message:String(err));
+  if(sig===frameErrorSig)frameErrorStreak++;
+  else{frameErrorSig=sig;frameErrorStreak=1;}
+  /* Mesmo erro repetindo: quarentena progressiva em vez de
+     tentar a mesma coisa a cada quadro. 1=sem partículas/textos,
+     2=espelho do oponente enxuto e espaçado, 3=sem espelho. */
+  if(frameErrorStreak>=3&&frameSafeMode<3){
+    frameSafeMode++;
+    frameErrorStreak=0;
+    try{console.error("battle safe mode "+frameSafeMode+" ("+where+")",err);}catch(e){}
+  }
   sanitizeBattleState();
+  /* Piso de qualidade da partida: sem oscilar nítido<->mínimo
+     (cada troca redimensiona o canvas e pesa no aparelho). */
+  frameQualityFloorMatch=2;
   if(typeof fxSetQualityLevel==="function")fxSetQualityLevel(2);
   var now=Date.now();
-  if(now-frameErrorToastAt>8000){
+  if(now-frameErrorToastAt>60000){
     try{console.error("battle frame recovered ("+where+")",err);}catch(e){}
   }
-  if(now-frameErrorToastAt>8000&&typeof toast==="function"){
+  /* Aviso no máximo 1x por partida, e só se o erro persistir
+     (quarentena acionada) — alívio silencioso não avisa. */
+  if(frameSafeMode>=1&&G&&!G._watchdogToasted&&
+     typeof toast==="function"){
+    G._watchdogToasted=true;
     frameErrorToastAt=now; toast("⚙️ Recuperando a partida…");
   }
 }
 function startBattleLoop(){
   if(battleLoopRunning)return;
   battleLoopRunning=true; lastTs=0;
+  frameErrorSig="";frameErrorStreak=0;frameSafeMode=0;
+  frameQualityFloorMatch=0;
   requestAnimationFrame(loop);
 }
 function loop(ts){
@@ -806,7 +859,8 @@ function loop(ts){
     if(ts>qualityCheckAt&&typeof fxSetQualityLevel==="function"){
       qualityCheckAt=ts+250;
       var q=fxQualityLevel();
-      var floor=(typeof FX_QUALITY_FLOOR!=="undefined")?FX_QUALITY_FLOOR:0;
+      var floor=Math.max(frameQualityFloorMatch,
+        (typeof FX_QUALITY_FLOOR!=="undefined")?FX_QUALITY_FLOOR:0);
       /* Campo muito cheio alivia antes de travar (sem borrar:
          só partículas/DPR moderado, como nos níveis atuais). */
       var alive=G.enemies?G.enemies.length:0;
@@ -837,7 +891,8 @@ function loop(ts){
       if(simNow-simStart>11)break;
     }
     frameCount++;
-    if(frameCount%15===0){
+    if(frameCount%((typeof fxQualityLevel==="function"&&
+        fxQualityLevel()>=2)?30:15)===0){
       try{updateAbilityBtn();updateHUD();}
       catch(err){frameWatchdog(err,"hud");}
     }
@@ -849,8 +904,11 @@ function loop(ts){
      espaçado, mas sem cair para 10fps. */
   try{draw();}catch(err){frameWatchdog(err,"draw");}
   lastDrawAt=ts;
-  if(G.mode==="pvp"){
-    var oppEvery=qNow>=2?66:qNow===1?50:33;
+  if(G.mode==="pvp"&&frameSafeMode<3){
+    /* Espelho é o segundo tabuleiro inteiro: em celular fraco
+       (qualidade mínima/quarentena) ele atualiza espaçado —
+       o jogo do jogador nunca espera pelo espelho. */
+    var oppEvery=frameSafeMode>=2?200:qNow>=2?125:qNow===1?66:33;
     if(!G.active||G.over||ts-lastOppDrawAt>=oppEvery){
       try{drawOpponentBoard();}catch(err){frameWatchdog(err,"opp");}
       lastOppDrawAt=ts;

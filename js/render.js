@@ -1621,6 +1621,15 @@ function drawOpponentBoard(){
   if(!oppCtx||!G||G.mode==="coop")return; /* coop é mapa único */
   var view=window.PVP?PVP.oppView():null;
   if(!view)return;
+  /* 2.35 celular fraco: espelho sem partículas/textos e com
+     projéteis enxutos — é o segundo tabuleiro inteiro e não
+     pode roubar quadro do tabuleiro do jogador. */
+  var qOpp=(typeof fxQualityLevel==="function")?fxQualityLevel():0;
+  var safeOpp=(typeof frameSafeMode!=="undefined")?frameSafeMode:0;
+  if(qOpp>=2||safeOpp>=1){
+    view=Object.assign({},view,{particles:[],floats:[],
+      projectiles:(view.projectiles||[]).slice(-12)});
+  }
   fitCanvas(oppCanvas,oppCtx,OPP_GEO_MIRRORED.H,view.phase?view.phase.bg[1]:null);
   drawBoard(oppCtx,OPP_GEO_MIRRORED,mirrorOppView(view));
 }

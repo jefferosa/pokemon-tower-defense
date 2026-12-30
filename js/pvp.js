@@ -248,7 +248,7 @@ function botProfileFor(playerTrophies){
     Math.min(bandTop,playerTrophies+Math.round(rand(-120,120))));
   /* Deck do bot: cartas liberadas até a arena dele, mistura de raridades. */
   var pool=SPECIES.map(function(sp,idx){return idx;})
-    .filter(function(idx){return !SPECIES[idx].removed&&speciesArena(idx)<=power;});
+    .filter(function(idx){return !SPECIES[idx].removed&&!SPECIES[idx].eventOnly&&speciesArena(idx)<=power;});
   var deck=[], guard=0;
   while(deck.length<5&&guard++<200){
     var rarity=rollRarity({lendarioW:0.24,epicoW:0.46,raroW:0.30},power);
@@ -2951,6 +2951,10 @@ var PVP={
     clearInterval(this.countdownTimer);
     this.countdownTimer=setInterval(tick,200); tick();
   },
+  startEventMatch:function(cfg){
+    this.event=cfg;this.friendly=false;
+    this.startBotMatch(cfg.format.icon+" "+cfg.format.name+" —");
+  },
   startBotMatch:function(note){
     if(this.state==="playing"||this.state==="countdown")return;
     clearInterval(this.searchTimer); this.searchTimer=null;
@@ -2960,6 +2964,22 @@ var PVP={
     this.isBot=true; this.isHost=true;
     this.matchArena=currentArena().n;
     this.opponent=botProfileFor(pvpTrophies());
+    if(this.event){
+      var evCfg=this.event,opp=this.opponent;
+      opp.name=evCfg.botName;opp.deck=evCfg.botDeck.slice();
+      opp.levels={};opp.talents={};
+      opp.deck.forEach(function(idx){
+        opp.levels[idx]=evCfg.eventLevel;
+        if(speciesHasTalents(idx))opp.talents[idx]={1:"left"};
+      });
+      if(heroById(evCfg.botHero))opp.heroId=evCfg.botHero;
+      opp.heroDex=heroById(opp.heroId).dex;
+      opp.deckDisp=opp.deck.map(function(idx){
+        var disp=botSpeciesDisplay({talents:opp.talents},idx);
+        return {idx:idx,dex:disp.dex,rarity:SPECIES[idx].rarity,
+          name:disp.name,cat:SPECIES[idx].cat,target:SPECIES[idx].target,
+          talentRows:speciesHasTalents(idx)?1:null};});
+    }
     this.seed=(Math.random()*4294967295)>>>0;
     this.state="countdown";
     this.showSearch((note?note+" ":"")+"⚔️ "+this.opponent.name);
@@ -2990,6 +3010,7 @@ var PVP={
         payload:{}});}catch(e){}
     }
     this.state="idle";
+    if(this.event){META.deck=this.event.restoreDeck;META.heroId=this.event.restoreHero;this.event=null;}
     this.cleanup();
     this.hideSearch();
     toast(this.friendly?"Partida amistosa cancelada."
@@ -3019,6 +3040,7 @@ var PVP={
     G.hero.x=HERO_X; G.hero.y=HERO_Y;
     G.pvp={opponent:this.opponent,isBot:this.isBot,seed:this.seed,
       friendly:!!this.friendly};
+    if(this.event)G.eventLevel=this.event.eventLevel;
     if(this.isBot){
       var self=this;
       this.bot=new BotSim(this.opponent,this.seed,{
@@ -4038,7 +4060,10 @@ var PVP={
       }catch(e){}
     }
     var arenaBefore=currentArena();
-    var friendly=!!this.friendly;
+    var eventCfg=this.event||null;
+    var friendly=!!this.friendly||!!eventCfg;
+    var eventReward=eventCfg&&window.onEventBattleEnd?onEventBattleEnd(won):null;
+    if(eventCfg){META.deck=eventCfg.restoreDeck;META.heroId=eventCfg.restoreHero;}
     var arenaN=arenaPowerLevel(arenaBefore.n);
     /* Recompensas enxutas (2.21, molde da referência): vitória
        troféus nas dezenas + ouro nas centenas + material de forja,
@@ -4097,7 +4122,9 @@ var PVP={
     var promoted=res.arenaAfter.n>res.arenaBefore.n;
     var demoted=res.arenaAfter.n<res.arenaBefore.n;
     var newCards=promoted?speciesUnlockedAtArena(res.arenaAfter.n):[];
-    $("resultTitle").textContent=friendly
+    $("resultTitle").textContent=eventCfg
+      ?(won?"🎉 Vitória no evento!":"💔 Derrota no evento")
+      :friendly
       ?(won?"🤝 Vitória na amistosa!":"💔 Derrota na amistosa")
       :(won?"🏆 Vitória no PvP!":"💔 Derrota no PvP");
     $("resultStars").textContent=won?"⚔️":"";
@@ -4178,7 +4205,18 @@ var PVP={
       return '<div class="pvp-reward-line"><span class="pr-icon">'+icon+
         '</span><span class="pr-label">'+label+'</span>'+
         '<span class="pr-vals">'+vals+"</span></div>";};
-    if(friendly){
+    if(eventCfg&&eventReward){
+      $("resultRewards").innerHTML='<div class="pvp-reward-scroll">'+
+        "<h3>Recompensa do evento</h3>"+
+        line(eventCfg.format.icon,eventCfg.format.name,
+          "⭐ +"+eventReward.points+"&nbsp;&nbsp;🎟️ +"+eventReward.tokens)+
+        '<div class="pvp-reward-total"><b>Total na semana</b>'+
+        "<span>⭐ "+eventReward.totalPoints+"</span>"+
+        "<span>🎟️ "+eventReward.totalTokens+"</span></div></div>";
+      $("resultText").innerHTML=reasonTxt+" · ⏱ "+formatCountdown(G.time)+
+        "<br><b>"+eventCfg.format.icon+" "+eventCfg.format.name+
+        "</b> — sem troféus; pontos e fichas na aba Evento.";
+    }else if(friendly){
       $("resultRewards").innerHTML='<div class="pvp-reward-scroll">'+
         "<h3>Recompensa</h3>"+
         line("🤝","Amistosa","sem recompensa")+
@@ -4209,8 +4247,10 @@ var PVP={
     }
     $("nextBtn").style.display="none";
     $("chestsBtn").style.display="none";
-    $("retryBtn").textContent=friendly&&this.rematchFriend
+    $("retryBtn").textContent=eventCfg?"🎪 Voltar ao evento"
+      :friendly&&this.rematchFriend
       ?"🔁 Revanche amistosa":"⚔️ Jogar PvP de novo";
+    this.event=null;
     $("menuBtn").textContent="Continuar";
     sfx(won?"win":"lose");
     setTimeout(function(){$("resultOverlay").classList.add("show");},650);

@@ -273,6 +273,20 @@ $("closeChestBtn").addEventListener("click",function(){
   $("chestOverlay").classList.remove("show"); renderMeta();
 });
 
+/* Sub-abas da Loja unificada (2.39): Ofertas | Baús. */
+var shopSubTab="offers";
+function setShopSubTab(sub){
+  shopSubTab=sub==="chests"?"chests":"offers";
+  var offers=$("shopGrid"),chests=$("chestsGrid");
+  if(offers)offers.classList.toggle("hidden",shopSubTab!=="offers");
+  if(chests)chests.classList.toggle("hidden",shopSubTab!=="chests");
+  document.querySelectorAll("[data-shop-subtab]").forEach(function(b){
+    b.classList.toggle("on",b.getAttribute("data-shop-subtab")===shopSubTab);});
+}
+document.querySelectorAll("[data-shop-subtab]").forEach(function(b){
+  b.addEventListener("click",function(){
+    beep(880,.08,"sine",.05);setShopSubTab(b.getAttribute("data-shop-subtab"));});
+});
 /* ================= LOJA ================= */
 function genShop(){
   var offers=[];

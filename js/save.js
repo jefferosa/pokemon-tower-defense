@@ -22,14 +22,14 @@ function slimEquipmentForSave(){
 function exportSave(){
   ensureCores();
   var state={v:1,coins:META.coins,gems:META.gems,cores:META.cores,coreChoiceChests:META.coreChoiceChests||0,cards:META.cards,heroes:META.heroes,
-    deck:META.deck,decks:META.decks,activeDeck:META.activeDeck,
-    heroId:META.heroId,deckHeroes:META.deckHeroes,
+    deck:(window.PVP&&PVP.event&&PVP.event.restoreDeck)?PVP.event.restoreDeck:META.deck,decks:META.decks,activeDeck:META.activeDeck,
+    heroId:(window.PVP&&PVP.event&&PVP.event.restoreHero)?PVP.event.restoreHero:META.heroId,deckHeroes:META.deckHeroes,
     deckEquipment:META.deckEquipment,unlockedUpTo:unlockedUpTo,stars:starsByPhase,cleared:clearedPhases,
     campaignCrystal:campaignCrystalClaimed,
     endlessBest:META.endlessBest,pvp:META.pvp,
     equipment:slimEquipmentForSave(),missions:META.missions,
     battlePass:META.battlePass,arenaRewardsClaimed:META.arenaRewardsClaimed,
-    trophyRoad:META.trophyRoad,career:META.career,coop:META.coop};
+    trophyRoad:META.trophyRoad,career:META.career,coop:META.coop,events:META.events};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
 }
 function importSave(code){
@@ -249,6 +249,8 @@ function importSave(code){
       infinitePlays:state.coop.infinitePlays||0,
       infiniteUnlocked:!!state.coop.infiniteUnlocked}
     :{unlocked:1,cleared:{},wins:0,plays:0};
+  META.events=state.events&&typeof state.events==="object"?state.events:null;
+  if(window.ensureEvents)ensureEvents();
   if(window.ensureCoop)ensureCoop();
   if(legacyShards>0&&!META.talentNotice)
     META.talentNotice="🔮 Os Fragmentos viraram Núcleos de Elemento: "+
@@ -314,7 +316,8 @@ function progressScore(state){
     score+=state.trophyRoad.claimed.length*10;
   if(state.career)score+=((state.career.chapter||1)-1)*1000+
     (state.career.mission||0)*100;
-  if(state.coop)score+=Math.min(state.coop.unlocked||1,100)*120+
+  if(state.coop)if(state.events)score+=Math.min(state.events.tokens||0,1000)*2+Math.min(state.events.points||0,2000)/10;
+  score+=Math.min(state.coop.unlocked||1,100)*120+
     Math.min(state.coop.infiniteBest||0,200)*10+
     Math.min(state.coop.wins||0,200)*5;
   return score;

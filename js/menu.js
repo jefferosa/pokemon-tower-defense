@@ -20,7 +20,8 @@ function showTab(tab){
   /* Heróis moram dentro de Cartas (2.19): pedidos antigos da
      aba Heróis abrem Cartas já na sub-aba Herói. */
   if(tab==="heroes"){collectionSubTab="heroes";tab="collection";}
-  ["home","campaign","collection","chests","shop","missions","pass","trophies","career","items","friends"].forEach(function(t){
+  if(tab==="chests"){tab="shop";if(window.setShopSubTab)setShopSubTab("chests");}
+  ["home","campaign","collection","shop","event","missions","pass","trophies","career","items","friends"].forEach(function(t){
     $("tab-"+t).classList.toggle("hidden",t!==tab);
   });
   var btns=$("tabNav").querySelectorAll(".tab-btn");
@@ -275,8 +276,8 @@ function renderMeta(){
   if(visible("home"))renderHome();
   else if(visible("campaign"))renderMenu();
   else if(visible("collection"))renderCollection();
-  else if(visible("chests"))renderChests();
-  else if(visible("shop"))renderShop();
+  else if(visible("shop")){renderShop();renderChests();}
+  else if(visible("event")&&window.renderEvent)renderEvent();
   else if(visible("missions"))renderMissions();
   else if(visible("pass"))renderPass();
   else if(visible("trophies"))renderTrophyRoad();
@@ -648,6 +649,7 @@ function renderCollection(){
         ?'<span class="tile-level">Nv. '+st.level+'</span>'+
          '<span class="level-track"><span class="level-fill" style="width:'+pct+'%"></span></span>'+
          '<span class="tile-copies">'+(st.level>=COLLECTION_MAX?"MÁX ⭐":formatNumber(st.copies)+"/"+formatNumber(need))+'</span>'
+        :sp.eventOnly?'<span class="tile-level">🎪 Só em evento</span>'
         :arenaLocked?'<span class="tile-level">🔒 Arena '+speciesArena(idx)+'</span>'
         :'<span class="tile-level">Baús/loja</span>');
     card.addEventListener("click",function(){CardDetail.openSpecies(idx);});
@@ -657,7 +659,9 @@ function renderCollection(){
 /* Adiciona/remove do deck ATIVO (1–5); os outros decks não mudam. */
 function toggleDeck(idx){
   if(!META.cards[idx].unlocked){
-    toast(cardArenaUnlocked(idx)
+    toast(SPECIES[idx].eventOnly
+      ?"🎪 "+SPECIES[idx].names[0]+" é carta de evento — ganhe na aba Evento!"
+      :cardArenaUnlocked(idx)
       ?"Capture "+SPECIES[idx].names[0]+" em baús/loja primeiro!"
       :"🔒 "+SPECIES[idx].names[0]+" · Arena "+speciesArena(idx));
     return;

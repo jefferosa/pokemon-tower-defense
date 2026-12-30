@@ -218,7 +218,7 @@ function coopLegendaryPool(){
   /* Qualquer lendária, sem filtro de arena — mas só as que
      ainda precisam de cópias para o máximo (1.79). */
   return SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){
-    return !SPECIES[idx].removed&&SPECIES[idx].rarity==="lendario"&&cardNeedsCopies(idx);
+    return !SPECIES[idx].removed&&!SPECIES[idx].eventOnly&&SPECIES[idx].rarity==="lendario"&&cardNeedsCopies(idx);
   });
 }
 function grantCoopLegendaryChest(){

@@ -31,6 +31,7 @@ var META = {
   trophyRoad: {claimed:[]},
   career: {chapter:1, mission:0, progress:0},
   /* Cooperativo: andares liberados/concluídos (farm de ouro). */
+  events: {tokens:0,weekKey:null,points:0,wins:0,plays:0,claimed:{},missionsClaimed:{},deckCooldown:{}},
   coop: {unlocked:1, cleared:{}, wins:0, plays:0, chapterChests:{}, infiniteBest:0, infinitePlays:0, infiniteUnlocked:false}
 };
 HEROES.forEach(function(h){META.heroes[h.id]={unlocked:h.rarity==="comum", level:1, copies:0, talents:{}, skills:{},

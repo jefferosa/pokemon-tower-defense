@@ -1001,6 +1001,7 @@ $("retryBtn").addEventListener("click",function(){
         "do amigo online.");
     else PhaseModal.openFriendly(friend,true);
   }
+  else if(G&&G.mode==="pvp"&&G.eventLevel){backToMenu("event");}
   else if(G&&G.mode==="pvp"){backToMenu("home");PhaseModal.openPvp();}
   else if(G&&G.mode==="coop"){var f=COOP.matchFloor;backToMenu("home");PhaseModal.openCoop(f);}
   else startBattle(G.phase);

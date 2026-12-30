@@ -193,6 +193,8 @@ function obtainablePool(rarity,source){
   return SPECIES.map(function(sp,idx){return idx;}).filter(function(idx){
     if(SPECIES[idx].removed)return false;
     if(rarity&&SPECIES[idx].rarity!==rarity)return false;
+    if(SPECIES[idx].eventOnly&&source!=="event"&&
+       !(window.ADMIN&&ADMIN.enabled))return false;
     if(SPECIES[idx].masterOnly&&source!=="lendario"&&
        !(window.ADMIN&&ADMIN.enabled))return false;
     if(window.ADMIN&&ADMIN.enabled)return true;
@@ -227,7 +229,7 @@ function poolForRarity(rarity,source){
 /* Cartas que estreiam numa arena (para mostrar no hub/modal). */
 function speciesUnlockedAtArena(arenaN){
   return SPECIES.map(function(sp,idx){return idx;})
-    .filter(function(idx){return !SPECIES[idx].removed&&speciesArena(idx)===arenaN;});
+    .filter(function(idx){return !SPECIES[idx].removed&&!SPECIES[idx].eventOnly&&speciesArena(idx)===arenaN;});
 }
 
 /* ===== Épicos/lendários liberados por arena =====
@@ -246,7 +248,7 @@ function rarityUnlockCounts(arenaN){
     if(sp.rarity==="epico")counts.epico++;
     if(sp.rarity==="lendario"){
       counts.lendario++;
-      if(!sp.masterOnly)counts.lendarioSorteio++;
+      if(!sp.masterOnly&&!sp.eventOnly)counts.lendarioSorteio++;
     }
   });
   return counts;

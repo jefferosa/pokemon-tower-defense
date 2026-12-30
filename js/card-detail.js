@@ -290,6 +290,8 @@ var CardDetail={
           :d.hero.rarity==="lendario"
           ?'<button class="btn green detail-action" id="detailMainBtn">🧩 Juntar peças no Passe</button>'
           :'<button class="btn green detail-action" id="detailMainBtn">🧰 Ver onde conseguir</button>')
+        :SPECIES[this.idx]&&SPECIES[this.idx].eventOnly
+          ?'<button class="btn green detail-action" id="detailMainBtn">🎪 Ganhar no Evento</button>'
         :!cardArenaUnlocked(this.idx)
           ?'<button class="btn green detail-action" id="detailMainBtn" disabled>🔒 Libera na Arena '+
              speciesArena(this.idx)+' — vença no PvP</button>'
@@ -879,7 +881,7 @@ var CardDetail={
     var main=$("detailMainBtn");
     if(main)main.addEventListener("click",function(){
       if(self.kind==="species"){
-        if(!d.state.unlocked){self.close();showTab("chests");return;}
+        if(!d.state.unlocked){self.close();showTab(SPECIES[self.idx]&&SPECIES[self.idx].eventOnly?"event":"chests");return;}
         toggleDeck(self.idx);
       }else{
         if(!d.state.unlocked){

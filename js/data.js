@@ -228,11 +228,11 @@ var SPECIES = [
   /* Genesect LENDÁRIO (índice 46, 2.38): dano Aço da Arena 9,
      sem nível de mana — chaves e peças (ver genesectText). */
   {arena:9, refKind:"genesectRobot", type:"steel", rarity:"lendario", cat:"dano", target:"first",
-   genesect:true, abilityKind:"steel",
+   genesect:true, eventOnly:true, abilityKind:"steel",
    dex:[649,649,649], names:["Genesect","Genesect Alfa","Genesect Supremo"],
-   dmg:430, rate:1/0.6, crit:0.06, bonusDmg:150, heroCd:4,
+   dmg:500, rate:1/0.6, crit:0.06, bonusDmg:150, heroCd:4,
    ability:"Chaves e Peças",
-   desc:"Lendário robótico de dano da Arena 9: ataca o primeiro da fila a cada 0,6s. Não tem nível de mana: fundir concede chaves e tocar na foto dele concede 1 chave. Toque num Genesect em campo para gastar 1 chave e instalar 5 peças nele: cada peça aumenta o dano dele em 8,5% (até 50 peças; depois, +1% por peça). Com 10 peças os tiros explodem em área, com 25 peças ganha +100% de dano e com 40 peças ataca 50% mais rápido."}
+   desc:"Carta de EVENTO (só ganha em evento): lendário robótico de dano, a carta mais forte da atualidade quando investida em peças. Arena 9: ataca o primeiro da fila a cada 0,6s. Não tem nível de mana: fundir concede chaves e tocar na foto dele concede 1 chave. Toque num Genesect em campo para gastar 1 chave e instalar 5 peças nele: cada peça aumenta o dano dele em 8,5% (até 50 peças; depois, +1% por peça). Com 10 peças os tiros explodem em área, com 25 peças ganha +100% de dano e com 40 peças ataca 50% mais rápido."}
 ];
 /* Troca de lugar: só a linha do Abra (épica, psíquica) tem.
    Exige o MESMO nível de fusão/forma ao redor da unidade. */
@@ -688,7 +688,7 @@ function genesectSpeciesIdx(){return speciesIdxByFlag("genesect");}
 function genesectStats(level){
   level=Math.max(1,Math.min(15,level||7));
   var up=Math.max(0,level-7);
-  return {dmg:430+55*up,bonusDmg:150+19*up,interval:0.6,rate:1/0.6,
+  return {dmg:500+65*up,bonusDmg:175+22*up,interval:0.6,rate:1/0.6,
     heroCd:4+0.5*up,keyCd:12,partsPerKey:5};
 }
 function genesectPartsDmgMul(parts){
@@ -699,7 +699,7 @@ function genesectPartsDmgMul(parts){
 }
 function genesectText(){
   return "🔩 <b>Chaves e Peças (só do Genesect):</b> lendário robótico de <b>dano</b> da Arena 9, "+
-    "alvo <b>primeiro da fila</b>, <b>430 de dano (+55 por nível de coleção) a cada 0,6s</b>. "+
+    "alvo <b>primeiro da fila</b>, <b>500 de dano (+65 por nível de coleção) a cada 0,6s</b> — <b>carta de evento</b>: só é ganha em evento (trilha/loja de fichas), nunca em baú, loja comum, passe ou sorteio. "+
     "Ele <b>não tem nível de mana</b> na partida. <b>Fundir</b> envolvendo um Genesect concede <b>1 chave</b> "+
     "(o número pequeno na foto dele no dock) e <b>tocar na foto</b> concede <b>1 chave</b> (recarga de 12s). "+
     "<b>Toque num Genesect em campo</b> para gastar 1 chave e instalar <b>5 peças</b> nele: cada peça dá "+

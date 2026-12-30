@@ -4650,7 +4650,7 @@ function receiveDebuffEffect(event){
 function unitStats(u){
   var sp=SPECIES[u.species], tb=talentBonuses(u.species), disp=speciesDisplay(u.species);
   var cardLevel=u.mimeCopy?(u.mimeCopy.cardLevel||1):battleCardLevel(u.species);
-  var collectionLevel=u.mimeCopy?(u.mimeCopy.level||7):META.cards[u.species].level;
+  var collectionLevel=u.mimeCopy?(u.mimeCopy.level||7):(G.eventLevel||META.cards[u.species].level);
   var mimeTb=talentBonuses(harlequinSpeciesIdx());
   /* Auras de chefe do PvP: Snorlax silencia suporte/Sincronia,
      Muk reduz o dano dos Pokémon do tabuleiro. */

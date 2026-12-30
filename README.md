@@ -3679,3 +3679,47 @@ mana sem teto.
 
 Atualização obrigatória 2.31, contentVersion 132, sem APK novo e
 sem SQL novo.
+
+## Celebi, Moltres e Zapdos mais fiéis à referência (2.32)
+
+Pedidos de Jefferson (30/12/2026), após pesquisa em
+`~/workspace/research_notes/rush-royale-dryad-celebi-20261230-1758/report.md`
+(lacunas não públicas adaptadas à escala do jogo, sem inventar
+número da referência; nenhum nome da referência visível ao jogador):
+
+- **Celebi (suporte)**: dano próprio menor (160, ataque a cada 1s),
+  aura +6% do time, Bênção só no mesmo nível de fusão, consumido,
+  alvo mantém o tipo e sobe +1, mas ataca 20% mais devagar por 4s.
+  Talentos refeitos: Nv. 9 Fada do Crescimento (fundir com fada
+  invoca Celebi) ou Fada da Fúria (+1,5% de dano do time por
+  acúmulo, até +30%); Nv. 11 mais fadas em campo (até 3, ou até 2
+  com efeito em dobro); Nv. 13 Fruta Mágica (dano % + lentidão no
+  monstro mais forte) ou Seiva Purificadora (fada purifica o
+  aliado e cancela a lentidão); Nv. 15 fada dourada com 25% de
+  chance, subindo +2 e aplicando os efeitos de fada. Fada aparece
+  como 🧚 pequeno na casa (✨🧚 dourada). Vale jogador, bot e
+  parceiro do cooperativo; seleções/pago de talento preservados.
+- **Moltres**: vizinhos ortogonais = alvos adicionais, cercado =
+  Fúria +350% com área e crítico dos vizinhos, forma demoníaca só
+  cercado com almas (perder vizinho volta ao normal), sem nível de
+  mana, Sacrifício nos cantos devolvendo mana, +20% por 10s,
+  Guardião a cada 2 sacrificados, recarga 15s, contador de almas
+  só número no dock. Talentos: Nv. 9 almas pela fusão ou almas
+  mais fortes/limiar menor; Nv. 11 Grande Ritual (recarga −5s,
+  40% de alma extra) ou Cinzas que Curam (limpa 1 Moltres,
+  bônus +30%); Nv. 13 Unidade do Culto (Fúria com 3 vizinhos,
+  +7% por Moltres, velocidade com 5+) ou Guardião Vingativo;
+  Nv. 15 formas mantidas.
+- **Zapdos**: carga quando fusões/subidas acontecem ao redor
+  (até 2 casas), carregado com cargas = nível de fusão, 4 alvos
+  adicionais com metade do dano sem carga e dano total +25%
+  carregado, perde carga ao reduzir fusão. Talentos: Nv. 9
+  Cadeia Elétrica (1,5% por fusão na cadeia) ou Professor (4%
+  por carga); Nv. 11 Eletrólise (15% de limpar efeito negativo
+  da unidade fundida) ou Baterias de Reserva (35% de surgir já
+  carregado); Nv. 13 Alta Tensão (+6% por carregado) ou Ataque
+  do Raio (10%, 200%); Nv. 15 Megawatt (carga extra na coroa,
+  +20%, crítico dos carregados).
+
+Atualização obrigatória 2.32, contentVersion 133, sem APK novo e
+sem SQL novo.

@@ -381,6 +381,14 @@ function mergeTalentRows(base,other){
       paid[row]=Math.max(paid[row]||0,src.talentPaid[row]|0);
     });
   });
+  /* 2.51: pagamento registrado sem lado ativo (sincronização
+     antiga perdeu a fileira mas manteve o gasto) restaura a
+     fileira na mescla — pago nunca fica bloqueado, e o núcleo
+     gasto uma vez não é cobrado de novo. */
+  Object.keys(paid).forEach(function(row){
+    if(paid[row]>0&&!out[row])
+      out[row]=(row|0)===4?"center":"left";
+  });
   return {talents:out,talentPaid:paid};
 }
 function mergeCollectionEntry(base,other,ancestor){

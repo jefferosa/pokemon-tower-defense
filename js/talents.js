@@ -1093,6 +1093,15 @@ function talentStatus(state,def,defs){
     return {state:"switchable",reason:"Alternar para este lado — grátis"};
   if(!state||!state.unlocked)
     return {state:"locked",reason:"Capture a carta primeiro"};
+  /* 2.51: fileira já paga NUNCA volta a pedir núcleo. Se uma
+     sincronização antiga guardou o pagamento (talentPaid) mas
+     perdeu o lado ativo, ela é restaurável de graça — foi o
+     Genesect do Jefferson: 20 núcleos de Aço, gastou 18 no
+     Apoio de Fogo (Nv. 13) e a fileira bloqueou de novo com
+     saldo 2. Pagamento registrado = fileira liberada. */
+  if(state.talentPaid&&(state.talentPaid[def.row]|0)>0)
+    return {state:"available",
+      reason:"Restaurar fileira "+def.row+" já paga (sem custo)"};
   if((state.level||1)<def.reqLevel)
     return {state:"locked",reason:"Coleção Nv. "+def.reqLevel};
   if(def.row>1&&!talentRowUnlocked(state,def.row-1))
@@ -1116,15 +1125,22 @@ function unlockTalent(state,def,defs,displayName){
     state.talents[def.row]=def.side;
     toast("🔀 "+def.name+" ativo");
     sfx("merge");
+    if(window.SaveManager)SaveManager.persistLocal();
     return true;
   }
   ensureCores();
-  META.cores[def.element||"normal"]-=def.cost;
+  /* Já pago (restauração): não cobra de novo. */
+  var alreadyPaid=state.talentPaid&&(state.talentPaid[def.row]|0)>0;
+  if(!alreadyPaid)META.cores[def.element||"normal"]-=def.cost;
   state.talents[def.row]=def.side;
   /* Registra o pago: reset devolve exatamente este valor. */
   if(!state.talentPaid||typeof state.talentPaid!=="object"||
      Array.isArray(state.talentPaid))state.talentPaid={};
-  state.talentPaid[def.row]=def.cost;
+  if(!alreadyPaid)state.talentPaid[def.row]=def.cost;
+  /* 2.51: grava NA HORA, dentro da própria liberação — não
+     depende de quem chamou lembrar de salvar, nem do autosave
+     de 3s. Gasto e fileira sobem juntos no mesmo save. */
+  if(window.SaveManager)SaveManager.persistLocal();
   toast(def.kind==="form"
     ?"🌟 FORMA FINAL: "+def.name+"!"
     :"✦ Talento liberado: "+def.name+" ("+displayName+")!");
@@ -1143,6 +1159,7 @@ function resetTalents(state,defs,displayName){
   state.talentPaid={};
   var el=(defs&&defs[0]&&defs[0].element)||"normal";
   grantCore(el,refund);
+  if(window.SaveManager)SaveManager.persistLocal();
   toast("↩ Talentos resetados: +"+refund+" "+coreName(el));
   sfx("coin");
   return refund;
@@ -1387,18 +1404,23 @@ function convertTalents(saved,defs,level,idx,savedPaid){
     return talentRowPaid({talentPaid:savedPaid},row);
   };
   if(saved&&typeof saved==="object"&&!Array.isArray(saved)){
-    /* Já é o formato novo: mantém fileiras válidas em sequência. */
+    /* Já é o formato novo. 2.51: NÃO quebra na primeira fileira
+       faltando/inválida — isso apagava fileira paga mais alta
+       (ex.: Apoio de Fogo Nv. 13 pago com 18 núcleos sumia na
+       carga, com o gasto mantido). Fileira válida é preservada
+       e fileira com pagamento registrado é restaurada mesmo
+       sem lado guardado (esquerda/centro). */
     for(var row=1;row<=4;row++){
       var side=saved[row];
-      /* Nv. 15 único: aceita "center" (novo) e left/right (antigo,
-         preservando a forma/sprite de quem já tinha um lado). */
-      if(row===4){
-        if(side!=="left"&&side!=="right"&&side!=="center")break;
-      }else if(side!=="left"&&side!=="right")break;
+      var valid=row===4
+        ?(side==="left"||side==="right"||side==="center")
+        :(side==="left"||side==="right");
+      var explicitPaid=savedPaid&&(savedPaid[row]|0)>0;
+      if(!valid&&!explicitPaid)continue;
       /* Sem árvore: devolve o que foi pago (registrado ou custo
          antigo), nunca o custo novo. */
       if(!defs||!defs.length){refund+=paidOf(row);continue;}
-      out[row]=side;
+      out[row]=valid?side:(row===4?"center":"left");
       paid[row]=paidOf(row);
     }
     return {talents:out,paid:paid,refund:refund};

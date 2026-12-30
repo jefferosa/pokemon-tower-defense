@@ -26,6 +26,9 @@ function showTab(tab){
   var btns=$("tabNav").querySelectorAll(".tab-btn");
   btns.forEach(function(b){b.classList.toggle("on",b.getAttribute("data-tab")===tab);});
   syncCollectionSubtabs(tab);
+  /* 2.26: abrir a Campanha posiciona na fase atual; redesenhos
+     seguintes preservam onde o jogador rolou. */
+  if(tab==="campaign")campaignScrollToCurrent=true;
   renderMeta();
   if(tab==="trophies")scrollTrophyRoadToCurrent();
   if(tab==="pass"&&window.scrollPassToCurrent)scrollPassToCurrent();
@@ -279,11 +282,15 @@ function renderMeta(){
 /* ================= CAMPANHA ================= */
 /* Tocar numa fase abre o modal da fase (chefão, recompensas, escolha
    entre os 5 decks e Iniciar batalha) — sem detalhe espremido embaixo. */
+var campaignScrollToCurrent=false;
 function renderMenu(){
-  var route=$("phaseRoute"); route.innerHTML="";
-  /* 2.25: 24 fases em capítulos de 8, lista com rolagem própria
-     (CSS) e a fase atual visível ao abrir. Ordem é a da campanha:
-     liberadas em sequência, bloqueadas depois com cadeado. */
+  var route=$("phaseRoute");
+  var prevScroll=route.scrollTop||0;
+  route.innerHTML="";
+  /* 2.25: 24 fases em capítulos de 8. 2.26: cartões bonitos em
+     2 colunas (como antes da 2.25) com arte do chefão, lista com
+     rolagem própria travada em altura (CSS) e fase atual visível
+     ao abrir; redesenho não rouba a rolagem do jogador. */
   var chapters=["🌿 Capítulo 1 · Kanto","🐉 Capítulo 2 · Além da Montanha",
     "👑 Capítulo 3 · Trono Lendário"];
   PHASES.forEach(function(p,idx){
@@ -303,17 +310,29 @@ function renderMenu(){
       ". Toque para ver detalhes, escolher o time e iniciar a batalha."));
     var stars=starsByPhase[idx]||0;
     var starTxt=locked?"🔒":("★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars));
+    if(p.bg&&p.bg[0]&&p.bg[1])
+      btn.style.background="linear-gradient(135deg,"+p.bg[0]+"cc,"+p.bg[1]+"e6)";
     btn.innerHTML='<span class="phase-node">'+(idx+1)+'</span>'+
       '<span class="phase-main"><span class="pname">'+p.emoji+" "+p.name+'</span>'+
-      '<span class="pmeta">'+p.waves+' ondas · 👑 '+p.boss+
-      (p.modifier?" · "+p.modifier:"")+'</span></span>'+
+      '<span class="pmeta">'+p.waves+' ondas · 👑 '+p.boss+'</span></span>'+
+      '<img class="phase-boss-art" src="'+imgSrc(p.bossDex)+'" alt="" loading="lazy">'+
       '<span class="stars">'+starTxt+'</span>';
     btn.addEventListener("click",function(){beep(880,.08,"sine",.05);PhaseModal.openPhase(idx);});
     route.appendChild(btn);
   });
-  var cur=$("phaseCurrentBtn");
-  if(cur&&route.scrollHeight>route.clientHeight)
-    route.scrollTop=Math.max(0,cur.offsetTop-route.clientHeight/3);
+  var toCurrent=campaignScrollToCurrent;
+  campaignScrollToCurrent=false;
+  var applyScroll=function(){
+    if(toCurrent){
+      var cur=$("phaseCurrentBtn");
+      if(cur&&route.scrollHeight>route.clientHeight)
+        route.scrollTop=Math.max(0,cur.offsetTop-route.clientHeight/3);
+    }else if(prevScroll>0){
+      route.scrollTop=prevScroll;
+    }
+  };
+  if(window.requestAnimationFrame)requestAnimationFrame(applyScroll);
+  else applyScroll();
 }
 /* ================= COLEÇÃO / DECK ================= */
 /* Dicas simples de sinergia para montar os decks pensando em

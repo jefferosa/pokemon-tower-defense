@@ -937,17 +937,17 @@ BotSim.prototype.unitDps=function(u){
     critChance:Math.max(0,Math.min(0.75,BASE_CRIT_CHANCE+(tb.critChance||0)+
       blessingCritChance(u.species,this.profile.deck)+
       ((this.hero.equip&&this.hero.equip.teamCrit)||0)+
-      xerneasCritBonus(this.xerneas,this.time)+
       heroTeam.crit+bubbleMul.crit+
       (bonus?bonus.furyCritChance||0:0)+
-      (tb.mewtwoNirvana&&mewtwoIncrementActive(this.mewtwo,this.time)?0.05:0)+
+      (tb.mewtwoNirvana&&bonus&&bonus.harmony?0.05:0)+
       (phoenixInf?phoenixInf.critBonus:0)+debuffMul.crit+
       (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0))),
     bonusDmg:bonusDmg*giratinaMul*phoenixMul*xerneasGiftMul(this.xerneas,this.time), heroBubble:bubbleMul.bubble,
     critDmgMul:critDamageMul(this.profile.accountCrit,
       ((tb.critDmgMul||2)-2)+heroTeam.critDmg+bubbleMul.critDmg+
       ((this.hero.equip&&this.hero.equip.teamCritDmg)||0))*
-      mimeCritDmgMul(this.board,botTalentBonuses(this.profile,harlequinSpeciesIdx()))*link.critDmgMul,
+      mimeCritDmgMul(this.board,botTalentBonuses(this.profile,harlequinSpeciesIdx()))*link.critDmgMul*
+      xerneasCritDmgMul(this.xerneas,this.time),
     engineerLink:link,
     engineerArea:this.time<(u.engineerAreaUntil||0)?{radius:92,factor:0.40}:null,
     furySplash:bonus?bonus.furySplash:null,
@@ -1742,7 +1742,7 @@ BotSim.prototype.step=function(dt){
             if(d<bd){bd=d;best=o;}
           });
           if(!best)break;
-          selfShadow.damage(best,dmg*0.60,"ghost");
+          selfShadow.damage(best,dmg*0.40,"ghost");
           hit.push(best);from=best;
         }
       });
@@ -1938,7 +1938,7 @@ BotSim.prototype.step=function(dt){
           if(rd<ricBd){ricBd=rd;ricBest=o;}
         });
         if(!ricBest)break;
-        self.damage(ricBest,dmg*0.60,type);
+        self.damage(ricBest,dmg*0.40,type);
         ricHit.push(ricBest);ricFrom=ricBest;
       }
     }
@@ -2102,7 +2102,7 @@ BotSim.prototype.step=function(dt){
         var gTb=botTalentBonuses(self.profile,giratinaSpeciesIdx());
         if(unit&&isRealGiratinaUnit(unit)&&gTb.giratinaStealth&&
            Math.random()<0.07*fusionLevel(stage))
-          hitOne(target,ti,3);
+          hitOne(target,ti,1.5);
       }else hitOne(target,ti,1);
     });
     return true;

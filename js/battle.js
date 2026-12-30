@@ -1888,8 +1888,8 @@ function stepMimeState(state,board,enemies,time,tb){
    - Invocação: UMA vez por fusão concluída envolvendo o Xerneas
      (consumido na fusão OU surgindo como resultado; a Bênção do
      Celebi sobre ele também conta). Invoca unidade aleatória do
-     deck em casa VAZIA aleatória: fusão 1 (10% fusão 2, 2% fusão
-     3; Invocação Aprimorada: fusão 2, 15% fusão 3, 3% fusão 4).
+     deck em casa VAZIA aleatória: classe de 1 até a do Xerneas
+     envolvido, quase sempre 1 (Aprimorada garante fusão 2+).
      Invocação Múltipla com Oráculo consumido invoca 2. Sem casa
      vazia, nada é invocado (o tabuleiro nunca lota por ele).
    - Substituição: sem nível de mana; tocar na foto no dock
@@ -1945,11 +1945,13 @@ function xerneasGiftMul(state,time){
 function xerneasRateMul(state,time){
   return state&&time<(state.rateDebuffUntil||0)?0.65:1;
 }
-function xerneasCritBonus(state,time){
-  var b=0;
-  if(state&&time<(state.critBuffUntil||0))b+=0.30;
-  if(state&&time<(state.critDebuffUntil||0))b-=0.15;
-  return b;
+/* União com a Natureza: dano crítico +30% do time e −15% do
+   oponente (não é chance de crítico). */
+function xerneasCritDmgMul(state,time){
+  var mul=1;
+  if(state&&time<(state.critBuffUntil||0))mul*=1.30;
+  if(state&&time<(state.critDebuffUntil||0))mul*=0.85;
+  return mul;
 }
 function xerneasSummonCost(base,state){
   var mul=state?(state.nextCostMul||1):1;
@@ -1964,16 +1966,18 @@ function xerneasEmptyCells(board){
     if(!board[key(c,r)])out.push({c:c,r:r});
   return out;
 }
-function xerneasRollStage(tb,rng){
-  var roll=rng();
+/* Classe da invocada: de 1 até a classe do Xerneas envolvido
+   na fusão, quase sempre 1. Aprimorada garante fusão 2+. */
+function xerneasRollStage(tb,rng,maxStage){
+  maxStage=Math.max(0,Math.min(6,maxStage||0));
+  var roll=rng(), stage=0;
   if(tb&&tb.xerneasImproved){
-    if(roll<0.03)return 3; /* fusão 4 */
-    if(roll<0.18)return 2; /* fusão 3 */
-    return 1;              /* fusão 2 */
+    stage=roll<0.03?3:roll<0.18?2:1;
+    return Math.min(Math.max(1,maxStage),stage);
   }
-  if(roll<0.02)return 2;   /* fusão 3 */
-  if(roll<0.12)return 1;   /* fusão 2 */
-  return 0;                /* fusão 1 */
+  if(roll<0.02)stage=2;
+  else if(roll<0.12)stage=1;
+  return Math.min(maxStage,stage);
 }
 function xerneasTriggerGift(side){
   var st=side.state,tb=side.tb;
@@ -1997,9 +2001,8 @@ function xerneasGainSpirits(side,amount){
   st.spirits=Math.min(40,before+amount);
   var gained=st.spirits-before;
   if(tb&&tb.xerneasUnion){
-    var trigger=st.spirits>=10?true:
-      Math.floor(st.spirits/2)>Math.floor(before/2);
-    if(trigger){
+    /* Só com mais de 10 espíritos acumulados. */
+    if(st.spirits>10&&gained>0){
       st.critBuffUntil=side.time()+8;
       if(side.mode==="pvp")side.sendCross({kind:"unionCrit",dur:8});
     }
@@ -2022,7 +2025,7 @@ function xerneasOnUnitAppeared(side,unit,opts){
   if(isRealSummonerUnit(unit)&&tb&&(tb.xerneasCurse||tb.xerneasBlessing)){
     var chance=unit.oracle?1:0.20;
     if(tb.xerneasBlessing&&rng()<chance){
-      st.nextCostMul=Math.max(0.35,(st.nextCostMul||1)*0.70);
+      st.nextCostMul=Math.max(0.70,(st.nextCostMul||1)*0.70);
       out.blessing=true;
       side.float(unit,"🌿 Bênção: próxima invocação −30%","#7ee787");
     }
@@ -2032,7 +2035,7 @@ function xerneasOnUnitAppeared(side,unit,opts){
         side.sendCross({kind:"curse",mul:1.20});
         side.float(unit,"🌑 Maldição: oponente +20%","#c084fc");
       }else{
-        st.nextCostMul=Math.max(0.35,(st.nextCostMul||1)*0.80);
+        st.nextCostMul=Math.max(0.70,(st.nextCostMul||1)*0.80);
         side.float(unit,"🌑 Espíritos: próxima invocação −20%","#c084fc");
       }
     }
@@ -2044,13 +2047,13 @@ function xerneasOnUnitAppeared(side,unit,opts){
   }
   return out;
 }
-function xerneasInvokeOne(side){
+function xerneasInvokeOne(side,maxStage){
   var st=side.state,tb=side.tb,rng=side.rng||Math.random;
   var empties=xerneasEmptyCells(side.board);
   if(!empties.length||!side.deck||!side.deck.length)return null;
   var cell=empties[Math.floor(rng()*empties.length)];
   var species=side.deck[Math.floor(rng()*side.deck.length)];
-  var stage=xerneasRollStage(tb,rng);
+  var stage=xerneasRollStage(tb,rng,maxStage);
   var unit=side.placeUnit(cell.c,cell.r,species,stage);
   if(!unit)return null;
   unit.xerneasInvokedId=st.nextInvokedId++;
@@ -2102,9 +2105,12 @@ function xerneasOnFusion(side,consumed,result,opts){
       (spiritsGained>1?"s":"")+" ("+st.spirits+"/40)","#a7f3d0");
   if(result)xerneasOnUnitAppeared(side,result,{});
   var count=(tb&&tb.xerneasMultiple&&oracleConsumed.length&&!opts.bless)?2:1;
+  var maxStage=Math.max(isRealSummonerUnit(result)?result.stage:0,
+    consumed.reduce(function(m,u){
+      return isRealSummonerUnit(u)?Math.max(m,u.stage):m;},0));
   var invoked=[];
   for(var i=0;i<count;i++){
-    var unit=xerneasInvokeOne(side);
+    var unit=xerneasInvokeOne(side,maxStage);
     if(unit)invoked.push(unit);
   }
   if(!invoked.length&&result)
@@ -2172,7 +2178,9 @@ function xerneasTransformUnit(side,unit){
   unit.aegislashColor=null;initAegislashUnit(unit,rng);
   side.burst(unit,"#4cc96f");
   side.float(unit,"🦌 Substituição!","#7ee787");
-  xerneasOnUnitAppeared(side,unit,{fromInvocation:true,force:true});
+  /* Substituição não invoca nem ativa os outros talentos:
+     marca como já surgida para não rolar Bênção/Maldição/Dádiva. */
+  unit._xerneasAppeared=true;
   return {unit:unit,fromSpecies:fromSpecies,toSpecies:species};
 }
 function xerneasUseSubstitution(side){
@@ -2204,7 +2212,7 @@ function xerneasApplyRecipient(side,event){
   var st=side.state,time=side.time();
   if(event.kind==="curse"){
     var mul=Math.max(1,Math.min(1.5,+event.mul||1.2));
-    st.nextCostMul=Math.min(2.0,(st.nextCostMul||1)*mul);
+    st.nextCostMul=Math.min(1.20,(st.nextCostMul||1)*mul);
     return {kind:"curse",nextCostMul:st.nextCostMul};
   }
   if(event.kind==="wrathSlow"){
@@ -2246,7 +2254,7 @@ function xerneasRestoreSnapshot(state,snap,time){
   state.cdUntil=time+Math.max(0,+snap.cdIn||0);
   state.substitutionUses=Math.max(0,Math.min(3,+snap.uses||0));
   state.spirits=Math.max(0,Math.min(40,+snap.spirits||0));
-  state.nextCostMul=Math.max(0.35,Math.min(2,+snap.nextCostMul||1));
+  state.nextCostMul=Math.max(0.70,Math.min(1.20,+snap.nextCostMul||1));
   state.giftUntil=time+Math.max(0,+snap.giftIn||0);
   state.giftPct=Math.max(0,Math.min(0.8,+snap.giftPct||0));
   state.critBuffUntil=time+Math.max(0,+snap.critBuffIn||0);
@@ -2627,7 +2635,7 @@ function giratinaInfo(board,tb){
   var twilight=!!tb.giratinaTwilight;
   return {total:total,twilightTalent:twilight,
     bonus20:total>=20,origin:total>=35&&!twilight,
-    dmgMul:1+0.035*total+(total>=20?0.60:0)+
+    dmgMul:1+0.03*total+(total>=20?0.60:0)+
       (total>=35&&!twilight?1.00:0)};
 }
 function giratinaMarkBonus(u,tb){
@@ -2637,7 +2645,7 @@ function giratinaMarkBonus(u,tb){
   if(tb&&tb.giratinaTwilight)
     return Math.min(marks,60)*0.04+Math.max(0,marks-60)*0.01;
   if(tb&&tb.giratinaAbsorption)
-    return Math.min(marks,60)*0.065+Math.max(0,marks-60)*0.02;
+    return Math.min(marks,60)*0.055+Math.max(0,marks-60)*0.02;
   return 0;
 }
 function giratinaDamageMul(board,u,tb){
@@ -2648,11 +2656,14 @@ function giratinaRateMul(board,u,tb){
   if(!u||!isRealGiratinaUnit(u)||!tb||!tb.giratinaTwilight)return 1;
   return u.giratinaTwilight?1.30:1;
 }
+/* 1 projétil por nível de fusão (1–7): primeiro a 100%, os
+   seguintes a 25% — total parecido com o de antes, sem
+   multiplicar de novo pelo multiplicador exponencial da fusão.
+   Cada um ricocheteia em até 4 inimigos a 40%. */
 function giratinaProjectileFactors(stage){
-  var counts=[1,2,2,3,3,4,4];
-  var n=counts[Math.max(0,Math.min(6,stage||0))];
+  var n=Math.max(0,Math.min(6,stage||0))+1;
   var out=[1];
-  for(var i=1;i<n;i++)out.push(0.50);
+  for(var i=1;i<n;i++)out.push(0.25);
   return out;
 }
 function giratinaDistributeMarks(state,board,tb,amount,targets){
@@ -2837,11 +2848,13 @@ function giratinaOnBossSpawn(state,board,tb,time,enemy,opts){
   opts=opts||{};
   var rng=opts.rng||Math.random;
   var created=[];
-  if(!state||!tb||!tb.giratinaTwin||!enemy||
+  if(!state||!tb||(!tb.giratinaTwin&&!tb.giratinaParasite)||!enemy||
      (enemy.kind!=="boss"&&enemy.kind!=="miniboss"))return created;
-  var top=giratinaTopUnits(board,6);
+  /* Gêmeo: até 6 Sombras (mini-chefe 15% cada). Parasita
+     Noturno sozinho: 1 Sombra do Giratina de maior classe. */
+  var top=giratinaTopUnits(board,tb.giratinaTwin?6:1);
   top.forEach(function(u,index){
-    if(enemy.kind==="miniboss"&&rng()>=0.15)return;
+    if(tb.giratinaTwin&&enemy.kind==="miniboss"&&rng()>=0.15)return;
     var stats=opts.statsFor?opts.statsFor(u):{};
     var pos=opts.shadowPos?opts.shadowPos(u,enemy,index):
       {x:enemy.x||360,y:enemy.y||200};
@@ -3163,9 +3176,11 @@ function mewtwoHarmonyUnits(board){
 }
 function mewtwoEquilibriumPct(state,time){
   if(!state)return 0;
-  return (state.equilibriumStacks||[]).reduce(function(sum,st){
-    return sum+(time<st.until?0.09:0.02);
-  },0);
+  var pct=(state.equilibriumStacks||[]).slice(0,60)
+    .reduce(function(sum,st){
+      return sum+(time<st.until?0.09:0.02);
+    },0);
+  return Math.min(0.60,pct);
 }
 function mewtwoIncrementActive(state,time){
   return !!(state&&time<(state.buffUntil||0));
@@ -3237,8 +3252,9 @@ function activateMewtwoIncrement(side){
   state.activations=(state.activations||0)+1;
   var harmony=mewtwoHarmonyUnits(side.board);
   if(tb.mewtwoSerenity)
-    harmony.forEach(function(u){
+    mewtwoUnits(side.board).forEach(function(u){
       u.frozenUntil=0;u.sleepUntil=0;u.stunUntil=0;
+      u.iceFrozen=false;u.iceFrozenBoss=null;
     });
   var enlightened=null;
   if(tb.mewtwoEnlightenment&&Math.random()<0.50){
@@ -3421,7 +3437,7 @@ function useMewtwoIncrement(){
     updateBattleCards();return false;
   }
   addFloat(360,BY+120,"🧘 Incremento de Mana: Mewtwo +"+
-    Math.round(ev.pct*1000)/10+"% de dano por 10s","#f0abfc",16);
+    Math.round(ev.pct*1000)/10+"% de dano por 9s","#f0abfc",16);
   sfx("ability");updateHUD();updateBattleCards();
   if(window.PVP)PVP.notifyLocalChange();
   if(window.COOP)COOP.notifyLocalChange();
@@ -4492,10 +4508,9 @@ function unitStats(u){
     furyCritChance:bonus?bonus.furyCritChance||0:0,
     critChance:Math.max(0,Math.min(0.75,BASE_CRIT_CHANCE+(tb.critChance||0)+
       blessingCritChance(u.species,META.deck)+
-      xerneasCritBonus(G?G.xerneas:null,G?G.time:0)+
       heroTeam.crit+bubbleMul.crit+((equip&&equip.teamCrit)||0)+
       (bonus?bonus.furyCritChance||0:0)+
-      (tb.mewtwoNirvana&&mewtwoIncrementActive(G?G.mewtwo:null,G?G.time:0)?0.05:0)+
+      (tb.mewtwoNirvana&&bonus&&bonus.harmony?0.05:0)+
       (phoenixInf?phoenixInf.critBonus:0)+
       debuffMul.crit+
       (zapdosInfo&&zapdosInfo.charged?(tb.zapdosChargedCrit||0):0))),
@@ -4505,7 +4520,8 @@ function unitStats(u){
     critDmgMul:critDamageMul(G?G.accountCrit:accountCrit(),
       ((tb.critDmgMul||2)-2)+heroTeam.critDmg+bubbleMul.critDmg+
       ((equip&&equip.teamCritDmg)||0))*
-      mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul,
+      mimeCritDmgMul(G?G.board:{},mimeTb)*link.critDmgMul*
+      xerneasCritDmgMul(G?G.xerneas:null,G?G.time:0),
     furySplash:bonus?bonus.furySplash:null,
     target: debuffTargetMode(u,sp.target||"first"),
     shortRange: sp.shortRange?sp.shortRange+u.stage*6+(cardLevel-1)*4:0
@@ -4799,7 +4815,7 @@ function applyHit(e,proj){
       });
       if(!rBest)break;
       burstFx(G.particles,rBest.x,rBest.y-8,"ghost",7,{speed:180,size:5});
-      damageEnemy(rBest,dmg*0.60,type);
+      damageEnemy(rBest,dmg*0.40,type);
       ricochetHit.push(rBest);ricochetFrom=rBest;
     }
   }
@@ -5503,7 +5519,7 @@ function update(dt){
           });
           if(isRealGiratinaUnit(u)&&giratinaTbAtk.giratinaStealth&&
              Math.random()<0.07*fusionLevel(u.stage))
-            attackShots.push({target:target,ti:ti,factor:3,stealth:true});
+            attackShots.push({target:target,ti:ti,factor:1.5,stealth:true});
         }else attackShots.push({target:target,ti:ti,factor:1});
       });
       attackShots.forEach(function(shot){

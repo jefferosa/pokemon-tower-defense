@@ -310,15 +310,15 @@ FORM_PATHS.mewtwo=[
   {id:"nirvana", name:"Mewtwo Nirvana", dex:150, chibiKey:"150-nirvana",
    types:["psychic"], type:"psychic",
    ability:"Nirvana", abilityKind:"psychic",
-   desc:"Ao receber o bônus do Incremento de Mana, o Mewtwo ganha +5% de chance de crítico e o bônus de dano de área em interseções aumenta em 50% (25% → 37,5% nos vizinhos).",
-   specName:"Nirvana", specDesc:"+5% de crítico e área da Harmonia 50% maior durante o Incremento.",
+   desc:"Em Harmonia (5 na linha + 3 na coluna), o Mewtwo ganha +5% de chance de crítico. Durante o Incremento de Mana, o dano de área da Harmonia aumenta em 50% (25% → 37,5% nos vizinhos).",
+   specName:"Nirvana", specDesc:"+5% de crítico em Harmonia e área 50% maior durante o Incremento.",
    specFx:{mewtwoNirvana:true},
    fx:{dmgMul:1.15, mastery:true, mewtwoNirvana:true, aura:"#f6c945"}},
   /* Forma antiga do lado direito preservada para quem já tinha
      liberado antes do talento único; efeitos já são os do Nirvana. */
   {id:"megay", name:"Mega Mewtwo Y", dex:10044, types:["psychic"], type:"psychic",
    ability:"Nirvana", abilityKind:"psychic",
-   desc:"Ao receber o bônus do Incremento de Mana, o Mewtwo ganha +5% de chance de crítico e o bônus de dano de área em interseções aumenta em 50% (25% → 37,5% nos vizinhos).",
+   desc:"Em Harmonia (5 na linha + 3 na coluna), o Mewtwo ganha +5% de chance de crítico. Durante o Incremento de Mana, o dano de área da Harmonia aumenta em 50% (25% → 37,5% nos vizinhos).",
    specName:"Nirvana", specDesc:"+5% de crítico e área da Harmonia 50% maior durante o Incremento.",
    specFx:{mewtwoNirvana:true},
    fx:{dmgMul:1.15, mastery:true, mewtwoNirvana:true, aura:"#f272b8"}}
@@ -486,8 +486,8 @@ FORM_PATHS.giratina=[
   {id:"parasita-noturno", name:"Giratina Parasita Noturno", dex:487,
    chibiKey:"487-shadow", types:["ghost","dragon"], type:"ghost",
    ability:"Parasita Noturno", abilityKind:"giratina",
-   desc:"Todos os Giratina ganham +5 pontos percentuais de chance de crítico contra chefes e mini-chefes, sem condição. +12% de dano.",
-   specName:"Parasita Noturno", specDesc:"+5% de crítico dos Giratina contra chefes e mini-chefes.",
+   desc:"Demônios noturnos ajudam: quando um chefe ou mini-chefe surge, o Giratina de maior classe cria uma Sombra que ataca por 15s com 20% do dano dele (com Gêmeo das Sombras, vale a Sombra de cada um dos até 6 maiores). Todos os Giratina ganham +5 pontos percentuais de chance de crítico contra chefes e mini-chefes. +12% de dano.",
+   specName:"Parasita Noturno", specDesc:"Sombra noturna ao surgir chefe/mini-chefe e +5% de crítico contra eles.",
    specFx:{},
    fx:{dmgMul:1.12, mastery:true, giratinaParasite:true, aura:"#7c3aed"}}
 ];
@@ -529,12 +529,12 @@ FORM_PATHS.xerneas=[
   {id:"uniao", name:"Xerneas União com a Natureza", dex:716, chibiKey:"716-union",
    types:["fairy","plant"], type:"fairy",
    ability:"União com a Natureza", abilityKind:"fairy",
-   desc:"A cada 2 espíritos acumulados pelo Oráculo, o crítico das suas unidades aumenta em 30 pontos percentuais e o do oponente cai 15 pontos por 8s no PvP (em campanha/cooperativo vale o bônus do seu time). Com 10 ou mais espíritos, o efeito dispara sempre que um espírito é ganho. +12% de dano.",
+   desc:"Com mais de 10 espíritos acumulados pelo Oráculo, cada espírito ganho aumenta o dano crítico das suas unidades em 30% e reduz o do oponente em 15% por 8s no PvP (em campanha/cooperativo vale o bônus do seu time). +12% de dano.",
    fx:{dmgMul:1.12, mastery:true, xerneasUnion:true, aura:"#4cc96f"}},
   {id:"uniao-direita", name:"Xerneas União com a Natureza", dex:716, chibiKey:"716-union",
    types:["fairy","plant"], type:"fairy",
    ability:"União com a Natureza", abilityKind:"fairy",
-   desc:"A cada 2 espíritos acumulados pelo Oráculo, o crítico das suas unidades aumenta em 30 pontos percentuais e o do oponente cai 15 pontos por 8s no PvP (em campanha/cooperativo vale o bônus do seu time). Com 10 ou mais espíritos, o efeito dispara sempre que um espírito é ganho. +12% de dano.",
+   desc:"Com mais de 10 espíritos acumulados pelo Oráculo, cada espírito ganho aumenta o dano crítico das suas unidades em 30% e reduz o do oponente em 15% por 8s no PvP (em campanha/cooperativo vale o bônus do seu time). +12% de dano.",
    fx:{dmgMul:1.12, mastery:true, xerneasUnion:true, aura:"#4cc96f"}}
 ];
 /* Debuffs: formas únicas do Nv. 15. */
@@ -650,8 +650,8 @@ var TALENT_TREES={
   ]},
   mewtwo:{formKey:"mewtwo",rows:[
     [T("🔮","Bênção","Os Mewtwo surgem na batalha com um Orbe do Poder. Cada Orbe do Poder aumenta em 6% o dano do Mewtwo que o carrega. Quando um Mewtwo funde ou é absorvido, todos os Orbes dele se transferem para um Mewtwo aleatório em Harmonia (5 na linha + 3 na coluna); se não houver Mewtwo em Harmonia, os Orbes vão para qualquer outro Mewtwo.",{mewtwoBlessing:true}),
-     T("⚖️","Equilíbrio","Um Mewtwo aleatório recebe periodicamente uma esfera do equilíbrio (a cada 12s). Sempre que uma unidade com essa esfera funde ou sobe de classe de fusão, todos os Mewtwo têm o dano aumentado em 9%; depois de 60s, o bônus cai para 2%. Se a unidade com a esfera não fundir em 10s, a esfera desaparece. Um Mewtwo em Harmonia (5 na linha + 3 na coluna) absorve a esfera automaticamente.",{mewtwoEquilibrium:true})],
-    [T("🕊️","Serenidade","Ativar o Incremento de Mana remove os efeitos negativos dos Mewtwo em Harmonia (5 na linha + 3 na coluna): sono, congelamento e atordoamento.",{mewtwoSerenity:true}),
+     T("⚖️","Equilíbrio","Um Mewtwo aleatório recebe periodicamente uma esfera do equilíbrio (a cada 12s; até 60 esferas acumuladas). Sempre que uma unidade com essa esfera funde ou sobe de classe de fusão, todos os Mewtwo têm o dano aumentado em 9% por esfera (bônus total máximo de +60%); depois de 60s, cada esfera passa a valer 2%. Se a unidade com a esfera não fundir em 10s, a esfera desaparece. Um Mewtwo em Harmonia (5 na linha + 3 na coluna) absorve a esfera automaticamente.",{mewtwoEquilibrium:true})],
+    [T("🕊️","Serenidade","Ativar o Incremento de Mana remove os efeitos negativos de todos os Mewtwo: sono, congelamento e atordoamento.",{mewtwoSerenity:true}),
      T("💡","Iluminação","Ativar o Incremento de Mana tem 50% de chance de aumentar a classe de fusão de um Mewtwo aleatório em 1.",{mewtwoEnlightenment:true})],
     [T("♻️","Renascimento","Durante cada Incremento de Mana, a primeira fusão de um Mewtwo transforma uma unidade aleatória que não é Mewtwo em Mewtwo, na mesma classe de fusão. O Mewtwo ganha um bônus adicional de 10% de dano.",{mewtwoRebirth:true,dmgMul:1.10}),
      T("🌱","Noviço","Durante cada Incremento de Mana, a primeira fusão de um Mewtwo invoca outro Mewtwo para o campo, com classe de fusão entre 1 e 3, e produz uma esfera do equilíbrio extra. O Mewtwo ganha um bônus adicional de 10% de dano.",{mewtwoNovice:true,dmgMul:1.10})]
@@ -698,18 +698,18 @@ var TALENT_TREES={
   ]},
   xerneas:{formKey:"xerneas",rows:[
     [T("🦌","Invocação Múltipla","O Xerneas tem 30% de chance de surgir como Oráculo (chifres brilhando, sprite próprio). A fusão de um Oráculo invoca 2 unidades em vez de 1. A Substituição pode ser usada até 3 vezes seguidas sem recarga; depois da terceira, entra a recarga normal.",{xerneasOracle:true,xerneasMultiple:true}),
-     T("🔮","Invocação Aprimorada","O Xerneas tem 30% de chance de surgir como Oráculo (chifres brilhando, sprite próprio). A unidade invocada pela fusão dele já vem com classe de fusão maior que 1 (fusão 2, com chance de fusão 3 ou 4). A Substituição transforma um Xerneas aleatório da classe de fusão mais alta em outra unidade aleatória do deck, na mesma classe — somente o próprio Xerneas, nunca outra carta. Sem este talento, a Substituição mira qualquer carta aleatória do tabuleiro.",{xerneasOracle:true,xerneasImproved:true})],
+     T("🔮","Invocação Aprimorada","O Xerneas tem 30% de chance de surgir como Oráculo (chifres brilhando, sprite próprio). A unidade invocada pela fusão dele já vem com classe de fusão maior que 1 (fusão 2, com chance de fusão 3 ou 4). A Substituição transforma um Xerneas aleatório da classe de fusão mais alta em outra unidade aleatória do deck, na mesma classe — somente o próprio Xerneas, nunca outra carta — e não invoca nem ativa os outros talentos dele. Sem este talento, a Substituição mira qualquer carta aleatória do tabuleiro.",{xerneasOracle:true,xerneasImproved:true})],
     [T("🌑","Maldição dos Espíritos","Ao surgir um Xerneas, 20% de chance de amaldiçoar o oponente no PvP: a próxima invocação paga dele custa +20% de mana (uma vez por surgimento; maldições pendentes acumulam até um teto). Se surgir um Oráculo, a chance é de 100%. Em campanha/cooperativo, os espíritos amaldiçoam o caminho e a sua próxima invocação paga custa −20%.",{xerneasCurse:true}),
      T("🌿","Bênção dos Espíritos","Ao surgir um Xerneas, 20% de chance de abençoar o seu time: a sua próxima invocação paga custa −30% de mana (uma vez por surgimento; bênçãos pendentes acumulam até um piso). Se surgir um Oráculo, a chance é de 100%.",{xerneasBlessing:true})],
     [T("✨","Dádiva Ancestral","O Oráculo acumula espíritos ao fundir (espíritos iguais à classe de fusão dele, máximo de 40). Ao invocar uma unidade pela fusão do Xerneas, todas as suas unidades ganham +2% de dano por espírito por 10s, e a duração aumenta 0,5s por espírito. Com 10 ou mais espíritos, há 20% de chance de a dádiva disparar também quando qualquer unidade surge no seu campo.",{xerneasGift:true}),
      T("🔥","Ira Ancestral","O Oráculo acumula espíritos ao fundir (espíritos iguais à classe de fusão dele, máximo de 40). Ao invocar uma unidade pela fusão do Xerneas, chamas pequenas voam até os monstros do oponente no PvP (nos outros modos, até os monstros do caminho), em quantidade proporcional à classe da unidade invocada. Quando um Oráculo é consumido numa fusão, a velocidade de ataque das unidades do oponente cai 35% por 5s no PvP (nos outros modos, os monstros andam 35% mais devagar, com resistência de chefes), e a duração aumenta 0,3s por espírito. Com 10 ou mais espíritos, a ira também dispara ao usar a Substituição.",{xerneasWrath:true})]
   ]},
   giratina:{formKey:"giratina",rows:[
-    [T("👻","Absorção do Mal","Quando um chefe ou mini-chefe morre, um Giratina aleatório de menor classe fica marcado. Fundir ou absorver um Giratina marcado distribui 5 marcas entre os Giratina de maior classe. Cada marca dá +6,5% de dano; depois de 60 marcas, cada marca adicional dá +2%.",{giratinaAbsorption:true}),
+    [T("👻","Absorção do Mal","Quando um chefe ou mini-chefe morre, um Giratina aleatório de menor classe fica marcado. Fundir ou absorver um Giratina marcado distribui 5 marcas entre os Giratina de maior classe. Cada marca dá +5,5% de dano; depois de 60 marcas, cada marca adicional dá +2%.",{giratinaAbsorption:true}),
      T("🌆","Caçada ao Crepúsculo","Sem o bônus da forma Origem. Com 6 Giratina em campo, os 6 de maior classe viram Giratina do Crepúsculo, com +30% de velocidade de ataque. A cada 10s, todos os Giratina normais perdem uma classe de fusão e marcam os do Crepúsculo. Cada marca dá +4% de dano; depois de 60 marcas, cada marca adicional dá +1%.",{giratinaTwilight:true})],
     [T("🌑","Manto das Sombras","40% de chance de limpar cada efeito negativo ao recebê-lo: congelamento, sono, Pedras de Gelo, baba, selo e marcas de chefes.",{giratinaShadowMantle:true}),
      T("🩸","Pacto Obscuro","Uma vez por onda — no PvP, uma vez por chefe do minuto — destruir um chefe reduz uma classe de fusão da sua unidade não-Giratina de maior classe e a próxima distribuição de marcas é triplicada.",{giratinaPact:true})],
-    [T("🗡️","Ataque Furtivo","7% de chance por classe de fusão de disparar um ataque extra com +200% de dano ao primeiro alvo. O projétil furtivo também ricocheteia.",{giratinaStealth:true}),
+    [T("🗡️","Ataque Furtivo","7% de chance por classe de fusão de disparar um ataque furtivo extra com 150% do dano ao primeiro alvo. O projétil furtivo também ricocheteia.",{giratinaStealth:true}),
      T("👥","Gêmeo das Sombras","Quando um chefe surge, cada um dos até 6 Giratina de maior classe cria uma Sombra no caminho que copia o ataque do original por 15s, com 20% do dano. Em mini-chefe, 15% de chance por Giratina de maior classe.",{giratinaTwin:true})]
   ]},
   xatu:{formKey:"xatu",rows:[

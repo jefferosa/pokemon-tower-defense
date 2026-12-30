@@ -265,8 +265,8 @@ function alignmentText(){
     "A <b>✦ Harmonia</b> só ativa no <b>cruzamento da linha cheia (5 Mewtwo) com a coluna cheia (3 Mewtwo)</b> — com 3–4 na linha e a coluna cheia valem só os bônus horizontal/vertical, sem Harmonia. O Mewtwo desse cruzamento "+
     "recebe os dois bônus, <b>+150% de dano adicional</b> e os ataques dele causam <b>dano em área</b> "+
     "(vizinhos do alvo recebem 25% do dano). <b>Incremento de Mana:</b> o Mewtwo não tem nível de mana; "+
-    "toque na foto dele no dock para ativar, sem custo, <b>+27,5% de dano dos Mewtwo por 10s</b> "+
-    "(+2,5% por nível de coleção), com <b>recarga de 7s</b> depois do bônus. "+
+    "toque na foto dele no dock para ativar, sem custo, <b>+40% de dano dos Mewtwo por 9s</b> "+
+    "(+5% por nível de coleção, até +80%), com <b>recarga de 10s</b> depois do bônus. "+
     "Vale qualquer nível de fusão; quebrou a linha, o bônus some. "+
     "Carta em campo não se move livremente: a linha se monta invocando e fundindo — só Abra/Kadabra/Alakazam "+
     "troca de lugar com outra carta do mesmo nível de fusão/forma (sem custo de mana, recarga de 7s), "+
@@ -431,7 +431,7 @@ function engineerText(){
 function alignmentShortText(){
   return "🧘 Harmonia: só Mewtwo alinhado ganha bônus — horizontal +200% de dano, "+
     "vertical +100% de velocidade; Harmonia só no cruzamento de 5 na linha + 3 na coluna (+150% de dano e área de 25%). "+
-    "Incremento de Mana na foto: +27,5% de dano por 10s, sem custo.";
+    "Incremento de Mana na foto: +40% de dano por 9s (+5%/nível), sem custo.";
 }
 
 /* ===== TEMPESTADE DE NEVE (habilidade de UMA lendária: Articuno) =====
@@ -529,8 +529,8 @@ function xerneasText(){
     "o Xerneas</b> — ele sendo <b>consumido</b> na fusão <b>ou surgindo como "+
     "resultado</b> dela (uma vez por fusão, sem duplicar quando os dois "+
     "acontecem) — ele <b>invoca uma unidade aleatória do seu deck</b> numa "+
-    "<b>casa vazia aleatória</b> do campo, normalmente na <b>fusão 1</b>, com "+
-    "<b>10% de chance de fusão 2</b> e <b>2% de fusão 3</b>. Se não houver casa "+
+    "<b>casa vazia aleatória</b> do campo, com classe de fusão "+
+    "<b>de 1 até a do Xerneas envolvido</b> (quase sempre fusão 1). Se não houver casa "+
     "vazia, nada é invocado. A Bênção do Celebi sobre o Xerneas também conta "+
     "como fusão dele. <b>Substituição:</b> o Xerneas <b>não tem nível de mana</b>; "+
     "<b>tocar na foto dele embaixo</b> transforma <b>qualquer carta aleatória "+
@@ -551,7 +551,7 @@ function xerneasText(){
    1/2/2/3/3/4/4 projéteis nas classes 1–7, o primeiro a 100%
    e os seguintes a 50%, cada um ricocheteando em até 4
    inimigos a 60% do dano do projétil.
-   Bônus por total: +3,5% por ponto, +60% com total 20 e +100%
+   Bônus por total: +3% por ponto, +60% com total 20 e +100%
    extra com total 35 (forma Origem). */
 function isGiratinaSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].giratina);}
 function giratinaSpeciesIdx(){return speciesIdxByFlag("giratina");}
@@ -559,20 +559,21 @@ function giratinaStats(level){
   level=Math.max(1,Math.min(15,level||7));
   var up=Math.max(0,level-7);
   return {dmg:340+36*up,bonusDmg:119+13*up,interval:0.45,rate:1/0.45,
-    heroCd:5.5+0.5*up,perTotal:0.035,bonus20:0.60,bonus35:1.00,
-    ricochets:4,ricochetFactor:0.60};
+    heroCd:5.5+0.5*up,perTotal:0.03,bonus20:0.60,bonus35:1.00,
+    ricochets:4,ricochetFactor:0.40};
 }
 function giratinaText(){
   return "👻 <b>Projéteis do Mundo Distorcido (só do Giratina):</b> "+
     "lendário de <b>dano</b> da Arena 9, alvo <b>primeiro da fila</b>, "+
     "ataque a cada <b>0,45s</b> com <b>340 de dano no Nv. 7 "+
     "(+36 por nível)</b>. A quantidade de projéteis cresce com a "+
-    "classe de fusão: <b>1/2/2/3/3/4/4</b> nas classes 1–7; o "+
-    "primeiro causa <b>100% do dano</b> e os seguintes <b>50%</b> "+
-    "cada. Cada projétil <b>ricocheteia em até 4 inimigos</b> "+
-    "próximos, causando <b>60% do dano daquele projétil</b> em cada "+
-    "ricochete. Some as classes de fusão de todos os Giratina de "+
-    "verdade em campo: cada ponto do total dá <b>+3,5% de dano</b> "+
+    "classe de fusão: <b>1 projétil por nível de fusão</b> "+
+    "(1 na fusão 1 até 7 na coroa); o primeiro causa <b>100% do "+
+    "dano</b> e os seguintes <b>25%</b> cada. Cada projétil "+
+    "<b>ricocheteia em até 4 inimigos</b> próximos, causando "+
+    "<b>40% do dano daquele projétil</b> em cada ricochete. Some "+
+    "as classes de fusão de todos os Giratina de verdade em "+
+    "campo: cada ponto do total dá <b>+3% de dano</b> "+
     "para os Giratina; com <b>total 20</b>, mais <b>+60% extra</b>; "+
     "com <b>total 35</b>, eles viram <b>Giratina forma Origem</b> e "+
     "ganham <b>+100% extra</b>. Cópia do Mew não conta para o "+
@@ -670,8 +671,8 @@ function speciesRate(idx,level){
    ≈ 1.018). Formação já valia nos números da referência:
    horizontal +200% de dano, vertical +100% de velocidade,
    Harmonia (só 5 na linha + 3 na coluna, desde a 2.04) +150%
-   e área de 25%. Incremento 27,5%
-   +2,5%/nível, recarga do herói
+   e área de 25%. Incremento 40% +5%/nível (até 80%),
+   9s de duração e 10s de recarga; recarga do herói
    5,5% +0,5%/nível. */
 function isMonkSpecies(idx){return !!(SPECIES[idx]&&SPECIES[idx].monk);}
 function monkSpeciesIdx(){return speciesIdxByFlag("monk");}
@@ -680,7 +681,7 @@ function mewtwoStats(level){
   var up=level-7;
   return {dmg:626+47*up,bonusDmg:219+16*up,interval:0.7,rate:1/0.7,
     heroCd:Math.max(0,5.5+0.5*up),
-    incrementPct:0.275+0.025*up,incrementDuration:10,incrementCd:7,
+    incrementPct:0.40+0.05*up,incrementDuration:9,incrementCd:10,
     horizontalDmgPct:2.00,verticalRatePct:1.00,
     intersectionDmgPct:1.50,areaPct:0.25};
 }
@@ -692,8 +693,9 @@ function mewtwoText(){
     "A <b>Harmonia só ativa no cruzamento de 5 Mewtwo na linha com 3 na coluna</b>: os dois bônus, <b>+150% de dano "+
     "adicional</b> e <b>dano em área de 25%</b> nos vizinhos do alvo. "+
     "Sem nível de mana: toque na foto dele para ativar o <b>Incremento "+
-    "de Mana</b> sem custo — <b>+27,5% de dano dos Mewtwo por 10s</b> "+
-    "(+2,5% por nível de coleção), recarga de <b>7s</b> depois do bônus."+
+    "de Mana</b> sem custo — <b>+40% de dano dos Mewtwo por 9s</b> "+
+    "(+5% por nível de coleção, até +80% no Nv. 15), recarga de "+
+    "<b>10s</b> depois do bônus."+
     "Só com o Incremento ativo ele assume a forma dourada de meditação; só na Harmonia (5 na linha + 3 na coluna), a forma com a cruz de luz rosa-violeta; com os dois juntos, a mesma forma da cruz fica amarela/dourada. Ao expirar o Incremento, volta à cruz normal se ainda estiver no cruzamento.";
 }
 /* ===== ZUBAT ÉPICO (Vampiro) =====

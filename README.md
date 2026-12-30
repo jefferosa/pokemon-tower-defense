@@ -3316,3 +3316,71 @@ sendo conteúdo de conta maximizada (DPS recomendado ~199M,
 acima do modelo sem talentos/suporte/área). Atualização
 obrigatória 2.20, contentVersion 121, sem APK novo e sem SQL
 novo.
+
+## Faixa do chefe e recompensas enxutas do PvP (2.21)
+
+Pedido de Jefferson com prints da referência (barra do chefe e
+tela de vitória).
+
+**Faixa do chefe** (`js/hud.js`, markup no `pvpMidBar`): faixa
+própria escura com placar (corações dos dois lados + relógio/onda)
+e barra grande de HP vermelha por chefe — retrato, nome,
+habilidade e HP formatado dentro da barra (`6,9M`, `850 mil`).
+No **PvP** fica entre os dois tabuleiros com os dois chefes
+("Chefes do oponente" em cima, "Seus chefes" embaixo; oponente
+lido do bot simulado ou do snapshot online, que já trazia
+hp/maxHp), e quem resolveu primeiro mostra "✓ resolvido" enquanto
+espera o outro lado. No **cooperativo** fica no topo da batalha
+com o chefe do parceiro e o seu (um lado resolvido segura a
+altura da faixa); na **campanha**, chefão e mini-chefe ganham uma
+linha cada, com corações e onda no placar. Sem chefe, a faixa
+some no cooperativo/campanha e volta a ser só o placar no PvP.
+A placa de habilidade sobre o chefe no canvas, o anúncio de
+chegada e os selos do HUD continuam. Performance: assinatura
+quantizada (texto do HP + preenchimento em passos de 0,5% via
+`transform: scaleX`) — passo de simulação sem mudança não escreve
+nada no DOM; a arena só relayouta quando o nº de linhas muda. A
+barra antiga dentro da arena (desligada por CSS desde o PvP
+dividido) foi removida do HTML.
+
+**Recompensas do PvP enxutas** (`pvpRewardTable` em
+`js/arenas.js`), no molde do print — nada exagerado: vitória paga
+troféus nas dezenas (base 15–45 pela diferença, como já era),
+ouro nas centenas e material de forja, com bônus de troféus pela
+arena e pela primeira vitória do dia somando ao total de verdade
+(entram no `applyPvpTrophies`). PvP continua **não dando carta**
+(regra de 29/12/2026): o item pontual é núcleo de elemento
+ocasional. Tabela (arena com teto 10, prestígio incluso):
+
+| | Ouro | Forja 🔨 | Troféus |
+|---|---|---|---|
+| Vitória | 120+10·arena (130–220) | 7+arena (8–17) | base + (2+arena) + 18 na 1ª do dia |
+| Derrota | 25+5·arena (30–75) | 2+⌊arena/3⌋ (2–5) | base (negativo; 0 na proteção da arena menor) |
+
+Na Arena 6 com primeira vitória do dia sai igual ao print: 180 de
+ouro, 13 de material, +8 da arena e +18 do dia (total de troféus
+= base+26). Núcleo de elemento: 35% de chance de 1 na vitória,
+nenhum na derrota. Amistosa continua sem recompensa. A primeira
+vitória do dia é registrada em `META.pvp.lastFirstWinDay` (save
+antigo entra vazio). Economia: o ouro do PvP caiu >90% (20
+vitórias na Arena 6: 54.000 → 3.600) — ouro grande segue vindo do
+cooperativo (farm) e da campanha, como já era o desenho; forja de
+8–17/vitória fecha com fabricar por 100 (≈7–12 vitórias) somando
+missões/passe, sem precisar mexer em custos de loja/baús/forja.
+
+**Resultado em pergaminho**: só o PvP usa o pergaminho azul/
+dourado (título Vitória/Derrota em faixa, linhas de recompensa
+com ícones — Vitória/Derrota, núcleo, arena, primeira vitória do
+dia, proteção — e bloco **Total**, botão **Continuar**; sem
+premium/anúncio). Campanha e cooperativo voltam ao modal comum
+(classe removida e botão de baús restaurado).
+
+Verificação: sintaxe dos 33 `js/*.js` e simulação com DOM falso
+carregando o código real — faixa nos três modos (dois chefes no
+PvP, resolvido, parceiro/meu no cooperativo, chefão+mini na
+campanha), HP formatado, 600 passos sem mudança com **0 escritas
+no DOM**, tabela de recompensas (Arena 6 = print), total de
+troféus com bônus, derrota sem bônus e proteção da arena menor
+mantida. Visual no aparelho só confirma após publicar.
+Atualização obrigatória 2.21, contentVersion 122, sem APK novo e
+sem SQL novo.

@@ -2312,7 +2312,7 @@ var COOP={
       if(sim.genesect&&sim.genesect.inDeck){
         var genEv2=genesectDock(sim.genesectSide(),{enemies:G.enemies,
           damage:function(e,amt){damageEnemy(e,amt,"steel");},
-          unitDmg:function(u){return sim.unitDps(u).dmg;},critDmgMul:2});
+          unitDmg:function(u){return sim.unitDps(u).dmg;},unitCritDmgMul:function(u){return sim.unitDps(u).critDmgMul||2;}});
         ok=!!(genEv2&&genEv2.ok);
       }
     }else if(action.kind==="genesectSpend"){

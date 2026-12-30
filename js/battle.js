@@ -939,13 +939,13 @@ function genesectUnitMul(u,tb,time){
     return {dmgMul:1,rateMul:1,critChance:0,critDmgMul:1,splash:null,laser:false,parts:0};
   tb=tb||emptyTalentBonuses();
   var parts=u.genesectParts||0;
-  /* Calibração Fina (14+ peças): o bônus das peças fica 50%
-     mais forte. Programa Geral (14+ peças): +30% de dano. */
-  var partsBonus=Math.min(parts,50)*0.085;
-  if(parts>=14&&tb.genesectFine)partsBonus*=1.50;
-  var dmgMul=1+partsBonus;
-  if(parts>=14&&tb.genesectProgram)dmgMul*=1.30;
+  /* Nova atualização aos 14 peças (prints do Robô, 2.47):
+     Calibragem Precisa +50% dano/+5% crítico; Programa Geral
+     +15% dano/+5% crítico. */
+  var dmgMul=1+Math.min(parts,50)*0.085;
   var critChance=0;
+  if(parts>=14&&tb.genesectFine){dmgMul*=1.50;critChance+=0.05;}
+  if(parts>=14&&tb.genesectProgram){dmgMul*=1.15;critChance+=0.05;}
   var rateMul=1;
   if(time<(u.genesectBuffUntil||0)){dmgMul*=1.35;rateMul*=1.35;}
   var critDmgMul=1;
@@ -956,29 +956,34 @@ function genesectUnitMul(u,tb,time){
     splash:null,
     laser:!!(tb.genesectLaser&&parts>=20),parts:parts};
 }
-function genesectOnFusion(side,involved){
-  if(!side||!side.state||!side.state.inDeck||!involved)return null;
-  var st=side.state,tb=side.tb||emptyTalentBonuses();
-  st.keys=(st.keys||0)+1;st.totalKeys=(st.totalKeys||0)+1;st.fusions=(st.fusions||0)+1;
-  return {keys:st.keys,program:false,upgraded:0};
-}
-function genesectSpendKey(side,u,rng){
-  if(!side||!side.state||!u||!isGenesectSpecies(u.species)||u.mimeCopy)return null;
-  if((side.state.keys||0)<=0)return null;
+/* Uma atualização = instalar 1 peça. Calibragem Precisa: 10%
+   de aumentar a classe de fusão ao atualizar. Ajuste
+   Bem-Sucedido: 60% de realizar outra atualização. */
+function genesectUpdate(u,tb,rng){
   rng=rng||Math.random;
-  var tb=side.tb||emptyTalentBonuses(),time=side.time||0;
-  side.state.keys--;
-  var ev={parts:0,crossed:[],perfect:false,fineUp:false,cleaned:false,
-    buffed:0,keys:side.state.keys};
-  /* 1 chave = 1 peça, de 1 em 1 (2.42). Ajuste Perfeito:
-     60% de chance de 1 peça extra grátis. */
   var r=genesectInstallParts(u,tb,1);
-  ev.parts=r.parts;ev.crossed=r.crossed;
+  var ev={parts:r.parts,crossed:r.crossed.slice(),perfect:false,fineUp:false};
+  if(tb.genesectFine&&rng()<0.10&&(u.stage||0)<6){
+    u.stage=(u.stage||0)+1;ev.fineUp=true;
+  }
   if(tb.genesectPerfect&&rng()<0.60){
     ev.perfect=true;
     r=genesectInstallParts(u,tb,1);ev.parts=r.parts;
     ev.crossed=ev.crossed.concat(r.crossed);
+    if(tb.genesectFine&&rng()<0.10&&(u.stage||0)<6){
+      u.stage=(u.stage||0)+1;ev.fineUp=true;
+    }
   }
+  return ev;
+}
+/* Usar chave: Sistema de Defesa (70% limpar negativos de um
+   Genesect aleatório) e Módulo de Velocidade (+35% dano/
+   velocidade por 20s: selecionado com Calibragem Precisa,
+   todos com Programa Geral). */
+function genesectKeySideEffects(side,selected,rng){
+  rng=rng||Math.random;
+  var tb=side.tb||emptyTalentBonuses(),time=side.time||0;
+  var ev={cleaned:false,buffed:0};
   if(tb.genesectDefense&&rng()<0.70){
     var pool=genesectUnits(side.board);
     if(pool.length){
@@ -987,14 +992,49 @@ function genesectSpendKey(side,u,rng){
     }
   }
   if(tb.genesectSpeedModule){
-    u.genesectBuffUntil=time+20;ev.buffed=1;
+    var targets=tb.genesectProgram?genesectUnits(side.board)
+      :(selected?[selected]:[]);
+    targets.forEach(function(x){x.genesectBuffUntil=time+20;});
+    ev.buffed=targets.length;
   }
   return ev;
 }
+function genesectOnFusion(side,involved,rng){
+  if(!side||!side.state||!side.state.inDeck)return null;
+  var st=side.state,tb=side.tb||emptyTalentBonuses();
+  rng=rng||Math.random;
+  if(tb.genesectProgram){
+    /* Programa Geral: após 2 fusões, todos os Genesect fazem
+       uma atualização e recebem uma chave. */
+    st.fusions=(st.fusions||0)+1;
+    if(st.fusions%2!==0)return null;
+    var units=genesectUnits(side.board);
+    units.forEach(function(u){genesectUpdate(u,tb,rng);});
+    st.keys=(st.keys||0)+1;st.totalKeys=(st.totalKeys||0)+1;
+    return {keys:st.keys,program:true,upgraded:units.length};
+  }
+  if(!involved)return null;
+  st.keys=(st.keys||0)+1;st.totalKeys=(st.totalKeys||0)+1;
+  st.fusions=(st.fusions||0)+1;
+  return {keys:st.keys,program:false,upgraded:0};
+}
+function genesectSpendKey(side,u,rng){
+  if(!side||!side.state||!u||!isGenesectSpecies(u.species)||u.mimeCopy)return null;
+  if((side.state.keys||0)<=0)return null;
+  rng=rng||Math.random;
+  var tb=side.tb||emptyTalentBonuses();
+  side.state.keys--;
+  /* 1 chave = 1 atualização (1 peça, de 1 em 1). */
+  var ev=genesectUpdate(u,tb,rng);
+  ev.cleaned=false;ev.buffed=0;ev.keys=side.state.keys;
+  var fx=genesectKeySideEffects(side,u,rng);
+  ev.cleaned=fx.cleaned;ev.buffed=fx.buffed;
+  return ev;
+}
 /* Botão do dock. ctx: {enemies, damage(e,amount), unitDmg(u),
-   critDmgMul}. Programa Geral gasta 1 chave: salva de até 5
-   foguetes nos monstros da frente, 75% do dano crítico do
-   Genesect mais forte, vizinhos recebem metade. */
+   unitCritDmgMul(u)}. Programa Geral gasta 1 chave: salva de
+   foguetes, cada um com 75% do dano crítico do Genesect na
+   área de impacto (vizinhos recebem metade). */
 function genesectDock(side,ctx,rng){
   if(!side||!side.state||!side.state.inDeck)return null;
   var st=side.state,tb=side.tb||emptyTalentBonuses(),time=side.time||0;
@@ -1011,7 +1051,9 @@ function genesectDock(side,ctx,rng){
     st.keys--;st.cdUntil=time+20;
     var best=units.slice().sort(function(a,b){
       return ((ctx.unitDmg?ctx.unitDmg(b):0)-(ctx.unitDmg?ctx.unitDmg(a):0));})[0];
-    var amount=(ctx.unitDmg?ctx.unitDmg(best):0)*1.50;
+    var critMul=ctx.unitCritDmgMul?ctx.unitCritDmgMul(best)
+      :(ctx.critDmgMul||2);
+    var amount=(ctx.unitDmg?ctx.unitDmg(best):0)*critMul*0.75;
     var hit=0;
     enemies.forEach(function(e){
       ctx.damage(e,amount);hit++;
@@ -1021,9 +1063,9 @@ function genesectDock(side,ctx,rng){
           ctx.damage(o,amount*0.5);
       });
     });
-    if(tb.genesectSpeedModule)
-      units.forEach(function(x){x.genesectBuffUntil=time+20;});
-    return {ok:true,rockets:hit,amount:amount,keys:st.keys};
+    var fx=genesectKeySideEffects(side,null,rng);
+    return {ok:true,rockets:hit,amount:amount,keys:st.keys,
+      cleaned:fx.cleaned,buffed:fx.buffed};
   }
   if(time<(st.cdUntil||0))return {ok:false,reason:"cd",
     cdLeft:st.cdUntil-time};
@@ -1054,7 +1096,7 @@ function useGenesectDock(){
   var ev=genesectDock(side,{enemies:G.enemies,
     damage:function(e,amt){damageEnemy(e,amt,"steel");},
     unitDmg:function(u){return unitStats(u).dmg;},
-    critDmgMul:2});
+    unitCritDmgMul:function(u){return unitStats(u).critDmgMul||2;}});
   if(!ev||!ev.ok){
     if(ev&&ev.reason==="keys")toast("🔑 Sem chaves — funda para ganhar");
     else if(ev&&ev.reason==="enemies")toast("🚀 Sem monstros no caminho");
@@ -1082,7 +1124,8 @@ function spendGenesectKeyOn(u){
   var ctr=cellCenter(u.c,u.r);
   burst(ctr.x,ctr.y,"#22d3ee",16);
   addFloat(ctr.x,ctr.y-58,"🔩 "+ev.parts,"#a5f3fc",16);
-  if(ev.perfect)addFloat(ctr.x,ctr.y-78,"🎯 Ajuste Perfeito!","#ffd93c",14);
+  if(ev.perfect)addFloat(ctr.x,ctr.y-78,"🎯 Ajuste Bem-Sucedido!","#ffd93c",14);
+  if(ev.fineUp)addFloat(ctr.x,ctr.y-78,"🔧 Classe de fusão +1!","#7bf0a8",15);
   if(ev.crossed&&ev.crossed.length)
     addFloat(ctr.x,ctr.y-96,"🤖 "+genesectForm(ev.parts).name+"!","#67e8f9",15);
   sfx("ability");updateHUD();

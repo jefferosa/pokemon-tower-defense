@@ -1177,7 +1177,7 @@ BotSim.prototype.think=function(){
         var selfGen=this;
         var genEv=genesectDock(this.genesectSide(),{enemies:this.enemies,
           damage:function(e,amt){selfGen.damage(e,amt,"steel");},
-          unitDmg:function(u){return selfGen.unitDps(u).dmg;},critDmgMul:2});
+          unitDmg:function(u){return selfGen.unitDps(u).dmg;},unitCritDmgMul:function(u){return selfGen.unitDps(u).critDmgMul||2;}});
         if(genEv&&genEv.ok)return;
       }
     }else if(this.time>=(this.genesect.cdUntil||0)&&genUnits.length){

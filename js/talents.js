@@ -543,7 +543,7 @@ FORM_PATHS.mismagius=[{id:"bruxa-suprema",name:"Mismagius Bruxa Suprema",dex:429
 FORM_PATHS.aegislash=[{id:"espadas-supremas",name:"Aegislash Espadas Supremas",dex:681,chibiKey:"681-red",types:["steel","ghost"],type:"steel",ability:"Duas Espadas",abilityKind:"steel",desc:"Ao fundir, joga duas bolas da cor em que nasceu (no cooperativo, a vermelha também dá o buff azul). +12% de dano.",fx:{dmgMul:1.12,mastery:true,aegislashSupreme:true,aura:"#f59e0b"}}];
 FORM_PATHS.spiritomb=[{id:"hex-supremo",name:"Spiritomb Hex Supremo",dex:442,chibiKey:"442",types:["ghost","dark"],type:"ghost",ability:"Hex Supremo",abilityKind:"ghost",desc:"O Hex alcança também as diagonais e a chance de abate aumenta. +12% de dano.",fx:{dmgMul:1.12,mastery:true,spiritombSupreme:true,aura:"#22c55e"}}];
 FORM_PATHS.froslass=[{id:"nevasca-suprema",name:"Froslass Nevasca Suprema",dex:478,chibiKey:"478",types:["ice","ghost"],type:"ice",ability:"Nevasca Suprema",abilityKind:"ice",desc:"Nevasca mais frequente, mais forte e com chance de congelar. +12% de dano.",fx:{dmgMul:1.12,mastery:true,froslassSupreme:true,aura:"#7dd3fc"}}];
-FORM_PATHS.genesect=[{id:"canhao-supremo",name:"Genesect Canhão Supremo",dex:649,chibiKey:"649-supreme",types:["bug","steel"],type:"steel",ability:"Laser Supremo",abilityKind:"steel",desc:"Talento único do Nv. 15: com 20 ou mais peças instaladas, cada ataque tem 20% de chance de disparar um laser extra no primeiro da fila, com 325% do dano (475% contra mini-chefes e chefes). +12% de dano.",fx:{dmgMul:1.12,mastery:true,genesectLaser:true,aura:"#22d3ee"}}];
+FORM_PATHS.genesect=[{id:"canhao-supremo",name:"Genesect Canhão Supremo",dex:649,chibiKey:"649-supreme",types:["bug","steel"],type:"steel",ability:"Laser Supremo",abilityKind:"steel",desc:"Ganha acesso a uma nova atualização ao obter 20 peças. Os ataques têm 20% de chance de disparar um laser no primeiro alvo. O laser causa 325% de dano a monstros comuns e 475% a chefes e minichefes.",fx:{mastery:true,genesectLaser:true,aura:"#22d3ee"}}];
 FORM_PATHS.ariados=[{id:"teia-suprema",name:"Ariados Teia Suprema",dex:168,chibiKey:"168",types:["bug","poison"],type:"bug",ability:"Teia Suprema",abilityKind:"bug",desc:"Teias extras, mais lentidão e mais dano recebido; monstros presos também são envenenados. +12% de dano.",fx:{dmgMul:1.12,mastery:true,ariadosSupreme:true,aura:"#a855f7"}}];
 
 /* ===== ÁRVORES NOVAS: 2 caminhos × 4 fileiras (Nv. 9/11/13/15) ===== */
@@ -754,12 +754,12 @@ var TALENT_TREES={
      T("✨","Aurora Boreal","Aliados ganham velocidade enquanto a nevasca dura.",{froslassAllyRate:true})]
   ]},
   genesect:{formKey:"genesect",rows:[
-    [T("🔧","Calibração Fina","Com 14 ou mais peças, o bônus de dano das peças daquele Genesect fica 50% mais forte.",{genesectFine:true}),
-     T("🛰️","Programa Geral","Tocar na foto deixa de conceder chave: gasta 1 chave e dispara uma salva de foguetes nos monstros da frente, cada um com 150% do dano do seu Genesect mais forte, em área. Com 14 ou mais peças, cada Genesect ganha +30% de dano.",{genesectProgram:true})],
-    [T("🛡️","Sistema de Defesa","Ao gastar uma chave, 70% de chance de limpar os efeitos negativos de um Genesect aleatório em campo.",{genesectDefense:true}),
-     T("🎯","Ajuste Perfeito","Ao gastar uma chave num Genesect, 60% de chance de instalar 1 peça extra de graça.",{genesectPerfect:true})],
-    [T("🚀","Apoio de Fogo","Genesect em fusão 6 ou mais ganha +3% de dano crítico por peça instalada, até +90%.",{genesectFireSupport:true}),
-     T("⚙️","Módulo de Velocidade","Ao gastar uma chave num Genesect, ele ganha +35% de dano e de velocidade de ataque por 20s.",{genesectSpeedModule:true})]
+    [T("🔧","Calibragem Precisa","O Genesect tem 10% de chance de aumentar a classe de fusão ao realizar a atualização. Ganha acesso a uma nova atualização ao obter 14 peças, recebendo um aumento de 5% à chance de ataque crítico e 50% ao dano.",{genesectFine:true}),
+     T("🛰️","Programa Geral","Após 2 fusões, todos os Genesect fazem uma atualização e recebem uma chave. Ao usar o botão, gasta 1 chave e dispara uma salva de foguetes. Cada foguete causa 75% do dano crítico do Genesect na área de impacto. Ganha acesso a uma nova atualização após acumular 14 peças, o que aumenta a chance de ataque crítico em 5% e o dano em 15%.",{genesectProgram:true})],
+    [T("🛡️","Sistema de Defesa","Usar uma chave dá 70% de chance de remover efeitos negativos de um Genesect aleatório.",{genesectDefense:true}),
+     T("🎯","Ajuste Bem-Sucedido","Ao realizar uma atualização, há 60% de chance de realizar outra atualização.",{genesectPerfect:true})],
+    [T("🚀","Apoio de Fogo","O dano crítico de um Genesect com classe de fusão 6+ aumenta em 3% por peça, até o máximo de 90%.",{genesectFireSupport:true}),
+     T("⚙️","Módulo de Velocidade","Quando uma chave é usada, aumenta a velocidade de ataque e o dano do Genesect selecionado com o talento Calibragem Precisa, e de todos os Genesect com o Programa Geral. O aumento é de 35% e dura 20s.",{genesectSpeedModule:true})]
   ]},
   ariados:{formKey:"ariados",rows:[
     [T("🕸️","Teia Extra","Joga uma teia a mais de cada vez.",{ariadosExtraWeb:true}),

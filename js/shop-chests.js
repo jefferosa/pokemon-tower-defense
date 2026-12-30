@@ -328,7 +328,8 @@ document.querySelectorAll("[data-shop-subtab]").forEach(function(b){
    carga/importação e a vitrine mudava toda hora. Agora as
    ofertas do dia ficam salvas (META.shop + shopDay no save,
    inclusive o que já foi comprado) e só trocam na virada do
-   dia ou no botão pago, com confirmação antes de gastar. */
+   dia ou no botão pago. 2.49: atualizar custa 💎10 direto
+   ao tocar, sem alerta de confirmação (Jefferson achou chato). */
 var SHOP_REFRESH_COST=10;
 function shopDayKeySP(now){
   var d=now?new Date(now):new Date();
@@ -594,29 +595,23 @@ function refreshShopPaid(){
   if(shopRefreshBusy)return false;
   ensureDailyShop();
   if(META.gems<SHOP_REFRESH_COST){
-    toast("Atualizar as ofertas custa 💎 "+SHOP_REFRESH_COST);
+    toast("💎 Sem cristais para atualizar: custa 💎 "+SHOP_REFRESH_COST);
     return false;
   }
+  /* 2.49: sem alerta de confirmação — tocou, atualizou por
+     💎10. A trava só evita clique duplo gastar duas vezes. */
   shopRefreshBusy=true;
   var btn=$("refreshShopBtn");
   if(btn)btn.disabled=true;
-  var ok=false;
   try{
-    ok=window.confirm("Atualizar as ofertas de hoje por 💎 "+
-      SHOP_REFRESH_COST+" cristais?\n\nAs ofertas atuais serão "+
-      "trocadas por novas. Sem confirmar, nada é gasto.");
-  }catch(e){ok=false;}
-  if(!ok){
+    META.gems-=SHOP_REFRESH_COST;
+    genShop();
+    META.shopDay=shopDayKeySP();
+    META.shopRefreshes=(META.shopRefreshes|0)+1;
+  }finally{
     shopRefreshBusy=false;
     if(btn)btn.disabled=false;
-    return false;
   }
-  META.gems-=SHOP_REFRESH_COST;
-  genShop();
-  META.shopDay=shopDayKeySP();
-  META.shopRefreshes=(META.shopRefreshes|0)+1;
-  shopRefreshBusy=false;
-  if(btn)btn.disabled=false;
   sfx("coin");
   if(window.SaveManager)SaveManager.persistLocal();
   renderMeta();

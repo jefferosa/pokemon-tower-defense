@@ -1004,10 +1004,11 @@ PHASES.forEach(function(p,idx){p.waves=campaignWaves(idx);});
    a arena encher a tela do celular sem distorcer. O tabuleiro (5×3) e
    o caminho ficam centrados; o espaço extra vira cenário.
    SENTIDO DO CAMINHO (igual nos dois tabuleiros
-   do PvP): os monstros NASCEM na parte de baixo-esquerda (portal),
-   sobem pela esquerda, atravessam o topo, descem pela direita e
-   terminam na parte de baixo-direita, onde fica o cristal/limite que
-   tira coração. O herói guarda o cristal, embaixo à direita. */
+   do PvP): os monstros NASCEM DENTRO do portal na parte de
+   baixo-esquerda (2.33: sem trecho atrás do portal), sobem pela
+   esquerda, atravessam o topo, descem pela direita e vazam ao
+   ENCOSTAR no cristal embaixo à direita (sem continuar até o
+   fim da tela). O herói guarda o cristal, embaixo à direita. */
 var COLS=5, ROWS=3, BX=76, BY=210, CW=112, CH=100;
 var ARENA_W=720, ARENA_H=720;
 var PATH=[], pathSegs=[], pathLen=0;
@@ -1020,7 +1021,7 @@ function arenaGeometry(height){
   var H=Math.max(410,Math.min(1450,Math.round(height)||720));
   var by=Math.round((H-368)/2)+34;
   var top=by-34, bottom=by+334;
-  var path=[[-60,bottom],[40,bottom],[40,top],[680,top],[680,bottom],[790,bottom]];
+  var path=[[40,bottom],[40,top],[680,top],[680,bottom]];
   var segs=[], len=0;
   for(var i=0;i<path.length-1;i++){
     var dx=path[i+1][0]-path[i][0], dy=path[i+1][1]-path[i][1];
@@ -1054,7 +1055,7 @@ function layoutArena(height){
    online cada jogador vê o próprio lote embaixo e o do parceiro
    em cima, no mesmo mapa. */
 var COOP_MAP_H=920, COOP_MID_Y=440, COOP_GATE_X=680;
-var COOP_MERGE_DIST=488; /* distância até o encontro no meio */
+var COOP_MERGE_DIST=388; /* distância do portal até o encontro no meio (2.33) */
 /* Ajuda mútua SÓ na faixa do meio: unidade de um lado só pode
    mirar/atingir monstro do outro fluxo depois que ele entra no
    meio (dist >= COOP_MERGE_DIST, onde os caminhos se encontram e
@@ -1071,7 +1072,7 @@ function coopTargetableEnemies(enemies,ownerSide){
     return e&&!e.dead&&coopCanTarget(ownerSide,e);
   });
 }
-var COOP_LEAK_DIST=1128; /* distância até o portão */
+var COOP_LEAK_DIST=1028; /* distância do portal até o centro do cristal/portão (2.33) */
 function coopPathSegs(path){
   var segs=[], len=0;
   for(var i=0;i<path.length-1;i++){
@@ -1084,10 +1085,10 @@ function coopPathSegs(path){
   return {segs:segs,pathLen:len};
 }
 function coopGeometry(){
-  var playerPath=[[-60,828],[40,828],[40,COOP_MID_Y],
-    [COOP_GATE_X,COOP_MID_Y],[790,COOP_MID_Y]];
-  var partnerPath=[[-60,52],[40,52],[40,COOP_MID_Y],
-    [COOP_GATE_X,COOP_MID_Y],[790,COOP_MID_Y]];
+  var playerPath=[[40,828],[40,COOP_MID_Y],
+    [COOP_GATE_X,COOP_MID_Y]];
+  var partnerPath=[[40,52],[40,COOP_MID_Y],
+    [COOP_GATE_X,COOP_MID_Y]];
   var pp=coopPathSegs(playerPath), pa=coopPathSegs(partnerPath);
   return {coop:true,W:720,H:COOP_MAP_H,BX:76,BY:542,partnerBY:86,
     CW:112,CH:84,midY:COOP_MID_Y,gateX:COOP_GATE_X,gateY:COOP_MID_Y,
@@ -1122,4 +1123,36 @@ function coopPosAt(side,dist){
     :{segs:g.segs,pathLen:g.pathLen},dist);
 }
 function coopMirrorY(y){return 880-y;}
+/* ===== NASCIMENTO NO PORTAL E TOQUE NO CRISTAL (2.33) =====
+   O caminho começa no CENTRO do portal e termina no CENTRO do
+   cristal. O vazamento não espera o centro: acontece quando a
+   borda do sprite encosta no cristal desenhado (na arena comum
+   ele desce sobre a ponta do cristal, 54px acima do centro; no
+   cooperativo ele chega de lado, na borda de 24px do cristal).
+   Chefe/mini-chefe, maior, encosta antes — mesma regra e mesma
+   distância para jogador, bot, oponente espelhado e parceiro.
+   Como as pontas decorativas atrás do portal/depois do cristal
+   saíram do caminho, a velocidade de travessia é compensada na
+   mesma proporção: o tempo do nascimento ao vazamento fica o
+   de antes, sem encurtar a janela de alcance das cartas. */
+var ARENA_CRYSTAL_DIST=1376; /* 368+640+368, portal→cristal */
+function enemySpriteHalf(e){
+  var size=(e&&e.size)||21;
+  return size*((e&&(e.kind==="boss"||e.kind==="miniboss"))?1.35:1.175);
+}
+function crystalTouchDist(e,coop){
+  var total=coop?COOP_LEAK_DIST:ARENA_CRYSTAL_DIST;
+  /* sprite é desenhado centrado em pos.y-4: na descida, a borda
+     de baixo toca a ponta (centro-54) com o centro a
+     50+meia-altura do fim; de lado, a borda toca a lateral
+     (centro-24) com o centro a 24+meia-largura do fim. */
+  var offset=(coop?24:50)+enemySpriteHalf(e);
+  return total-offset;
+}
+function enemyPathSpeedFactor(e,coop){
+  /* tempo de travessia preservado: distância nova ÷ distância
+     que o monstro percorria até vazar antes da 2.33 */
+  var before=coop?1128:1582;
+  return crystalTouchDist(e,coop)/before;
+}
 layoutArena(720);

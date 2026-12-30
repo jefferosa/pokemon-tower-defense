@@ -3685,7 +3685,7 @@ function receiveZubatEffect(event){
     var front=G.enemies.reduce(function(m,o){
       return o!==e&&!o.dead?Math.max(m,o.dist):m;
     },0);
-    e.dist=Math.min(pathLen-30,front+60);
+    e.dist=Math.min(crystalTouchDist(e,G.mode==="coop")-10,front+60);
     var pos=enemyPos(e);e.x=pos.x;e.y=pos.y;
     addFloat(e.x,e.y-70,"🦇 Criatura do Lorde!","#d8b4fe",16);
     burst(e.x,e.y,"#a855f7",22);
@@ -5400,6 +5400,7 @@ function update(dt){
     if(typeof bossDashActive==="function"&&bossDashActive(e,G.time))
       slow=Math.max(slow,2.1); /* investida */
     var desiredDist=e.dist+e.speed*slow*
+      enemyPathSpeedFactor(e,G.mode==="coop")*
       (e.bossId?(bossAura.bossSpeedMul||1):bossAura.enemySpeedMul)*dt;
     if(G.heroFx)
       desiredDist=heroFxEnemyAdvance(playerHeroSide(),e,dt,desiredDist);
@@ -5409,7 +5410,8 @@ function update(dt){
         desiredDist);
     e.dist=desiredDist;
     var pos=enemyPos(e); e.x=pos.x; e.y=pos.y;
-    var leakAt=G.mode==="coop"?COOP_LEAK_DIST:pathLen-4;
+    /* 2.33: vaza ao ENCOSTAR no cristal, sem ir até o fim da tela */
+    var leakAt=crystalTouchDist(e,G.mode==="coop");
     if(e.dist>=leakAt){
       G.enemies.splice(i,1);
       /* Escudo: chance de bloquear o vazamento (sem perder

@@ -684,7 +684,8 @@ function heroFxActivate(side){
     var dist=alive.length
       ?Math.max.apply(null,alive.map(function(e){return e.dist;}))+30
       :side.pathLen()*0.55;
-    dist=Math.max(60,Math.min(side.pathLen()-60,dist));
+    /* 2.33: barril sempre antes do toque no cristal (chefe incl.) */
+    dist=Math.max(60,Math.min(side.pathLen()-(side.mode==="coop"?100:130),dist));
     var power=fx.secretReady&&fx.invested>=30
       ?1+heroFxVal(fx,"secret","power")/100:1;
     fx.secretReady=false;

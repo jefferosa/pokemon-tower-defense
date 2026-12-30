@@ -680,7 +680,7 @@ BotSim.prototype.receiveZubatEffect=function(event){
     var front=this.enemies.reduce(function(m,o){
       return o!==e&&!o.dead?Math.max(m,o.dist):m;
     },0);
-    e.dist=Math.min(pathLen-30,front+60);
+    e.dist=Math.min(crystalTouchDist(e,this.coopUnified)-10,front+60);
     var pos=posAtGeo(this.geo(),e.dist);e.x=pos.x;e.y=pos.y;
     return;
   }
@@ -1786,13 +1786,14 @@ BotSim.prototype.step=function(dt){
     if(typeof bossDashActive==="function"&&bossDashActive(e,this.time))
       slow=Math.max(slow,2.1);
     var desiredDist=e.dist+e.speed*slow*
+      enemyPathSpeedFactor(e,false)*
       (e.bossId?stepAura.bossSpeedMul:stepAura.enemySpeedMul)*dt;
     if(this.heroFx)
       desiredDist=heroFxEnemyAdvance(this.heroSide(),e,dt,desiredDist);
     e.dist=desiredDist;
     var epos=posAtGeo(this.geo(),e.dist); e.x=epos.x; e.y=epos.y;
     if(e.flash>0)e.flash-=dt;
-    if(e.dist>=pathLen-4){
+    if(e.dist>=crystalTouchDist(e,false)){ /* 2.33: encostou no cristal */
       this.enemies.splice(i,1);
       if(this.hero.equip&&this.hero.equip.leakBlock>0&&
          Math.random()<this.hero.equip.leakBlock)continue; /* escudo */

@@ -1298,6 +1298,22 @@ function drawBoard(c,geo,view){
   (view.enemies||[]).forEach(function(e){
     var pos=(e.x!==undefined&&e.y!==undefined)?{x:e.x,y:e.y}:posAtGeo(geo,e.dist||0);
     var w=e.size*((e.kind==="boss"||e.kind==="miniboss")?2.7:2.35);
+    /* 2.33: nasce DENTRO do portal e sai dele — nos primeiros
+       72px do caminho o sprite cresce e ganha opacidade a partir
+       do centro do portal (dist=0), em vez de deslizar por trás.
+       Vale jogador, espelho do oponente e os dois fluxos do coop,
+       pois todos desenham por aqui com a distância do monstro. */
+    var emerge=Math.max(0,Math.min(1,(e.dist||0)/72));
+    var emerging=emerge<1;
+    if(emerging){
+      var ease=1-Math.pow(1-emerge,2);
+      w*=0.30+0.70*ease;
+      c.save();c.globalAlpha=0.25+0.75*ease;
+      c.strokeStyle="rgba(196,141,255,.9)";c.lineWidth=3;
+      c.beginPath();
+      c.ellipse(pos.x,pos.y-2,10+30*ease,14+40*ease,0,0,6.29);
+      c.stroke();
+    }
     var frostStacks=e.frostStacks!==undefined?e.frostStacks:
       (typeof frostActive==="function"&&frostActive(e,time)?(e.frostStacks||0):0);
     if(frostStacks>0||e.iceShield||(e.iceShieldUntil||0)>time){
@@ -1394,6 +1410,7 @@ function drawBoard(c,geo,view){
         :Math.max(16,pos.y-e.size-34);
       c.fillText(icons,Math.max(24,Math.min(696,pos.x)),iconY);
     }
+    if(emerging)c.restore();
   });
   /* Projéteis e impactos com forma própria por tipo/lendária. */
   (view.projectiles||[]).forEach(function(pr){drawProjectileFx(c,pr,time);});

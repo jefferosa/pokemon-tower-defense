@@ -2076,7 +2076,9 @@ var COOP={
       if(e.flash>0)e.flash-=dt;
       var slow=G.time<e.slowUntil?e.slowFactor:1;
       if(G.time<e.stunUntil)slow=0;
-      e.dist=Math.min(COOP_LEAK_DIST-2,e.dist+e.speed*slow*dt);
+      /* 2.33: animação do convidado também para no toque do cristal */
+      e.dist=Math.min(crystalTouchDist(e,true)-1,
+        e.dist+e.speed*slow*enemyPathSpeedFactor(e,true)*dt);
       var pos=enemyPos(e); e.x=pos.x; e.y=pos.y;
     });
     stepVisualProjectiles(G.projectiles,G.particles,dt);

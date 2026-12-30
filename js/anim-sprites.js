@@ -678,7 +678,7 @@ function animTrackDeaths(boardId,enemies,time,geo){
       :(e.maxHp?Math.max(0,e.hp/e.maxHp):1);
     var prev=seen.get(e);
     seen.set(e,{frames:(prev?prev.frames:0)+1,x:pos.x,y:pos.y,
-      dex:e.dex,size:e.size||21,dist:e.dist||0,side:e.side||null,
+      dex:e.dex,size:e.size||21,kind:e.kind||null,dist:e.dist||0,side:e.side||null,
       hpFrac:hpFrac,flash:e.flash||0,time:time});
   });
   var vanished=[];
@@ -689,8 +689,9 @@ function animTrackDeaths(boardId,enemies,time,geo){
   if(vanished.length>0&&vanished.length<=3){
     vanished.forEach(function(info){
       if(info.frames<3)return;
-      var pathLen=geo&&geo.pathLen?geo.pathLen:0;
-      if(pathLen&&info.dist>pathLen-36)return;
+      /* 2.33: vazou encostando no cristal — sem fantasma de morte */
+      if(typeof crystalTouchDist==="function"&&
+         info.dist>crystalTouchDist(info,!!(geo&&geo.coop))-6)return;
       if(info.hpFrac>0.62&&!(info.flash>0))return;
       if(ghosts.length>=18)ghosts.shift();
       ghosts.push({x:info.x,y:info.y,dex:info.dex,size:info.size,

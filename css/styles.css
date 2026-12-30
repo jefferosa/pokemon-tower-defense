@@ -5478,3 +5478,53 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   #tab-campaign .phase-btn .pname{font-size:21px}
   #tab-campaign .phase-btn .pmeta{font-size:14px}
 }
+
+/* ===== 2.39: Loja unificada, ícones e Evento semanal ===== */
+.bottom-nav .nav-art{width:40px;height:40px;display:block;margin:0 auto;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.bottom-nav .battle-nav .nav-art{width:44px;height:44px}
+.shop-panel{display:flex;flex-direction:column;min-height:0}
+.shop-subtabs{display:flex;gap:8px;padding:4px 2px 10px}
+.shop-subtab{flex:1;border:2px solid #1d4ed8;background:linear-gradient(180deg,#2563eb,#1e40af);color:#dbeafe;font-weight:800;font-size:16px;border-radius:14px;padding:10px 6px;box-shadow:0 4px 0 #0b2c72;cursor:pointer}
+.shop-subtab.on{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#451a03;border-color:#fde68a;box-shadow:0 4px 0 #92400e}
+.shop-scroll{overflow-y:auto;min-height:0;flex:1;padding-bottom:14px;-webkit-overflow-scrolling:touch}
+.shop-scroll .shop-grid,.shop-scroll .chests-grid{height:auto}
+.event-scroll{padding-bottom:18px}
+.event-hero{display:flex;gap:12px;background:linear-gradient(135deg,#7c3aed,#db2777 60%,#f59e0b);border:3px solid #fde68a;border-radius:20px;padding:16px;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.event-hero-main{flex:1;min-width:0}
+.event-kicker{font-size:11px;font-weight:900;letter-spacing:.06em;color:#fde68a}
+.event-hero h2{margin:4px 0 6px;font-size:26px;line-height:1.1}
+.event-hero p{margin:0;font-size:14px;line-height:1.4}
+.event-wallet{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.event-wallet span{background:rgba(0,0,0,.28);border-radius:999px;padding:5px 10px;font-size:13px}
+.event-card-spot{flex:0 0 104px;text-align:center;background:rgba(255,255,255,.16);border-radius:16px;padding:10px 6px}
+.event-card-spot img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 5px 6px rgba(0,0,0,.4))}
+.event-card-spot b{display:block;font-size:15px}
+.event-card-spot small{display:block;font-size:11.5px;color:#fef3c7;line-height:1.25}
+.event-sec{margin:18px 2px 8px;color:#fde68a;font-size:18px}
+.event-play{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#1e40af,#172554);border:2px solid #38bdf8;border-radius:16px;padding:14px;color:#fff}
+.event-play>div{flex:1;min-width:0}
+.event-play small{display:block;color:#bfdbfe;margin-top:3px}
+.event-decks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.event-deck{background:linear-gradient(180deg,#1e3a8a,#172554);border:2px solid #38bdf8;border-radius:16px;padding:12px;color:#fff;text-align:center}
+.event-deck-cards{display:flex;justify-content:center;gap:2px;margin:8px 0}
+.event-deck-cards img{width:38px;height:38px;object-fit:contain}
+.event-track{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.event-stage{display:flex;align-items:center;gap:8px;background:#172554;border:2px solid #334155;border-radius:14px;padding:9px;color:#cbd5e1}
+.event-stage.ready{border-color:#fbbf24;color:#fff;box-shadow:0 0 0 2px rgba(251,191,36,.35)}
+.event-stage.claimed{opacity:.65}
+.event-stage-n{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:#f59e0b;color:#451a03;font-weight:900;display:grid;place-items:center}
+.event-stage-label{flex:1;min-width:0;font-size:13.5px;font-weight:700;line-height:1.2}
+.event-stage small{color:#93c5fd;white-space:nowrap}
+.event-stage-done{color:#4ade80;font-weight:900;font-size:18px}
+.event-missions,.event-shop{display:flex;flex-direction:column;gap:8px}
+.event-mission,.event-shop-item{display:flex;align-items:center;gap:10px;background:#172554;border:2px solid #334155;border-radius:14px;padding:10px 12px;color:#e2e8f0}
+.event-mission>span,.event-shop-item>span{flex:1;min-width:0}
+.event-mission small{color:#93c5fd}
+.event-next{color:#bfdbfe;text-align:center;margin:16px 0 4px}
+@media (max-width:430px){
+ .event-hero{padding:13px}.event-hero h2{font-size:22px}
+ .event-card-spot{flex-basis:88px}.event-card-spot img{width:62px;height:62px}
+ .event-track{grid-template-columns:1fr}
+ .event-decks{grid-template-columns:1fr}
+ .bottom-nav .nav-art{width:34px;height:34px}
+}

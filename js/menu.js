@@ -1,5 +1,21 @@
 /* Menu: abas, campanha, coleção/deck e heróis. */
 /* ================= ABAS / CARTEIRA ================= */
+/* Submenus de Cartas (2.22): barra fixa embaixo, acima da
+   navegação principal (pedido de Jefferson, como na referência).
+   Aparece em Cartas (Unidades/Herói) e em Itens, para voltar
+   sem passar pela navegação; nas outras telas some e o espaço
+   reservado é devolvido. */
+function syncCollectionSubtabs(tab){
+  var bar=$("collectionSubtabs"), menu=$("menuScreen");
+  if(!bar)return;
+  var show=(tab==="collection"||tab==="items");
+  bar.classList.toggle("hidden",!show);
+  if(menu)menu.classList.toggle("has-collection-subtabs",show);
+  var active=(tab==="items")?"items":collectionSubTab;
+  bar.querySelectorAll("[data-collection-subtab]").forEach(function(b){
+    b.classList.toggle("on",b.getAttribute("data-collection-subtab")===active);
+  });
+}
 function showTab(tab){
   /* Heróis moram dentro de Cartas (2.19): pedidos antigos da
      aba Heróis abrem Cartas já na sub-aba Herói. */
@@ -9,6 +25,7 @@ function showTab(tab){
   });
   var btns=$("tabNav").querySelectorAll(".tab-btn");
   btns.forEach(function(b){b.classList.toggle("on",b.getAttribute("data-tab")===tab);});
+  syncCollectionSubtabs(tab);
   renderMeta();
   if(tab==="trophies")scrollTrophyRoadToCurrent();
   if(tab==="pass"&&window.scrollPassToCurrent)scrollPassToCurrent();
@@ -16,6 +33,17 @@ function showTab(tab){
 }
 $("tabNav").addEventListener("click",function(ev){
   var b=ev.target.closest(".tab-btn"); if(b)showTab(b.getAttribute("data-tab"));
+});
+/* Clique nos submenus fixos de Cartas (delegação única; a barra
+   não é redesenhada a cada render, só o estado ativo muda). */
+$("collectionSubtabs").addEventListener("click",function(ev){
+  var b=ev.target.closest("[data-collection-subtab]");
+  if(!b)return;
+  var sub=b.getAttribute("data-collection-subtab");
+  beep(880,.08,"sine",.05);
+  if(sub==="items"){showTab("items");return;}
+  collectionSubTab=sub;
+  showTab("collection");
 });
 /* Troféus são só do PvP ranqueado (Arena 1 = 0). Campanha e Onda
    Infinita dão recompensas, não troféus. */
@@ -464,19 +492,22 @@ function renderCollection(){
     '<div class="collection-found"><span>'+foundText+'</span>'+
       '<span class="collection-found-note">🔮 '+coresTotal()+' núcleos</span></div>'+
     (collectionSubTab==="units"
-      ?'<div class="collection-filters" role="tablist" aria-label="Filtrar por elemento">'+
+      /* Filtros de elemento em faixa com rolagem lateral (2.22):
+         são 18 elementos + Tudo + 👑 — não cabem na largura.
+         Setinhas nas pontas (PC sem gesto lateral) + deslize no
+         celular + rodinha do mouse traduzida para horizontal. */
+      ?'<div class="collection-filters-wrap">'+
+        '<button type="button" class="collection-filters-arrow" data-filters-scroll="-1" '+
+          'aria-label="Ver elementos anteriores">‹</button>'+
+        '<div class="collection-filters" role="tablist" aria-label="Filtrar por elemento (deslize para o lado)">'+
         filters.map(function(f){
           return '<button type="button" class="collection-filter'+
             (collectionFilter===f[0]?" on":"")+'" data-collection-filter="'+f[0]+'">'+f[1]+'</button>';
-        }).join("")+'</div>'
+        }).join("")+'</div>'+
+        '<button type="button" class="collection-filters-arrow" data-filters-scroll="1" '+
+          'aria-label="Ver mais elementos">›</button>'+
+      '</div>'
       :"")+
-    '<div class="collection-subtabs" role="tablist" aria-label="Cartas">'+
-      '<button type="button" class="collection-subtab'+(collectionSubTab==="units"?" on":"")+
-        '" data-collection-subtab="units">Unidades</button>'+
-      '<button type="button" class="collection-subtab'+(collectionSubTab==="heroes"?" on":"")+
-        '" data-collection-subtab="heroes">Herói</button>'+
-      '<button type="button" class="collection-subtab" data-collection-subtab="items">🎒 Itens</button>'+
-    '</div>'+
     deckSynergyHTML(META.deck);
   bar.querySelectorAll("[data-deck-tab]").forEach(function(b){
     b.addEventListener("click",function(){
@@ -492,13 +523,28 @@ function renderCollection(){
       renderCollection();
     });
   });
-  bar.querySelectorAll("[data-collection-subtab]").forEach(function(b){
-    b.addEventListener("click",function(){
-      var sub=b.getAttribute("data-collection-subtab");
-      if(sub==="items"){showTab("items");return;}
-      collectionSubTab=sub; beep(880,.08,"sine",.05); renderCollection();
+  /* Rolagem lateral dos filtros: setinhas, rodinha do mouse e
+     filtro ativo sempre visível após redesenhar. */
+  var filterStrip=bar.querySelector(".collection-filters");
+  if(filterStrip){
+    bar.querySelectorAll("[data-filters-scroll]").forEach(function(b){
+      b.addEventListener("click",function(){
+        filterStrip.scrollBy({left:+b.getAttribute("data-filters-scroll")*
+          Math.max(160,filterStrip.clientWidth*0.7),behavior:"smooth"});
+      });
     });
-  });
+    filterStrip.addEventListener("wheel",function(ev){
+      if(Math.abs(ev.deltaY)>Math.abs(ev.deltaX)){
+        ev.preventDefault();
+        filterStrip.scrollLeft+=ev.deltaY;
+      }
+    },{passive:false});
+    var activeFilter=filterStrip.querySelector(".collection-filter.on");
+    if(activeFilter){
+      filterStrip.scrollLeft=Math.max(0,
+        activeFilter.offsetLeft-(filterStrip.clientWidth-activeFilter.offsetWidth)/2);
+    }
+  }
   bar.querySelectorAll("[data-deck-open]").forEach(function(b){
     b.addEventListener("click",function(){CardDetail.openSpecies(+b.getAttribute("data-deck-open"));});
   });

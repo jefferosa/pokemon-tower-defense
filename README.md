@@ -3412,3 +3412,29 @@ baixo acima dos outros menus"*.
 
 Atualização obrigatória 2.22, contentVersion 123, sem APK novo e
 sem SQL novo.
+
+## HP do chefe embaixo do sprite (2.23)
+
+Correção de Jefferson (29/12/2026): *"Não era assim que queria
+o HP do chefe, era mostrando embaixo dele ali, o 6.8M"* — a
+faixa central grande de HP da 2.21 foi **removida**.
+
+- **Número embaixo do chefe**: chefe e mini-chefe mostram só o
+  HP formatado (ex.: `6,8M`, `850 mil`) embaixo do sprite em
+  campo, acompanhando ele conforme anda, nos três modos e dos
+  dois lados (jogador, oponente espelhado e parceiro desenham
+  pelo mesmo caminho em `js/render.js`; o snapshot online já
+  trazia hp/maxHp). Perto da borda inferior o número sobe só o
+  bastante para não cortar; fica vermelho com HP baixo (≤25%).
+- **Sem duplicar**: saiu nome/barra larga sobre o chefe e as
+  linhas de chefe do `pvpMidBar`; a faixa central voltou a ser
+  só o placar enxuto de corações/minuto do PvP (cooperativo
+  segue com faixa do parceiro + banner de onda, campanha com o
+  HUD). A placa de habilidade do chefe continua, agora **acima**
+  dele, sem sobrepor o número; ícones de status sobem junto.
+- **Performance**: texto/largura do número em cache no inimigo,
+  recalculados só quando o HP formatado muda; nenhuma escrita
+  no DOM por passo de simulação para o HP do chefe.
+
+Atualização obrigatória 2.23, contentVersion 124, sem APK novo e
+sem SQL novo.

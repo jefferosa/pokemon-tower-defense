@@ -3558,3 +3558,56 @@ fases"*.
 
 Atualização obrigatória 2.27, contentVersion 128, sem APK novo e
 sem SQL novo.
+
+## Campanha até 30 ondas + PvP contínuo (2.28)
+
+Pedidos de Jefferson (30/12/2026): ondas por fase aumentando
+mais, até o máximo de 30; mais de um chefe; campanha para
+ganhar cristais e um pouco de ouro, cristais só com 3 estrelas
+(= corações restantes); e PvP sem sensação de ondas — fluxo
+contínuo até o chefe, sem deixar transparecer.
+
+- **Ondas**: +1 por fase, de 8 (Fase 1) ao teto de **30** nas
+  fases finais. A subida de dificuldade dentro da fase é
+  espalhada pelas ondas (onda efetiva na curva antiga) e a
+  quantidade por onda encolhe nas fases longas, para a última
+  onda ficar no patamar de antes e a duração não explodir.
+- **Chefes**: fase com menos de 15 ondas tem só 1 chefe; a
+  partir de 15 ondas tem mais de um (15–19 ondas: 2 chefes,
+  20–24: 3, 25–30: 4), espalhados pelas ondas (último = chefão, na última
+  onda; anteriores um pouco mais fracos). Modal, cartão, selo
+  em batalha e banner mostram os chefes e suas ondas.
+- **Recompensa**: pouco ouro em toda vitória (300–1.450 +
+  bônus de estreia); **cristais 💎10–33 só ao fechar com
+  ★★★ (3❤️ restantes), uma vez por fase** — repetir com 3
+  estrelas dá só ouro. Sem núcleo na campanha. Estrelas =
+  corações restantes, guardadas as melhores por fase; cartão e
+  modal mostram "💎★★★" pendente ou "💎✓" resgatado, e o
+  pergaminho mostra o cristal ganho/pendente/já resgatado.
+  Migração: fase antiga já com ★★★ entra como resgatada (já
+  ganhou gemas na regra antiga); ★/★★ ainda pode buscar ★★★.
+- **PvP contínuo**: um monstro por vez em intervalo curto e
+  constante (taxa preserva a pressão antiga: ~0,88/s no
+  começo até ~2,9/s tarde), sem pausa entre grupos, sem som/
+  contador/texto de onda. Mesma quantidade/força dos dois
+  lados no mesmo minuto (seed+índice), chefe a cada minuto
+  absorvendo, HP em degraus por minuto e Death Wave após o
+  minuto 10 — tudo como antes.
+
+Atualização obrigatória 2.28, contentVersion 129, sem APK novo e
+sem SQL novo.
+
+## Campanha: 💎20 fixos por fase (2.29)
+
+Ajuste de Jefferson (30/12/2026): "20 cristais por andar".
+O cristal da campanha passa a ser **💎20 fixos em qualquer
+fase** (antes 💎10–33), só ao fechar com ★★★ (3❤️
+restantes), uma vez por fase — repetir dá só o pouco ouro de
+toda vitória, sem farm. Cartão mostra "💎20★★★" pendente ou
+"💎20✓" resgatado; modal e pergaminho mostram 💎20
+pendente/resgatado. Migração: quem já resgatou o cristal de
+uma fase na regra anterior (`campaignCrystal` no save) não
+ganha de novo nem perde nada.
+
+Atualização obrigatória 2.29, contentVersion 130, sem APK novo e
+sem SQL novo.

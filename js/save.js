@@ -29,6 +29,8 @@ function exportSave(){
     endlessBest:META.endlessBest,pvp:META.pvp,
     equipment:slimEquipmentForSave(),missions:META.missions,
     battlePass:META.battlePass,arenaRewardsClaimed:META.arenaRewardsClaimed,
+    shop:window.slimShopForSave?slimShopForSave():(META.shop||[]),
+    shopDay:META.shopDay||"",shopRefreshes:Math.max(0,META.shopRefreshes|0),
     trophyRoad:META.trophyRoad,career:META.career,coop:META.coop,events:META.events};
   return btoa(unescape(encodeURIComponent(JSON.stringify(state))));
 }
@@ -260,7 +262,13 @@ function importSave(code){
       "Abra na setinha verde dos recursos e escolha o elemento.";
   ensureProgression();
   selectedPhase=unlockedUpTo;
-  genShop();
+  /* 2.41: ofertas do dia vêm do save (fixas até a meia-noite
+     de São Paulo); save antigo sem o campo gera a vitrine de
+     hoje uma vez e ela passa a ficar salva. */
+  META.shop=window.restoreShopOffers?restoreShopOffers(state.shop):[];
+  META.shopDay=typeof state.shopDay==="string"?state.shopDay:"";
+  META.shopRefreshes=Math.max(0,state.shopRefreshes|0);
+  if(window.ensureDailyShop)ensureDailyShop(); else genShop();
 }
 /* ================= AUTOSAVE LOCAL + PONTUAÇÃO DE PROGRESSO ================= */
 /* Decodifica um código de progresso sem aplicar (para comparar saves). */
@@ -564,6 +572,35 @@ function mergeSaveStates(a,b,opts){
     }
     base.events.tokens=tokens;
   }
+  /* 2.41: vitrine do dia. Dia mais novo vence; mesmo dia e
+     mesmas ofertas = compra feita num aparelho vale nos dois
+     (sold por OR, sem ressuscitar oferta comprada); mesmo dia
+     com ofertas diferentes (refresh pago num aparelho) fica a
+     do save mais novo. */
+  (function mergeShop(){
+    var dayA=a.shopDay||"",dayB=b.shopDay||"";
+    if(dayA!==dayB){
+      var src=dayA>dayB?a:b;
+      base.shop=cloneSaveState(src.shop||[]);
+      base.shopDay=src.shopDay||"";
+      base.shopRefreshes=Math.max(0,src.shopRefreshes|0);
+      return;
+    }
+    base.shopDay=dayA;
+    base.shopRefreshes=Math.max(a.shopRefreshes|0,b.shopRefreshes|0);
+    var listA=a.shop||[],listB=b.shop||[];
+    var sig=function(list){
+      return list.map(function(o){
+        return [o.kind,o.idx,o.heroId,o.qty,o.currency,o.price].join(":");
+      }).join("|");
+    };
+    if(listA.length&&listB.length&&sig(listA)===sig(listB)){
+      base.shop=cloneSaveState(listA);
+      base.shop.forEach(function(o,i){o.sold=!!(o.sold||listB[i].sold);});
+    }else{
+      base.shop=cloneSaveState((aNewer?a:b).shop||[]);
+    }
+  })();
   base.saveRev=Math.max(a.saveRev|0,b.saveRev|0)+1;
   base.savedAt=Math.max(Date.now(),aTime,bTime);
   return base;

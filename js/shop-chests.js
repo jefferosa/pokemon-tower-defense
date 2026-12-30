@@ -30,6 +30,41 @@ var CHESTS=[
   {id:"lendario",name:"Baú Lendário",art:"💎", currency:"gems", price:1000, slots:4, lendarioW:0, epicoW:0.35, raroW:0.40, heroChance:0.08, heroRarityW:{comum:20,raro:55,epico:25}, copyQty:{comum:10,raro:5,epico:2,lendario:1}, coreChance:0.20, coreQty:1, equipChance:0.30, equipBoost:1, minArena:2, legendaryChestChance:0.50, desc:"4 cartas · 1 épico garantido · cópias: comum ×10 · rara ×5 · épica ×2 · 🎒 30% · herói 8% · 🔮 núcleo 20%"},
   {id:"mestre",name:"Baú Mestre",art:"👑", currency:"gems", price:500,  slots:5, lendarioW:0,  epicoW:0.35, raroW:0.42, heroChance:0.12, heroRarityW:{comum:10,raro:50,epico:37,lendario:3}, copyQty:{comum:12,raro:6,epico:2,lendario:1}, coreChance:0.15, coreQty:1, equipChance:0.35, equipBoost:1, legendaryChestChance:0.30, desc:"5 cartas · 1 épico garantido (Arena 2+) · cópias: comum ×12 · rara ×6 · épica ×2 · 🎒 35% · herói 12% (👑 = 5 peças) · 🔮 núcleo 15%"}
 ];
+/* 2.41: arte dos baús em SVG desenhado (baú dourado com
+   cristais roxos e brilho, no espírito do print de referência
+   do Jefferson) — emoji genérico saiu. Cada baú tem sua cor. */
+var CHEST_ART_COLORS={
+  poke:{body:"#dc2626",lid:"#f8fafc",band:"#fbbf24",gem:"#e879f9"},
+  grande:{body:"#2563eb",lid:"#38bdf8",band:"#fbbf24",gem:"#c084fc"},
+  lendario:{body:"#7c3aed",lid:"#a855f7",band:"#fde68a",gem:"#f0abfc"},
+  mestre:{body:"#b45309",lid:"#f59e0b",band:"#fde68a",gem:"#e879f9"}
+};
+function chestArtSVG(id,uid){
+  var c=CHEST_ART_COLORS[id]||CHEST_ART_COLORS.mestre;
+  var g="cg"+String(uid||id).replace(/[^a-z0-9]/gi,"");
+  return '<svg class="chest-svg" viewBox="0 0 96 96" aria-hidden="true">'+
+   '<defs><linearGradient id="'+g+'b" x1="0" y1="0" x2="0" y2="1">'+
+   '<stop offset="0" stop-color="'+c.lid+'"/><stop offset="1" stop-color="'+c.body+'"/></linearGradient>'+
+   '<linearGradient id="'+g+'g" x1="0" y1="0" x2="0" y2="1">'+
+   '<stop offset="0" stop-color="#fff7ae"/><stop offset=".55" stop-color="#fbbf24"/>'+
+   '<stop offset="1" stop-color="#d97706"/></linearGradient></defs>'+
+   '<ellipse cx="48" cy="86" rx="34" ry="6" fill="rgba(0,0,0,.35)"/>'+
+   '<path d="M14 30l7-12 7 12-7 9z" fill="'+c.gem+'" stroke="#86198f" stroke-width="2"/>'+
+   '<path d="M68 26l7-13 7 13-7 10z" fill="'+c.gem+'" stroke="#86198f" stroke-width="2"/>'+
+   '<path d="M40 18l6-11 6 11-6 8z" fill="#f0abfc" stroke="#86198f" stroke-width="2"/>'+
+   '<rect x="12" y="40" width="72" height="42" rx="9" fill="url(#'+g+'b)" stroke="#451a03" stroke-width="3"/>'+
+   '<path d="M12 44a36 20 0 0 1 72 0z" fill="url(#'+g+'b)" stroke="#451a03" stroke-width="3"/>'+
+   '<rect x="12" y="42" width="72" height="9" fill="url(#'+g+'g)" stroke="#92400e" stroke-width="2"/>'+
+   '<rect x="18" y="51" width="9" height="31" fill="url(#'+g+'g)" opacity=".9"/>'+
+   '<rect x="69" y="51" width="9" height="31" fill="url(#'+g+'g)" opacity=".9"/>'+
+   '<rect x="41" y="34" width="14" height="48" rx="3" fill="url(#'+g+'g)" stroke="#92400e" stroke-width="2"/>'+
+   '<rect x="39" y="44" width="18" height="20" rx="5" fill="url(#'+g+'g)" stroke="#78350f" stroke-width="3"/>'+
+   '<circle cx="48" cy="52" r="3.6" fill="#451a03"/>'+
+   '<rect x="46.4" y="52" width="3.2" height="7" rx="1.6" fill="#451a03"/>'+
+   '<path d="M20 58l3 6-3 6-3-6zM76 58l3 6-3 6-3-6z" fill="#fff7ed" opacity=".95"/>'+
+   '<path d="M26 24l1.8 4.2L32 30l-4.2 1.8L26 36l-1.8-4.2L20 30l4.2-1.8z" fill="#fff7ae"/>'+
+   '</svg>';
+}
 function rollHeroRarity(weights){
   var total=0, r;
   Object.keys(weights||{}).forEach(function(k){total+=weights[k];});
@@ -65,7 +100,7 @@ function renderChests(){
     var arenaLocked=ch.minArena&&currentArena().n<ch.minArena;
     var card=document.createElement("div");
     card.className="card r-"+(ch.id==="mestre"?"heroi":ch.id==="grande"?"epico":"raro");
-    card.innerHTML='<div class="chest-art">'+ch.art+'</div><div class="chest-main"><h3>'+ch.name+'</h3>'+
+    card.innerHTML='<div class="chest-art">'+chestArtSVG(ch.id)+'</div><div class="chest-main"><h3>'+ch.name+'</h3>'+
       '<div class="ability"><span>'+ch.desc+'<br>'+chestChanceText(ch)+'</span></div></div>';
     var btn=document.createElement("button");
     btn.className="btn"; btn.disabled=!afford||arenaLocked;
@@ -212,7 +247,7 @@ function openChest(ch){
   }
   trackMission("chestOpened",1);
   sfx("chest");
-  $("chestTitle").textContent=ch.art+" "+ch.name+" aberto!";
+  $("chestTitle").textContent="🎉 "+ch.name+" aberto!";
   var grid=$("revealGrid"); grid.innerHTML="";
   rewards.forEach(function(rw,i){
     var d=document.createElement("div");
@@ -288,6 +323,74 @@ document.querySelectorAll("[data-shop-subtab]").forEach(function(b){
     beep(880,.08,"sine",.05);setShopSubTab(b.getAttribute("data-shop-subtab"));});
 });
 /* ================= LOJA ================= */
+/* 2.41: ofertas FIXAS durante o dia inteiro (virada à
+   meia-noite de São Paulo). Antes genShop() rodava a cada
+   carga/importação e a vitrine mudava toda hora. Agora as
+   ofertas do dia ficam salvas (META.shop + shopDay no save,
+   inclusive o que já foi comprado) e só trocam na virada do
+   dia ou no botão pago, com confirmação antes de gastar. */
+var SHOP_REFRESH_COST=5;
+function shopDayKeySP(now){
+  var d=now?new Date(now):new Date();
+  try{
+    var parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",
+      year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);
+    var y="",m="",dd="";
+    parts.forEach(function(p){
+      if(p.type==="year")y=p.value;
+      else if(p.type==="month")m=p.value;
+      else if(p.type==="day")dd=p.value;
+    });
+    if(y&&m&&dd)return y+"-"+m+"-"+dd;
+  }catch(e){}
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+
+    "-"+String(d.getDate()).padStart(2,"0");
+}
+function slimShopForSave(){
+  return (META.shop||[]).map(function(off){
+    var out={kind:off.kind,qty:off.qty,currency:off.currency,
+      price:off.price,sold:!!off.sold};
+    if(off.kind==="card")out.idx=off.idx;
+    if(off.kind==="hero"&&off.hero)out.heroId=off.hero.id;
+    return out;
+  });
+}
+function restoreShopOffers(list){
+  if(!Array.isArray(list))return [];
+  var out=[];
+  list.forEach(function(off){
+    if(!off||typeof off!=="object")return;
+    var kinds=["card","hero","coins","gems","core","coreChoice"];
+    if(kinds.indexOf(off.kind)<0)return;
+    var o={kind:off.kind,qty:Math.max(1,off.qty|0||1),
+      currency:off.currency==="coins"?"coins":"gems",
+      price:Math.max(0,off.price|0),sold:!!off.sold};
+    if(off.kind==="card"){
+      var idx=off.idx|0;
+      if(idx<0||idx>=SPECIES.length||SPECIES[idx].removed||
+         SPECIES[idx].eventOnly)return;
+      o.idx=idx;
+    }
+    if(off.kind==="hero"){
+      var hero=HEROES.filter(function(h){return h.id===off.heroId;})[0];
+      if(!hero)return;
+      o.hero=hero;
+    }
+    out.push(o);
+  });
+  return out;
+}
+/* Garante a vitrine do dia: mesmo dia = mesmas ofertas (sem
+   regenerar); virou o dia em São Paulo = ofertas novas. */
+function ensureDailyShop(now){
+  var today=shopDayKeySP(now);
+  if(META.shopDay===today&&Array.isArray(META.shop)&&META.shop.length)
+    return false;
+  genShop();
+  META.shopDay=today;
+  META.shopRefreshes=0;
+  return true;
+}
 function genShop(){
   var offers=[];
   /* Oferta direta de lendário é rara na vitrine e cara em gemas;
@@ -351,6 +454,13 @@ var SHOP_GROUPS=[
   {id:"resources", label:"🪙 Moedas e núcleos", kinds:["coins","gems","core","coreChoice"]}
 ];
 function renderShop(){
+  if(ensureDailyShop()&&window.SaveManager)SaveManager.persistLocal();
+  var note=$("shopDailyNote");
+  if(note)note.textContent="Ofertas de hoje — fixas até a meia-noite"+
+    (META.shopRefreshes>0?" · atualizadas "+META.shopRefreshes+"×":"");
+  var refreshBtn=$("refreshShopBtn");
+  if(refreshBtn&&!shopRefreshBusy)
+    refreshBtn.textContent="🔄 Atualizar ofertas · 💎 "+SHOP_REFRESH_COST;
   var grid=$("shopGrid"); grid.innerHTML="";
   SHOP_GROUPS.forEach(function(group){
     var offers=META.shop.filter(function(off){
@@ -445,8 +555,39 @@ function buyOffer(off){
   else{META.gems+=off.qty;toast("+"+off.qty+" gemas 💎");}
   sfx("coin"); renderMeta();
 }
-$("refreshShopBtn").addEventListener("click",function(){
-  if(META.gems<5){toast("Trocar ofertas custa 💎 5");return;}
-  META.gems-=5; genShop(); sfx("coin"); renderMeta(); toast("🔄 Novas ofertas na loja!");
-});
-genShop();
+var shopRefreshBusy=false;
+function refreshShopPaid(){
+  if(shopRefreshBusy)return false;
+  ensureDailyShop();
+  if(META.gems<SHOP_REFRESH_COST){
+    toast("Atualizar as ofertas custa 💎 "+SHOP_REFRESH_COST);
+    return false;
+  }
+  shopRefreshBusy=true;
+  var btn=$("refreshShopBtn");
+  if(btn)btn.disabled=true;
+  var ok=false;
+  try{
+    ok=window.confirm("Atualizar as ofertas de hoje por 💎 "+
+      SHOP_REFRESH_COST+" cristais?\n\nAs ofertas atuais serão "+
+      "trocadas por novas. Sem confirmar, nada é gasto.");
+  }catch(e){ok=false;}
+  if(!ok){
+    shopRefreshBusy=false;
+    if(btn)btn.disabled=false;
+    return false;
+  }
+  META.gems-=SHOP_REFRESH_COST;
+  genShop();
+  META.shopDay=shopDayKeySP();
+  META.shopRefreshes=(META.shopRefreshes|0)+1;
+  shopRefreshBusy=false;
+  if(btn)btn.disabled=false;
+  sfx("coin");
+  if(window.SaveManager)SaveManager.persistLocal();
+  renderMeta();
+  toast("🔄 Novas ofertas na loja!");
+  return true;
+}
+$("refreshShopBtn").addEventListener("click",refreshShopPaid);
+ensureDailyShop();

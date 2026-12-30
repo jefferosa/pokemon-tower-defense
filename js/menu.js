@@ -676,20 +676,27 @@ function toggleDeck(idx){
 }
 function upgradeCard(idx){
   var st=META.cards[idx], need=copiesToNext(st.level,idx), cost=cardUpgradeCost(idx,st.level);
-  if(st.level>=COLLECTION_MAX||st.copies<need||META.coins<cost)return;
+  if(!st.unlocked||st.level>=COLLECTION_MAX||st.copies<need||META.coins<cost)return false;
   st.copies-=need; META.coins-=cost; st.level++;
   if(window.trackCareer)trackCareer("coinsSpent",cost);
   toast("⬆ "+speciesDisplay(idx).name+" · coleção Nv. "+st.level);
   sfx("merge"); trackMission("cardUpgrade",1); renderMeta();
+  /* 2.50: grava NA HORA (antes só o autosave de 3s salvava e
+     fechar/sincronizar nesse meio-tempo revertia nível, cópias
+     e ouro). */
+  if(window.SaveManager)SaveManager.persistLocal();
+  return true;
 }
 function upgradeHero(heroId){
   var hero=heroById(heroId), st=META.heroes[heroId];
   var need=heroCopiesToNext(st.level,hero), cost=heroUpgradeCost(hero,st.level);
-  if(st.level>=COLLECTION_MAX||st.copies<need||META.coins<cost)return;
+  if(!st.unlocked||st.level>=COLLECTION_MAX||st.copies<need||META.coins<cost)return false;
   st.copies-=need; META.coins-=cost; st.level++;
   if(window.trackCareer)trackCareer("coinsSpent",cost);
   toast("⬆ Herói "+heroDisplay(hero).name+" agora é nível "+st.level+"!");
   sfx("merge"); trackMission("cardUpgrade",1); renderMeta();
+  if(window.SaveManager)SaveManager.persistLocal();
+  return true;
 }
 
 /* ================= HERÓIS ================= */

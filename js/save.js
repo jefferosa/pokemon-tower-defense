@@ -383,26 +383,67 @@ function mergeTalentRows(base,other){
   });
   return {talents:out,talentPaid:paid};
 }
-function mergeCollectionEntry(base,other){
+function mergeCollectionEntry(base,other,ancestor){
   base=base||{}; other=other||{};
   var unlocked=!!(base.unlocked||other.unlocked);
   var t=mergeTalentRows(base,other);
+  var baseLevel=base.level|0||1, otherLevel=other.level|0||1;
+  /* 2.50: cópias NÃO são "máximo dos dois" — isso ressuscitava
+     as cópias gastas ao subir de nível (Nv. 12 com 12 cópias
+     mesclado com Nv. 13 com 6 voltava a ter 12, e o custo do
+     próximo nível parecia diminuir). Com ancestral conhecido,
+     cópias usam delta dos dois lados, igual às moedas: gastar
+     num lado e ganhar no outro soma certo. Sem ancestral, vale
+     a cópia do nível mais alto (o save que já gastou); mesmo
+     nível, o maior saldo. */
+  var copies;
+  if(ancestor&&typeof ancestor==="object"){
+    copies=Math.max(0,(ancestor.copies|0)+
+      ((base.copies|0)-(ancestor.copies|0))+
+      ((other.copies|0)-(ancestor.copies|0)));
+  }else if(baseLevel!==otherLevel){
+    copies=Math.max(0,(baseLevel>otherLevel?base:other).copies|0);
+  }else{
+    copies=Math.max(base.copies|0,other.copies|0);
+  }
   var out={unlocked:unlocked,
-    level:unlocked?Math.max(base.level|0||1,other.level|0||1):1,
-    copies:Math.max(base.copies|0,other.copies|0),
+    level:unlocked?Math.max(baseLevel,otherLevel):1,
+    copies:copies,
     talents:t.talents,talentPaid:t.talentPaid};
+  var mergeCount=function(key){
+    if(ancestor&&ancestor[key]!==undefined)
+      return Math.max(0,(ancestor[key]|0)+
+        ((base[key]|0)-(ancestor[key]|0))+
+        ((other[key]|0)-(ancestor[key]|0)));
+    return Math.max(base[key]|0,other[key]|0);
+  };
   if(base.pieces!==undefined||other.pieces!==undefined)
-    out.pieces=unlocked?100:Math.max(base.pieces|0,other.pieces|0);
+    out.pieces=unlocked?100:Math.min(100,mergeCount("pieces"));
   if(base.pieceBank!==undefined||other.pieceBank!==undefined)
-    out.pieceBank=Math.max(base.pieceBank|0,other.pieceBank|0);
+    out.pieceBank=Math.min(19,mergeCount("pieceBank"));
   if(base.skills||other.skills){
     out.skills={};
-    [other.skills||{},base.skills||{}].forEach(function(src){
-      Object.keys(src).forEach(function(sid){
-        if(!out.skills[sid])out.skills[sid]={};
-        Object.keys(src[sid]||{}).forEach(function(pid){
-          out.skills[sid][pid]=Math.max(out.skills[sid][pid]|0,src[sid][pid]|0);
-        });
+    var skillSrcs=[other.skills||{},base.skills||{}];
+    var ancSkills=ancestor&&ancestor.skills?ancestor.skills:null;
+    var sids={};
+    skillSrcs.concat(ancSkills?[ancSkills]:[]).forEach(function(src){
+      Object.keys(src).forEach(function(sid){sids[sid]=true;});
+    });
+    Object.keys(sids).forEach(function(sid){
+      out.skills[sid]={};
+      var pids={};
+      skillSrcs.concat(ancSkills?[ancSkills]:[]).forEach(function(src){
+        Object.keys(src[sid]||{}).forEach(function(pid){pids[pid]=true;});
+      });
+      Object.keys(pids).forEach(function(pid){
+        var bv=(base.skills&&base.skills[sid]&&base.skills[sid][pid])|0;
+        var ov=(other.skills&&other.skills[sid]&&other.skills[sid][pid])|0;
+        if(ancSkills){
+          var av=(ancSkills[sid]&&ancSkills[sid][pid])|0;
+          out.skills[sid][pid]=Math.max(0,av+(bv-av)+(ov-av));
+        }else{
+          out.skills[sid][pid]=Math.max(bv,ov);
+        }
       });
     });
   }
@@ -454,7 +495,8 @@ function mergeSaveStates(a,b,opts){
   for(var i=0;i<cardLen;i++){
     var bc=(aNewer?a:b).cards&& (aNewer?a:b).cards[i];
     var oc=(aNewer?b:a).cards&& (aNewer?b:a).cards[i];
-    base.cards.push(mergeCollectionEntry(bc,oc));
+    base.cards.push(mergeCollectionEntry(bc,oc,
+      anc&&anc.cards?anc.cards[i]:null));
   }
   base.heroes={};
   var heroKeys={};
@@ -463,7 +505,8 @@ function mergeSaveStates(a,b,opts){
   });
   Object.keys(heroKeys).forEach(function(k){
     base.heroes[k]=mergeCollectionEntry((aNewer?a:b).heroes&&(aNewer?a:b).heroes[k],
-      (aNewer?b:a).heroes&&(aNewer?b:a).heroes[k]);
+      (aNewer?b:a).heroes&&(aNewer?b:a).heroes[k],
+      anc&&anc.heroes?anc.heroes[k]:null);
   });
   /* Campanha/cooperativo: marco vencido/resgatado não desfaz. */
   base.unlockedUpTo=Math.max(a.unlockedUpTo|0,b.unlockedUpTo|0);

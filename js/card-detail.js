@@ -152,7 +152,12 @@ var CardDetail={
   openSpecies:function(idx){this.kind="species";this.idx=idx;this.tab="card";this.resetArmed=false;this.selectedTalentId=null;this.show();},
   openHero:function(id){this.kind="hero";this.heroId=id;this.tab="card";this.resetArmed=false;this.selectedTalentId=null;this.selectedHeroSkill=0;this.show();},
   show:function(){$("cardDetailOverlay").classList.add("show");this.render();},
-  close:function(){$("cardDetailOverlay").classList.remove("show");},
+  close:function(){
+    /* 2.50: fechar o detalhe grava o progresso na hora, sem
+       depender do autosave de 3s. */
+    if(window.SaveManager)SaveManager.persistLocal();
+    $("cardDetailOverlay").classList.remove("show");
+  },
   step:function(dir){
     if(this.kind==="species"){
       this.idx=(this.idx+dir+SPECIES.length)%SPECIES.length;

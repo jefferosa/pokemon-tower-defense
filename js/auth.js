@@ -256,23 +256,41 @@ var Account = {
             self.lastCloudUpdatedAt = (wres.data && wres.data[0] &&
               wres.data[0].updated_at) || payload.updated_at;
             /* A mescla trouxe progresso do servidor: adota na
-               memória (fora de batalha) e na reserva local. */
+               memória (fora de batalha) e na reserva local.
+               2.50: se o jogador mexeu no progresso DURANTE o
+               envio (ex.: subiu o nível de uma carta), a memória
+               atual é mesclada com o resultado antes de adotar —
+               importar o código antigo por cima revertia nível,
+               cópias e ouro. O que sobrar de novo sobe no
+               próximo envio. */
             if(finalCode !== outgoing && self.user &&
                self.user.id === userId &&
                !(window.ADMIN && ADMIN.enabled)){
+              var adoptCode = finalCode;
               try{
-                localStorage.setItem(GAME_CONFIG.localSaveKey, finalCode);
+                var currentCode = exportSave();
+                if(currentCode && currentCode !== outgoing &&
+                   currentCode !== finalCode){
+                  adoptCode = mergeSaveCodes(currentCode, finalCode, {
+                    ancestor: decodeSave(outgoing)
+                  }) || finalCode;
+                }
+              }catch(e){}
+              try{
+                localStorage.setItem(GAME_CONFIG.localSaveKey, adoptCode);
                 localStorage.setItem(GAME_CONFIG.localSaveMetaKey,
                   JSON.stringify({updatedAt: Date.now(), userId: userId,
-                    score: payload.score}));
+                    score: progressScore(decodeSave(adoptCode))}));
               }catch(e){}
               if(!(window.G && G.active && !G.over)){
                 try{
-                  importSave(finalCode);
-                  SaveManager.lastCode = finalCode;
+                  importSave(adoptCode);
+                  SaveManager.lastCode = adoptCode;
                   renderMeta();
                 }catch(e){}
               }
+              if(adoptCode !== finalCode)
+                self.pendingPushCode = adoptCode;
             }
             if(!immediate && self.user && self.user.id === userId)
               self.setStatus("Progresso salvo na conta ✓");

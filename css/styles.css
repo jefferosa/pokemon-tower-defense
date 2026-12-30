@@ -5618,3 +5618,20 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
 .moltres-forms span{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;min-width:0}
 .moltres-forms img{width:72px;height:72px;object-fit:contain}
 .moltres-forms small{font-size:11px;font-weight:800;text-align:center;line-height:1.15}
+
+/* ===== 2.44: clicar e arrastar para rolar (PC) =====
+   Cursor de mão nas áreas que rolam; arrastando, mão fechada em
+   tudo. Botão/carta mantêm o cursor de clique parado. */
+@media (hover:hover) and (pointer:fine){
+  .menu-scroll,.shop-scroll,.event-scroll,.collection-grid,
+  .heroes-grid,.card-detail-body,.prog-scroll,.phase-modal-scroll,
+  .inventory-scroll,.talent-stage,.help-list,.modal,
+  .collection-filters,.career-chapters{cursor:grab}
+  .menu-scroll button,.shop-scroll button,.event-scroll button,
+  .collection-grid button,.heroes-grid button,
+  .card-detail-body button,.prog-scroll button,
+  .phase-modal-scroll button,.inventory-scroll button,
+  .talent-stage button,.modal button{cursor:pointer}
+  body.drag-scrolling,body.drag-scrolling *{
+    cursor:grabbing !important}
+}

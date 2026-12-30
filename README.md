@@ -3783,3 +3783,29 @@ textos completos de talento não são públicos, lacunas adaptadas
 
 Atualização obrigatória 2.34, contentVersion 135, sem APK novo
 e sem SQL novo.
+
+## Recuperação silenciosa no PvP (2.35)
+
+Relato de Jefferson (30/12/2026): no celular da esposa o aviso
+"⚙️ Recuperando a partida…" aparecia toda hora no PvP. O
+watchdog da 2.31 só dispara em exceção, então havia um erro
+repetindo a cada quadro e a faxina antiga (só monstros,
+projéteis e partículas) não removia o culpado:
+
+- **Faxina profunda:** unidade inválida sai do tabuleiro,
+  seleção órfã limpa, guardiões/armadilhas/teias/poças com
+  teto e validação.
+- **Quarentena progressiva:** o mesmo erro 3x seguidas desliga
+  partículas/textos, depois enxuga e espaça o espelho do
+  oponente (200ms, sem partículas/textos, projéteis cortados)
+  e por fim pausa o espelho — o tabuleiro do jogador nunca
+  espera pelo segundo tabuleiro. Em qualidade mínima o espelho
+  já atualiza a cada 125ms e o HUD a cada 30 quadros.
+- **Aviso raro:** no máximo 1x por partida e só se a
+  quarentena for acionada; alívio de qualidade é silencioso.
+  Piso de qualidade da partida sem oscilar (cada troca
+  redimensiona o canvas e pesa no aparelho), sem borrar abaixo
+  do DPR mínimo já existente e com o anti-espiral mantido.
+
+Atualização obrigatória 2.35, contentVersion 136, sem APK novo
+e sem SQL novo.

@@ -3463,3 +3463,52 @@ mostrar inteiro"*.
 
 Atualização obrigatória 2.24, contentVersion 125, sem APK novo e
 sem SQL novo.
+
+## Pergaminho, passe enxuto, peças e campanha maior (2.25)
+
+Pedidos de Jefferson (30/12/2026): *"Deixar tela de vitória do
+cooperativo e do campanha mais bonita igual PvP, arrumar tela de
+prêmio de passes está meio feia, muitos prêmios, por exemplo no
+último poderia ser só uma cópia de carta lendária, herói lendário
+tbm tem que ser mais difícil pegar, por exemplo preciso de 100
+peças de herói lendário para desbloquear ele, no caso 100 peças de
+dragonite (pode ser um quebra cabeça com a imagem do dragonite e
+futuros heróis lendário) e aí em cada passe ganha de 10 a 20 peças
+dessas"* + *"Incluir mais níveis no modo campanha, aumentando
+dificuldade em cada nível"*.
+
+- **Vitória no pergaminho**: cooperativo e campanha (vitória e
+  derrota) usam o mesmo pergaminho azul/dourado do PvP
+  (`result-parchment` + `resultRewardLinesHTML`): título em faixa,
+  cartões com dano (os dois lados no cooperativo; você × chefão na
+  campanha), linhas de recompensa com ícone e total, subtítulo
+  enxuto (andar/fase, ondas, corações, baú, próximo andar/fase) —
+  sem parede de texto.
+- **Passe enxuto**: um prêmio claro por nível, sem empilhar
+  moeda+gema+item+forja; trilha com nó à esquerda e prêmio na
+  largura toda (rótulo curto com ícone e quantidade). Nível 30 =
+  só 👑 Charizard Lendário ×1. Nível já resgatado continua
+  resgatado; o não resgatado passa a valer a tabela nova.
+- **Herói lendário por peças**: desbloquear exige **100 peças**
+  do quebra-cabeça dele (grade 10×10 com a imagem, preenchendo na
+  tela do herói, com `x/100`; tile de Heróis também mostra).
+  Passe dá **15 peças/mês** do herói lendário em destaque (3 nos
+  níveis 5/10/15/20/25; com futuros lendários, o destaque rotaciona
+  por mês), Arena 10 dá 20 (uma vez) e Baú Mestre dá 5 quando sai
+  herói lendário. Nenhuma fonte desbloqueia direto; cópia de
+  lendário bloqueado vira 10 peças. Quem já tinha o Dragonite
+  mantém (puzzle 100/100); bloqueado antigo com cópias converte
+  cada cópia em 10 peças. Depois do desbloqueio, cópias sobem o
+  nível como sempre e peças novas vão para um banco: a cada 20,
+  viram 1 cópia.
+- **Campanha de 24 fases** (3 capítulos de 8): fases 9–24 com HP,
+  ondas, quantidade, velocidade, mini-chefes (até 3 nas ondas
+  finais) e chefão subindo a cada nível, modificador curto no
+  modal e recompensas acompanhando sem farm (gema/núcleo só na
+  1ª conclusão; núcleo ×2 da Fase 16 e baú de escolha ×2 na 24).
+  Fases 1–8 e suas recompensas não mudam. Seleção com capítulos e
+  rolagem própria; quem já venceu a Fase 8 tem a 9 liberada
+  (progressão salva preservada).
+
+Atualização obrigatória 2.25, contentVersion 126, sem APK novo e
+sem SQL novo.

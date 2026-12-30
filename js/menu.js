@@ -26,6 +26,12 @@ function showTab(tab){
   var btns=$("tabNav").querySelectorAll(".tab-btn");
   btns.forEach(function(b){b.classList.toggle("on",b.getAttribute("data-tab")===tab);});
   syncCollectionSubtabs(tab);
+  /* 2.27: na Campanha quem rola é a tela inteira (.menu-scroll),
+     não uma caixinha interna da lista — deslize e rodinha alcançam
+     a Fase 24. Nas outras telas a rolagem interna de cada grade
+     continua como estava. */
+  var scroller=document.querySelector(".menu-scroll");
+  if(scroller)scroller.classList.toggle("campaign-scroll",tab==="campaign");
   /* 2.26: abrir a Campanha posiciona na fase atual; redesenhos
      seguintes preservam onde o jogador rolou. */
   if(tab==="campaign")campaignScrollToCurrent=true;
@@ -285,12 +291,15 @@ function renderMeta(){
 var campaignScrollToCurrent=false;
 function renderMenu(){
   var route=$("phaseRoute");
-  var prevScroll=route.scrollTop||0;
+  /* 2.27: o scroller da Campanha é a tela (.menu-scroll). */
+  var scroller=route.closest?route.closest(".menu-scroll"):null;
+  if(!scroller)scroller=route;
+  var prevScroll=scroller.scrollTop||0;
   route.innerHTML="";
-  /* 2.25: 24 fases em capítulos de 8. 2.26: cartões bonitos em
-     2 colunas (como antes da 2.25) com arte do chefão, lista com
-     rolagem própria travada em altura (CSS) e fase atual visível
-     ao abrir; redesenho não rouba a rolagem do jogador. */
+  /* 2.25: 24 fases em capítulos de 8. 2.27: cartões largos, um
+     por linha, com arte do chefão e texto sem quebrar palavra;
+     quem rola é a tela inteira da Campanha (CSS), fase atual
+     visível ao abrir e redesenho sem roubar a rolagem. */
   var chapters=["🌿 Capítulo 1 · Kanto","🐉 Capítulo 2 · Além da Montanha",
     "👑 Capítulo 3 · Trono Lendário"];
   PHASES.forEach(function(p,idx){
@@ -325,10 +334,13 @@ function renderMenu(){
   var applyScroll=function(){
     if(toCurrent){
       var cur=$("phaseCurrentBtn");
-      if(cur&&route.scrollHeight>route.clientHeight)
-        route.scrollTop=Math.max(0,cur.offsetTop-route.clientHeight/3);
+      if(cur&&scroller.scrollHeight>scroller.clientHeight){
+        var top=cur.getBoundingClientRect().top-
+          scroller.getBoundingClientRect().top+scroller.scrollTop;
+        scroller.scrollTop=Math.max(0,top-scroller.clientHeight/3);
+      }
     }else if(prevScroll>0){
-      route.scrollTop=prevScroll;
+      scroller.scrollTop=prevScroll;
     }
   };
   if(window.requestAnimationFrame)requestAnimationFrame(applyScroll);

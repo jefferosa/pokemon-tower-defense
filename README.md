@@ -3723,3 +3723,32 @@ número da referência; nenhum nome da referência visível ao jogador):
 
 Atualização obrigatória 2.32, contentVersion 133, sem APK novo e
 sem SQL novo.
+
+## Nascimento no portal e toque no cristal (2.33)
+
+Correção de Jefferson (30/12/2026): os monstros saíam de trás
+do portal e só vazavam no fim da tela, depois de passar pelo
+cristal. Agora, em todos os modos (campanha, PvP jogador/bot/
+oponente espelhado e cooperativo nos dois fluxos, incluindo a
+animação do convidado online):
+
+- O caminho começa no centro do portal e termina no centro do
+  cristal/portão — sem trecho atrás do portal nem depois do
+  cristal (arena comum 1.376px; cooperativo: encontro no meio
+  aos 388px e cristal aos 1.028px).
+- Nos primeiros 72px o sprite cresce e ganha opacidade a
+  partir do centro do portal, com anel roxo: sai de dentro do
+  portal em vez de deslizar por trás dele.
+- O vazamento acontece ao encostar no cristal: a borda do
+  sprite tocando o cristal desenhado (ponta na arena comum,
+  lateral no cooperativo) já tira o coração e o monstro some.
+  Chefe/mini-chefe, maior, encosta antes — mesma regra e mesma
+  distância dos dois lados do PvP.
+- A velocidade de travessia é compensada na proporção da
+  distância encurtada, então o tempo do nascimento ao
+  vazamento e a janela de alcance das cartas ficam os de
+  antes; barril do Pikachu e Criatura do Lorde param antes do
+  toque, e vazamento não gera fantasma de morte.
+
+Atualização obrigatória 2.33, contentVersion 134, sem APK novo
+e sem SQL novo.

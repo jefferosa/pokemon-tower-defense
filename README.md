@@ -3384,3 +3384,31 @@ troféus com bônus, derrota sem bônus e proteção da arena menor
 mantida. Visual no aparelho só confirma após publicar.
 Atualização obrigatória 2.21, contentVersion 122, sem APK novo e
 sem SQL novo.
+
+## Menu de Cartas com espaço (2.22)
+
+Pedido de Jefferson (29/12/2026): *"não consigo ver todos os
+elementos, talvez por um scroll lateral, tem pouco espaço para ver
+as cartas e os submenus unidades, herói e item devem ficar em
+baixo acima dos outros menus"*.
+
+- **Filtros de elemento com rolagem lateral**: faixa rolável
+  (deslize no celular, rodinha do mouse traduzida para horizontal
+  no PC) com **setinhas ‹ ›** nas pontas e barra de rolagem fina
+  visível; o filtro ativo é trazido para a vista ao redesenhar.
+  São 18 elementos + Tudo + 👑 — antes a faixa rolava sem nenhuma
+  indicação e no PC não havia como alcançar o fim.
+- **Submenus embaixo**: **Unidades | Herói | Itens** viraram barra
+  fixa acima da navegação principal (`#collectionSubtabs`, fora do
+  painel do deck), visível em Cartas e em Itens (dá para voltar
+  sem passar pela navegação) e escondida nas outras telas; o
+  espaço dela é reservado só nessas telas
+  (`has-collection-subtabs` no padding da área do menu).
+- **Mais altura para a grade**: painel do deck, faixa de bônus
+  semanal, contador Encontrou e sinergias compactados (itens do
+  deck 42px, arte do slot 42px, faixa de bônus mais baixa);
+  linhas da grade 132px (124px em telas estreitas/baixas). Só a
+  sub-aba visível continua desenhando (lição da 2.18).
+
+Atualização obrigatória 2.22, contentVersion 123, sem APK novo e
+sem SQL novo.

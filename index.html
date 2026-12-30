@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=122">
+<link rel="stylesheet" href="css/styles.css?v=123">
 </head>
 <body>
 
@@ -225,6 +225,19 @@
     </div>
     </main>
 
+    <!-- Submenus de Cartas (2.22): fixos embaixo, acima da
+         navegação principal, como na referência. Visíveis em
+         Cartas (Unidades/Herói) e em Itens. -->
+    <div class="collection-subtabs-bar hidden" id="collectionSubtabs"
+         role="tablist" aria-label="Cartas">
+      <button type="button" class="collection-subtab on"
+              data-collection-subtab="units">Unidades</button>
+      <button type="button" class="collection-subtab"
+              data-collection-subtab="heroes">Herói</button>
+      <button type="button" class="collection-subtab"
+              data-collection-subtab="items">🎒 Itens</button>
+    </div>
+
     <nav class="bottom-nav" id="tabNav" aria-label="Navegação principal">
       <button class="bottom-nav-btn tab-btn" type="button" data-tab="chests"><span class="nav-icon">🧰</span><span>Baús</span></button>
       <button class="bottom-nav-btn tab-btn" type="button" data-tab="collection"><span class="nav-icon">🎴</span><span>Cartas</span></button>
@@ -407,7 +420,7 @@
       <li><b>5 decks:</b> monte os decks 1–5 em <b>Cartas</b> (números embaixo do deck) e escolha qual usar no modal da fase ou do Cooperativo. <b>Cada deck tem seu próprio herói e seus itens equipados</b> — trocar num deck não mexe nos outros, e o <b>mesmo item pode estar equipado em vários decks/heróis</b> ao mesmo tempo. Toque no herói atrás do deck para abrir o menu dele; a coleção de heróis fica na sub-aba <b>Herói</b> de Cartas.</li>
       <li><b>Bônus semanal de elemento 🔥💧🌿⚡👻:</b> <b>toda semana, 2 elementos ganham o mesmo bônus por 7 dias</b> (faixa em Cartas, com o tempo restante) — vale para as cartas daquele elemento (Fogo, Água, Planta, Elétrico, Fantasma etc.): reembolso de mana ao fundir, mana ao invocar, chance de crítico, velocidade de ataque ou geração de mana, escalando com quantas cartas dos elementos da semana estão no deck.</li>
       <li><b>Crítico da conta ⚔️:</b> o percentual grande em Cartas <b>não é chance</b> — é o <b>dano do acerto crítico</b> (acerto crítico = dano × (1 + crítico/100)). Ele soma os níveis de <b>toda a coleção</b>: subir carta comum até o máximo dá +45%, rara +59%, épica +77%, lendária +105% (desde o Nv. 7) e herói soma a cada 4 níveis — vale upar até carta que você não usa. A <b>chance</b> de critar é separada: base de 7% + talentos, itens, elemento da semana e herói.</li>
-      <li><b>Cartas:</b> no topo, o deck ativo com o <b>herói equipado atrás</b> (toque nele para abrir), itens em círculos, as 5 cartas com nível e cópias e os <b>números 1–5</b> para trocar de deck. Embaixo, a faixa do bônus semanal de elemento, o selo do crítico da conta, o contador <b>Encontrou: X/Y</b>, filtros por elemento e as sub-abas <b>Unidades · Herói · Itens</b>. Toque numa carta para abrir o detalhe com abas <b>Carta · Atributos · Talentos · Info</b>, <b>Atualizar</b> o nível com cópias + moedas e montar os decks.</li>
+      <li><b>Cartas:</b> no topo, o deck ativo com o <b>herói equipado atrás</b> (toque nele para abrir), itens em círculos, as 5 cartas com nível e cópias e os <b>números 1–5</b> para trocar de deck. Embaixo, a faixa do bônus semanal de elemento, o selo do crítico da conta, o contador <b>Encontrou: X/Y</b> e os filtros por elemento (deslize para o lado ou use as setinhas para ver todos). Os submenus <b>Unidades · Herói · Itens</b> ficam embaixo, acima da navegação principal. Toque numa carta para abrir o detalhe com abas <b>Carta · Atributos · Talentos · Info</b>, <b>Atualizar</b> o nível com cópias + moedas e montar os decks.</li>
       <li><b>Xerneas lendário 🦌:</b> suporte da <b>Arena 3</b>, alvo primeiro da fila, ataque a cada <b>1,5s</b> com dano baixo. Ao fazer <b>uma fusão envolvendo o Xerneas</b> (ele consumido ou surgindo como resultado; Bênção do Celebi sobre ele também conta), ele <b>invoca uma unidade aleatória do deck em casa vazia aleatória</b>, normalmente na fusão 1 (10% fusão 2, 2% fusão 3). Ele <b>não tem nível de mana</b>: <b>tocar na foto dele</b> ativa a <b>Substituição</b>, que transforma <b>qualquer carta aleatória do tabuleiro</b> em outra aleatória do deck, na mesma classe de fusão (recarga de <b>26s, −1s por nível</b>); com o talento <b>Invocação Aprimorada</b>, ela transforma <b>somente um Xerneas aleatório da classe de fusão mais alta</b> — sem Xerneas em campo, nada é substituído e a recarga não é consumida. Com talento da primeira fileira, ele tem <b>30% de surgir como Oráculo</b> (sprite própria de chifres brilhando, sem texto sobre a carta); os talentos dele usam <b>núcleo de Planta 🌿</b> e acumulam espíritos para Dádiva, Ira e União com a Natureza.</li>
       <li><b>Talentos 🔮:</b> nesta fase só os <b>lendários</b> (Articuno, Xerneas, Zapdos, Moltres, Mew, Celebi, Mewtwo, Giratina e Charizard Lendário) e alguns <b>épicos</b> (Zubat/Golbat/Crobat, Gastly/Gengar, Dratini/Dragonite, Lapras, Magnemite, Snorlax e Aerodactyl) têm talentos; heróis e as demais cartas ficam sem por enquanto. A árvore tem <b>quatro fileiras</b>: nos <b>níveis de coleção 9, 11 e 13</b> você escolhe entre dois talentos (esquerda/direita) e pode <b>alternar tocando direto no outro lado</b>, sem confirmar; no <b>Nv. 15 é um talento só</b>, no centro — liberar custa <b>5/10/18/30 núcleos do elemento da carta</b> por fileira (63 no total para a árvore inteira) (Zubat usa núcleo venenoso, Zapdos elétrico, Moltres fogo, Xerneas planta). As linhas acesas mostram o lado ativo. Toque num talento para ler a descrição no painel do topo — liberar uma fileira nova continua pelo botão, pois custa núcleos do elemento da carta. O <b>símbolo pequeno no canto superior da carta</b> (sem estrela junto) mostra até onde os talentos foram e é <b>substituído</b> a cada fileira liberada: <b>triângulo</b> (Nv. 9), <b>quadrado</b> (Nv. 11), <b>hexágono</b> (Nv. 13) e <b>emblema com asas e coroa</b> (Nv. 15) — só fora da batalha (coleção, deck, hub, detalhe e preparação), só em carta com talento e só depois da primeira fileira; em campo ele não aparece. A aba Talentos mostra a <b>descrição inteira do talento tocado no topo</b> e a árvore ligada por linhas aos marcos 9/11/13 no meio, com o <b>talento único do Nv. 15 em destaque no centro</b>. Ele <b>muda a aparência</b> da carta (detalhe, coleção, deck e batalha) — ex.: o Charizard Lendário vira Mega Charizard X. Nível de coleção vai até <b>15</b>. Resetar devolve os núcleos que você pagou. Fileira já liberada continua liberada.</li>
       <li><b>Zubat épico 🦇:</b> carta de suporte da <b>Arena 4</b>, alvo Primeiro. A cada intervalo de ativação ele <b>morde uma unidade aliada</b> da mesma classe de fusão ou menor: gera mana e os dois ficam <b>empoderados</b> por um tempo; abates do Zubat empoderado também geram mana extra. Os talentos mudam a mordida (Saturação, Ira, Enxame, Sede, veneno e Laço de Sangue) e no Nv. 15 ele pode virar o <b>Crobat Lorde 👑</b>, que ergue uma Criatura no caminho do adversário. Quem já tinha o Zubat mantém a carta.</li>
@@ -539,40 +552,40 @@
 
 <div class="toast" id="toast"></div>
 
-<script>window.GAME_CONTENT_VERSION=122;</script>
+<script>window.GAME_CONTENT_VERSION=123;</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=122"></script>
-<script src="js/data.js?v=122"></script>
-<script src="js/utils.js?v=122"></script>
-<script src="js/state.js?v=122"></script>
-<script src="js/settings.js?v=122"></script>
-<script src="js/music.js?v=122"></script>
-<script src="js/sfx.js?v=122"></script>
-<script src="js/arenas.js?v=122"></script>
-<script src="js/talents.js?v=122"></script>
-<script src="js/hero-skills.js?v=122"></script>
-<script src="js/progression.js?v=122"></script>
-<script src="js/trophy-road.js?v=122"></script>
-<script src="js/career.js?v=122"></script>
-<script src="js/menu.js?v=122"></script>
-<script src="js/home.js?v=122"></script>
-<script src="js/shop-chests.js?v=122"></script>
-<script src="js/card-detail.js?v=122"></script>
-<script src="js/phase-modal.js?v=122"></script>
-<script src="js/admin.js?v=122"></script>
-<script src="js/attack-fx.js?v=122"></script>
-<script src="js/battle.js?v=122"></script>
-<script src="js/coop-enemies.js?v=122"></script>
-<script src="js/pvp-bosses.js?v=122"></script>
-<script src="js/pvp.js?v=122"></script>
-<script src="js/coop.js?v=122"></script>
-<script src="js/friends.js?v=122"></script>
-<script src="js/anim-sprites.js?v=122"></script>
-<script src="js/render.js?v=122"></script>
-<script src="js/hud.js?v=122"></script>
-<script src="js/save.js?v=122"></script>
-<script src="js/auth.js?v=122"></script>
-<script src="js/main.js?v=122"></script>
-<script src="js/update-check.js?v=122"></script>
+<script src="js/config.js?v=123"></script>
+<script src="js/data.js?v=123"></script>
+<script src="js/utils.js?v=123"></script>
+<script src="js/state.js?v=123"></script>
+<script src="js/settings.js?v=123"></script>
+<script src="js/music.js?v=123"></script>
+<script src="js/sfx.js?v=123"></script>
+<script src="js/arenas.js?v=123"></script>
+<script src="js/talents.js?v=123"></script>
+<script src="js/hero-skills.js?v=123"></script>
+<script src="js/progression.js?v=123"></script>
+<script src="js/trophy-road.js?v=123"></script>
+<script src="js/career.js?v=123"></script>
+<script src="js/menu.js?v=123"></script>
+<script src="js/home.js?v=123"></script>
+<script src="js/shop-chests.js?v=123"></script>
+<script src="js/card-detail.js?v=123"></script>
+<script src="js/phase-modal.js?v=123"></script>
+<script src="js/admin.js?v=123"></script>
+<script src="js/attack-fx.js?v=123"></script>
+<script src="js/battle.js?v=123"></script>
+<script src="js/coop-enemies.js?v=123"></script>
+<script src="js/pvp-bosses.js?v=123"></script>
+<script src="js/pvp.js?v=123"></script>
+<script src="js/coop.js?v=123"></script>
+<script src="js/friends.js?v=123"></script>
+<script src="js/anim-sprites.js?v=123"></script>
+<script src="js/render.js?v=123"></script>
+<script src="js/hud.js?v=123"></script>
+<script src="js/save.js?v=123"></script>
+<script src="js/auth.js?v=123"></script>
+<script src="js/main.js?v=123"></script>
+<script src="js/update-check.js?v=123"></script>
 </body>
 </html>

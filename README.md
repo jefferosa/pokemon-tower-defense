@@ -1,7 +1,7 @@
 # Pokémon Tower Defense
 
 Jogo web de tower defense, para uso próprio.
-Site: https://jefferosa.github.io/pokemon-tower-defense/
+Site: https://pkroyale.github.io/pokemon-tower-defense/
 
 ## Estrutura do projeto
 
@@ -4694,3 +4694,21 @@ verificada (v2/v3, pacote `br.jefferosa.pokemontowerdefense`,
 versionCode 3/1.2, mesma chave). Teste pendente dele:
 instalar o APK 1.2 por cima e jogar — conferir travamento e
 nitidez no aparelho (e no da esposa).
+
+
+## 2.58 — Link novo pkroyale + APK 1.3
+
+Em 31/12/2026 o repositório foi transferido para a
+organização pkroyale: o site oficial passou a ser
+https://pkroyale.github.io/pokemon-tower-defense/ e o link
+antigo retorna 404. Sem mudança de
+regra do jogo: só as referências ao endereço foram
+atualizadas (README) e a casca Android 1.3 (versionCode 4,
+`SHELL_VERSION` 4, conteúdo conhecido 159) passou a abrir
+e verificar atualização no link novo (`GAME_URL`/
+`GAME_HOST` pkroyale.github.io). APK antigo aponta para o
+link morto e não se atualiza sozinho: instalar o 1.3 por
+cima (mesma chave, progresso na conta intacto).
+
+Atualização obrigatória 2.58, contentVersion 159
+(35× ?v=159), com APK novo e sem SQL novo.

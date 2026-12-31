@@ -1,1 +1,1 @@
-{"changelog":"Evento: derrota não ganha nada, ficha só até a 12ª vitória e no máximo 100 fichas por evento (1 lendário na loja de fichas; o outro vem da trilha). Fichas acumulam para os próximos eventos.","contentVersion":155,"mandatory":true,"version":"2.54"}
+{"changelog": "Liberar talento cobra uma vez só: clique repetido e sincronização não cobram de novo nem deixam a fileira bloqueada depois de pagar.", "contentVersion": 156, "mandatory": true, "version": "2.55"}

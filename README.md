@@ -4747,3 +4747,39 @@ no tamanho do print (faixa antiga ~112px < 1 fileira de
 132px; grade de 46 cartas = 12 fileiras alcançáveis pela
 rolagem inteira). Teste pendente dele: abrir Cartas no
 celular, rolar até o fim da grade e trocar de abas.
+
+## 2.60 — Recuperação de senha
+
+Pedido dele em 31/12/2026 (conta darkrosa16): tela de login
+ganhou "Esqueci minha senha" → formulário com o e-mail da
+conta → `resetPasswordForEmail` do Supabase Auth com
+`redirectTo` para a própria página do jogo. A resposta na
+tela é genérica ("se houver uma conta com esse e-mail…"),
+exista a conta ou não. Quem volta pelo link do e-mail
+(`type=recovery` / evento `PASSWORD_RECOVERY`) cai na tela
+"Criar nova senha" em vez de entrar direto no jogo; salvar
+chama `updateUser({password})`, limpa o endereço e entra
+normal (perfil + progresso da conta). Senha nunca aparece
+na tela nem no código.
+
+Configuração necessária no Supabase (projeto
+controle-de-gastos): Authentication > URL Configuration —
+Site URL `https://pkroyale.github.io/pokemon-tower-defense/`
+e a mesma URL em Redirect URLs, senão o link do e-mail não
+volta para o jogo. Limite conhecido: o Supabase manda o
+link para o e-mail de login da conta no Auth; contas criadas
+pelo jogo usam e-mail interno derivado do usuário
+(`usuario@contas.example.com`) com o e-mail de verdade só no
+perfil, então para essas o link não chega na caixa de
+entrada — recuperar uma conta assim exige redefinir a senha
+pelo Dashboard (Authentication > Users) ou uma função de
+servidor que envie o link ao e-mail do perfil.
+
+Atualização obrigatória 2.60, contentVersion 161
+(35× ?v=161), sem APK novo e sem SQL novo. Verificação:
+sintaxe de todos os JS (`node --check`); simulação Node com
+`auth.js` real e cliente falso — pedido normaliza o e-mail
+e usa o redirect pkroyale, resposta genérica, sessão de
+recuperação abre a tela de nova senha (não o jogo) e salvar
+atualiza a senha e entra. Teste pendente dele: pedir o link
+e redefinir a senha de verdade.

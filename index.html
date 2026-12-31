@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=160">
+<link rel="stylesheet" href="css/styles.css?v=161">
 </head>
 <body>
 
@@ -35,6 +35,31 @@
       <p class="auth-switch">Ainda não tem conta?
         <button type="button" class="auth-link" id="showSignUpBtn">Criar conta</button>
       </p>
+      <p class="auth-switch">
+        <button type="button" class="auth-link" id="showForgotBtn">Esqueci minha senha</button>
+      </p>
+    </form>
+
+    <!-- Formulário: recuperar senha -->
+    <form id="forgotForm" class="auth-form hidden" autocomplete="on">
+      <h2>Recuperar senha</h2>
+      <p class="auth-field-hint">Digite o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.</p>
+      <label for="forgotEmail">E-mail</label>
+      <input class="account-input" id="forgotEmail" type="email" autocomplete="email" placeholder="Seu e-mail" required>
+      <button class="btn green" id="forgotSubmitBtn" type="submit">Enviar link de recuperação</button>
+      <p class="auth-switch">Lembrou a senha?
+        <button type="button" class="auth-link" id="forgotBackBtn">Entrar</button>
+      </p>
+    </form>
+
+    <!-- Formulário: nova senha (link do e-mail) -->
+    <form id="resetForm" class="auth-form hidden" autocomplete="on">
+      <h2>Criar nova senha</h2>
+      <label for="resetPassword">Nova senha</label>
+      <input class="account-input" id="resetPassword" type="password" autocomplete="new-password" placeholder="Crie uma nova senha (mín. 6 caracteres)" required>
+      <label for="resetPassword2">Confirmar nova senha</label>
+      <input class="account-input" id="resetPassword2" type="password" autocomplete="new-password" placeholder="Repita a nova senha" required>
+      <button class="btn green" id="resetSubmitBtn" type="submit">Salvar nova senha e jogar</button>
     </form>
 
     <!-- Formulário: criar conta -->
@@ -545,41 +570,41 @@
 
 <div class="toast" id="toast"></div>
 
-<script>window.GAME_CONTENT_VERSION=160;</script>
+<script>window.GAME_CONTENT_VERSION=161;</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=160"></script>
-<script src="js/data.js?v=160"></script>
-<script src="js/utils.js?v=160"></script>
-<script src="js/state.js?v=160"></script>
-<script src="js/settings.js?v=160"></script>
-<script src="js/music.js?v=160"></script>
-<script src="js/sfx.js?v=160"></script>
-<script src="js/arenas.js?v=160"></script>
-<script src="js/talents.js?v=160"></script>
-<script src="js/hero-skills.js?v=160"></script>
-<script src="js/progression.js?v=160"></script>
-<script src="js/trophy-road.js?v=160"></script>
-<script src="js/career.js?v=160"></script>
-<script src="js/events.js?v=160"></script>
-<script src="js/menu.js?v=160"></script>
-<script src="js/home.js?v=160"></script>
-<script src="js/shop-chests.js?v=160"></script>
-<script src="js/card-detail.js?v=160"></script>
-<script src="js/phase-modal.js?v=160"></script>
-<script src="js/admin.js?v=160"></script>
-<script src="js/attack-fx.js?v=160"></script>
-<script src="js/battle.js?v=160"></script>
-<script src="js/coop-enemies.js?v=160"></script>
-<script src="js/pvp-bosses.js?v=160"></script>
-<script src="js/pvp.js?v=160"></script>
-<script src="js/coop.js?v=160"></script>
-<script src="js/friends.js?v=160"></script>
-<script src="js/anim-sprites.js?v=160"></script>
-<script src="js/render.js?v=160"></script>
-<script src="js/hud.js?v=160"></script>
-<script src="js/save.js?v=160"></script>
-<script src="js/auth.js?v=160"></script>
-<script src="js/main.js?v=160"></script>
-<script src="js/update-check.js?v=160"></script>
+<script src="js/config.js?v=161"></script>
+<script src="js/data.js?v=161"></script>
+<script src="js/utils.js?v=161"></script>
+<script src="js/state.js?v=161"></script>
+<script src="js/settings.js?v=161"></script>
+<script src="js/music.js?v=161"></script>
+<script src="js/sfx.js?v=161"></script>
+<script src="js/arenas.js?v=161"></script>
+<script src="js/talents.js?v=161"></script>
+<script src="js/hero-skills.js?v=161"></script>
+<script src="js/progression.js?v=161"></script>
+<script src="js/trophy-road.js?v=161"></script>
+<script src="js/career.js?v=161"></script>
+<script src="js/events.js?v=161"></script>
+<script src="js/menu.js?v=161"></script>
+<script src="js/home.js?v=161"></script>
+<script src="js/shop-chests.js?v=161"></script>
+<script src="js/card-detail.js?v=161"></script>
+<script src="js/phase-modal.js?v=161"></script>
+<script src="js/admin.js?v=161"></script>
+<script src="js/attack-fx.js?v=161"></script>
+<script src="js/battle.js?v=161"></script>
+<script src="js/coop-enemies.js?v=161"></script>
+<script src="js/pvp-bosses.js?v=161"></script>
+<script src="js/pvp.js?v=161"></script>
+<script src="js/coop.js?v=161"></script>
+<script src="js/friends.js?v=161"></script>
+<script src="js/anim-sprites.js?v=161"></script>
+<script src="js/render.js?v=161"></script>
+<script src="js/hud.js?v=161"></script>
+<script src="js/save.js?v=161"></script>
+<script src="js/auth.js?v=161"></script>
+<script src="js/main.js?v=161"></script>
+<script src="js/update-check.js?v=161"></script>
 </body>
 </html>

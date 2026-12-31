@@ -4632,3 +4632,65 @@ APK reconstruído e assinatura verificada (v2/v3, pacote
 `br.jefferosa.pokemontowerdefense`, versionCode 2/1.1).
 Teste pendente dele: instalar o APK 1.1 por cima e jogar —
 conferir lag/nitidez e mini-chefe sumindo na absorção.
+
+## 2.57 — APK travando: custo de desenho cortado sem perder nitidez
+
+Relato do Jefferson (31/12/2026): mesmo com o APK 1.1 da 2.56,
+o aplicativo continuava travando muito e o navegador rodava
+melhor. Investigação com os módulos reais de desenho e canvas
+instrumentado (contagem de draw calls/pixels, cena cheia:
+tabuleiro 412×640 CSS em DPR 2, 15 unidades, 25 monstros,
+24 projéteis, 84 partículas; espelho do oponente idem):
+
+- **Causa principal (web):** tudo era assado em 2× lógico —
+  camada estática/fundo com 1496px de largura e sprites 2× —
+  e reduzido a cada quadro para ~1,14 px do aparelho por
+  unidade lógica, com `imageSmoothingQuality="high"` em todas
+  as 171 cópias do tabuleiro. No navegador a GPU absorve; no
+  WebView, sem a mesma rasterização, era reamostragem cara de
+  **6,00 Mpx de origem por quadro** no tabuleiro do jogador
+  (3,38 Mpx no espelho).
+- **Correção sem baixar resolução/DPR:** camada estática e
+  fundo assados na escala exata do aparelho (cópia 1:1, mesma
+  nitidez); sprites (chibi, projétil, partícula, emoji, portal,
+  plataforma, arte oficial) assados na escala real da tela +
+  folga, com qualidade alta uma única vez no bake; cópia por
+  quadro com suavização `medium`; canvas opaco (`alpha:false`,
+  o tabuleiro cobre a tela toda — sem mistura tela-cheia na
+  composição); brilho do caminho reserva sem `shadowBlur` por
+  quadro (halo de silhueta em cache) e filtro assado em cache;
+  asa da Fúria sem gradiente por quadro (sprite); cantos do
+  Moltres sem `fillText` de emoji por quadro; HUD do orbe só
+  escreve no DOM quando muda; animações de batalha só com
+  `transform`/`opacity` (brilho lendário do dock parado na
+  batalha, animado nos menus). Gradiente/`shadowBlur`/filtro
+  agora só existem dentro de bakes únicos, nunca por quadro.
+- **Resultado medido (mesma cena):** origem amostrada por
+  quadro 6,00 → **2,26 Mpx (−62%)** no jogador e 3,38 →
+  **1,34 Mpx (−60%)** no oponente; pixels de destino iguais
+  (1,93 Mpx — mesma resolução/nitidez); cópias com suavização
+  `high` 171 → 0; `fillText` 12 → 8 por quadro.
+- **Casca Android 1.2** (versionCode 3, `SHELL_VERSION` 3,
+  conteúdo conhecido 158): removidos os forçamentos da 1.1 que
+  pioravam — camada de hardware própria da WebView
+  (`LAYER_TYPE_HARDWARE`, cópia/composição extra da tela cheia
+  por quadro), `setOffscreenPreRaster(true)`, viewport larga +
+  overview (a página já declara o próprio viewport; rasterizar
+  numa escala e reescalar custava e borrava) e o forçar
+  90/120 Hz (o jogo é desenhado para 60; agora pede 60 Hz na
+  mesma resolução, nunca baixando a resolução). Mantidos:
+  aceleração de hardware da janela, prioridade máxima do
+  renderizador e cache versionado. APK novo assinado com a
+  mesma chave em `your_files/pokemon-tower-defense/`, instala
+  por cima do atual. Sem `minShellVersion` (como na 2.56): o
+  APK antigo continua abrindo e já ganha as correções web;
+  quem instalar o 1.2 ganha também as da casca.
+
+Atualização obrigatória 2.57, contentVersion 158
+(35× ?v=158), com APK novo e sem SQL novo. Verificação:
+sintaxe de todos os JS (`node --check`); perfil antes/depois
+acima com os módulos reais; APK reconstruído e assinatura
+verificada (v2/v3, pacote `br.jefferosa.pokemontowerdefense`,
+versionCode 3/1.2, mesma chave). Teste pendente dele:
+instalar o APK 1.2 por cima e jogar — conferir travamento e
+nitidez no aparelho (e no da esposa).

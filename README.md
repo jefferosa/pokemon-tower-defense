@@ -4540,3 +4540,51 @@ vitória sem ficha, trilha pagando 25 nos 4 formatos com
 1 carta de evento, e fichas guardadas persistindo na
 virada da semana. Teste pendente dele: perder e vencer no
 evento e conferir os prêmios no aparelho.
+
+## 2.55 — Talento não cobra de novo (Celebi 54 → 0)
+
+Bug repetido do Jefferson (30/12/2026, 22:55): tinha 54
+Núcleos Planta, foi liberar a Seiva Purificadora do Celebi
+(Nv. 13, custo 18), gastou TODOS os núcleos e a fileira não
+liberou. 54 → 0 é exatamente 3× 18: cobrou três vezes.
+
+Causa: a sincronização/mescla importa o save e substitui
+`META.cards`/`META.heroes` por objetos novos, mas o detalhe
+da carta aberto não redesenhava — o botão Liberar continuava
+ligado ao objeto antigo descartado. Cada clique cobrava os
+núcleos (saldo global) e liberava a fileira no objeto velho;
+a tela redesenhava a partir do objeto vivo, ainda bloqueada,
+e o clique seguinte cobrava de novo. A mescla por delta
+também não era idempotente: mesclar dois saves com o mesmo
+gasto descontava o delta outra vez.
+
+Correções:
+
+- Todo clique no detalhe da carta relê o estado vivo
+  (`fresh()`), nunca age sobre o objeto capturado no render;
+  botão Liberar trava no primeiro clique e a tela redesenha
+  com o estado vivo se não liberar.
+- `unlockTalent`/`resetTalents` recusam estado que não é o
+  objeto vivo em `META` (nunca cobra/devolve no descartado),
+  com trava anti-repetição de 1,5s por liberação e saldo
+  conferido no ato da cobrança (nunca mais que o custo,
+  nunca negativo).
+- Importar save redesenha o detalhe aberto na hora
+  (`CardDetail.refreshIfOpen`).
+- Mescla idempotente: saldos/cópias iguais dos dois lados
+  são o mesmo gasto já propagado (não desconta de novo);
+  mesmo conteúdo dos dois lados ou um lado igual ao
+  ancestral devolve o outro lado inteiro.
+
+Atualização obrigatória 2.55, contentVersion 156
+(35× ?v=156), sem APK novo nem SQL novo. Verificação:
+sintaxe de todos os JS; simulação com os módulos reais do
+caso dele — 20 checagens verdes: 54 núcleos liberando o
+Nv. 13 = saldo 36 e fileira liberada, 5 cliques repetidos
+sem cobrar, alternar lado grátis, objeto velho descartado
+recusado sem cobrar (3 cliques mantêm 54; era 54 → 0),
+reset no velho sem devolver, fechar/reabrir mantendo
+saldo/fileira, mescla consigo mesmo/repetida/com ancestral
+sem drenar (36), gasto+ganho somando certo (42) e saldo
+insuficiente sem cobrar nem liberar. Teste pendente dele:
+liberar talento no aparelho e conferir saldo/fileira.

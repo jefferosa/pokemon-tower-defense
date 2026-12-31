@@ -35,37 +35,123 @@ var Account = {
   profilesUnavailable: false, /* tabela ainda não criada no Supabase */
   recoveryMode: false, /* chegou pelo link de recuperação do e-mail */
 
-  init: function(){
-    /* Link de recuperação: o Supabase volta com type=recovery no
-       endereço e uma sessão temporária — mostra a tela de nova
-       senha em vez de entrar direto no jogo. */
+  /* Parâmetros do retorno do e-mail (capturados no <head> antes
+     de o cliente consumir o hash; tokens só em memória). */
+  authReturnParams: function(){
+    var params = {};
+    var sources = [];
     try{
-      this.recoveryMode = /(?:^|[#&?])type=recovery(?:&|$)/.test(
-        window.location.hash + window.location.search);
+      if(window.__authReturn){
+        sources.push(window.__authReturn.hash, window.__authReturn.search);
+      }
+      sources.push(window.location.hash, window.location.search);
     }catch(e){}
+    sources.forEach(function(src){
+      String(src || "").replace(/^[#?]/, "").split("&").forEach(function(pair){
+        if(!pair) return;
+        var i = pair.indexOf("=");
+        var k = i >= 0 ? pair.slice(0, i) : pair;
+        var v = i >= 0 ? pair.slice(i + 1) : "";
+        try{ v = decodeURIComponent(v.replace(/\+/g, " ")); }catch(e){}
+        if(k && params[k] === undefined) params[k] = v;
+      });
+    });
+    return params;
+  },
+
+  clearRecoveryPending: function(){
+    try{ sessionStorage.removeItem("ptd-recovery-pending"); }catch(e){}
+  },
+
+  init: function(){
+    /* Link de recuperação (2.61): detecta pelo retorno capturado
+       no <head>, pela marca da aba (sobrevive à recarga da
+       atualização obrigatória) ou pelo evento PASSWORD_RECOVERY,
+       e abre "Criar nova senha" antes de qualquer tela de login.
+       A sessão é montada manualmente (setSession/exchange) para
+       não depender de o cliente consumir o hash a tempo. */
+    var params = this.authReturnParams();
+    var pending = false;
+    try{ pending = sessionStorage.getItem("ptd-recovery-pending") === "1"; }catch(e){}
+    this.recoveryMode = params.type === "recovery" || pending ||
+      !!(params.access_token && params.refresh_token);
+    this.recoveryError = params.error_description || params.error || "";
+    if(this.recoveryError) this.recoveryMode = false;
     this.bindUi();
-    this.showAuthGate("checking");
+    this.showAuthGate(this.recoveryMode ? "reset" : "checking");
+    if(this.recoveryMode) this.setStatus("Confirmando o link de recuperação…");
     if(!window.supabase || !window.supabase.createClient){
-      this.showAuthGate("signin");
+      this.showAuthGate(this.recoveryMode ? "reset" : "signin");
       this.setStatus("Não consegui conectar ao servidor de contas. Confira sua internet e recarregue a página para entrar.");
       return;
     }
     this.client = window.supabase.createClient(
-      GAME_CONFIG.supabaseUrl, GAME_CONFIG.supabasePublishableKey);
+      GAME_CONFIG.supabaseUrl, GAME_CONFIG.supabasePublishableKey,
+      {auth: {detectSessionInUrl: false}});
     var self = this;
-    this.client.auth.getSession().then(function(res){
-      self.sessionChecked = true;
-      self.onSession(res && res.data ? res.data.session : null);
-    }, function(){
-      self.sessionChecked = true;
-      self.onSession(null);
-      self.setStatus("Não consegui verificar sua sessão. Tente entrar de novo.");
-    });
+    /* Listener antes de qualquer leitura de sessão. */
     this.client.auth.onAuthStateChange(function(event, session){
       self.sessionChecked = true;
       if(event === "PASSWORD_RECOVERY") self.recoveryMode = true;
       self.onSession(session);
     });
+    var failRecovery = function(){
+      if(!self.recoveryMode || self.user) return;
+      self.recoveryMode = false;
+      self.clearRecoveryPending();
+      self.sessionChecked = true;
+      self.showAuthGate("forgot");
+      self.setStatus("Esse link de recuperação expirou ou já foi usado. Peça um link novo abaixo e clique nele assim que chegar.");
+    };
+    if(this.recoveryError){
+      this.clearRecoveryPending();
+      this.sessionChecked = true;
+      this.showAuthGate("forgot");
+      this.setStatus("Esse link de recuperação expirou ou já foi usado. Peça um link novo abaixo e clique nele assim que chegar.");
+      try{ window.history.replaceState(null, "", window.location.pathname); }catch(e){}
+      return;
+    }
+    if(params.access_token && params.refresh_token){
+      this.client.auth.setSession({
+        access_token: params.access_token,
+        refresh_token: params.refresh_token
+      }).then(function(res){
+        var session = res && res.data ? res.data.session : null;
+        if(session){
+          try{ window.history.replaceState(null, "", window.location.pathname + window.location.search); }catch(e){}
+          self.sessionChecked = true;
+          self.onSession(session);
+        }else failRecovery();
+      }, failRecovery);
+    }else if(params.code){
+      this.client.auth.exchangeCodeForSession(params.code).then(function(res){
+        var session = res && res.data ? res.data.session : null;
+        if(session){
+          self.recoveryMode = true;
+          try{ window.history.replaceState(null, "", window.location.pathname); }catch(e){}
+          self.sessionChecked = true;
+          self.onSession(session);
+        }else failRecovery();
+      }, failRecovery);
+    }else{
+      this.client.auth.getSession().then(function(res){
+        self.sessionChecked = true;
+        var session = res && res.data ? res.data.session : null;
+        if(session) self.onSession(session);
+        else if(self.recoveryMode) failRecovery();
+        else self.onSession(null);
+      }, function(){
+        self.sessionChecked = true;
+        if(self.recoveryMode) failRecovery();
+        else{
+          self.onSession(null);
+          self.setStatus("Não consegui verificar sua sessão. Tente entrar de novo.");
+        }
+      });
+    }
+    /* Rede de segurança: recuperação sem sessão não cai no login
+       em silêncio — volta para pedir um link novo, com aviso. */
+    if(this.recoveryMode) setTimeout(failRecovery, 10000);
   },
 
   /* ---------- portão de login ---------- */
@@ -121,6 +207,9 @@ var Account = {
       }else{
         this.renderAccountBar();
       }
+    }else if(this.recoveryMode){
+      /* Ainda confirmando o link: nunca mostrar o login no meio. */
+      this.showAuthGate("reset");
     }else{
       if(changed&&window.Friends)Friends.onSession();
       this.cloudReady = false;
@@ -657,6 +746,7 @@ var Account = {
     this.client.auth.updateUser({password: password}).then(function(res){
       if(res.error){ self.setStatus(self.friendlyError(res.error)); return; }
       self.recoveryMode = false;
+      self.clearRecoveryPending();
       try{
         window.history.replaceState(null, "",
           window.location.pathname + window.location.search);
@@ -810,6 +900,13 @@ var Account = {
     $("forgotForm").addEventListener("submit", function(ev){
       ev.preventDefault();
       self.requestPasswordReset($("forgotEmail").value);
+    });
+    $("resetBackBtn").addEventListener("click", function(){
+      self.recoveryMode = false;
+      self.clearRecoveryPending();
+      self.setStatus("");
+      self.showAuthGate("forgot");
+      $("forgotEmail").focus();
     });
     $("resetForm").addEventListener("submit", function(ev){
       ev.preventDefault();

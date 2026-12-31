@@ -5653,3 +5653,59 @@ button{-webkit-tap-highlight-color:transparent}
 body.battle-open .deck-mini .dm.r-lendario,
 body.battle-open .opp-card.r-lendario{animation:none;
   box-shadow:0 0 14px rgba(255,217,60,.65)}
+
+/* ===== 2.59: Cartas rola a tela inteira + troca de abas leve =====
+   Causa do print: o topo de Cartas (deck, bônus, contador,
+   filtros, sinergias) ocupava quase toda a altura e a grade
+   rolava numa faixa de ~90px atrás das sub-abas — só aparecia
+   a fileira de nomes. Agora, como na Campanha (2.27), quem
+   rola é a tela inteira (.menu-scroll.collection-scroll):
+   aba/painel/grade com altura do conteúdo e overflow visível,
+   então toque, rodinha e clicar-e-arrastar alcançam todas as
+   cartas; o padding inferior já reserva sub-abas + navegação.
+   Filtros mantêm a rolagem lateral própria. */
+.menu-scroll.collection-scroll{
+  overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  touch-action:pan-y;scrollbar-width:thin;
+  scrollbar-color:rgba(147,197,253,.65) transparent;
+}
+.menu-scroll.collection-scroll::-webkit-scrollbar{width:6px;display:block}
+.menu-scroll.collection-scroll::-webkit-scrollbar-thumb{
+  background:rgba(147,197,253,.65);border-radius:999px}
+.menu-scroll.collection-scroll::-webkit-scrollbar-track{background:transparent}
+.menu-scroll.collection-scroll>*{flex:0 0 auto;min-height:0}
+#tab-collection:not(.hidden){display:block;height:auto;min-height:0}
+#tab-collection .panel{
+  display:block;height:auto;min-height:0;overflow:visible;
+  padding:2px 2px 6px;
+}
+#tab-collection .deck-bar{flex:none}
+.menu-scroll.collection-scroll .collection-grid,
+.menu-scroll.collection-scroll .heroes-grid{
+  flex:none;height:auto;min-height:0;overflow:visible;
+  padding:2px 2px 14px;touch-action:pan-y;
+}
+#tab-collection,#tab-collection *{touch-action:pan-y}
+#tab-collection .collection-filters,
+#tab-collection .collection-filters *{touch-action:pan-x pan-y}
+
+/* Troca de abas leve sem perder qualidade:
+   - brilho lendário animado (box-shadow) em 13 cartas repintava
+     a grade a cada quadro; nas grades fica o brilho parado
+     (detalhe/revelação seguem animados);
+   - drop-shadow em dezenas de sprites da grade idem;
+   - content-visibility pula layout/pintura do que está fora
+     da tela nas grades grandes (Cartas, Heróis, Loja, Itens). */
+.menu-scroll .collection-grid .card-tile.r-lendario,
+.menu-scroll .heroes-grid .card-tile.r-lendario,
+.menu-scroll .shop-grid .card.r-lendario{
+  animation:none;box-shadow:0 0 16px rgba(255,217,60,.8),
+    inset 0 0 14px rgba(255,217,60,.35);
+}
+.collection-grid .tile-art img,.heroes-grid .tile-art img{filter:none}
+.collection-grid .card-tile,.heroes-grid .card-tile{
+  content-visibility:auto;contain-intrinsic-size:auto 132px}
+.heroes-grid .card-tile{contain-intrinsic-size:auto 196px}
+.shop-grid .card,.chests-grid .card,.hero-items-grid .hero-item-card{
+  content-visibility:auto;contain-intrinsic-size:auto 180px}

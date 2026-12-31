@@ -164,7 +164,18 @@ function chibiDomSheet(n){
       delete CHIBI_DOM_WAIT[key];
     });
   };
-  s.img.onerror=function(){s.state="error";};
+  s.img.onerror=function(){
+    s.state="error";
+    /* Folha falhou: volta a arte oficial guardada (fallback). */
+    Object.keys(CHIBI_DOM_WAIT).forEach(function(key){
+      var map=CHIBI_MAP[key];
+      if(!map||map[0]!==n)return;
+      (CHIBI_DOM_WAIT[key]||[]).forEach(function(img){
+        if(img.dataset.chibiFallback)img.src=img.dataset.chibiFallback;
+      });
+      delete CHIBI_DOM_WAIT[key];
+    });
+  };
   s.img.src="assets/sprites-chibi/sheet-"+n+".webp"+ASSET_V;
   return s;
 }
@@ -177,6 +188,15 @@ function chibiDomProcess(img){
   if(CHIBI_DOM_CACHE[key]){chibiDomApply(img,key);return;}
   var sheet=chibiDomSheet(CHIBI_MAP[key][0]);
   if(sheet.state==="error")return; /* fica a arte oficial */
+  /* 2.59: enquanto a folha local não chega, não baixar a arte
+     oficial remota de cada carta (dezenas de PNG grandes a cada
+     troca de aba); guarda o endereço p/ fallback e mostra
+     transparente na caixa já dimensionada pelo layout. */
+  var cur=img.getAttribute("src")||"";
+  if(cur.indexOf("data:")!==0){
+    img.dataset.chibiFallback=cur;
+    img.src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  }
   var wait=CHIBI_DOM_WAIT[key]||(CHIBI_DOM_WAIT[key]=[]);
   if(wait.indexOf(img)<0)wait.push(img);
   if(sheet.state==="ready"&&sheet.img.onload)sheet.img.onload();

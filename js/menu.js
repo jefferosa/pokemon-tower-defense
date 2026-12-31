@@ -32,7 +32,15 @@ function showTab(tab){
      a Fase 24. Nas outras telas a rolagem interna de cada grade
      continua como estava. */
   var scroller=document.querySelector(".menu-scroll");
-  if(scroller)scroller.classList.toggle("campaign-scroll",tab==="campaign");
+  if(scroller){
+    scroller.classList.toggle("campaign-scroll",tab==="campaign");
+    /* 2.59: em Cartas quem rola é a tela inteira, como na
+       Campanha — o topo (deck/bônus/filtros) não espreme mais
+       a grade numa faixa; deslize/rodinha/arrastar alcançam
+       todas as cartas acima das sub-abas. */
+    scroller.classList.toggle("collection-scroll",tab==="collection");
+    if(tab==="collection")scroller.scrollTop=0;
+  }
   /* 2.26: abrir a Campanha posiciona na fase atual; redesenhos
      seguintes preservam onde o jogador rolou. */
   if(tab==="campaign")campaignScrollToCurrent=true;
@@ -620,6 +628,7 @@ function renderCollection(){
   }
   heroesGrid.classList.add("hidden"); grid.classList.remove("hidden");
   grid.innerHTML="";
+  var frag=document.createDocumentFragment();
   sortedCollectionIdxs().forEach(function(idx){
     var sp=SPECIES[idx];
     if(collectionFilter==="lendario"&&sp.rarity!=="lendario")return;
@@ -645,7 +654,7 @@ function renderCollection(){
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
       '<span class="tile-rarity">'+speciesElement(idx).icon+" "+categoryText(sp)+'</span>'+
-      '<span class="tile-art"><img src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt=""></span>'+
+      '<span class="tile-art"><img loading="lazy" decoding="async" src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt=""></span>'+
       talentStonesHTML(st,idx,"tile-stones")+
       '<span class="tile-name">'+disp.name+'</span>'+
       (st.unlocked
@@ -656,8 +665,9 @@ function renderCollection(){
         :arenaLocked?'<span class="tile-level">🔒 Arena '+speciesArena(idx)+'</span>'
         :'<span class="tile-level">Baús/loja</span>');
     card.addEventListener("click",function(){CardDetail.openSpecies(idx);});
-    grid.appendChild(card);
+    frag.appendChild(card);
   });
+  grid.appendChild(frag);
 }
 /* Adiciona/remove do deck ATIVO (1–5); os outros decks não mudam. */
 function toggleDeck(idx){
@@ -705,6 +715,7 @@ function upgradeHero(heroId){
 /* ================= HERÓIS ================= */
 function renderHeroes(){
   var grid=$("heroesGrid"); grid.innerHTML="";
+  var frag=document.createDocumentFragment();
   /* Mesma ordenação da coleção: liberados pra cima por raridade,
      bloqueados no final por raridade; dentro do grupo, ordem do elenco. */
   HEROES.map(function(h,i){return {h:h,i:i};})
@@ -732,7 +743,7 @@ function renderHeroes(){
       (canUp?'<span class="tile-badge up-badge">⬆</span>':"")+
       (!st.unlocked?'<span class="tile-badge lock-badge">🔒</span>':"")+
       '<span class="tile-rarity">'+heroElement(h).icon+" "+heroRarityText(h)+'</span>'+
-      '<span class="tile-art"><img src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt=""></span>'+
+      '<span class="tile-art"><img loading="lazy" decoding="async" src="'+imgSrc(disp.dex,disp.chibiKey)+'" alt=""></span>'+
       /* Herói não tem árvore de talentos: sem símbolo de talento no tile. */
       '<span class="tile-name">'+heroRarity(h).icon+" "+disp.name+'</span>'+
       '<span class="tile-ability">'+disp.ability+'</span>'+
@@ -748,6 +759,7 @@ function renderHeroes(){
            '<span class="tile-copies">Passe +15/mês · Arena 10 +20 · Baú Mestre +5</span>'
           :'<span class="tile-level">🔒 '+heroObtainShort(h)+'</span>'));
     card.addEventListener("click",function(){CardDetail.openHero(h.id);});
-    grid.appendChild(card);
+    frag.appendChild(card);
   });
+  grid.appendChild(frag);
 }

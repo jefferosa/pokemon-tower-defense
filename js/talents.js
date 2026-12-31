@@ -1114,8 +1114,28 @@ function talentStatus(state,def,defs){
   return {state:"available",
     reason:"Liberar fileira "+def.row+" por "+def.cost+" "+coreName(el)};
 }
+/* 2.55: o estado tem que ser o objeto VIVO em META. Se uma
+   sincronização importou o save e trocou META.cards/heroes
+   depois do render, o objeto capturado pela tela é descartado:
+   cobrar nele tirava os núcleos (globais) sem liberar a fileira
+   de verdade, e cada novo clique cobrava de novo (Celebi do
+   Jefferson: 54 → 0, 3× 18, sem liberar). Estado fora de META
+   nunca cobra. */
+function talentStateIsLive(state){
+  if(!state||typeof META==="undefined"||!META)return false;
+  if(Array.isArray(META.cards)&&META.cards.indexOf(state)>=0)return true;
+  if(META.heroes)for(var k in META.heroes)
+    if(META.heroes[k]===state)return true;
+  return false;
+}
+var TALENT_UNLOCK_GUARD={};
 /* Liberar fileira (paga núcleos do elemento) ou alternar (grátis). */
 function unlockTalent(state,def,defs,displayName){
+  if(!talentStateIsLive(state)){
+    toast("✦ Atualizei a tela — toque de novo para liberar.");
+    if(window.CardDetail)CardDetail.refreshIfOpen();
+    return false;
+  }
   var st=talentStatus(state,def,defs);
   if(st.state==="active"){toast("Este talento já está ativo.");return false;}
   if(st.state==="locked"){toast(st.reason);return false;}
@@ -1131,7 +1151,24 @@ function unlockTalent(state,def,defs,displayName){
   ensureCores();
   /* Já pago (restauração): não cobra de novo. */
   var alreadyPaid=state.talentPaid&&(state.talentPaid[def.row]|0)>0;
-  if(!alreadyPaid)META.cores[def.element||"normal"]-=def.cost;
+  if(!alreadyPaid){
+    /* Trava anti-clique-repetido/resgate: a mesma liberação não
+       cobra duas vezes em sequência, mesmo se um clique atrasado
+       cair num botão já redesenhado. */
+    var guardKey=(displayName||"")+"|"+def.row+"|"+def.side;
+    var nowMs=Date.now();
+    if(nowMs-(TALENT_UNLOCK_GUARD[guardKey]||0)<1500)return false;
+    /* Saldo conferido de novo no ato da cobrança: nunca cobra
+       mais que o custo nem deixa o saldo negativo. */
+    var el=def.element||"normal";
+    if(coreCount(el)<def.cost){
+      toast("Faltam "+(def.cost-coreCount(el))+" "+coreName(el)+
+        " (você tem "+coreCount(el)+")");
+      return false;
+    }
+    TALENT_UNLOCK_GUARD[guardKey]=nowMs;
+    META.cores[el]=Math.max(0,coreCount(el)-def.cost);
+  }
   state.talents[def.row]=def.side;
   /* Registra o pago: reset devolve exatamente este valor. */
   if(!state.talentPaid||typeof state.talentPaid!=="object"||
@@ -1153,6 +1190,12 @@ function talentSpent(state,defs){
   },0);
 }
 function resetTalents(state,defs,displayName){
+  /* Mesmo cuidado da liberação: resetar objeto descartado
+     devolvia núcleos sem limpar a fileira de verdade. */
+  if(!talentStateIsLive(state)){
+    if(window.CardDetail)CardDetail.refreshIfOpen();
+    return 0;
+  }
   var refund=talentSpent(state,defs);
   if(!refund&&!talentUnlockedCount(state))return 0;
   state.talents={};

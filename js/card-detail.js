@@ -152,6 +152,17 @@ var CardDetail={
   openSpecies:function(idx){this.kind="species";this.idx=idx;this.tab="card";this.resetArmed=false;this.selectedTalentId=null;this.show();},
   openHero:function(id){this.kind="hero";this.heroId=id;this.tab="card";this.resetArmed=false;this.selectedTalentId=null;this.selectedHeroSkill=0;this.show();},
   show:function(){$("cardDetailOverlay").classList.add("show");this.render();},
+  /* 2.55: sincronização/mescla importa o save e SUBSTITUI
+     META.cards/heroes por objetos novos. Se o detalhe estiver
+     aberto, redesenha na hora — senão os botões continuam ligados
+     ao objeto antigo descartado: liberar talento cobrava os
+     núcleos (globais) e liberava a fileira no objeto velho, a
+     tela voltava bloqueada e cada novo clique cobrava de novo
+     (Celebi do Jefferson: 54 → 0, 3× 18). */
+  refreshIfOpen:function(){
+    var ov=$("cardDetailOverlay");
+    if(ov&&ov.classList.contains("show"))this.render();
+  },
   close:function(){
     /* 2.50: fechar o detalhe grava o progresso na hora, sem
        depender do autosave de 3s. */
@@ -879,6 +890,13 @@ var CardDetail={
   },
   bind:function(d){
     var self=this;
+    /* 2.55: NUNCA agir sobre o `d` capturado no render. Entre o
+       render e o clique, uma sincronização pode importar o save
+       e trocar META.cards/heroes por objetos novos; agir no
+       objeto velho cobra recurso global sem gravar o efeito
+       (foi o Celebi: 54 núcleos → 0 sem liberar). Todo clique
+       relê o estado vivo na hora. */
+    var fresh=function(){return self.data();};
     var prev=$("detailPrev"), next=$("detailNext");
     if(prev)prev.addEventListener("click",function(){self.step(-1);});
     if(next)next.addEventListener("click",function(){self.step(1);});
@@ -892,6 +910,7 @@ var CardDetail={
     });
     var main=$("detailMainBtn");
     if(main)main.addEventListener("click",function(){
+      var d=fresh();
       if(self.kind==="species"){
         if(!d.state.unlocked){self.close();showTab(SPECIES[self.idx]&&SPECIES[self.idx].eventOnly?"event":"chests");return;}
         toggleDeck(self.idx);
@@ -916,13 +935,14 @@ var CardDetail={
     var up=$("detailUpgradeBtn");
     if(up)up.addEventListener("click",function(){
       if(self.kind==="species")upgradeCard(self.idx);
-      else upgradeHero(d.hero.id);
+      else upgradeHero(fresh().hero.id);
       self.render();
     });
     var resetBtn=$("talentResetBtn");
     if(resetBtn)resetBtn.addEventListener("click",function(){
       if(!self.resetArmed){self.resetArmed=true;self.render();return;}
       self.resetArmed=false;
+      var d=fresh();
       if(resetTalents(d.state,d.defs,d.baseName)){
         renderMeta(); self.render();
         SaveManager.persistLocal();
@@ -936,6 +956,7 @@ var CardDetail={
         /* Fileira já liberada: tocar no outro lado alterna na hora,
            sem confirmar. Ativo/bloqueado só mostra a descrição;
            liberar fileira nova continua pelo botão do topo. */
+        var d=fresh();
         var def=d.defs.filter(function(x){return x.id===self.selectedTalentId;})[0];
         if(def&&talentStatus(d.state,def,d.defs).state==="switchable"&&
            unlockTalent(d.state,def,d.defs,d.baseName)){
@@ -947,6 +968,7 @@ var CardDetail={
     });
     $("cardDetailBody").querySelectorAll("[data-talent-step]").forEach(function(b){
       b.addEventListener("click",function(){
+        var d=fresh();
         if(!d.defs.length)return;
         var i=d.defs.findIndex(function(x){return x.id===self.selectedTalentId;});
         var dir=+b.getAttribute("data-talent-step")||1;
@@ -959,6 +981,7 @@ var CardDetail={
     });
     $("cardDetailBody").querySelectorAll("[data-equip]").forEach(function(b){
       b.addEventListener("click",function(){
+        var d=fresh();
         if(equipItem(d.hero.id,+b.getAttribute("data-equip"))){
           var it=equipmentByUid(+b.getAttribute("data-equip"));
           toast("🎒 Equipado em "+d.name+"!");
@@ -968,7 +991,7 @@ var CardDetail={
     });
     $("cardDetailBody").querySelectorAll("[data-unequip]").forEach(function(b){
       b.addEventListener("click",function(){
-        unequipItem(d.hero.id,b.getAttribute("data-unequip"));
+        unequipItem(fresh().hero.id,b.getAttribute("data-unequip"));
         renderMeta();self.render();SaveManager.persistLocal();
       });
     });
@@ -986,6 +1009,7 @@ var CardDetail={
     $("cardDetailBody").querySelectorAll("[data-hero-invest]").forEach(function(b){
       b.addEventListener("click",function(){
         var parts=b.getAttribute("data-hero-invest").split(":");
+        var d=fresh();
         var res=investHeroSkill(d.hero,d.state,parts[0],parts[1],+parts[2]||1);
         if(res.ok){
           sfx("coin"); renderMeta(); SaveManager.persistLocal();
@@ -997,17 +1021,27 @@ var CardDetail={
     if(heroResetBtn)heroResetBtn.addEventListener("click",function(){
       if(!self.resetArmed){self.resetArmed=true;self.render();return;}
       self.resetArmed=false;
-      var had=resetHeroSkills(d.state);
+      var had=resetHeroSkills(fresh().state);
       if(had>0)toast("↺ "+had+" pontos devolvidos");
       renderMeta(); SaveManager.persistLocal(); self.render();
     });
     var unlockBtn=$("talentUnlockBtn");
     if(unlockBtn)unlockBtn.addEventListener("click",function(){
+      /* Trava o botão no primeiro clique: clique repetido/resgate
+         no mesmo nó não pode cobrar de novo. */
+      if(unlockBtn.disabled)return;
+      unlockBtn.disabled=true;
+      var d=fresh();
       var def=d.defs.filter(function(x){return x.id===self.selectedTalentId;})[0];
       if(def&&unlockTalent(d.state,def,d.defs,d.baseName)){
         self.resetArmed=false;
         renderMeta(); self.render();
         SaveManager.persistLocal();
+      }else{
+        /* Não liberou (ex.: saldo mudou na sincronização):
+           redesenha com o estado vivo em vez de deixar o botão
+           travado ou cobrando de novo no clique seguinte. */
+        self.render();
       }
     });
   }

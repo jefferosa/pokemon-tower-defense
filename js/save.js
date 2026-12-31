@@ -277,6 +277,12 @@ function importSave(code){
       if(off.sold)META.shopSoldKeys.push(shopOfferKey(off));});
   if(window.ensureDailyShop)ensureDailyShop(); else genShop();
   if(window.applyShopSoldKeys)applyShopSoldKeys();
+  /* 2.55: importar troca META.cards/heroes por objetos novos.
+     Detalhe de carta aberto redesenha na hora, para nenhum botão
+     continuar ligado ao objeto antigo descartado (cobrar recurso
+     sem gravar o efeito — Celebi 54 → 0 sem liberar). */
+  if(window.CardDetail&&CardDetail.refreshIfOpen)
+    CardDetail.refreshIfOpen();
 }
 /* ================= AUTOSAVE LOCAL + PONTUAÇÃO DE PROGRESSO ================= */
 /* Decodifica um código de progresso sem aplicar (para comparar saves). */
@@ -364,6 +370,12 @@ function saveStateTime(state,fallback){
 }
 function mergeResource(a,b,ancestor,aNewer){
   a=Math.max(0,a|0); b=Math.max(0,b|0);
+  /* 2.55: saldos iguais dos dois lados = o mesmo gasto/ganho já
+     propagado, não dois gastos. Sem isso, mesclar o mesmo save
+     consigo mesmo (ou dois descendentes com o mesmo gasto)
+     descontava o delta de novo a cada mescla e drenava o saldo
+     (54 → 36 → 18 → 0). Mescla tem que ser idempotente. */
+  if(a===b)return a;
   /* Sem ancestral: recurso é do save mais novo (moeda já gasta
      num aparelho não ressuscita pelo saldo antigo do outro). */
   if(ancestor===undefined||ancestor===null)return aNewer?a:b;
@@ -405,7 +417,9 @@ function mergeCollectionEntry(base,other,ancestor){
      a cópia do nível mais alto (o save que já gastou); mesmo
      nível, o maior saldo. */
   var copies;
-  if(ancestor&&typeof ancestor==="object"){
+  if((base.copies|0)===(other.copies|0)){
+    copies=Math.max(0,base.copies|0);
+  }else if(ancestor&&typeof ancestor==="object"){
     copies=Math.max(0,(ancestor.copies|0)+
       ((base.copies|0)-(ancestor.copies|0))+
       ((other.copies|0)-(ancestor.copies|0)));
@@ -419,6 +433,7 @@ function mergeCollectionEntry(base,other,ancestor){
     copies:copies,
     talents:t.talents,talentPaid:t.talentPaid};
   var mergeCount=function(key){
+    if((base[key]|0)===(other[key]|0))return Math.max(0,base[key]|0);
     if(ancestor&&ancestor[key]!==undefined)
       return Math.max(0,(ancestor[key]|0)+
         ((base[key]|0)-(ancestor[key]|0))+
@@ -446,7 +461,9 @@ function mergeCollectionEntry(base,other,ancestor){
       Object.keys(pids).forEach(function(pid){
         var bv=(base.skills&&base.skills[sid]&&base.skills[sid][pid])|0;
         var ov=(other.skills&&other.skills[sid]&&other.skills[sid][pid])|0;
-        if(ancSkills){
+        if(bv===ov){
+          out.skills[sid][pid]=Math.max(0,bv);
+        }else if(ancSkills){
           var av=(ancSkills[sid]&&ancSkills[sid][pid])|0;
           out.skills[sid][pid]=Math.max(0,av+(bv-av)+(ov-av));
         }else{
@@ -483,6 +500,26 @@ function mergeSaveStates(a,b,opts){
       :progressScore(a)>=progressScore(b));
   var base=cloneSaveState(aNewer?a:b), other=aNewer?b:a;
   var anc=opts.ancestor||null;
+  /* 2.55: atalhos idempotentes. Mesmo conteúdo dos dois lados
+     (só revisão/hora diferem) devolve ele mesmo; um lado igual
+     ao ancestral devolve o outro lado inteiro. Sem isso, o
+     delta de recurso era aplicado de novo sobre o mesmo gasto
+     a cada mescla/sincronização, drenando moedas/núcleos. */
+  var samePayload=function(x,y){
+    if(!x||!y)return false;
+    var cx=cloneSaveState(x),cy=cloneSaveState(y);
+    cx.saveRev=0;cx.savedAt=0;cy.saveRev=0;cy.savedAt=0;
+    return JSON.stringify(cx)===JSON.stringify(cy);
+  };
+  var shortcut=null;
+  if(samePayload(a,b))shortcut=cloneSaveState(aNewer?a:b);
+  else if(anc&&samePayload(anc,a))shortcut=cloneSaveState(b);
+  else if(anc&&samePayload(anc,b))shortcut=cloneSaveState(a);
+  if(shortcut){
+    shortcut.saveRev=Math.max(a.saveRev|0,b.saveRev|0);
+    shortcut.savedAt=Math.max(aTime,bTime);
+    return shortcut;
+  }
   /* Recursos: delta dos dois lados com ancestral; sem ancestral,
      saldo do save mais novo (sem ressuscitar moeda gasta). */
   ["coins","gems","coreChoiceChests"].forEach(function(k){

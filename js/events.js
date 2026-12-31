@@ -69,25 +69,35 @@ function eventStarIdx(info){
   return pool[Math.abs(info.week)%pool.length];
 }
 /* Trilha: 12 estágios, 100 pontos cada (vitória 100, derrota
-   25 — molde da referência). Carta de evento no estágio 6 do
-   Festival (estreia) e no 12 dos outros formatos; fichas da
-   loja completam o caminho em qualquer semana. */
+   0 — derrota no evento não ganha nada, regra do Jefferson
+   30/12/2026). Carta de evento no estágio 6 do Festival
+   (estreia) e no 12 dos outros formatos.
+   Fichas ganháveis por evento: no máximo 100, o suficiente
+   para 1 lendário do evento na loja de fichas (o outro vem
+   da trilha): 5 por vitória até a 12ª (60) + 25 da trilha
+   (igual nos dois casos de carta) + 15 das missões = 100.
+   Fichas guardadas acumulam para os próximos eventos. */
 function eventTrackRewards(info){
   var gen=genesectSpeciesIdx();
   var cardStage=info.format.id==="festival"?6:12;
+  var festival=info.format.id==="festival";
   var rewards=[
-   {kind:"tokens",qty:10,label:"🎟️ 10 fichas"},
+   {kind:"tokens",qty:5,label:"🎟️ 5 fichas"},
    {kind:"coins",qty:3000,label:"🪙 3.000"},
-   {kind:"tokens",qty:15,label:"🎟️ 15 fichas"},
+   {kind:"tokens",qty:5,label:"🎟️ 5 fichas"},
    {kind:"forge",qty:40,label:"🔨 40 de forja"},
    {kind:"gems",qty:15,label:"💎 15"},
-   {kind:"tokens",qty:20,label:"🎟️ 20 fichas"},
+   {kind:"tokens",qty:5,label:"🎟️ 5 fichas"},
    {kind:"coreChoice",qty:1,label:"🎁 Baú de escolha de núcleo"},
    {kind:"coins",qty:8000,label:"🪙 8.000"},
-   {kind:"tokens",qty:25,label:"🎟️ 25 fichas"},
+   /* estágio 9 compensa o estágio da carta: trilha paga
+      25 fichas tanto no Festival (carta no 6) quanto nos
+      outros formatos (carta no 12) */
+   {kind:"tokens",qty:festival?5:10,
+    label:"🎟️ "+(festival?5:10)+" fichas"},
    {kind:"gems",qty:30,label:"💎 30"},
    {kind:"forge",qty:100,label:"🔨 100 de forja"},
-   {kind:"tokens",qty:40,label:"🎟️ 40 fichas"}];
+   {kind:"tokens",qty:10,label:"🎟️ 10 fichas"}];
   rewards[cardStage-1]={kind:"eventCard",idx:gen,qty:1,
     label:"🤖 Genesect (carta de evento)"};
   return rewards;
@@ -118,14 +128,14 @@ function grantEventReward(rw){
   }
   return rw.label;
 }
-/* Missões do Festival (e da semana): progresso vem das
-   batalhas do evento; prêmio em fichas, uma vez por semana. */
+/* Missões da semana: só vitórias contam (derrota não ganha
+   nada); prêmio em fichas, uma vez por semana, 15 no total. */
 var EVENT_MISSIONS=[
- {id:"play1",label:"Jogar 1 batalha do evento",need:1,stat:"plays",tokens:5},
- {id:"win1",label:"Vencer 1 batalha do evento",need:1,stat:"wins",tokens:10},
- {id:"play3",label:"Jogar 3 batalhas do evento",need:3,stat:"plays",tokens:10},
- {id:"win3",label:"Vencer 3 batalhas do evento",need:3,stat:"wins",tokens:20},
- {id:"win6",label:"Vencer 6 batalhas do evento",need:6,stat:"wins",tokens:30}
+ {id:"win1",label:"Vencer 1 batalha do evento",need:1,stat:"wins",tokens:3},
+ {id:"win3",label:"Vencer 3 batalhas do evento",need:3,stat:"wins",tokens:3},
+ {id:"win6",label:"Vencer 6 batalhas do evento",need:6,stat:"wins",tokens:3},
+ {id:"win9",label:"Vencer 9 batalhas do evento",need:9,stat:"wins",tokens:3},
+ {id:"win12",label:"Vencer 12 batalhas do evento",need:12,stat:"wins",tokens:3}
 ];
 function claimEventMission(id){
   var ev=ensureEvents();
@@ -200,14 +210,20 @@ function startEventBattle(deckChoice){
 }
 function onEventBattleEnd(won){
   var ev=ensureEvents(),info=eventWeekInfo();
-  var points=won?100:25;
-  if(info.format.id==="star"&&won)points=200;
-  var tokens=won?12:4;
-  ev.points+=points;ev.tokens+=tokens;
-  if(won)ev.wins++;
-  trackMission("battlePlayed",1);
-  if(won)trackMission("battleWon",1);
-  addPassXp(won?15:6);
+  /* Derrota no evento não ganha nada: sem pontos, fichas,
+     missão ou XP do passe. Vitória: 100 pontos (200 na
+     Estrela) e 5 fichas só até a 12ª vitória — depois da
+     trilha completa, para de ganhar ficha. */
+  var points=0,tokens=0;
+  if(won){
+    points=info.format.id==="star"?200:100;
+    tokens=ev.wins<12?5:0;
+    ev.wins++;
+    trackMission("battlePlayed",1);
+    trackMission("battleWon",1);
+    addPassXp(15);
+  }
+  ev.points=Math.min(1200,ev.points+points);ev.tokens+=tokens;
   return {points:points,tokens:tokens,totalPoints:ev.points,
     totalTokens:ev.tokens,format:info.format};
 }
@@ -249,7 +265,7 @@ function renderEvent(){
     html+='<div class="event-play"><div><b>'+(f.id==="star"
       ?"⭐ Estrela: "+SPECIES[eventStarIdx(info)].names[0]
       :"Deck pré-montado: "+setupDeck.name)+'</b>'+
-      '<small>Vitória = 100 pontos · derrota = 25 · fichas não expiram</small></div>'+
+      '<small>Vitória = 100 pontos e 🎟️ 5 (até a 12ª vitória) · derrota não ganha nada · fichas acumulam p/ os próximos eventos</small></div>'+
       '<button type="button" class="btn green big" data-event-play="1">⚔️ Batalhar no evento</button></div>';
   }
   /* Trilha de recompensas */

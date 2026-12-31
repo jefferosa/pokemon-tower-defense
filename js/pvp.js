@@ -4228,7 +4228,7 @@ var PVP={
         "<span>🎟️ "+eventReward.totalTokens+"</span></div></div>";
       $("resultText").innerHTML=reasonTxt+" · ⏱ "+formatCountdown(G.time)+
         "<br><b>"+eventCfg.format.icon+" "+eventCfg.format.name+
-        "</b> — sem troféus; pontos e fichas na aba Evento.";
+        "</b> — sem troféus"+(won?"; pontos e fichas na aba Evento.":"; derrota no evento não ganha nada.");
     }else if(friendly){
       $("resultRewards").innerHTML='<div class="pvp-reward-scroll">'+
         "<h3>Recompensa</h3>"+

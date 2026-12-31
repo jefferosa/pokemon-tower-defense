@@ -5635,3 +5635,12 @@ body.battle-open .toast.show{transform:translateX(-50%) translateY(0)}
   body.drag-scrolling,body.drag-scrolling *{
     cursor:grabbing !important}
 }
+
+/* ===== 2.53: clique único em botão =====
+   Sem deslocar o botão debaixo do cursor/dedo ao passar por cima
+   (o translateX do hover fazia o soltar cair fora da borda e o
+   clique se perdia); destaque só na cor/borda. Sem flash cinza
+   de toque no celular. A lógica do clique único (limiar do
+   arrasto, supressão curta e resgate do toque) está no main.js. */
+.phase-btn:hover:not(:disabled){transform:none}
+button{-webkit-tap-highlight-color:transparent}

@@ -4588,3 +4588,47 @@ saldo/fileira, mescla consigo mesmo/repetida/com ancestral
 sem drenar (36), gasto+ganho somando certo (42) e saldo
 insuficiente sem cobrar nem liberar. Teste pendente dele:
 liberar talento no aparelho e conferir saldo/fileira.
+
+## 2.56 — Mini-chefe absorvido + APK mais leve
+
+Pedidos do Jefferson (31/12/2026, print de partida do evento
+com mini-chefes acumulados no tabuleiro do bot enquanto
+aguardava o oponente; e relato de que no navegador roda
+melhor que no APK, que estava ficando injogável):
+
+- **Mini-chefes absorvidos pelo chefe**: a absorção do chefe
+  do minuto (PvP/evento) excluía `miniboss` — o mini-chefe do
+  fluxo (a cada 16 monstros, desde 2:30) ficava em campo
+  durante o chefe/espera, acumulava e ainda segurava a
+  retomada. Agora ele entra na absorção igual aos monstros
+  comuns (campo e fila, +2% do HP base cada, mesmo teto de
+  60%), nos dois lados (jogador e bot); só o chefão não é
+  absorvido. Ajuda atualizada.
+- **APK otimizado sem perder qualidade/nitidez** (casca 1.1,
+  versionCode 2, `SHELL_VERSION` 2, conteúdo conhecido 157):
+  aceleração de hardware explícita (manifesto, janela e camada
+  da WebView), pré-rasterização fora da tela
+  (`setOffscreenPreRaster`), prioridade máxima do renderizador,
+  maior taxa de atualização da tela (90/120 Hz quando houver —
+  a casca ficava em 60 Hz), `largeHeap`, sem barras de rolagem
+  da WebView. Cache: atualizar não apaga mais o cache inteiro
+  (os arquivos já são versionados por `?v=`; apagar forçava
+  baixar sprites/sons de novo) e abrir o jogo não usa mais
+  carimbo `&t=` que furava o cache a cada abertura. Nenhuma
+  redução de resolução/DPR. APK novo assinado com a mesma
+  chave em `your_files/pokemon-tower-defense/`; instala por
+  cima do atual, progresso na conta intacto. Sem
+  `minShellVersion`: o APK antigo continua abrindo (só segue
+  com o lag), para ninguém ficar travado sem link de download.
+
+Atualização obrigatória 2.56, contentVersion 157
+(35× ?v=157), com APK novo e sem SQL novo. Verificação:
+sintaxe de todos os JS; simulação com o `pvp-bosses.js` real
+— 8 checagens verdes (2 comuns + 2 mini-chefes em campo e
+1 comum + 1 mini na fila = 6 absorvidos, +12.000 HP sobre
+base 100.000; chefão e morto fora; remoção deixa só o
+chefão; os 2 pontos de absorção jogador/bot atualizados);
+APK reconstruído e assinatura verificada (v2/v3, pacote
+`br.jefferosa.pokemontowerdefense`, versionCode 2/1.1).
+Teste pendente dele: instalar o APK 1.1 por cima e jogar —
+conferir lag/nitidez e mini-chefe sumindo na absorção.

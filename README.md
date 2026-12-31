@@ -4712,3 +4712,38 @@ cima (mesma chave, progresso na conta intacto).
 
 Atualização obrigatória 2.58, contentVersion 159
 (35× ?v=159), com APK novo e sem SQL novo.
+
+## 2.59 — Cartas visíveis + troca de abas leve
+
+Print dele em 31/12/2026: na tela Cartas a grade ficava
+cortada numa faixa atrás das sub-abas (só a fileira de nomes
+Mewtwo/Giratina/Genesect/Charizard Lendário), porque o topo
+(deck, bônus semanal, contador, filtros, sinergias) ocupa
+quase toda a altura do celular e a grade rolava numa caixinha
+de ~90px. Correção no molde da Campanha (2.27): em Cartas
+quem rola é a tela inteira (`.menu-scroll.collection-scroll`,
+classe ligada no `showTab`, rolagem volta ao topo ao abrir);
+aba/painel/grade com altura do conteúdo e overflow visível,
+toque, rodinha e clicar-e-arrastar alcançam todas as cartas,
+filtros mantêm a rolagem lateral e o padding inferior segue
+reservando sub-abas + navegação. Vale Unidades e Herói.
+
+Ele também relatou demora ao trocar de abas. Alívios sem
+perder qualidade/nitidez: brilho lendário animado
+(box-shadow) parado nas grades (13 cartas repintando a cada
+quadro; detalhe/revelação seguem animados), sem drop-shadow
+nos sprites das grades, `content-visibility:auto` nas grades
+grandes (Cartas/Heróis/Loja/Baús/Itens), grade montada em
+`DocumentFragment` (um append só), imagens das cartas
+`loading=lazy`/`decoding=async` e o trocador chibi não baixa
+mais a arte oficial remota de cada carta enquanto a folha
+local não chega (guarda o endereço e restaura no fallback se
+a folha falhar).
+
+Atualização obrigatória 2.59, contentVersion 160
+(35× ?v=160), sem APK novo e sem SQL novo. Verificação:
+sintaxe de todos os JS (`node --check`); alturas simuladas
+no tamanho do print (faixa antiga ~112px < 1 fileira de
+132px; grade de 46 cartas = 12 fileiras alcançáveis pela
+rolagem inteira). Teste pendente dele: abrir Cartas no
+celular, rolar até o fim da grade e trocar de abas.

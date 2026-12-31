@@ -1,1 +1,1 @@
-{"changelog":"Botão ativa com um clique/toque só: arrasto para rolar não engole mais clique curto e toque que só parava a rolagem agora clica.","contentVersion":154,"mandatory":true,"version":"2.53"}
+{"changelog":"Evento: derrota não ganha nada, ficha só até a 12ª vitória e no máximo 100 fichas por evento (1 lendário na loja de fichas; o outro vem da trilha). Fichas acumulam para os próximos eventos.","contentVersion":155,"mandatory":true,"version":"2.54"}

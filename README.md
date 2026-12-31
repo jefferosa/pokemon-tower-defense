@@ -4462,3 +4462,47 @@ fusão nos dois sentidos e com outra carta, Transformar
 preservado e talento de copiar inferior. Teste pendente
 dele: montar o deck com Mime Jr. + Mew e fundir um sobre o
 outro no aparelho.
+
+## 2.53 — Botão ativa com um clique só
+
+Bug relatado por Jefferson (30/12/2026): "Estou tendo que clicar
+duas vezes ou mais nos botões para funcionar" (PC e celular).
+
+Causas encontradas e corrigidas:
+
+- **Limiar do arrasto-para-rolar curto demais (6px)**: clique
+  normal com leve movimento da mão virava "arrasto", rolava um
+  tiquinho e o clique era engolido. Agora o limiar é **12px**
+  (16px quando o apertar começa em botão).
+- **Janela de supressão de 350ms** após arrastar podia comer o
+  clique seguinte de verdade. Agora a supressão dura 150ms e só
+  vale para o clique que nasce ao soltar aquele arrasto: qualquer
+  novo apertar limpa a supressão.
+- **Inércia da rolagem**: a rodinha agora também para a inércia
+  do arrasto, para o conteúdo não andar debaixo do cursor.
+- **Toque que só parava a rolagem** (inércia no celular) ou
+  soltar a poucos px da borda (botão mexe no `:active`) não
+  gerava clique. Rede de segurança no `main.js`: apertar e
+  soltar no mesmo botão, rápido e sem arrastar de verdade, ativa
+  **uma vez** — se o clique nativo não vier logo após o soltar,
+  ele é disparado; se vier atrasado depois do resgate (sem novo
+  apertar no meio), é engolido para não ativar duas vezes.
+  Arrasto de verdade e `pointercancel` (navegador assumiu a
+  rolagem) não ativam nada.
+- Cartão de fase não desloca mais no hover (o `translateX`
+  fazia o soltar cair fora da borda); sem flash de toque.
+
+Rolagem mantida: toque nativo, rodinha do mouse e clicar-e-
+arrastar no PC continuam iguais, só sem engolir clique curto.
+
+Atualização obrigatória 2.53, contentVersion 154
+(35× ?v=154), sem APK novo nem SQL novo. Verificação: sintaxe
+de todos os JS; simulação com o `main.js` real em DOM falso —
+15 checagens verdes: clique curto com movimento de 8px ativa
+1x sem rolar, arrasto rola e o clique do soltar é engolido sem
+resgate, clique seguinte imediato passa, toque sem clique
+nativo é resgatado 1x, clique nativo atrasado é engolido,
+segundo toque de verdade ativa, `pointercancel`/soltar longe/
+botão desabilitado não ativam, soltar a 5px da borda resgata.
+Teste pendente dele: clicar/tocar nos botões no PC e no celular
+e conferir que ativa de primeira, rolando as telas em seguida.

@@ -205,7 +205,7 @@ function pvpSpawnSpecs(index,seed,arenaN,timeline){
   /* Mini-chefe misturado no fluxo (2.03) a partir de 2:30: um a
      cada 16 monstros (~a cada 10s, como antes), idêntico dos
      dois lados pelo índice; não conta como o chefe do minuto
-     e não entra na absorção dele. */
+     e é absorvido pelo chefe do minuto igual aos comuns (2.56). */
   if(timeline>=150&&index%16===0&&typeof coopMinibossSpec==="function"){
     var mini=coopMinibossSpec(index,ENEMY_HP_MUL.miniboss,baseHp,1.15,pvpManaProgress(timeline));
     mini.hp*=0.9+rng()*0.2;
@@ -1028,7 +1028,7 @@ BotSim.prototype.spawnBoss=function(n,seed){
   var absorption=pvpBossAbsorption(this.enemies,this.spawnQueue,
     pvpBossBaseHp(n,this.arena,this.timeline));
   this.enemies.forEach(function(e){
-    if(e.kind!=="boss"&&e.kind!=="miniboss")e.dead=true;
+    if(e.kind!=="boss")e.dead=true; /* mini-chefe absorvido (2.56) */
   });
   this.enemies=this.enemies.filter(function(e){return !e.dead;});
   this.spawnQueue=[];
@@ -3565,7 +3565,7 @@ var PVP={
     var absorption=pvpBossAbsorption(G.enemies,G.spawnQueue,
       pvpBossBaseHp(n,this.matchArena,this.timeline));
     G.enemies.forEach(function(e){
-      if(e.kind!=="boss"&&e.kind!=="miniboss")e.dead=true;
+      if(e.kind!=="boss")e.dead=true; /* mini-chefe absorvido (2.56) */
     });
     G.enemies=G.enemies.filter(function(e){return !e.dead;});
     G.spawnQueue=[];

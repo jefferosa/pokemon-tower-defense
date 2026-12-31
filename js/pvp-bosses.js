@@ -5,7 +5,8 @@
    chefes escalam sem teto até isso acontecer.
 
    ABSORÇÃO: ao nascer, o chefe absorve TODOS os monstros do
-   tabuleiro (em campo e na fila de nascimento), que viram HP extra
+   tabuleiro — mini-chefes do fluxo incluídos (2.56) — em campo
+   e na fila de nascimento, que viram HP extra
    dele. HP base é IDÊNTICO dos dois lados (mesmo chefe da
    sequência, mesma arena única da partida); o extra vem só da
    QUANTIDADE absorvida — menos monstros, chefe com menos HP;
@@ -75,11 +76,12 @@ function pvpBossFor(seed,n){
   return PVP_BOSSES[idx];
 }
 /* Monstros vivos que contam para o HP do chefe: em campo, sem
-   contar chefes (para um chefe não inflar o próximo). */
+   contar o chefão (para um chefe não inflar o próximo). O
+   mini-chefe do fluxo conta e é absorvido (2.56, pedido dele). */
 function countAliveMonsters(enemies){
   var total=0;
   (enemies||[]).forEach(function(e){
-    if(e&&!e.dead&&e.hp>0&&e.kind!=="boss"&&e.kind!=="miniboss")total++;
+    if(e&&!e.dead&&e.hp>0&&e.kind!=="boss")total++;
   });
   return total;
 }
@@ -96,10 +98,10 @@ var PVP_BOSS_ABSORB_CAP=0.60;
 function pvpBossAbsorption(enemies,queue,baseBossHp){
   var field=0,queued=0;
   (enemies||[]).forEach(function(e){
-    if(e&&!e.dead&&e.hp>0&&e.kind!=="boss"&&e.kind!=="miniboss")field++;
+    if(e&&!e.dead&&e.hp>0&&e.kind!=="boss")field++;
   });
   (queue||[]).forEach(function(spec){
-    if(spec&&spec.kind!=="boss"&&spec.kind!=="miniboss")queued++;
+    if(spec&&spec.kind!=="boss")queued++;
   });
   var count=field+queued;
   var raw=count*baseBossHp*PVP_BOSS_ABSORB_PER_MONSTER;

@@ -33,8 +33,16 @@ var Account = {
   profile: null, /* linha de public.profiles (username, display_name) */
   profileChecked: false,
   profilesUnavailable: false, /* tabela ainda não criada no Supabase */
+  recoveryMode: false, /* chegou pelo link de recuperação do e-mail */
 
   init: function(){
+    /* Link de recuperação: o Supabase volta com type=recovery no
+       endereço e uma sessão temporária — mostra a tela de nova
+       senha em vez de entrar direto no jogo. */
+    try{
+      this.recoveryMode = /(?:^|[#&?])type=recovery(?:&|$)/.test(
+        window.location.hash + window.location.search);
+    }catch(e){}
     this.bindUi();
     this.showAuthGate("checking");
     if(!window.supabase || !window.supabase.createClient){
@@ -53,14 +61,15 @@ var Account = {
       self.onSession(null);
       self.setStatus("Não consegui verificar sua sessão. Tente entrar de novo.");
     });
-    this.client.auth.onAuthStateChange(function(_event, session){
+    this.client.auth.onAuthStateChange(function(event, session){
       self.sessionChecked = true;
+      if(event === "PASSWORD_RECOVERY") self.recoveryMode = true;
       self.onSession(session);
     });
   },
 
   /* ---------- portão de login ---------- */
-  /* state: "checking" | "signin" | "signup" | "game" */
+  /* state: "checking" | "signin" | "signup" | "forgot" | "reset" | "game" */
   showAuthGate: function(state){
     var auth = $("authScreen"), game = $("gameWrap");
     if(state === "game"){
@@ -80,6 +89,8 @@ var Account = {
     $("authChecking").classList.toggle("hidden", state !== "checking");
     $("signInForm").classList.toggle("hidden", state !== "signin");
     $("signUpForm").classList.toggle("hidden", state !== "signup");
+    $("forgotForm").classList.toggle("hidden", state !== "forgot");
+    $("resetForm").classList.toggle("hidden", state !== "reset");
   },
 
   /* ---------- sessão ---------- */
@@ -88,6 +99,13 @@ var Account = {
     var changed = (user && user.id) !== (this.user && this.user.id);
     this.user = user;
     this.renderAccountBar();
+    if(user && this.recoveryMode){
+      /* Sessão do link de recuperação: só libera o jogo depois
+         de salvar a nova senha (resetPassword chama onSession
+         de novo com recoveryMode desligado). */
+      this.showAuthGate("reset");
+      return;
+    }
     if(user){
       this.showAuthGate("game");
       if(changed&&window.Friends)Friends.onSession();
@@ -607,6 +625,53 @@ var Account = {
       }, function(){ attempt(id); });
   },
 
+  /* ---------- recuperação de senha ---------- */
+  requestPasswordReset: function(email){
+    var self = this;
+    if(!this.client){ this.setStatus("Sem conexão com o servidor de contas. Recarregue a página."); return; }
+    var clean = String(email || "").trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)){
+      this.setStatus("Digite o e-mail da sua conta para receber o link.");
+      return;
+    }
+    this.setStatus("Enviando o link de recuperação…");
+    this.client.auth.resetPasswordForEmail(clean, {
+      redirectTo: window.location.origin + window.location.pathname
+    }).then(function(res){
+      if(res.error && /rate limit|too many/i.test(res.error.message || "")){
+        self.setStatus("Muitos pedidos seguidos — espere um pouco e tente de novo.");
+        return;
+      }
+      /* Resposta igual exista a conta ou não, para não revelar
+         quais e-mails têm conta. */
+      self.setStatus("Se houver uma conta com esse e-mail, enviamos um link para criar uma nova senha. Confira também a caixa de spam.");
+    }, function(){
+      self.setStatus("Não consegui enviar agora. Confira sua internet e tente de novo.");
+    });
+  },
+
+  resetPassword: function(password){
+    var self = this;
+    if(!this.client){ this.setStatus("Sem conexão com o servidor de contas. Recarregue a página."); return; }
+    this.setStatus("Salvando sua nova senha…");
+    this.client.auth.updateUser({password: password}).then(function(res){
+      if(res.error){ self.setStatus(self.friendlyError(res.error)); return; }
+      self.recoveryMode = false;
+      try{
+        window.history.replaceState(null, "",
+          window.location.pathname + window.location.search);
+      }catch(e){}
+      toast("🔐 Senha atualizada! Bem-vindo de volta, treinador!");
+      /* Força a entrada completa (perfil + progresso da conta). */
+      self.user = null;
+      self.client.auth.getSession().then(function(sres){
+        self.onSession(sres && sres.data ? sres.data.session : null);
+      });
+    }, function(){
+      self.setStatus("Não consegui salvar agora. Confira sua internet e tente de novo.");
+    });
+  },
+
   /* Guardado para reativar depois. */
   signInWithGoogle: function(){
     var self = this;
@@ -728,6 +793,36 @@ var Account = {
       if(username) $("signInEmail").value = username;
       self.showAuthGate("signin");
       $("signInEmail").focus();
+    });
+
+    $("showForgotBtn").addEventListener("click", function(){
+      self.setStatus("");
+      var id = $("signInEmail").value.trim();
+      if(id.indexOf("@") >= 0) $("forgotEmail").value = id;
+      self.showAuthGate("forgot");
+      $("forgotEmail").focus();
+    });
+    $("forgotBackBtn").addEventListener("click", function(){
+      self.setStatus("");
+      self.showAuthGate("signin");
+      $("signInEmail").focus();
+    });
+    $("forgotForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      self.requestPasswordReset($("forgotEmail").value);
+    });
+    $("resetForm").addEventListener("submit", function(ev){
+      ev.preventDefault();
+      var password = $("resetPassword").value;
+      if(password.length < 6){
+        self.setStatus("A senha precisa ter pelo menos 6 caracteres.");
+        return;
+      }
+      if(password !== $("resetPassword2").value){
+        self.setStatus("As senhas não conferem — digite a mesma senha nos dois campos.");
+        return;
+      }
+      self.resetPassword(password);
     });
 
     $("signInForm").addEventListener("submit", function(ev){

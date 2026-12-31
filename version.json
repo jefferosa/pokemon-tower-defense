@@ -1,1 +1,1 @@
-{"changelog": "Recuperação de senha na tela de login: link por e-mail para criar uma nova senha.", "contentVersion": 161, "mandatory": true, "version": "2.60"}
+{"changelog": "Correção da recuperação de senha: o link do e-mail abre a tela de criar nova senha.", "contentVersion": 162, "mandatory": true, "version": "2.61"}

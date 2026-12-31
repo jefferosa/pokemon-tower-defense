@@ -4506,3 +4506,37 @@ segundo toque de verdade ativa, `pointercancel`/soltar longe/
 botão desabilitado não ativam, soltar a 5px da borda resgata.
 Teste pendente dele: clicar/tocar nos botões no PC e no celular
 e conferir que ativa de primeira, rolando as telas em seguida.
+
+## 2.54 — Evento: derrota sem prêmio e teto de fichas
+
+Regras do Jefferson (30/12/2026) para o evento semanal:
+
+- **Derrota no evento não ganha nada**: sem pontos, fichas,
+  missão ou XP do passe (antes: 25 pontos e 4 fichas). As
+  missões da semana agora contam só vitórias (1/3/6/9/12).
+- **Ficha só até a 12ª vitória**: vitória paga 100 pontos
+  (200 na Estrela da Semana) e 🎟️ 5 fichas nas 12 primeiras
+  vitórias; da 13ª em diante, 0 ficha. Pontos travam em
+  1.200 (trilha completa).
+- **No máximo 100 fichas ganháveis por evento**, o
+  suficiente para 1 lendário do evento na loja de fichas
+  (Genesect por 100); o outro vem como recompensa da
+  trilha (estágio 6 do Festival, estágio 12 dos outros):
+  60 das vitórias (12×5) + 25 da trilha (igual nos dois
+  casos de carta; o estágio 9 compensa) + 15 das missões
+  (5×3) = 100. Sem farm infinito.
+- **Fichas acumulam para os próximos eventos** (não
+  expiram na virada da semana), confirmado por ele.
+- Textos atualizados: aba Evento, ajuda e tela de derrota
+  do evento ("derrota no evento não ganha nada").
+
+Atualização obrigatória 2.54, contentVersion 155
+(35× ?v=155), sem APK novo nem SQL novo. Verificação:
+sintaxe de todos os JS; simulação com o `events.js` real —
+38 checagens verdes: derrota zerada (pontos/fichas/missão/
+passe), vitórias 1–12 pagando 5 fichas cada, trilha +
+missões fechando exatamente 100 fichas novas, 13ª/14ª
+vitória sem ficha, trilha pagando 25 nos 4 formatos com
+1 carta de evento, e fichas guardadas persistindo na
+virada da semana. Teste pendente dele: perder e vencer no
+evento e conferir os prêmios no aparelho.

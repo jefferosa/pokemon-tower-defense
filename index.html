@@ -9,7 +9,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=161">
+<script>
+/* Captura o retorno do link de recuperação ANTES de qualquer
+   biblioteca consumir o hash da URL (2.61): guarda os parâmetros
+   em memória e uma marca sem tokens na aba, que sobrevive à
+   recarga da atualização obrigatória. */
+(function(){
+  try{
+    var raw=(window.location.hash||"")+" "+(window.location.search||"");
+    window.__authReturn={hash:window.location.hash||"",search:window.location.search||""};
+    if(/(?:^|[#&?])type=recovery(?:&|$)/.test(raw)||
+       /(?:^|[#&?])access_token=/.test(raw)){
+      sessionStorage.setItem("ptd-recovery-pending","1");
+    }
+  }catch(e){}
+})();
+</script>
+<link rel="stylesheet" href="css/styles.css?v=162">
 </head>
 <body>
 
@@ -60,6 +76,9 @@
       <label for="resetPassword2">Confirmar nova senha</label>
       <input class="account-input" id="resetPassword2" type="password" autocomplete="new-password" placeholder="Repita a nova senha" required>
       <button class="btn green" id="resetSubmitBtn" type="submit">Salvar nova senha e jogar</button>
+      <p class="auth-switch">O link não funcionou?
+        <button type="button" class="auth-link" id="resetBackBtn">Pedir um link novo</button>
+      </p>
     </form>
 
     <!-- Formulário: criar conta -->
@@ -570,41 +589,41 @@
 
 <div class="toast" id="toast"></div>
 
-<script>window.GAME_CONTENT_VERSION=161;</script>
+<script>window.GAME_CONTENT_VERSION=162;</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=161"></script>
-<script src="js/data.js?v=161"></script>
-<script src="js/utils.js?v=161"></script>
-<script src="js/state.js?v=161"></script>
-<script src="js/settings.js?v=161"></script>
-<script src="js/music.js?v=161"></script>
-<script src="js/sfx.js?v=161"></script>
-<script src="js/arenas.js?v=161"></script>
-<script src="js/talents.js?v=161"></script>
-<script src="js/hero-skills.js?v=161"></script>
-<script src="js/progression.js?v=161"></script>
-<script src="js/trophy-road.js?v=161"></script>
-<script src="js/career.js?v=161"></script>
-<script src="js/events.js?v=161"></script>
-<script src="js/menu.js?v=161"></script>
-<script src="js/home.js?v=161"></script>
-<script src="js/shop-chests.js?v=161"></script>
-<script src="js/card-detail.js?v=161"></script>
-<script src="js/phase-modal.js?v=161"></script>
-<script src="js/admin.js?v=161"></script>
-<script src="js/attack-fx.js?v=161"></script>
-<script src="js/battle.js?v=161"></script>
-<script src="js/coop-enemies.js?v=161"></script>
-<script src="js/pvp-bosses.js?v=161"></script>
-<script src="js/pvp.js?v=161"></script>
-<script src="js/coop.js?v=161"></script>
-<script src="js/friends.js?v=161"></script>
-<script src="js/anim-sprites.js?v=161"></script>
-<script src="js/render.js?v=161"></script>
-<script src="js/hud.js?v=161"></script>
-<script src="js/save.js?v=161"></script>
-<script src="js/auth.js?v=161"></script>
-<script src="js/main.js?v=161"></script>
-<script src="js/update-check.js?v=161"></script>
+<script src="js/config.js?v=162"></script>
+<script src="js/data.js?v=162"></script>
+<script src="js/utils.js?v=162"></script>
+<script src="js/state.js?v=162"></script>
+<script src="js/settings.js?v=162"></script>
+<script src="js/music.js?v=162"></script>
+<script src="js/sfx.js?v=162"></script>
+<script src="js/arenas.js?v=162"></script>
+<script src="js/talents.js?v=162"></script>
+<script src="js/hero-skills.js?v=162"></script>
+<script src="js/progression.js?v=162"></script>
+<script src="js/trophy-road.js?v=162"></script>
+<script src="js/career.js?v=162"></script>
+<script src="js/events.js?v=162"></script>
+<script src="js/menu.js?v=162"></script>
+<script src="js/home.js?v=162"></script>
+<script src="js/shop-chests.js?v=162"></script>
+<script src="js/card-detail.js?v=162"></script>
+<script src="js/phase-modal.js?v=162"></script>
+<script src="js/admin.js?v=162"></script>
+<script src="js/attack-fx.js?v=162"></script>
+<script src="js/battle.js?v=162"></script>
+<script src="js/coop-enemies.js?v=162"></script>
+<script src="js/pvp-bosses.js?v=162"></script>
+<script src="js/pvp.js?v=162"></script>
+<script src="js/coop.js?v=162"></script>
+<script src="js/friends.js?v=162"></script>
+<script src="js/anim-sprites.js?v=162"></script>
+<script src="js/render.js?v=162"></script>
+<script src="js/hud.js?v=162"></script>
+<script src="js/save.js?v=162"></script>
+<script src="js/auth.js?v=162"></script>
+<script src="js/main.js?v=162"></script>
+<script src="js/update-check.js?v=162"></script>
 </body>
 </html>

@@ -4783,3 +4783,31 @@ e usa o redirect pkroyale, resposta genérica, sessão de
 recuperação abre a tela de nova senha (não o jogo) e salvar
 atualiza a senha e entra. Teste pendente dele: pedir o link
 e redefinir a senha de verdade.
+
+## 2.61 — Link de recuperação abre a nova senha
+
+Bug relatado por ele em 31/12/2026: clicou no link de reset
+do e-mail e voltou para a tela de login, sem abrir "Criar nova
+senha". Correção: o retorno do e-mail é capturado num script
+no `<head>`, antes de qualquer biblioteca consumir o hash da
+URL, com uma marca sem tokens na aba que sobrevive à recarga
+da atualização obrigatória; a tela de nova senha abre antes de
+qualquer login e a sessão é montada manualmente
+(`setSession` com os tokens do hash ou
+`exchangeCodeForSession` com `?code=`), com o listener
+registrado antes da leitura de sessão e sem cair no login
+enquanto confirma o link. Link expirado/já usado (erro no
+hash ou sessão recusada) cai em "Recuperar senha" com aviso
+para pedir um link novo, em vez de login silencioso; a tela
+de nova senha ganhou "Pedir um link novo".
+
+Atualização obrigatória 2.61, contentVersion 162
+(35× ?v=162), sem APK novo e sem SQL novo. Verificação:
+sintaxe de todos os JS (`node --check`); simulação Node com
+`auth.js` real e cliente falso — hash de recuperação com
+corrida de sessão nula abre nova senha, só a marca da aba com
+sessão guardada abre nova senha, erro de link expirado e
+tokens inválidos caem em pedir link novo com aviso, `?code=`
+abre nova senha e visita normal sem sessão segue para o
+login. Teste pendente dele: pedir um link novo e redefinir a
+senha de verdade (o link anterior pode já ter sido usado).

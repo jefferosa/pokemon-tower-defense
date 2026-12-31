@@ -5500,16 +5500,23 @@ function useAbility(){
 function updateAbilityBtn(){
   if(!G)return;
   var btn=$("abilityBtn"), cd=G.hero.abilityCd, total=heroAbilityCdTotal();
-  var pct=cd<=0?100:Math.max(0,Math.min(100,(1-cd/total)*100));
-  btn.style.setProperty("--cdp",pct+"%");
-  if(cd<=0){
-    $("abilityOrbText").textContent="⭐";
-    btn.title=heroDisplay(G.hero.def).ability+" — pronta para usar (o herói só age ao ativar)";
-    btn.classList.add("ready"); btn.disabled=false;
-  }else{
-    $("abilityOrbText").textContent=Math.ceil(cd)+"s";
-    btn.title=heroDisplay(G.hero.def).ability+" — recarregando";
-    btn.classList.remove("ready"); btn.disabled=true;
+  /* Só escreve no DOM quando muda (2.57): o percentual com casas
+     decimais mudava a cada chamada e forçava recálculo de estilo
+     + repintura do gradiente cônico do orbe sem parar. */
+  var pct=cd<=0?100:Math.round(Math.max(0,Math.min(100,(1-cd/total)*100)));
+  if(btn._cdp!==pct){btn._cdp=pct;btn.style.setProperty("--cdp",pct+"%");}
+  var ready=cd<=0;
+  var txt=ready?"⭐":Math.ceil(cd)+"s";
+  if(btn._orbTxt!==txt){
+    btn._orbTxt=txt;
+    $("abilityOrbText").textContent=txt;
+    btn.title=heroDisplay(G.hero.def).ability+(ready
+      ?" — pronta para usar (o herói só age ao ativar)"
+      :" — recarregando");
+  }
+  if(btn._orbReady!==ready){
+    btn._orbReady=ready;
+    btn.classList.toggle("ready",ready); btn.disabled=!ready;
   }
 }
 

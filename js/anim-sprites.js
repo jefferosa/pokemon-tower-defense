@@ -226,6 +226,24 @@ function animGifSilhouette(entry,idx,color){
   entry.sil[key]=cv;entry.silN++;
   return cv;
 }
+/* Quadro animado com filtro de cor, assado uma vez por
+   quadro+filtro (2.57): aplicar ctx.filter a cada desenho era
+   uma passada de filtro por unidade/quadro no caminho reserva. */
+function animGifFilteredFrame(entry,idx,filter){
+  if(!filter)return entry.frames[idx];
+  entry.filt=entry.filt||{};entry.filtN=entry.filtN||0;
+  var key=idx+"|"+filter,hit=entry.filt[key];
+  if(hit)return hit;
+  var src=entry.frames[idx];if(!src)return null;
+  var cv=document.createElement("canvas");
+  cv.width=src.width;cv.height=src.height;
+  var cc=cv.getContext("2d");
+  if("filter" in cc)cc.filter=filter;
+  cc.drawImage(src,0,0);
+  if(entry.filtN>28){entry.filt={};entry.filtN=0;}
+  entry.filt[key]=cv;entry.filtN++;
+  return cv;
+}
 
 /* Símbolo da casa ocupada: forma do nível de fusão (círculo →
    folha → triângulo → losango → escudo → hexágono → heptágono
@@ -261,12 +279,13 @@ function drawUnitPlatform(c,cx,cy,cw,ch,rarity,stage,time,opts){
   if(typeof document==="undefined"){
     drawUnitPlatformFresh(c,cx,cy,cw,ch,rarity,stage,time,opts);return;
   }
+  var ss=(typeof spriteBakeScale==="function")?spriteBakeScale():2;
   var key=(opts.colorKey||"")+"|"+rarity+"|"+stage+"|"+Math.round(cw)+"x"+
     Math.round(ch)+"|"+Math.round((opts.scale||1)*100)+"|"+
-    (opts.noSeal?1:0);
+    (opts.noSeal?1:0)+"|"+ss;
   var hit=PLATFORM_CACHE[key];
   if(!hit){
-    var padX=26,padY=34,ss=2;
+    var padX=26,padY=34;
     var cv=document.createElement("canvas");
     cv.width=Math.ceil((cw+padX*2)*ss);
     cv.height=Math.ceil((ch+padY*2)*ss);
@@ -316,7 +335,8 @@ function drawUnitPlatformFresh(c,cx,cy,cw,ch,rarity,stage,time,opts){
   c.fillStyle="rgba(38,64,18,.38)";
   c.beginPath();c.ellipse(cx,py+ry+3,rx*0.94,7,0,0,6.29);c.fill();
   if(f.level>=7&&!opts.noSeal){ /* sombra assada no cache, 1x */
-    c.shadowColor="rgba(255,201,60,.95)";c.shadowBlur=14;
+    c.shadowColor="rgba(255,201,60,.95)";
+    c.shadowBlur=7*((typeof spriteBakeScale==="function")?spriteBakeScale():2);
   }
   /* espessura 3D embaixo */
   path(0,6,0);c.fillStyle=pal.edge;c.fill();
@@ -344,7 +364,9 @@ function drawUnitPlatformFresh(c,cx,cy,cw,ch,rarity,stage,time,opts){
   if(f.level>=7&&!opts.noSeal){
     /* Coroa do nível máximo no topo da forma, sem número. */
     c.font="23px Nunito,sans-serif";c.textAlign="center";
-    c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=4;c.shadowOffsetY=2;
+    c.shadowColor="rgba(0,0,0,.55)";
+    c.shadowBlur=2*((typeof spriteBakeScale==="function")?spriteBakeScale():2);
+    c.shadowOffsetY=2;
     c.fillText("👑",px,py-ry+13);
     c.shadowBlur=0;c.shadowOffsetY=0;
   }
@@ -447,10 +469,14 @@ function chibiSilhouette(key,canvas,color){
   var hit=SILHOUETTE_CACHE[ck];
   if(hit)return hit;
   if(typeof document==="undefined")return null;
+  /* silhueta é só contorno/flash: teto de 192px (o destino no
+     aparelho é ~110px) em vez do recorte inteiro de 256px */
+  var cap=Math.min(1,192/Math.max(canvas.width,canvas.height));
   var cv=document.createElement("canvas");
-  cv.width=canvas.width;cv.height=canvas.height;
+  cv.width=Math.max(2,Math.round(canvas.width*cap));
+  cv.height=Math.max(2,Math.round(canvas.height*cap));
   var cc=cv.getContext("2d");
-  cc.drawImage(canvas,0,0);
+  cc.drawImage(canvas,0,0,cv.width,cv.height);
   cc.globalCompositeOperation="source-in";
   cc.fillStyle=color;cc.fillRect(0,0,cv.width,cv.height);
   if(SILHOUETTE_N>220){SILHOUETTE_CACHE={};SILHOUETTE_N=0;}
@@ -466,19 +492,20 @@ function chibiSilhouette(key,canvas,color){
 var CHIBI_BAKED={},CHIBI_BAKED_N=0;
 function chibiBakedSprite(key,chibi,dw,dh,opts){
   var bucket=Math.max(24,Math.round(dw/16)*16);
-  var ck=key+"|"+bucket+"|"+(opts.filter||"")+"|"+(opts.glow||"");
+  var bs=(typeof spriteBakeScale==="function")?spriteBakeScale():2;
+  var ck=key+"|"+bucket+"|"+(opts.filter||"")+"|"+(opts.glow||"")+"|"+bs;
   var hit=CHIBI_BAKED[ck];
   if(hit)return hit;
   if(typeof document==="undefined")return null;
   var pad=opts.glow?22:6;
   var bw=bucket, bh=Math.max(8,Math.round(bucket*dh/dw));
   var cv=document.createElement("canvas");
-  cv.width=(bw+pad*2)*2; cv.height=(bh+pad*2)*2;
+  cv.width=Math.ceil((bw+pad*2)*bs); cv.height=Math.ceil((bh+pad*2)*bs);
   var c=cv.getContext("2d");
-  c.scale(2,2);c.translate(pad,pad);
+  c.scale(bs,bs);c.translate(pad,pad);
   c.fillStyle="rgba(30,50,16,.30)";
   c.beginPath();c.ellipse(bw/2,bh*0.94,bw*0.34,bh*0.085,0,0,6.29);c.fill();
-  if(opts.glow){c.shadowColor=opts.glow;c.shadowBlur=16;}
+  if(opts.glow){c.shadowColor=opts.glow;c.shadowBlur=8*bs;}
   if(opts.filter&&"filter" in c)c.filter=opts.filter;
   c.imageSmoothingEnabled=true;
   if("imageSmoothingQuality" in c)c.imageSmoothingQuality="high";
@@ -636,14 +663,21 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
         c.globalAlpha=baseA;
       }
     }
+    /* Brilho sem shadowBlur por quadro (2.57): halo da silhueta
+       na cor do brilho, um pouco maior, atrás do corpo. */
     if(opts.glow&&!reduced){
-      c.shadowColor=opts.glow;c.shadowBlur=16;
+      var haloA=animGifSilhouette(entry,idx,opts.glow);
+      if(haloA){
+        var baseH=c.globalAlpha;
+        c.globalAlpha=baseH*0.55;
+        c.imageSmoothingEnabled=false;
+        c.drawImage(haloA,-dw*1.14/2,dy-(dh*1.14-dh)/2,dw*1.14,dh*1.14);
+        c.globalAlpha=baseH;
+      }
     }
     c.imageSmoothingEnabled=false; /* pixel art nítida */
-    if(opts.filter&&"filter" in c)c.filter=opts.filter;
-    c.drawImage(frame,-dw/2,dy,dw,dh);
-    if("filter" in c)c.filter="none";
-    c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
+    c.drawImage(animGifFilteredFrame(entry,idx,opts.filter)||frame,
+      -dw/2,dy,dw,dh);
     if(flash>0.03){
       var whiteA=animGifSilhouette(entry,idx,"#ffffff");
       if(whiteA){
@@ -669,16 +703,18 @@ function drawFrontPokemon(c,x,y,w,dex,opts){
       c.globalAlpha=baseAlpha;
     }
   }
+  /* Brilho sem shadowBlur por quadro (2.57): halo da silhueta. */
   if(opts.glow&&!reduced){
-    c.shadowColor=opts.glow;c.shadowBlur=16;
+    var halo=silhouetteFor(dex,dw,opts.glow);
+    if(halo){
+      var baseH2=c.globalAlpha;
+      c.globalAlpha=baseH2*0.55;
+      c.drawImage(halo,-dw*1.14/2,-dh*1.14/2,dw*1.14,dh*1.14);
+      c.globalAlpha=baseH2;
+    }
   }
   if(sprite)c.drawImage(sprite,-dw/2,-dh/2,dw,dh);
-  else{
-    if(opts.filter&&"filter" in c)c.filter=opts.filter;
-    c.drawImage(im,-dw/2,-dh/2,dw,dh);
-    if("filter" in c)c.filter="none";
-  }
-  c.shadowColor="transparent";c.shadowBlur=0;c.shadowOffsetY=0;
+  else c.drawImage(im,-dw/2,-dh/2,dw,dh);
   if(flash>0.03){
     var white=silhouetteFor(dex,dw,"#ffffff");
     if(white){
@@ -871,20 +907,25 @@ function drawMapOranges(c,x,y,s){
     c.beginPath();c.arc(b[0]-4,b[1]-5,3,0,6.29);c.fill();});
   c.restore();
 }
-function boardBackground(geo,phase){
+function boardBackground(geo,phase,renderScale){
   var bg=(phase&&phase.bg)||["#9ede6b","#6fbf45"];
   var pathColor=(phase&&phase.path)||"#ecd29a";
   var theme=mapThemeOf(phase);
+  /* Fundo assado na resolução real do aparelho (2.57): era 2x
+     lógico (1496px de largura) reduzido a ~856px do aparelho a
+     cada quadro com suavização cara — o maior custo isolado do
+     desenho. Na escala exata da tela a cópia é 1:1, mesma
+     nitidez, ~1/3 dos pixels de origem. */
+  var rs=(typeof boardRasterScale==="function")
+    ?boardRasterScale(renderScale):2;
   var key=[geo.H,geo.BX,geo.BY,geo.CW,geo.CH,geo.partnerBY||0,geo.coop?1:0,geo.mirrored?1:0,
-    bg[0],bg[1],pathColor,theme].join("|");
+    bg[0],bg[1],pathColor,theme,rs].join("|");
   var hit=BOARD_BG_CACHE[key];
   if(hit)return hit;
   var cv=document.createElement("canvas");
-  /* Fundo pré-renderizado em 2x (2.37) — nítido em DPR 2 e um
-     drawImage por quadro, mesmo com a decoração nova. */
-  cv.width=1496;cv.height=(geo.H+28)*2;
+  cv.width=Math.ceil(748*rs);cv.height=Math.ceil((geo.H+28)*rs);
   var c=cv.getContext("2d");
-  c.scale(2,2);
+  c.scale(rs,rs);
   c.translate(14,14);
   /* chão do cenário: cor da fase com vinheta suave */
   var grad=c.createLinearGradient(0,0,0,geo.H);
@@ -1096,13 +1137,14 @@ function boardBackground(geo,phase){
    agora são 2 sprites (anel e estrelas giram via transform). */
 var PORTAL_SPRITES=null;
 function portalSprites(){
-  if(PORTAL_SPRITES)return PORTAL_SPRITES;
+  var bs=(typeof spriteBakeScale==="function")?spriteBakeScale():2;
+  if(PORTAL_SPRITES&&PORTAL_SPRITES.bs===bs)return PORTAL_SPRITES;
   if(typeof document==="undefined")return null;
   function make(draw){
     var cv=document.createElement("canvas");
-    cv.width=176;cv.height=208;
+    cv.width=Math.ceil(88*bs);cv.height=Math.ceil(104*bs);
     var c=cv.getContext("2d");
-    c.translate(88,104);c.scale(2,2);draw(c);
+    c.translate(cv.width/2,cv.height/2);c.scale(bs,bs);draw(c);
     return cv;
   }
   var base=make(function(c){
@@ -1146,7 +1188,7 @@ function portalSprites(){
       c.arc(Math.cos(a)*26,Math.sin(a)*36,2.2,0,6.29);c.fill();
     }
   });
-  PORTAL_SPRITES={base:base,ring:ring,stars:stars};
+  PORTAL_SPRITES={base:base,ring:ring,stars:stars,bs:bs};
   return PORTAL_SPRITES;
 }
 function drawPortalOn(c,x,y,time,flip){
@@ -1173,20 +1215,22 @@ function drawEmojiOn(c,txt,x,y,size){
     c.font=size+"px Nunito,sans-serif";c.textAlign="center";
     c.fillText(txt,x,y+size*0.36);return;
   }
-  var key=txt+"|"+size,hit=EMOJI_SPRITES[key];
+  var bs=(typeof spriteBakeScale==="function")?spriteBakeScale():2;
+  var key=txt+"|"+size+"|"+bs,hit=EMOJI_SPRITES[key];
   if(!hit){
     var pad=Math.ceil(size*0.35);
     var cv=document.createElement("canvas");
     /* largura estimada por grafema: emoji composto conta 1 */
     var units=Math.max(1,txt.replace(/[\uFE0F\u200D]/g,"").length);
-    cv.width=Math.ceil((size*units+pad*2)*2);
-    cv.height=Math.ceil((size+pad*2)*2);
+    var lw=size*units+pad*2, lh=size+pad*2;
+    cv.width=Math.ceil(lw*bs);
+    cv.height=Math.ceil(lh*bs);
     var cc=cv.getContext("2d");
-    cc.scale(2,2);
+    cc.scale(bs,bs);
     cc.font=size+"px Nunito,sans-serif";cc.textAlign="center";
-    cc.fillText(txt,cv.width/4,pad+size*0.82);
+    cc.fillText(txt,lw/2,pad+size*0.82);
     if(EMOJI_SPRITES_N>220){EMOJI_SPRITES={};EMOJI_SPRITES_N=0;}
-    hit=EMOJI_SPRITES[key]={cv:cv,w:cv.width/2,h:cv.height/2};
+    hit=EMOJI_SPRITES[key]={cv:cv,w:lw,h:lh};
     EMOJI_SPRITES_N++;
   }
   c.drawImage(hit.cv,x-hit.w/2,y-hit.h/2,hit.w,hit.h);
@@ -1207,9 +1251,9 @@ function drawMoltresCornersOn(c,geo,by,moltres,units){
     c.lineWidth=occupied?4:2.5;c.setLineDash([9,6]);
     roundRectOn(c,x+5,y+5,geo.CW-10,geo.CH-10,14);c.stroke();
     c.setLineDash([]);
-    c.font="17px Nunito,sans-serif";c.textAlign="center";
     c.globalAlpha=occupied?1:0.65;
-    c.fillText("🔥",x+geo.CW/2,y+24);
+    /* emoji em sprite em cache, não fillText por quadro (2.57) */
+    drawEmojiOn(c,"🔥",x+geo.CW/2,y+17,17);
     c.restore();
   });
 }
@@ -1274,29 +1318,54 @@ function pruneFuryFormAnim(boardKey,units){
     if(k.indexOf(prefix)===0&&!keep[k])delete FURY_FORM_ANIM[k];
   });
 }
+/* Asa de chama da Fúria assada uma vez (2.57): gradiente +
+   caminho vetorial eram refeitos 2x por quadro; agora é um
+   sprite espelhado/esticado na altura da chama. Caixa lógica
+   x[-6,38] y[-82,0] com a base na origem. */
+var FURY_WING_SPRITES={};
+function furyWingSprite(superior){
+  var bs=(typeof spriteBakeScale==="function")?spriteBakeScale():2;
+  var key=(superior?"sup":"fury")+"|"+bs;
+  var hit=FURY_WING_SPRITES[key];
+  if(hit)return hit;
+  if(typeof document==="undefined")return null;
+  var cv=document.createElement("canvas");
+  cv.width=Math.ceil(44*bs);cv.height=Math.ceil(82*bs);
+  var c=cv.getContext("2d");
+  c.scale(bs,bs);c.translate(6,80);
+  var g=c.createLinearGradient(0,0,26,-80);
+  if(superior){
+    g.addColorStop(0,"rgba(76,29,149,.9)");
+    g.addColorStop(0.6,"rgba(168,85,247,.9)");
+    g.addColorStop(1,"rgba(232,121,249,.95)");
+  }else{
+    g.addColorStop(0,"rgba(194,65,12,.85)");
+    g.addColorStop(0.6,"rgba(255,123,60,.85)");
+    g.addColorStop(1,"rgba(255,217,60,.9)");
+  }
+  c.fillStyle=g;c.beginPath();
+  c.moveTo(0,0);
+  c.quadraticCurveTo(34,-28,22,-80);
+  c.quadraticCurveTo(8,-44,-4,-58);
+  c.quadraticCurveTo(-2,-24,0,0);
+  c.fill();
+  FURY_WING_SPRITES[key]=cv;
+  return cv;
+}
 function drawFuryForm(c,ctr,u,time,amount){
   if(!amount||amount<=0.01)return;
   if(!u||u.species===undefined||!isFurySpecies(u.species))return;
+  var spr=furyWingSprite(!!u.superior);
+  if(!spr)return;
   c.save();c.globalAlpha=Math.min(1,amount)*0.9;
   [-1,1].forEach(function(side){
     var bx=ctr.x+side*30,by=ctr.y+26;
     var fh=(64+Math.sin(time*9+side*2)*7)*amount;
-    var g=c.createLinearGradient(bx,by,bx+side*26,by-fh);
-    if(u.superior){
-      g.addColorStop(0,"rgba(76,29,149,.9)");
-      g.addColorStop(0.6,"rgba(168,85,247,.9)");
-      g.addColorStop(1,"rgba(232,121,249,.95)");
-    }else{
-      g.addColorStop(0,"rgba(194,65,12,.85)");
-      g.addColorStop(0.6,"rgba(255,123,60,.85)");
-      g.addColorStop(1,"rgba(255,217,60,.9)");
-    }
-    c.fillStyle=g;c.beginPath();
-    c.moveTo(bx,by);
-    c.quadraticCurveTo(bx+side*34,by-fh*0.35,bx+side*22,by-fh);
-    c.quadraticCurveTo(bx+side*8,by-fh*0.55,bx-side*4,by-fh*0.72);
-    c.quadraticCurveTo(bx-side*2,by-fh*0.3,bx,by);
-    c.fill();
+    c.save();
+    c.translate(bx,by);
+    c.scale(side,fh/80);
+    c.drawImage(spr,-6,-80,44,82);
+    c.restore();
   });
   c.restore();
 }

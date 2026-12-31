@@ -7,8 +7,20 @@
    simulação dos dois lados não muda.
    No Cooperativo é UM mapa só: lote do parceiro em cima, lote do
    jogador embaixo, fluxos se encontrando no meio e portão único. */
-var canvas=$("arena"), ctx=canvas.getContext("2d");
-var oppCanvas=$("oppArena"), oppCtx=oppCanvas?oppCanvas.getContext("2d"):null;
+/* Canvas opaco (2.57): o tabuleiro cobre a área inteira a cada
+   quadro (fundo estático + margens), então o canal alfa só
+   custava uma mistura tela-cheia a mais na composição — no
+   WebView isso pesava. Sem alfa, o compositor copia direto. */
+var canvas=$("arena"), ctx=canvas.getContext("2d",{alpha:false});
+var oppCanvas=$("oppArena"),
+  oppCtx=oppCanvas?oppCanvas.getContext("2d",{alpha:false}):null;
+/* Escala de rasterização da camada estática/fundo: a escala
+   real lógico->aparelho, arredondada para cima (nunca abaixo da
+   tela = mesma nitidez), teto 2 como antes. */
+function boardRasterScale(scale){
+  if(!scale||!isFinite(scale))return 2;
+  return Math.max(0.5,Math.min(2,Math.ceil(scale*20)/20));
+}
 var OPP_GEO=arenaGeometry(440);
 /* Geometria do oponente espelhada na vertical (y' = H − y): caminho,
    portal, cristal, herói e casas viram de cabeça para baixo sem
@@ -198,7 +210,17 @@ function fitCanvas(cnv,c,logicalH,bg){
   if(ox+lw<bw)c.fillRect(ox+lw,oy,bw-ox-lw,lh);
   c.setTransform(scale,0,0,scale,view.offsetX,view.offsetY);
   c.imageSmoothingEnabled=true;
-  if("imageSmoothingQuality" in c)c.imageSmoothingQuality="high";
+  /* Suavização "medium" na cópia por quadro (2.57): "high"
+     reamostrava cada sprite com núcleo largo a cada quadro —
+     no WebView (sem a GPU do navegador) era custo puro, pois os
+     sprites já nascem assados na escala do aparelho com
+     qualidade alta uma única vez. DPR e resolução iguais. */
+  if("imageSmoothingQuality" in c)c.imageSmoothingQuality="medium";
+  /* Sprites assados no tamanho real da tela + folga p/ pop/
+     escala de ataque (attack-fx.js: spriteBakeScale). */
+  if(typeof BOARD_BAKE_SCALE!=="undefined")
+    BOARD_BAKE_SCALE=Math.max(1,Math.min(2,
+      Math.ceil(scale*10)/10+0.1));
   return view;
 }
 
@@ -239,12 +261,12 @@ function roundRect(x,y,w,h,r){roundRectOn(ctx,x,y,w,h,r);}
 var SPRITE_CACHE={}, SPRITE_CACHE_N=0;
 function spriteFor(dex,dw,filter){
   var bucket=Math.max(16,Math.round(dw/8)*8);
-  var key=dex+"|"+bucket+"|"+(filter?"f":"");
+  var scale=(typeof spriteBakeScale==="function")?spriteBakeScale():2;
+  var key=dex+"|"+bucket+"|"+(filter||"")+"|"+scale;
   var hit=SPRITE_CACHE[key];
   if(hit)return hit;
   var im=imgFor(dex);
   if(!im.complete||!im.naturalWidth)return null;
-  var scale=2; /* folga p/ DPR 2 sem borrar */
   var cv=document.createElement("canvas");
   cv.width=Math.max(2,Math.round(bucket*scale));
   cv.height=Math.max(2,Math.round(bucket*scale*im.naturalHeight/im.naturalWidth));
@@ -457,12 +479,14 @@ function drawAlignmentLinesOn(c,geo,by,lines,time){
    para não sumir atrás dos sprites, mas só nas bordas entre as
    casas, sem tampar os rostos. O raio treme de leve (8 quadros/s)
    e pulsa; a unidade em si continua imóvel parada. */
-var ENGINEER_NODE_SPRITE=null;
+var ENGINEER_NODE_SPRITE=null,ENGINEER_NODE_BS=0;
 function engineerNodeSprite(){
-  if(ENGINEER_NODE_SPRITE)return ENGINEER_NODE_SPRITE;
+  var bs=(typeof spriteBakeScale==="function")?spriteBakeScale():2;
+  if(ENGINEER_NODE_SPRITE&&ENGINEER_NODE_BS===bs)return ENGINEER_NODE_SPRITE;
   var cv=document.createElement("canvas");
-  cv.width=68;cv.height=68;
+  cv.width=Math.ceil(34*bs);cv.height=Math.ceil(34*bs);
   var c=cv.getContext("2d");
+  c.scale(bs/2,bs/2);
   var g=c.createRadialGradient(34,34,0,34,34,34);
   g.addColorStop(0,"rgba(254,240,138,.95)");
   g.addColorStop(0.45,"rgba(250,204,21,.55)");
@@ -470,7 +494,7 @@ function engineerNodeSprite(){
   c.fillStyle=g;c.beginPath();c.arc(34,34,34,0,6.29);c.fill();
   c.fillStyle="#fef08a";
   c.beginPath();c.arc(34,34,7,0,6.29);c.fill();
-  ENGINEER_NODE_SPRITE=cv;return cv;
+  ENGINEER_NODE_SPRITE=cv;ENGINEER_NODE_BS=bs;return cv;
 }
 function drawEngineerLinksOn(c,geo,view,time){
   var byCell={}, linked={};
@@ -733,12 +757,14 @@ function unitPlatformColorKey(u){
     "146-fury":String(u.dex));
 }
 /* Camada estática do tabuleiro (2.37): fundo + plataformas das
-   unidades e do herói pré-renderizados em 2x num canvas só,
-   refeito apenas quando a composição muda (invocar/fundir/
-   selecionar/forma). Por quadro vira UM drawImage em vez de
-   fundo + 16 plataformas com overdraw — mesma imagem final. */
+   unidades e do herói pré-renderizados num canvas só, refeito
+   apenas quando a composição muda (invocar/fundir/selecionar/
+   forma). Por quadro vira UM drawImage em vez de fundo + 16
+   plataformas com overdraw — mesma imagem final. Desde a 2.57
+   assada na escala real do aparelho (era 2x lógico reduzido a
+   cada quadro: 3,4 Mpx de origem p/ 1,1 Mpx de tela). */
 var BOARD_STATIC_CACHE={};
-function boardStaticLayer(geo,phase,view){
+function boardStaticLayer(geo,phase,view,renderScale){
   var h=2166136261;
   function mix(n){h^=(n|0);h=Math.imul(h,16777619);}
   function mixStr(str){str=String(str||"");
@@ -755,15 +781,16 @@ function boardStaticLayer(geo,phase,view){
   if(view.hero){mix(view.hero.dex||0);mix(view.hero.x);mix(view.hero.y);}
   if(view.partnerHero){mix(view.partnerHero.dex||0);
     mix(view.partnerHero.x);mix(view.partnerHero.y);}
-  var key=(view.boardId||"board")+"|"+(h>>>0);
+  var rs=boardRasterScale(renderScale);
+  var key=(view.boardId||"board")+"|"+(h>>>0)+"|"+rs;
   var hit=BOARD_STATIC_CACHE[key];
   if(hit)return hit;
   if(typeof document==="undefined")return null;
   var cv=document.createElement("canvas");
-  cv.width=1496;cv.height=(geo.H+28)*2;
+  cv.width=Math.ceil(748*rs);cv.height=Math.ceil((geo.H+28)*rs);
   var c=cv.getContext("2d");
-  c.scale(2,2);c.translate(14,14);
-  c.drawImage(boardBackground(geo,phase),-14,-14,748,geo.H+28);
+  c.scale(rs,rs);c.translate(14,14);
+  c.drawImage(boardBackground(geo,phase,renderScale),-14,-14,748,geo.H+28);
   (view.units||[]).forEach(function(u){
     var unitBY=u.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
     var ctr=cellCenterGeo({BX:geo.BX,BY:unitBY,CW:geo.CW,CH:geo.CH},u.c,u.r);
@@ -785,27 +812,29 @@ function boardStaticLayer(geo,phase,view){
   BOARD_STATIC_CACHE[key]=cv;
   return cv;
 }
-var FURY_GLOW_SPRITE=null;
+var FURY_GLOW_SPRITE=null,FURY_GLOW_BS=0;
 function furyGlowSprite(){
-  if(FURY_GLOW_SPRITE)return FURY_GLOW_SPRITE;
+  var bs=(typeof spriteBakeScale==="function")?spriteBakeScale():2;
+  if(FURY_GLOW_SPRITE&&FURY_GLOW_BS===bs)return FURY_GLOW_SPRITE;
   var cv=document.createElement("canvas");
-  cv.width=232;cv.height=200;
+  cv.width=Math.ceil(116*bs);cv.height=Math.ceil(100*bs);
   var c=cv.getContext("2d");
+  c.scale(bs/2,bs/2);
   var g=c.createRadialGradient(116,100,16,116,100,116);
   g.addColorStop(0,"rgba(255,150,40,.34)");
   g.addColorStop(0.65,"rgba(255,90,20,.16)");
   g.addColorStop(1,"rgba(255,90,20,0)");
   c.fillStyle=g;c.fillRect(0,0,232,200);
-  FURY_GLOW_SPRITE=cv;return cv;
+  FURY_GLOW_SPRITE=cv;FURY_GLOW_BS=bs;return cv;
 }
 var HP_BAR_POOL=[];
-function drawBoard(c,geo,view){
+function drawBoard(c,geo,view,renderScale){
   var phase=view.phase, time=view.time||0;
   c.save();
   if(view.shake>0)c.translate(rand(-view.shake,view.shake),rand(-view.shake,view.shake));
-  var staticLayer=boardStaticLayer(geo,phase,view);
+  var staticLayer=boardStaticLayer(geo,phase,view,renderScale);
   if(staticLayer)c.drawImage(staticLayer,-14,-14,748,geo.H+28);
-  else c.drawImage(boardBackground(geo,phase),-14,-14,748,geo.H+28);
+  else c.drawImage(boardBackground(geo,phase,renderScale),-14,-14,748,geo.H+28);
   /* Portais de nascimento: no Cooperativo, um em cima (parceiro,
      descendo) e um embaixo (jogador, subindo). */
   drawPortalOn(c,geo.portalX,geo.portalY,time,false);
@@ -1704,7 +1733,7 @@ function draw(){
     var pv=(window.COOP&&COOP.partnerView)?COOP.partnerView():null;
     units.forEach(function(u){u.owner="player";});
     var allUnits=units.concat(pv?pv.units:[]);
-    fitCanvas(canvas,ctx,coopGeo.H,phase.bg[1]);
+    var coopFit=fitCanvas(canvas,ctx,coopGeo.H,phase.bg[1]);
     drawBoard(ctx,coopGeo,{
       boardId:"coop",
       drag:dragView,
@@ -1740,10 +1769,10 @@ function draw(){
       particles:G.particles.concat(pv?pv.particles:[]),
       floats:G.floats,
       shake:G.shake,flash:G.flash,paused:G.paused,over:G.over
-    });
+    },coopFit?coopFit.scale:0);
     return;
   }
-  fitCanvas(canvas,ctx,ARENA_H,phase.bg[1]);
+  var fit=fitCanvas(canvas,ctx,ARENA_H,phase.bg[1]);
   drawBoard(ctx,arenaGeometry(ARENA_H),{
     boardId:"player",
     drag:dragView,
@@ -1766,7 +1795,7 @@ function draw(){
     },G.hero.x,G.hero.y),
     projectiles:G.projectiles,particles:G.particles,floats:G.floats,
     shake:G.shake,flash:G.flash,paused:G.paused,over:G.over
-  });
+  },fit?fit.scale:0);
 }
 /* Tabuleiro do oponente no PvP (bot simulado ou snapshot do
    Realtime), ESPELHADO na vertical: monstros dele nascem em cima
@@ -1783,6 +1812,8 @@ function drawOpponentBoard(){
     view=Object.assign({},view,{particles:[],floats:[],
       projectiles:(view.projectiles||[]).slice(-12)});
   }
-  fitCanvas(oppCanvas,oppCtx,OPP_GEO_MIRRORED.H,view.phase?view.phase.bg[1]:null);
-  drawBoard(oppCtx,OPP_GEO_MIRRORED,mirrorOppView(view));
+  var oppFit=fitCanvas(oppCanvas,oppCtx,OPP_GEO_MIRRORED.H,
+    view.phase?view.phase.bg[1]:null);
+  drawBoard(oppCtx,OPP_GEO_MIRRORED,mirrorOppView(view),
+    oppFit?oppFit.scale:0);
 }

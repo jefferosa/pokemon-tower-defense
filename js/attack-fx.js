@@ -27,6 +27,16 @@ var FX_MANUAL_LEVEL=0; /* só a escolha do jogador reduz visual */
 var FX_QUALITY_FLOOR=0; /* piso do nível adaptativo (cadência) */
 var FX_AUTO_FLOOR=0;
 var FX_QUALITY_LEVEL=0;
+/* Escala dos sprites assados (2.57): antes tudo era assado em 2x
+   lógico, mas no celular o tabuleiro desenha a ~1,14 px do
+   aparelho por unidade lógica — cada cópia reamostrava quase o
+   dobro de pixels de origem, quadro a quadro (no WebView, sem a
+   rasterização de GPU do navegador, isso travava). fitCanvas
+   (render.js) informa a escala real do aparelho + folga; o sprite
+   nasce nesse tamanho (nunca abaixo do que a tela mostra, então
+   a nitidez é a mesma) e a cópia vira quase 1:1. */
+var BOARD_BAKE_SCALE=2;
+function spriteBakeScale(){return BOARD_BAKE_SCALE;}
 function fxQualityLevel(){return FX_QUALITY_LEVEL;}
 function fxVisualLevel(){return FX_MANUAL_LEVEL;}
 function fxSetQualityLevel(n){
@@ -321,7 +331,8 @@ function fxBoltPath(c,x1,y1,x2,y2,seed){
    vetoriais por projétil/quadro nos dois tabuleiros. */
 var FX_PROJ_SPRITES={},FX_PROJ_SPRITES_N=0;
 function fxProjectileSprite(style,stage,phase,fury,harmony){
-  var key=style+"|"+stage+"|"+phase+"|"+(fury?1:0)+"|"+(harmony?1:0);
+  var bs=spriteBakeScale();
+  var key=style+"|"+stage+"|"+phase+"|"+(fury?1:0)+"|"+(harmony?1:0)+"|"+bs;
   var hit=FX_PROJ_SPRITES[key];
   if(hit)return hit;
   if(typeof document==="undefined")return null;
@@ -331,9 +342,9 @@ function fxProjectileSprite(style,stage,phase,fury,harmony){
   var W=wide?160:style==="melee"?112:88, H=wide?84:style==="melee"?112:88;
   var CX=wide?104:W/2, CY=H/2;
   var cv=document.createElement("canvas");
-  cv.width=W*2;cv.height=H*2;
+  cv.width=Math.ceil(W*bs);cv.height=Math.ceil(H*bs);
   var c=cv.getContext("2d");
-  c.scale(2,2);c.translate(CX,CY);
+  c.scale(bs,bs);c.translate(CX,CY);
   drawProjectileBodyFx(c,{x:0,y:0,ang:0,style:style,stage:stage,
     fury:fury,harmony:harmony,seed:phase*1.7,tx:60,ty:0},phase/3);
   hit={cv:cv,cx:CX,cy:CY,w:W,h:H};
@@ -584,14 +595,16 @@ function drawProjectileBodyFx(c,pr,time){
    até 168 caminhos vetoriais por quadro nos dois tabuleiros. */
 var FX_PARTICLE_SPRITES={},FX_PARTICLE_SPRITES_N=0;
 function fxParticleSprite(shape,color){
-  var key=shape+"|"+color,hit=FX_PARTICLE_SPRITES[key];
+  var bs=spriteBakeScale();
+  var key=shape+"|"+color+"|"+bs,hit=FX_PARTICLE_SPRITES[key];
   if(hit)return hit;
   if(typeof document==="undefined")return null;
-  var S=48,cv=document.createElement("canvas");
+  /* caixa de 48 lógicos assada na escala do aparelho (2.57) */
+  var S=Math.max(16,Math.round(48*bs/2)),cv=document.createElement("canvas");
   cv.width=S;cv.height=S;
   var c=cv.getContext("2d");
   c.translate(S/2,S/2);
-  var r=10; /* unidade: sprite desenhado com raio 10, escala no uso */
+  var r=10*S/48; /* unidade: sprite desenhado com raio 10, escala no uso */
   c.fillStyle=color;
   if(shape==="ember"){fxFlamePath(c,r*1.25,0);c.fill();}
   else if(shape==="leaf"){fxLeafPath(c,r*1.5);c.fill();}
@@ -600,7 +613,7 @@ function fxParticleSprite(shape,color){
   else if(shape==="drop"){
     c.beginPath();c.ellipse(0,0,r*1.25,r*0.75,0,0,6.29);c.fill();
   }else if(shape==="spark"){
-    c.strokeStyle=color;c.lineWidth=2.2;c.lineCap="round";
+    c.strokeStyle=color;c.lineWidth=2.2*S/48;c.lineCap="round";
     fxBoltPath(c,-r*1.7,0,r*1.7,0,1.3);c.stroke();
   }else if(shape==="rock"){
     c.beginPath();
@@ -619,11 +632,11 @@ function fxParticleSprite(shape,color){
     c.quadraticCurveTo(0,r*0.95,r*1.3,0);
     c.fill();
   }else if(shape==="ringbit"){
-    c.strokeStyle=color;c.lineWidth=2.2;
+    c.strokeStyle=color;c.lineWidth=2.2*S/48;
     c.beginPath();c.arc(0,0,r*1.15,0,6.29);c.stroke();
     c.beginPath();c.arc(0,0,r*0.45,0,6.29);c.fill();
   }else if(shape==="arc"){
-    c.strokeStyle=color;c.lineWidth=2.6;c.lineCap="round";
+    c.strokeStyle=color;c.lineWidth=2.6*S/48;c.lineCap="round";
     c.beginPath();c.arc(0,0,r*1.5,-0.9,0.9);c.stroke();
   }else if(shape==="gear"){
     /* engrenagem (atualização do Genesect, 2.48) */

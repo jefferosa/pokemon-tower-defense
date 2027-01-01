@@ -1944,7 +1944,7 @@ var COOP={
             rng:Math.random,float:addFloat,
             centerFn:function(c,r){
               return cellCenterGeo(coopPartnerGeometry(),c,r);},
-            projectiles:sim.fxProjectiles,
+            projectiles:sim.fxProjectiles,time:G.time,
             origin:cellCenterGeo(coopPartnerGeometry(),result.c,result.r)},
             consumed,result);
           if(plan&&plan.eggStage!==null)
@@ -1979,7 +1979,7 @@ var COOP={
           enemies:G.enemies,ownerSide:"player",
           tb:talentBonuses(debuffSpeciesIdx("aegislash")),
           rng:Math.random,float:addFloat,centerFn:cellCenter,
-          projectiles:G.projectiles,
+          projectiles:G.projectiles,time:G.time,
           origin:cellCenter(result.c,result.r)},consumed,result);
         if(plan&&plan.eggStage!==null)
           phoenixPlaceEgg(G.board,G.phoenix,fromC,fromR,plan.eggStage,
@@ -2913,7 +2913,7 @@ var COOP={
           dex:this.partner.heroDex||sim.hero.def.dex,aura:null,
           atk:attackAnimState(sim.hero,sim.time),
           pop:sim.hero.pop||0,abilityReady:sim.hero.abilityCd<=0},
-        projectiles:sim.fxProjectiles,particles:sim.fxParticles
+        projectiles:sim.fxProjectiles,time:G.time,particles:sim.fxParticles
       };
     }
     var st=this.oppState||{};
@@ -2929,7 +2929,7 @@ var COOP={
         alignSize:u.alignSize||0,alignH:u.alignH||0,alignV:!!u.alignV,
         harmony:!!u.harmony,fury:!!u.fury,superior:!!u.superior,
         furyNeighbors:u.furyNeighbors||0,talentRows:u.talentRows,
-        blessFx:!!u.blessFx,celebiFairy:!!u.celebiFairy,celebiGolden:!!u.celebiGolden,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empowered:!!u.empowered,infected:!!u.infected,powerOrbs:u.powerOrbs||0,equilibriumSphere:!!u.equilibriumSphere,increment:!!(st.mewtwo&&st.mewtwo.buffIn>0),zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,oracle:!!u.oracle,invoked:!!u.invoked,heroBubble:u.heroBubble||null,xatuIn:u.xatuIn||0,xatuDemote:u.xatuDemote||1,debuffStun:!!u.debuffStun,debuffCurse:!!u.debuffCurse,debuffCharm:!!u.debuffCharm,giratinaMarks:u.giratinaMarks||0,giratinaMarked:!!u.giratinaMarked,giratinaOrigin:!!u.giratinaOrigin,giratinaTwilight:!!u.giratinaTwilight,giratinaTotal:u.giratinaTotal||0,phoenixEgg:!!u.phoenixEgg,phoenixMega:u.phoenixMega||null,phoenixParticles:u.phoenixParticles||0,aegislashColor:u.aegislashColor||null,debuffBlue:!!u.debuffBlue,debuffBlueStacks:u.debuffBlueStacks||0,debuffRedWeak:u.debuffRedWeak||0,debuffRedPct:u.debuffRedPct||0,genesectParts:u.genesectParts||0,genesectBuff:!!u.genesectBuff,moltresSupreme:!!u.moltresSupreme,
+        blessFx:!!u.blessFx,celebiFairy:!!u.celebiFairy,celebiGolden:!!u.celebiGolden,mimeCopy:!!u.mimeCopy,chibiKey:u.chibiKey||null,engineerShield:u.engineerShield||0,engineerArea:!!u.engineerArea,engineerRate:!!u.engineerRate,iceSign:!!u.iceSign,iceKing:!!u.iceKing,lord:!!u.lord,empowered:!!u.empowered,infected:!!u.infected,powerOrbs:u.powerOrbs||0,equilibriumSphere:!!u.equilibriumSphere,increment:!!(st.mewtwo&&st.mewtwo.buffIn>0),zapdosCharges:u.zapdosCharges||0,zapdosMaxCharges:u.zapdosMaxCharges||fusionLevel(u.stage),zapdosCharged:!!u.zapdosCharged,zapdosExtra:!!u.zapdosExtra,oracle:!!u.oracle,invoked:!!u.invoked,heroBubble:u.heroBubble||null,xatuIn:u.xatuIn||0,xatuDemote:u.xatuDemote||1,debuffStun:!!u.debuffStun,debuffCurse:!!u.debuffCurse,debuffCharm:!!u.debuffCharm,giratinaMarks:u.giratinaMarks||0,giratinaMarked:!!u.giratinaMarked,giratinaOrigin:!!u.giratinaOrigin,giratinaTwilight:!!u.giratinaTwilight,giratinaTotal:u.giratinaTotal||0,phoenixEgg:!!u.phoenixEgg,phoenixMega:u.phoenixMega||null,phoenixParticles:u.phoenixParticles||0,aegislashColor:u.aegislashColor||null,debuffBlue:!!u.debuffBlue,debuffBlueStacks:u.debuffBlueStacks||0,debuffRedWeak:u.debuffRedWeak||0,debuffRedPct:u.debuffRedPct||0,aegislashAwakened:!!u.aegislashAwakened,ravenStacks:u.ravenStacks||0,genesectParts:u.genesectParts||0,genesectBuff:!!u.genesectBuff,moltresSupreme:!!u.moltresSupreme,
         atk:u.atkAgo!=null?attackAnimState({atkAt:nowT-u.atkAgo,
           atkDx:u.atkDx||0,atkDy:-(u.atkDy||0),atkKind:u.atkKind},nowT):null,
         fallback:SPECIES[u.species]?TYPES[SPECIES[u.species].type].icon:"❓"};

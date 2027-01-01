@@ -152,7 +152,7 @@ function placeUnit(c,r,speciesIdx,stage){
   initZubatUnit(u,G?G.time:0,META.cards[speciesIdx]?META.cards[speciesIdx].level:1);
   initMewtwoUnit(u,talentBonuses(speciesIdx));
   initXerneasUnit(u,talentBonuses(summonerSpeciesIdx()));
-  initGiratinaUnit(u);initPhoenixUnit(u);initAegislashUnit(u);initGenesectUnit(u);
+  initGiratinaUnit(u);initPhoenixUnit(u);initAegislashUnit(u,Math.random,null,talentBonuses(speciesIdx));initGenesectUnit(u);
   G.board[key(c,r)]=u;
   if(G.heroFx)heroFxOnSummonUnit(playerHeroSide(),u);
   return u;
@@ -3354,7 +3354,9 @@ function battleUnitViewFields(u,board,tb,giratinaState,phoenixState,shared){
     genesectBuff:!!(u.genesectBuffUntil&&typeof G!=="undefined"&&G&&G.time<u.genesectBuffUntil),
     moltresSupreme:!!(tb&&tb.moltresPulse&&isFurySpecies(u.species)),
     debuffRedWeak:u.aegislashWeakStacks||0,
-    debuffRedPct:u.aegislashWeakPct||0
+    debuffRedPct:u.aegislashWeakPct||0,
+    aegislashAwakened:!!u.aegislashAwakened,
+    ravenStacks:u.ravenStacks||0
   };
 }
 
@@ -4048,7 +4050,8 @@ function refKindOf(idx){return SPECIES[idx]&&SPECIES[idx].refKind;}
 function createDebuffState(deck){
   return {inDeck:(deck||[]).some(function(i){return !!SPECIES[i].debuffKind;}),
     nextFrostAt:null,nextWebAt:null,webs:[],puddles:[],pending:[],
-    frostUntil:0,webSeq:0};
+    frostUntil:0,webSeq:0,magicCircle:null,curseCircle:null,
+    ravenFusions:0,eternalBossSeen:false};
 }
 function debuffUnits(board,kind){
   return Object.keys(board||{}).map(function(k){return board[k];})
@@ -4062,9 +4065,12 @@ function isRealAegislashUnit(u){
 }
 /* Cada Aegislash nasce azul OU vermelho e mantém essa cor até
    sair de campo. Não há postura nem troca por tempo. */
-function initAegislashUnit(u,rng,forcedColor){
+function initAegislashUnit(u,rng,forcedColor,tb){
   if(!u)return u;
-  if(!isAegislashSpecies(u.species)){u.aegislashColor=null;return u;}
+  if(!isAegislashSpecies(u.species)){u.aegislashColor=null;u.aegislashAwakened=false;return u;}
+  if(u.aegislashAwakened===undefined)
+    u.aegislashAwakened=!!(tb&&tb.aegislashAwakening&&
+      (rng||Math.random)()<0.20);
   if(forcedColor==="blue"||forcedColor==="red")
     u.aegislashColor=forcedColor;
   else if(u.aegislashColor!=="blue"&&u.aegislashColor!=="red")
@@ -4120,10 +4126,16 @@ function debuffUnitMul(board,u,tb,time,tbFor,state){
   if(blueStacks){
     dmg*=1+Math.min(0.66,(u.aegislashBluePct||0)*blueStacks);
     rate*=1+Math.min(0.30,(u.aegislashBlueRatePct||0)*blueStacks);
+    /* Magia Ancestral (2.63): +300% dano e +300% velocidade
+       por orbe azul acumulado no próprio Aegislash. */
+    if(tb&&tb.aegislashAncientMagic&&isAegislashSpecies(u.species)){
+      dmg*=1+3*blueStacks; rate*=1+3*blueStacks;
+    }
   }
+  if(u.ravenStacks)dmg*=1+0.10*Math.min(30,u.ravenStacks);
   /* Aegislash vermelha (PvP): enfraquecimento permanente até a
      carta fundir; Celebi subir o nível mantém. */
-  var weak=aegislashWeakMul(u);
+  var weak=aegislashWeakMul(u,time);
   dmg*=weak.dmgMul; rate*=weak.rateMul;
   if(time<(u.xatuBoostUntil||0)){
     dmg*=u.xatuBoostDmgMul||1;
@@ -4180,6 +4192,19 @@ function applyDebuffHit(ctx,e,proj,dmg){
   var sp=SPECIES[proj.species], tb=ctx.tbFor?ctx.tbFor(proj.species):emptyTalentBonuses();
   var rng=ctx.rng||Math.random, time=ctx.time||0;
   var rk=sp.refKind;
+  if(proj.sourceUnit&&proj.sourceUnit.curseCircleHeal&&!e.dead)
+    e.hp=Math.min(e.maxHp||e.hp,e.hp+dmg*0.5);
+  if(sp.debuffKind==="witch"&&tb.mismagiusUnstable&&
+     (proj.stage||0)>=2&&e.kind!=="boss"&&e.kind!=="miniboss"&&
+     rng()<0.03&&!e.dead){
+    if(typeof minibossInstantProtect==="function"&&
+       minibossInstantProtect(ctx.enemies,e,time)){
+      ctx.damage(e,e.maxHp*0.02,"ghost");
+    }else{
+      ctx.damage(e,e.hp+999999,"ghost");
+      if(ctx.float)ctx.float(e.x,e.y-e.size-22,"✨ Magia Instável!","#f0abfc",15);
+    }
+  }
   if(rk==="rogue")dmg*=1+rng()*0.9;
   if(rk==="hunter"){
     e.refHunterHit=e.refHunterHit||{};
@@ -4262,15 +4287,41 @@ function applyDebuffHit(ctx,e,proj,dmg){
    cima e o efeito é permanente até ela FUNDIR — fusão comum
    remove mesmo se o resultado for a mesma carta maior; Celebi
    subir o nível mantém. */
-function aegislashWeakMul(u){
+function aegislashWeakMul(u,time){
   var stacks=(u&&u.aegislashWeakStacks)||0;
   if(!stacks)return {dmgMul:1,rateMul:1,stacks:0};
-  var pct=Math.min(0.48,((u.aegislashWeakPct)||0.11)*stacks);
-  return {dmgMul:1-pct,rateMul:1-Math.min(0.30,pct*0.6),stacks:stacks};
+  var t=(time!==undefined?time:
+    (typeof G!=="undefined"&&G?G.time:0));
+  var enhanced=(u.aegislashEnhancedUntil||0)>t?2.5:1;
+  var pct=Math.min(0.48,((u.aegislashWeakPct)||0.11)*stacks*enhanced);
+  return {dmgMul:1-pct,rateMul:1-Math.min(0.30,pct*0.6),stacks:stacks,
+    enhanced:enhanced>1};
+}
+function aegislashEnhancedExpiry(board,enemies,time,rng){
+  rng=rng||Math.random;
+  Object.keys(board||{}).forEach(function(k){
+    var u=board[k];
+    if(u&&u.aegislashEnhancedUntil&&time>=u.aegislashEnhancedUntil){
+      u.aegislashEnhancedUntil=0;
+      if(u.aegislashExhaustion&&rng()<0.30){
+        u.aegislashWeakStacks=1; /* penalidade normal permanece */
+      }else{u.aegislashWeakStacks=0;u.aegislashWeakPct=0;}
+      u.aegislashExhaustion=false;
+    }
+  });
+  (enemies||[]).forEach(function(e){
+    if(e&&e.aegislashEnhancedUntil&&time>=e.aegislashEnhancedUntil){
+      e.aegislashEnhancedUntil=0;
+      if(e.aegislashExhaustion&&rng()<0.30)e.aegislashEnemyStacks=1;
+      else{e.aegislashEnemyStacks=0;e.aegislashEnemyPct=0;}
+      e.aegislashExhaustion=false;
+    }
+  });
 }
 function clearAegislashSwordEffects(u){
   if(!u)return u;
   u.aegislashWeakStacks=0;u.aegislashWeakPct=0;
+  u.aegislashEnhancedUntil=0;u.aegislashExhaustion=false;
   u.aegislashBlueStacks=0;u.aegislashBluePct=0;
   u.aegislashBlueRatePct=0;
   /* Compatibilidade com snapshots antigos. */
@@ -4282,7 +4333,9 @@ function aegislashEnemyFactor(e){
   var stacks=(e&&e.aegislashEnemyStacks)||0;
   if(!stacks)return 1;
   var cap=e.kind==="boss"?0.25:e.kind==="miniboss"?0.35:0.55;
-  return 1+Math.min(cap,((e.aegislashEnemyPct)||0.11)*stacks);
+  var t=(typeof G!=="undefined"&&G?G.time:0);
+  var enhanced=(e.aegislashEnhancedUntil||0)>t?2.5:1;
+  return 1+Math.min(cap,((e.aegislashEnemyPct)||0.11)*stacks*enhanced);
 }
 function debuffFloatAt(floatFn,centerFn,u,text,color,size){
   if(!floatFn||!u)return;
@@ -4311,14 +4364,12 @@ function applyAegislashBlue(board,source,tb,rng,floatFn,centerFn,factor,ball){
     return (u.aegislashBlueStacks||0)<maxStacks;});
   if(!pool.length)pool=units;
   var target=pool[Math.floor(rng()*pool.length)];
-  var v=(tb.aegislashBlueStrong?0.22:0.14)*
-    (1+((source&&source.stage)||0)*0.12)*factor;
+  var v=0.14*(1+((source&&source.stage)||0)*0.12)*factor;
   target.aegislashBlueStacks=Math.min(maxStacks,
     (target.aegislashBlueStacks||0)+1);
   target.aegislashBluePct=Math.max(target.aegislashBluePct||0,v);
-  if(tb.aegislashBlueRate)
-    target.aegislashBlueRatePct=Math.max(
-      target.aegislashBlueRatePct||0,0.08*factor);
+  if(tb.aegislashApprovingGlance&&rng()<0.35)
+    cleanseUnitNegatives(target);
   target.pop=Math.max(target.pop||0,0.8);
   if(ball&&ball.list){
     var tc=centerFn?centerFn(target.c,target.r):cellCenter(target.c,target.r);
@@ -4330,7 +4381,7 @@ function applyAegislashBlue(board,source,tb,rng,floatFn,centerFn,factor,ball){
 }
 function applyAegislashRedToBoard(board,tb,rng,floatFn,centerFn,factor,ball){
   rng=rng||Math.random; factor=factor||1; tb=tb||emptyTalentBonuses();
-  var maxStacks=tb.aegislashRedStacks?5:3;
+  var maxStacks=3;
   var units=Object.keys(board||{}).map(function(k){return board[k];})
     .filter(function(u){return u&&!u.phoenixEgg;});
   if(!units.length)return null;
@@ -4338,10 +4389,16 @@ function applyAegislashRedToBoard(board,tb,rng,floatFn,centerFn,factor,ball){
     return (u.aegislashWeakStacks||0)<maxStacks;});
   if(!pool.length)pool=units;
   var target=pool[Math.floor(rng()*pool.length)];
+  if((target.aegislashWeakStacks||0)>0){
+    target.aegislashEnhancedUntil=((ball&&ball.time)||
+      (typeof G!=="undefined"&&G?G.time:0))+8;
+    if(tb.aegislashInevitableExhaustion)
+      target.aegislashExhaustion=true;
+  }
   target.aegislashWeakStacks=Math.min(maxStacks,
     (target.aegislashWeakStacks||0)+1);
   target.aegislashWeakPct=Math.max(target.aegislashWeakPct||0,
-    (tb.aegislashRedStrong?0.16:0.11)*factor);
+    0.11*factor);
   target.pop=Math.max(target.pop||0,0.8);
   if(ball&&ball.list){
     var tc=centerFn?centerFn(target.c,target.r):cellCenter(target.c,target.r);
@@ -4352,7 +4409,7 @@ function applyAegislashRedToBoard(board,tb,rng,floatFn,centerFn,factor,ball){
 }
 function applyAegislashRedToEnemy(enemies,ownerSide,tb,rng,floatFn,factor,ball){
   rng=rng||Math.random; factor=factor||1; tb=tb||emptyTalentBonuses();
-  var maxStacks=tb.aegislashRedStacks?5:3;
+  var maxStacks=3;
   var pool=(enemies||[]).filter(function(e){
     return e&&!e.dead&&e.hp>0&&coopCanTarget(ownerSide||"player",e);});
   if(!pool.length)return null;
@@ -4360,10 +4417,16 @@ function applyAegislashRedToEnemy(enemies,ownerSide,tb,rng,floatFn,factor,ball){
     return (e.aegislashEnemyStacks||0)<maxStacks;});
   if(eligible.length)pool=eligible;
   var target=pool[Math.floor(rng()*pool.length)];
+  if((target.aegislashEnemyStacks||0)>0){
+    target.aegislashEnhancedUntil=((ball&&ball.time)||
+      (typeof G!=="undefined"&&G?G.time:0))+8;
+    if(tb.aegislashInevitableExhaustion)
+      target.aegislashExhaustion=true;
+  }
   target.aegislashEnemyStacks=Math.min(maxStacks,
     (target.aegislashEnemyStacks||0)+1);
   target.aegislashEnemyPct=Math.max(target.aegislashEnemyPct||0,
-    (tb.aegislashRedStrong?0.16:0.11)*factor);
+    0.11*factor);
   if(ball&&ball.list)
     spawnAegislashBall(ball.list,ball.from,
       {x:target.x,y:target.y},"red",ball.stage||0);
@@ -4381,14 +4444,22 @@ function triggerAegislashFusion(ctx,consumed,result){
   var tb=ctx.tb||emptyTalentBonuses();
   var swords=(consumed||[]).filter(isRealAegislashUnit);
   var events=[];
+  if(tb.aegislashAncientMagic&&isAegislashSpecies(result.species)){
+    swords.forEach(function(sw){
+      if((sw.aegislashBlueStacks||0)>(result.aegislashBlueStacks||0)){
+        result.aegislashBlueStacks=sw.aegislashBlueStacks;
+        result.aegislashBluePct=sw.aegislashBluePct||0.14;
+      }
+    });
+  }
   swords.forEach(function(sword){
     var color=aegislashColorOf(sword);
-    var casts=[1];
+    var casts=[1,1,1]; /* 3 orbes por espada */
     if(tb.aegislashSupreme)casts.push(1);
-    if(tb.aegislashFastStance&&rng()<0.35)casts.push(1);
+    if(sword.aegislashAwakened)casts.push(1,1,1);
     if(tb.aegislashBalance)casts.push(0.5);
     casts.forEach(function(factor){
-      var ball={list:ctx.projectiles,from:ctx.origin,stage:sword.stage};
+      var ball={list:ctx.projectiles,from:ctx.origin,stage:sword.stage,time:ctx.time||0};
       var target=null;
       if(color==="blue"||ctx.mode==="coop"){
         target=applyAegislashBlue(ctx.board,sword,tb,rng,ctx.float,
@@ -4396,8 +4467,8 @@ function triggerAegislashFusion(ctx,consumed,result){
       }else if(ctx.mode==="pvp"){
         if(ctx.onAegislashRed){
           var ev={kind:"aegislashRed",stage:sword.stage,factor:factor,
-            tb:{aegislashRedStrong:!!tb.aegislashRedStrong,
-              aegislashRedStacks:!!tb.aegislashRedStacks}};
+            tb:{aegislashInevitableExhaustion:
+              !!tb.aegislashInevitableExhaustion}};
           ctx.onAegislashRed(ev);
           target=ev;
         }
@@ -4451,10 +4522,13 @@ function xatuPromoteBoard(board,tb,time,rng,floatFn,centerFn){
 function sanitizeDebuffTb(event){
   var raw=(event&&event.tb)||{}, tb=emptyTalentBonuses();
   ["xatuFast","xatuLongStun","xatuDoubleDemote","xatuMana",
-   "xatuArea","xatuCleanse","xatuSupreme","mismagiusLongCurse",
-   "mismagiusStrongCharm","mismagiusSpread","mismagiusCharmMana",
-   "mismagiusSlowCurse","mismagiusCharmCrit","mismagiusSupreme",
-   "aegislashRedStrong","aegislashRedStacks"].forEach(function(k){
+   "xatuArea","xatuCleanse","xatuSupreme","mismagiusCruelJoke",
+   "mismagiusRavenGift","mismagiusPolymorph","mismagiusUnstable",
+   "mismagiusMagicCircle","mismagiusCurseCircle","mismagiusSupreme",
+   "aegislashAncientMagic","aegislashAwakening",
+   "aegislashInevitableExhaustion","aegislashApprovingGlance",
+   "aegislashEternalGaze","aegislashBalance",
+   "aegislashSupreme"].forEach(function(k){
     tb[k]=!!raw[k];
   });
   return tb;
@@ -4463,6 +4537,78 @@ function stepDebuffState(state,ctx){
   if(!state||!ctx)return;
   var time=ctx.time||0, board=ctx.board||{}, enemies=ctx.enemies||[];
   var rng=ctx.rng||Math.random;
+  aegislashEnhancedExpiry(board,enemies,time,rng);
+  /* Círculos da Mismagius + Polimorfia + Olhar Eterno (2.63). */
+  var witchTb=ctx.tbFor?ctx.tbFor(debuffSpeciesIdx("witch"))
+    :emptyTalentBonuses();
+  var witches=debuffUnits(board,"witch");
+  if(witches.length&&witchTb.mismagiusMagicCircle&&!state.magicCircle)
+    state.magicCircle=mismagiusRandomCell(rng,null);
+  if(witches.length&&witchTb.mismagiusCurseCircle&&!state.curseCircleSent){
+    state.curseCircleSent=true;
+    if(ctx.mode==="pvp"&&ctx.onCurseCircle)ctx.onCurseCircle();
+    else if(!state.curseCircle)
+      state.curseCircle=mismagiusRandomCell(rng,null);
+  }
+  if(state.curseCircle){
+    Object.keys(board).forEach(function(k){
+      var u=board[k];if(!u)return;
+      var on=u.c===state.curseCircle.c&&u.r===state.curseCircle.r;
+      u.curseCircleHeal=!!(on&&state.curseCircleHostile);
+      if(!on)return;
+      if(state.curseCircleHostile){
+        u.curseUntil=Math.max(u.curseUntil||0,time+1.2);
+        u.curseRateMul=0.8;
+      }else{
+        u.charmUntil=Math.max(u.charmUntil||0,time+1.2);
+        u.charmDmgMul=Math.max(u.charmDmgMul||0,1.25);
+        u.charmRateMul=Math.max(u.charmRateMul||0,1.15);
+      }
+    });
+  }
+  if(witchTb.mismagiusPolymorph){
+    witches.forEach(function(w){
+      if(w.stage<2||w.mimeCopy)return;
+      if(w.polymorphAt===undefined)w.polymorphAt=time+25;
+      if(time<w.polymorphAt)return;
+      var deck=(ctx.deck||[]).filter(function(idx){
+        return idx!==w.species&&SPECIES[idx];});
+      if(!deck.length)return;
+      w.species=deck[Math.floor(rng()*deck.length)];
+      w.polymorphAt=undefined;w.pop=1;
+      w.aegislashColor=null;
+      initAegislashUnit(w,rng,null,
+        ctx.tbFor?ctx.tbFor(w.species):null);
+      if(ctx.float){var pc=ctx.centerFn?ctx.centerFn(w.c,w.r)
+        :cellCenter(w.c,w.r);
+        ctx.float(pc.x,pc.y-62,"🔀 Polimorfia!","#f0abfc",15);}
+      if(ctx.onPolymorph)ctx.onPolymorph(w);
+    });
+  }
+  var aegTb=ctx.tbFor?ctx.tbFor(debuffSpeciesIdx("aegislash"))
+    :emptyTalentBonuses();
+  var bossPresent=enemies.some(function(e){
+    return e&&!e.dead&&e.kind==="boss"&&
+      coopCanTarget(ctx.ownerSide||"player",e);});
+  if(bossPresent&&!state.eternalBossSeen){
+    state.eternalBossSeen=true;
+    if(aegTb.aegislashEternalGaze){
+      var swords=debuffUnits(board,"aegislash")
+        .filter(isRealAegislashUnit);
+      var blue=swords.filter(function(u){
+        return aegislashColorOf(u)==="blue";})[0];
+      var red=swords.filter(function(u){
+        return aegislashColorOf(u)==="red";})[0];
+      var chosen=[blue,red].filter(Boolean);
+      if(chosen.length)triggerAegislashFusion({
+        mode:ctx.mode,board:board,enemies:enemies,
+        ownerSide:ctx.ownerSide,tb:aegTb,rng:rng,float:ctx.float,
+        centerFn:ctx.centerFn,projectiles:ctx.projectiles,time:time,
+        origin:ctx.centerFn?ctx.centerFn(chosen[0].c,chosen[0].r)
+          :cellCenter(chosen[0].c,chosen[0].r),
+        onAegislashRed:ctx.onAegislashRed},chosen,chosen[0]);
+    }
+  }else if(!bossPresent)state.eternalBossSeen=false;
   /* Aegislash não age por tempo: só na fusão das espadas
      (triggerAegislashFusion). */
   /* Froslass: nevasca periódica em todos. */
@@ -4596,28 +4742,78 @@ function stepXatuPending(board,time,floatFn){
     }
   });
 }
-function applyMismagiusCurse(board,tb,time,rng,floatFn){
-  var target=debuffPickUnit(board,rng);
-  if(!target)return null;
-  var dur=tb.mismagiusLongCurse||tb.mismagiusSupreme?10:7;
-  target.curseUntil=time+dur;
-  target.curseRateMul=tb.mismagiusSlowCurse?0.55:0.8;
-  if(tb.mismagiusSpread){
-    var nb=neighborsOf(board,target,false)[0];
-    if(nb){nb.curseUntil=time+dur*0.6;nb.curseRateMul=target.curseRateMul;}
+function mismagiusTargets(board,rng,count){
+  var units=Object.keys(board||{}).map(function(k){return board[k];})
+    .filter(function(u){return u&&!u.phoenixEgg;});
+  units.sort(function(a,b){return b.stage-a.stage;});
+  var out=[];
+  while(units.length&&out.length<count){
+    var maxStage=units[0].stage;
+    var pool=units.filter(function(u){return u.stage===maxStage;});
+    var t=pool[Math.floor((rng||Math.random)()*pool.length)];
+    out.push(t);units.splice(units.indexOf(t),1);
   }
-  if(floatFn){var c=cellCenter(target.c,target.r);floatFn(c.x,c.y-62,"🔮 Amaldiçoado!","#d8b4fe",15);}
-  return target;
+  return out;
+}
+function applyMismagiusCurse(board,tb,time,rng,floatFn){
+  tb=tb||emptyTalentBonuses();
+  var count=1+(tb.mismagiusCruelJoke?1:0);
+  var targets=mismagiusTargets(board,rng,count);
+  targets.forEach(function(target,i){
+    var dur=(tb.mismagiusSupreme?10:7);
+    if(i>0)dur=4; /* Piada Cruel: adicional some em 4s */
+    target.curseUntil=Math.max(target.curseUntil||0,time+dur);
+    target.curseRateMul=0.8;
+    if(floatFn){var c=cellCenter(target.c,target.r);
+      floatFn(c.x,c.y-62,"🔮 Amaldiçoado!","#d8b4fe",15);}
+  });
+  return targets[0]||null;
 }
 function applyMismagiusCharm(board,tb,time,rng,floatFn){
-  var target=debuffPickUnit(board,rng);
-  if(!target)return null;
-  target.charmUntil=time+8;
-  target.charmDmgMul=tb.mismagiusStrongCharm||tb.mismagiusSupreme?1.45:1.25;
-  target.charmRateMul=tb.mismagiusStrongCharm?1.30:1.15;
-  target.charmCrit=tb.mismagiusCharmCrit?0.12:0;
-  if(floatFn){var c=cellCenter(target.c,target.r);floatFn(c.x,c.y-62,"✨ Encantado!","#f0abfc",15);}
-  return target;
+  tb=tb||emptyTalentBonuses();
+  var count=1+(tb.mismagiusCruelJoke?1:0);
+  var targets=mismagiusTargets(board,rng,count);
+  targets.forEach(function(target,i){
+    var dur=i>0?4:8;
+    target.charmUntil=Math.max(target.charmUntil||0,time+dur);
+    target.charmDmgMul=tb.mismagiusSupreme?1.45:1.25;
+    target.charmRateMul=1.15;
+    target.charmCrit=0;
+    if(floatFn){var c=cellCenter(target.c,target.r);
+      floatFn(c.x,c.y-62,"✨ Encantado!","#f0abfc",15);}
+  });
+  return targets[0]||null;
+}
+function mismagiusRavenFusion(board,floatFn){
+  var witches=debuffUnits(board,"witch"), hit=[];
+  witches.forEach(function(w){
+    neighborsOf(board,w,false).forEach(function(nb){
+      if(hit.indexOf(nb)>=0)return;hit.push(nb);
+      nb.ravenStacks=Math.min(30,(nb.ravenStacks||0)+1);
+      nb.pop=Math.max(nb.pop||0,0.8);
+      if(floatFn){var c=cellCenter(nb.c,nb.r);
+        floatFn(c.x,c.y-62,"🐦‍⬛ +10%","#c4b5fd",14);}
+    });
+  });
+  return hit;
+}
+function mismagiusRandomCell(rng,avoid){
+  for(var i=0;i<20;i++){
+    var cell={c:Math.floor((rng||Math.random)()*COLS),
+      r:Math.floor((rng||Math.random)()*ROWS)};
+    if(!avoid||cell.c!==avoid.c||cell.r!==avoid.r)return cell;
+  }
+  return {c:0,r:0};
+}
+function mismagiusCircleFusion(state,result,tb,summonCostValue,rng){
+  if(!state||!result||!tb||!tb.mismagiusMagicCircle)return 0;
+  if(!state.magicCircle)
+    state.magicCircle=mismagiusRandomCell(rng,null);
+  var cell=state.magicCircle;
+  if(result.c!==cell.c||result.r!==cell.r)return 0;
+  var mana=Math.round(100+0.40*(summonCostValue||0));
+  state.magicCircle=mismagiusRandomCell(rng,cell);
+  return mana;
 }
 
 /* Fusão envolvendo Xatu/Mismagius/Aegislash (jogador): PvP manda
@@ -4649,7 +4845,7 @@ function triggerDebuffFusionPlayer(involvedSpecies,resultUnit,involvedUnits){
     mode:G.mode,board:G.board,enemies:G.enemies,ownerSide:"player",
     tb:talentBonuses(debuffSpeciesIdx("aegislash")),
     rng:Math.random,float:addFloat,centerFn:cellCenter,
-    projectiles:G.projectiles,
+    projectiles:G.projectiles,time:G.time,
     origin:cellCenter(resultUnit.c,resultUnit.r),
     onAegislashRed:function(ev){
       if(window.PVP&&PVP.sendDebuffEffect)PVP.sendDebuffEffect(ev);
@@ -4694,7 +4890,14 @@ function triggerDebuffFusionPlayer(involvedSpecies,resultUnit,involvedUnits){
       }
     }
     if(kind==="witch"){
-      if(G.mode==="pvp"&&window.PVP&&PVP.sendDebuffEffect){
+      var circleMana=mismagiusCircleFusion(G.debuff,resultUnit,tb,
+        summonCost(),Math.random);
+      if(circleMana){gainMana(circleMana);
+        addFloat(360,BY+118,"⭕ +"+circleMana+" mana","#f0abfc",15);}
+      if(tb.mismagiusRavenGift){
+        G.debuff.ravenFusions=(G.debuff.ravenFusions||0)+1;
+        mismagiusRavenFusion(G.board,addFloat);
+      }else if(G.mode==="pvp"&&window.PVP&&PVP.sendDebuffEffect){
         PVP.sendDebuffEffect({kind:"mismagius",tb:tb});
         if(tb.mismagiusSupreme)applyMismagiusCharm(G.board,tb,G.time,Math.random,addFloat);
       }else{
@@ -4702,7 +4905,6 @@ function triggerDebuffFusionPlayer(involvedSpecies,resultUnit,involvedUnits){
         G.enemies.forEach(function(e){
           if(!e.dead&&coopCanTarget("player",e)){applySlow(e,0.75,4);e.vulnRate=0.12;e.vulnStacks=Math.max(e.vulnStacks||0,1);e.vulnUntil=G.time+4;}
         });
-        if(tb.mismagiusCharmMana)gainMana(manaCommonReward(playerManaProgress())*2);
       }
     }
   });
@@ -4715,6 +4917,11 @@ function receiveDebuffEffect(event){
     if(tb.xatuMana)gainMana(-manaCommonReward(playerManaProgress())*2);
   }
   if(event.kind==="mismagius")applyMismagiusCurse(G.board,tb,G.time,Math.random,addFloat);
+  if(event.kind==="mismagiusCurseCircle"){
+    if(!G.debuff)G.debuff=createDebuffState(META.deck);
+    G.debuff.curseCircle=mismagiusRandomCell(Math.random,null);
+    G.debuff.curseCircleHostile=true;
+  }
   if(event.kind==="aegislashRed"){
     var factor=Math.max(0.5,Math.min(1,event.factor||1));
     applyAegislashRedToBoard(G.board,tb,Math.random,addFloat,null,factor,
@@ -4827,7 +5034,7 @@ function unitStats(u){
     fury:!!(bonus&&bonus.fury), superior:!!(bonus&&bonus.superior),
     souls:bonus?bonus.souls||0:0,
     furyNeighbors:bonus?bonus.furyNeighbors||0:0,
-    extraTargets:bonus?bonus.extraTargets||0:0,
+    extraTargets:(bonus?bonus.extraTargets||0:0)+((SPECIES[u.species].debuffKind==="witch"&&tb.mismagiusUnstable&&u.stage>=2)?2:0),
     furyCritChance:bonus?bonus.furyCritChance||0:0,
     critChance:Math.max(0,Math.min(0.75,BASE_CRIT_CHANCE+(tb.critChance||0)+
       blessingCritChance(u.species,META.deck)+
@@ -5610,7 +5817,18 @@ function update(dt){
   if(!G.debuff)G.debuff=createDebuffState(META.deck);
   stepDebuffState(G.debuff,{board:G.board,enemies:G.enemies,time:G.time,
     tbFor:talentBonuses,damage:damageEnemy,gainMana:gainMana,
-    float:addFloat,ownerSide:"player",mode:G.mode,centerFn:cellCenter});
+    float:addFloat,ownerSide:"player",mode:G.mode,centerFn:cellCenter,
+    deck:META.deck,projectiles:G.projectiles,
+    onCurseCircle:function(){
+      if(window.PVP&&PVP.sendDebuffEffect)
+        PVP.sendDebuffEffect({kind:"mismagiusCurseCircle",tb:{}});
+    },
+    onAegislashRed:function(ev){
+      if(window.PVP&&PVP.sendDebuffEffect)PVP.sendDebuffEffect(ev);
+    },
+    onPolymorph:function(u){
+      triggerDebuffFusionPlayer([u.species],u,[u]);
+    }});
   stepXatuPending(G.board,G.time,addFloat);
   if(G.mode!=="coop"&&typeof stepMinibossAbilities==="function")
     stepMinibossAbilities({name:"player",enemies:G.enemies,

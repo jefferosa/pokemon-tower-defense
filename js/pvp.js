@@ -457,7 +457,7 @@ BotSim.prototype.place=function(c,r,species,stage){
   initZubatUnit(u,this.time||0,this.profile.levels[species]||1);
   initMewtwoUnit(u,botTalentBonuses(this.profile,species));
   initXerneasUnit(u,botTalentBonuses(this.profile,summonerSpeciesIdx()));
-  initGiratinaUnit(u);initPhoenixUnit(u);initAegislashUnit(u);initGenesectUnit(u);
+  initGiratinaUnit(u);initPhoenixUnit(u);initAegislashUnit(u,Math.random,null,botTalentBonuses(this.profile,species));initGenesectUnit(u);
   this.board[c+","+r]=u;
   return u;
   if(this.heroFx)heroFxOnSummonUnit(this.heroSide(),u);
@@ -782,7 +782,7 @@ BotSim.prototype.triggerDebuffFusion=function(involved,result,involvedUnits){
     rng:Math.random,
     float:this.coopUnified&&typeof addFloat==="function"?addFloat:null,
     centerFn:function(c,r){return cellCenterGeo(selfAeg.geo(),c,r);},
-    projectiles:this.fxProjectiles,
+    projectiles:this.fxProjectiles,time:this.time,
     origin:cellCenterGeo(this.geo(),result.c,result.r),
     onAegislashRed:function(ev){
       if(typeof G!=="undefined"&&G&&G.board)
@@ -821,10 +821,17 @@ BotSim.prototype.triggerDebuffFusion=function(involved,result,involvedUnits){
         if(typeof G!=="undefined"&&G&&G.board)
           xatuPromoteBoard(G.board,tb,self.time,Math.random,
             (typeof addFloat==="function"?addFloat:null),null);
-      }else applyMismagiusCharm(self.board,tb,self.time,Math.random,null);
+      }else if(tb.mismagiusRavenGift)mismagiusRavenFusion(self.board,null);
+      else applyMismagiusCharm(self.board,tb,self.time,Math.random,null);
     }else if(typeof G!=="undefined"&&G&&G.board){
       if(kind==="shaman")applyXatuToBoard(G.board,tb,G.time,Math.random,addFloat);
-      else applyMismagiusCurse(G.board,tb,G.time,Math.random,addFloat);
+      else if(tb.mismagiusRavenGift)mismagiusRavenFusion(self.board,null);
+      else applyMismagiusCurse(G.board,tb,self.time,Math.random,addFloat);
+    }
+    if(kind==="witch"){
+      var cm=mismagiusCircleFusion(self.debuff,result,tb,
+        self.summonCost(),Math.random);
+      if(cm)self.gainMana(cm);
     }
   });
 };
@@ -836,6 +843,11 @@ BotSim.prototype.receiveDebuffEffect=function(event){
     this.coopUnified?function(c,r){
       return cellCenterGeo(coopPartnerGeometry(),c,r);}:null);
   if(event.kind==="mismagius")applyMismagiusCurse(this.board,tb,this.time,Math.random,null);
+  if(event.kind==="mismagiusCurseCircle"){
+    if(!this.debuff)this.debuff=createDebuffState(this.profile.deck);
+    this.debuff.curseCircle=mismagiusRandomCell(Math.random,null);
+    this.debuff.curseCircleHostile=true;
+  }
   if(event.kind==="aegislashRed"){
     var factor=Math.max(0.5,Math.min(1,event.factor||1));
     var geo=this.geo();
@@ -935,7 +947,7 @@ BotSim.prototype.unitDps=function(u){
     harmonySplash:bonus&&bonus.harmony
       ?mewtwoHarmonySplash(tb,this.mewtwo,this.time):null,
     fury:!!(bonus&&bonus.fury),superior:!!(bonus&&bonus.superior),
-    extraTargets:bonus?bonus.extraTargets||0:0,
+    extraTargets:(bonus?bonus.extraTargets||0:0)+((SPECIES[u.species].debuffKind==="witch"&&tb.mismagiusUnstable&&u.stage>=2)?2:0),
     furyCritChance:bonus?bonus.furyCritChance||0:0,
     critChance:Math.max(0,Math.min(0.75,BASE_CRIT_CHANCE+(tb.critChance||0)+
       blessingCritChance(u.species,this.profile.deck)+
@@ -2177,7 +2189,25 @@ BotSim.prototype.step=function(dt){
     float:this.coopUnified&&typeof addFloat==="function"?addFloat
       :function(x,y,t,c,sz){this.fxFloats.push({x:x,y:y,text:t,color:c,size:sz||14,life:1.1});}.bind(this),
     ownerSide:this.coopUnified?"partner":null,
-    mode:this.coopUnified?"coop":"pvp",
+    mode:this.coopUnified?"coop":"pvp",deck:this.profile.deck,
+    projectiles:this.fxProjectiles,
+    onCurseCircle:function(){
+      if(typeof G!=="undefined"&&G){
+        if(!G.debuff)G.debuff=createDebuffState(META.deck);
+        G.debuff.curseCircle=mismagiusRandomCell(Math.random,null);
+        G.debuff.curseCircleHostile=true;
+      }
+    }.bind(this),
+    onAegislashRed:function(ev){
+      if(typeof G!=="undefined"&&G&&G.board)
+        applyAegislashRedToBoard(G.board,sanitizeDebuffTb(ev),
+          Math.random,typeof addFloat==="function"?addFloat:null,null,
+          ev.factor||1,{list:G.projectiles,from:{x:360,y:BY-72},
+            stage:ev.stage||0,time:G.time});
+    },
+    onPolymorph:function(u){
+      this.triggerDebuffFusion([u.species],u,[u]);
+    }.bind(this),
     centerFn:function(c,r){return cellCenterGeo(selfDebuff.geo(),c,r);}});
   stepXatuPending(this.board,this.time,null);
   /* Herói do bot não ataca constantemente: só a habilidade. */

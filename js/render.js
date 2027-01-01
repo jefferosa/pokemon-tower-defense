@@ -965,6 +965,18 @@ function drawBoard(c,geo,view,renderScale){
   if(geo.coop)drawAlignmentLinesOn(c,geo,geo.partnerBY,view.partnerLines,time);
   drawAlignmentLinesOn(c,geo,geo.BY,view.lines,time);
 
+  (view.debuffCircles||[]).forEach(function(cell){
+    var circleBY=cell.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
+    var cctr=cellCenterGeo({BX:geo.BX,BY:circleBY,CW:geo.CW,CH:geo.CH},
+      cell.c,cell.r);
+    c.save();
+    c.strokeStyle=cell.kind==="curse"?"#c084fc":"#f0abfc";
+    c.lineWidth=4;c.setLineDash([9,6]);
+    c.beginPath();c.ellipse(cctr.x,cctr.y+28,48,20,0,0,6.29);c.stroke();
+    c.setLineDash([]);
+    drawEmojiOn(c,cell.kind==="curse"?"🟣":"⭕",cctr.x,cctr.y+28,18);
+    c.restore();
+  });
   /* Pokémon no tabuleiro */
   (view.units||[]).forEach(function(u){
     var unitBY=u.owner==="partner"&&geo.coop?geo.partnerBY:geo.BY;
@@ -1160,6 +1172,19 @@ function drawBoard(c,geo,view,renderScale){
         c.fillStyle="rgba(255,255,255,.9)";
         c.beginPath();c.arc(bx-2.5,by-3,2.4,0,6.29);c.fill();
       });
+      c.restore();
+    }
+    if(u.aegislashAwakened){
+      c.save();drawEmojiOn(c,"✨",ctr.x-geo.CW/2+16,ctr.y-geo.CH/2+16,16);
+      c.restore();
+    }
+    if(u.ravenStacks>0){
+      c.save();c.font="900 13px Nunito,sans-serif";c.textAlign="center";
+      var rTxt="🐦‍⬛ "+u.ravenStacks;
+      var rw=textWidth(c,rTxt)+12;
+      c.fillStyle="rgba(46,16,101,.9)";
+      roundRectOn(c,ctr.x-rw/2,ctr.y+geo.CH/2-24,rw,20,10);c.fill();
+      c.fillStyle="#fff";c.fillText(rTxt,ctr.x,ctr.y+geo.CH/2-10);
       c.restore();
     }
     if(u.mimeCopy){
@@ -1763,7 +1788,7 @@ function draw(){
       boardId:"coop",
       drag:dragView,
       phase:phase,
-      time:G.time,units:allUnits,enemies:G.enemies,mimeTraps:G.mime?G.mime.traps:[],debuffWebs:G.debuff?G.debuff.webs:[],debuffPuddles:G.debuff?G.debuff.puddles:[],
+      time:G.time,units:allUnits,enemies:G.enemies,mimeTraps:G.mime?G.mime.traps:[],debuffWebs:G.debuff?G.debuff.webs:[],debuffPuddles:G.debuff?G.debuff.puddles:[],debuffCircles:G.debuff?[{c:G.debuff.magicCircle&&G.debuff.magicCircle.c,r:G.debuff.magicCircle&&G.debuff.magicCircle.r,kind:"magic"},{c:G.debuff.curseCircle&&G.debuff.curseCircle.c,r:G.debuff.curseCircle&&G.debuff.curseCircle.r,kind:"curse"}].filter(function(x){return x.c!==null&&x.c!==undefined;}):[],
       hero:{x:coopGeo.heroX,y:coopGeo.heroY,dex:heroDisp.dex,
         aura:heroDisp.form?heroDisp.form.fx.aura:null,
         atk:attackAnimState(G.hero,G.time),
@@ -1802,7 +1827,7 @@ function draw(){
     boardId:"player",
     drag:dragView,
     phase:phase,
-    time:G.time,units:units,enemies:G.enemies,mimeTraps:G.mime?G.mime.traps:[],debuffWebs:G.debuff?G.debuff.webs:[],debuffPuddles:G.debuff?G.debuff.puddles:[],
+    time:G.time,units:units,enemies:G.enemies,mimeTraps:G.mime?G.mime.traps:[],debuffWebs:G.debuff?G.debuff.webs:[],debuffPuddles:G.debuff?G.debuff.puddles:[],debuffCircles:G.debuff?[{c:G.debuff.magicCircle&&G.debuff.magicCircle.c,r:G.debuff.magicCircle&&G.debuff.magicCircle.r,kind:"magic"},{c:G.debuff.curseCircle&&G.debuff.curseCircle.c,r:G.debuff.curseCircle&&G.debuff.curseCircle.r,kind:"curse"}].filter(function(x){return x.c!==null&&x.c!==undefined;}):[],
     hero:{x:G.hero.x,y:G.hero.y,dex:heroDisp.dex,
       aura:heroDisp.form?heroDisp.form.fx.aura:null,atk:attackAnimState(G.hero,G.time),
       pop:G.hero.pop,abilityReady:G.hero.abilityCd<=0},

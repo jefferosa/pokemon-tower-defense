@@ -4846,3 +4846,60 @@ na conta dele.
 Atualização obrigatória 2.62, contentVersion 163
 (35× ?v=163), sem APK novo e sem SQL novo. Arquivos novos:
 `assets/ash.png` e `assets/ash-attack.png` (publicar junto).
+
+## 2.63 — Talentos do Aegislash e da Mismagius revistos
+
+Pedido dele em 01/01/2027, comparando com Espada Encantada
+e Bruxa da referência (pesquisa em
+`~/workspace/research_notes/rush-royale-espada-bruxa-talentos-20270101-1343/report.md`;
+nomes da referência só aqui no README interno).
+
+**Mismagius (Bruxa):** Nv. 9 Piada Cruel (1 maldição/
+encantamento adicional, some em 4s) × Dádiva do Corvo
+(para de amaldiçoar/encantar normal; cada fusão dá +10%
+de dano aos vizinhos dela, acumula até 30, sem depender
+da classe de fusão); Nv. 11 Polimorfia (fusão 3+, a cada
+25s vira unidade aleatória do deck na mesma classe e
+ativa o efeito de fusão dela) × Magia Instável (fusão 3+,
+2 alvos adicionais e 3% de matar monstro comum); Nv. 13
+Círculo Mágico (casa no próprio campo; fundir nela gera
+100 de mana + 40% do custo de invocação e move o
+círculo) × Círculo de Maldições (casa no campo do
+oponente/aliado; PvP amaldiçoa quem está nela e o dano
+dela cura monstros em 50%, campanha/cooperativo encanta).
+Círculos desenhados na casa (⭕/🟣), corvo com contador.
+**Lacuna:** nome e porcentagens do talento 15 da Bruxa
+não confirmados na pesquisa — mantido o atual
+(Mismagius Bruxa Suprema, único).
+
+**Aegislash (Espada Encantada):** base agora joga **3
+orbes** por espada fundida; reaplicar a vermelha cria
+penalidade aprimorada 2,5× por 8s (ao terminar, some).
+Nv. 9 Magia Ancestral (+300% dano e +300% velocidade por
+orbe azul acumulado nele; orbes passam ao resultado ao
+fundir com outro Aegislash) × Despertar (20% de surgir
+Desperto ✨; fundir o Desperto envia orbes para 3
+unidades adicionais); Nv. 11 Exaustão Inevitável (fim da
+aprimorada: 30% de permanecer penalidade normal) × Olhar
+de Aprovação (orbe azul: 35% de remover uma penalidade);
+Nv. 13 Olhar Eterno (uma vez por onda/chefe do minuto,
+ao chefe aparecer, azul e vermelha aleatórias aplicam
+os efeitos) × Equilíbrio mantido. **Lacunas:** 2 talentos
+da Espada e o mapeamento exato 11/13/15 não confirmados
+na pesquisa — mantidos Equilíbrio (13) e o 15 atual
+(Espadas Supremas, único, agora uma bola a mais); os
+conhecidos Exaustão/Olhar de Aprovação/Olhar Eterno
+entraram em 11/11/13 como adaptação de posição.
+
+Atualização obrigatória 2.63, contentVersion 164
+(35× ?v=164), sem APK novo e sem SQL novo. Verificação:
+sintaxe de todos os JS (`node --check`); simulação Node
+com `data.js`/`talents.js`/`battle.js` reais — Piada
+Cruel (2 alvos, adicional 4s), Corvo (+10% vizinhos),
+Círculo Mágico (180 de mana com custo 200 e move),
+Círculo de Maldições hostil, Polimorfia aos 25s, Magia
+Instável, 3 orbes + 3 do Desperto, Magia Ancestral,
+Olhar de Aprovação limpando, aprimorada 2,5× com
+Exaustão mantendo penalidade normal e Olhar Eterno
+azul/vermelho no chefe. Teste no aparelho pendente após
+publicar.

@@ -1356,6 +1356,7 @@ function playerHeroSide(scaleOverride){
         visualOnly:true});
     },
     cellCenter:function(c,r){return cellCenter(c,r);},
+    placeUnit:function(c,r,sp,st){return placeUnit(c,r,sp,st);},
     geo:function(){return {BX:BX,BY:BY,CW:CW,CH:CH,
       heroX:HERO_X,heroY:HERO_Y,pathLen:pathLen};},
     posAt:function(dist){

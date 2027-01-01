@@ -181,6 +181,35 @@ dragonite:[
    [HP("crit","🎯","Crítico do lacaio",0.5,0.4,10,"pct"),
     HP("spiritChance","👻","Chance de invocar espírito",6,1.2,10,"pct"),
     HP("critDmg","💥","Dano crítico do lacaio",10,2,5,"pct")])
+],
+ash:[
+ HS("pressure","📣","Pressão Total",
+   "Ao ativar, o Ash dá a ordem de pressão: dano em todos os monstros, empurrão e lentidão, e a equipe ganha dano e chance de crítico por alguns segundos. Cada carga de Moral guardada aumenta o bônus.",
+   "A Pressão Total também atordoa monstros pequenos por 0,7s (chefes resistem).",
+   [HP("dmgBuff","⚔️","Dano do time na pressão",14,1.4,15,"pct"),
+    HP("critBuff","🎯","Crítico do time na pressão",5,0.6,10,"pct"),
+    HP("duration","⏱️","Duração da pressão",6,0.5,10,"sec"),
+    HP("chargeBonus","🔥","Bônus por carga de Moral",0.6,0.15,10,"pct")]),
+ HS("command","🧢","Comando em Campo",
+   "Passiva: o Ash em campo fortalece a equipe inteira com dano, chance de crítico e dano crítico. A unidade que trocou de lugar com ele e luta ao lado dele causa dano aumentado. Vizinhos da casa marcada pelo Ash ganham dano extra.",
+   "O bônus dos vizinhos da casa marcada dobra.",
+   [HP("teamDmg","⚔️","Dano do time",5,0.7,15,"pct"),
+    HP("crit","🎯","Chance de crítico do time",2,0.4,10,"pct"),
+    HP("critDmg","💥","Dano crítico do time",8,1.5,10,"pct"),
+    HP("companionDmg","🤝","Dano da unidade ao lado",60,6,10,"pct"),
+    HP("neighborDmg","🏠","Dano dos vizinhos da casa",8,1,10,"pct")]),
+ HS("substitute","🔄","Substituição",
+   "Arraste uma unidade até o Ash para retirá-la de campo: você recupera parte da mana dela (mais quanto maior o nível de fusão) e ganha 1 carga de Moral. Cada carga aumenta o dano da equipe.",
+   "Retirar uma unidade também devolve 8% da recarga do herói.",
+   [HP("refundPct","🧪","Mana devolvida ao retirar",35,3,15,"pct"),
+    HP("chargeCap","🔥","Limite de cargas de Moral",6,1,9),
+    HP("dmgPerCharge","⚔️","Dano do time por carga",1.2,0.25,10,"pct")]),
+ HS("bond","❤️","Vínculo com a Equipe",
+   "Invocar e fundir unidades tem chance de gerar 1 carga de Moral. A unidade ao lado do Ash ataca mais rápido.",
+   "Trocar de lugar tem chance de subir o nível de fusão da unidade que vai para o lado do Ash.",
+   [HP("summonChance","🎲","Chance de Moral ao invocar/fundir",18,2,15,"pct"),
+    HP("companionRate","💨","Velocidade da unidade ao lado",15,2,10,"pct"),
+    HP("swapPromote","✨","Chance de subir ao trocar",12,2,10,"pct")])
 ]
 };
 function heroSkillDefs(hero){
@@ -350,7 +379,7 @@ function createHeroFx(hero,level,skillsState){
   var invested=heroSkillsInvested(clean);
   return {heroId:hero.id,level:level,skills:clean,invested:invested,
     extra80:invested>=80,values:heroSkillValues(hero,clean),
-    barrel:null,traps:[],lich:null,lacaio:null,souls:0,
+    barrel:null,traps:[],lich:null,lacaio:null,souls:0,ashCharges:0,ashCell:null,ashCompanion:null,ashBuffUntil:0,ashBuffDmg:0,ashBuffCrit:0,
     manaSpent:0,secretReady:false,flaskAt:900,
     stealUntil:0,stealPct:0,copyUntil:0,copyPct:0,
     stolenUntil:0,stolenPct:0,
@@ -384,6 +413,13 @@ function heroFxTeamBonuses(fx,time){
       out.rate+=heroFxVal(fx,"fury","bossRate")/100;
     }
   }
+  if(fx.heroId==="ash"){
+    out.dmg+=heroFxVal(fx,"command","teamDmg")/100;
+    out.crit+=heroFxVal(fx,"command","crit")/100;
+    out.critDmg+=heroFxVal(fx,"command","critDmg")/100;
+    if(fx.invested>=30)out.dmg+=(fx.ashCharges||0)*heroFxVal(fx,"substitute","dmgPerCharge")/100;
+    if(time<fx.ashBuffUntil){out.dmg+=fx.ashBuffDmg||0;out.crit+=fx.ashBuffCrit||0;}
+  }
   if(time<fx.secretBuffUntil){
     out.dmg+=fx.secretBuffDmg||0;
     out.rate+=fx.secretBuffRate||0;
@@ -394,6 +430,11 @@ function heroFxTeamBonuses(fx,time){
 }
 function heroFxUnitMul(fx,u,time){
   var out={dmgMul:1,rateMul:1,crit:0,critDmg:0,bubble:false};
+  if(fx&&fx.heroId==="ash"&&u&&fx.ashCell&&
+     Math.abs(u.c-fx.ashCell.c)+Math.abs(u.r-fx.ashCell.r)===1){
+    out.dmgMul=1+heroFxVal(fx,"command","neighborDmg")/100*(fx.extra80?2:1);
+    return out;
+  }
   if(!fx||!u||!(time<(u.heroBubbleUntil||0)))return out;
   out.bubble=true;
   out.dmgMul=1+heroFxVal(fx,"bubble","dmgBuff")/100;
@@ -541,6 +582,11 @@ function heroFxOnSummon(side,cost){
 }
 function heroFxOnSummonUnit(side,u){
   var fx=side.fx;
+  if(fx&&fx.heroId==="ash"&&fx.invested>=60){
+    if((side.rng||Math.random)()<heroFxVal(fx,"bond","summonChance")/100)
+      heroFxAshCharge(side,1);
+    return false;
+  }
   if(!fx||!u||(fx.heroId!=="charizard"&&fx.heroId!=="gengar"))return false;
   if(fx.invested<30)return false;
   var chance=heroFxVal(fx,"surge","spawnChance")/100*(fx.extra80?2:1);
@@ -552,6 +598,9 @@ function heroFxOnFusion(side,cell,resultUnit,hadBubble){
   var fx=side.fx;
   if(!fx||!cell)return;
   var time=side.time();
+  if(fx.heroId==="ash"&&fx.invested>=60&&
+     (side.rng||Math.random)()<heroFxVal(fx,"bond","summonChance")/100)
+    heroFxAshCharge(side,1);
   if(hadBubble&&(fx.heroId==="charizard"||fx.heroId==="gengar")){
     var board=side.board(), gave=0;
     [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){
@@ -595,6 +644,52 @@ function heroFxTransformLacaio(side,unit){
   side.floatAt(side.geo().heroX,side.geo().heroY-96,
     "🐉 Lacaio!","#c9b8ff",17);
   return true;
+}
+function heroFxAshCharge(side,n){
+  var fx=side.fx; if(!fx||fx.heroId!=="ash")return 0;
+  var cap=fx.invested>=30?Math.round(heroFxVal(fx,"substitute","chargeCap",6)):6;
+  fx.ashCharges=Math.min(cap,(fx.ashCharges||0)+(n||1));
+  side.floatAt(side.geo().heroX,side.geo().heroY-96,
+    "🔥 Moral "+fx.ashCharges+"/"+cap,"#ffd93c",14);
+  return fx.ashCharges;
+}
+/* Ash: troca de lugar com a unidade (ela luta ao lado dele,
+   ele marca a casa dela). Se já havia unidade ao lado, ela
+   volta para a casa marcada anterior se estiver livre, senão
+   para a casa da nova unidade é ocupada pela marca e a antiga
+   companheira é aposentada com Moral. */
+function heroFxAshSwap(side,unit){
+  var fx=side.fx;
+  if(!fx||fx.heroId!=="ash"||!unit||unit.iceFrozen)return false;
+  var board=side.board(), prev=fx.ashCompanion, prevCell=fx.ashCell;
+  var stage=unit.stage;
+  if(fx.extra80&&fx.invested>=60&&stage<FUSION_MAX-1&&
+     (side.rng||Math.random)()<heroFxVal(fx,"bond","swapPromote")/100)
+    stage++;
+  fx.ashCompanion={species:unit.species,stage:stage,cool:0.2,pop:1};
+  fx.ashCell={c:unit.c,r:unit.r};
+  if(prev&&prevCell&&side.placeUnit&&
+     !board[prevCell.c+","+prevCell.r]&&
+     !(prevCell.c===unit.c&&prevCell.r===unit.r)){
+    side.placeUnit(prevCell.c,prevCell.r,prev.species,prev.stage);
+  }else if(prev)heroFxAshCharge(side,1);
+  side.floatAt(side.geo().heroX,side.geo().heroY-96,
+    "🧢 Troca de lugar!","#ffd93c",16);
+  return true;
+}
+/* Ash: retira unidade de campo devolvendo parte da mana. */
+function heroFxAshRetire(side,unit,summonCost){
+  var fx=side.fx;
+  if(!fx||fx.heroId!=="ash"||!unit||unit.iceFrozen)return 0;
+  var pct=fx.invested>=30?heroFxVal(fx,"substitute","refundPct",35)/100:0.25;
+  var base=summonCost||100;
+  var refund=Math.round(base*pct*(1+unit.stage*0.9));
+  if(refund>0)side.gainManaRaw(refund);
+  heroFxAshCharge(side,1);
+  if(fx.extra80&&side.refundHeroCd)side.refundHeroCd(0.08);
+  side.floatAt(side.geo().heroX,side.geo().heroY-96,
+    "🔄 Retirou! +"+refund+" 🧪","#7bf0a8",15);
+  return refund;
 }
 /* Efeitos cruzados recebidos (PvP online/bot e coop). */
 function heroFxReceive(side,ev){
@@ -683,7 +778,7 @@ function heroFxCanActivate(side){
       return board[k]&&time>=(board[k].heroBubbleUntil||0);
     });
   }
-  return ["pikachu","venusaur","blastoise","dragonite"]
+  return ["pikachu","venusaur","blastoise","dragonite","ash"]
     .indexOf(side.hero.id)>=0;
 }
 /* Ativável principal de cada herói. */
@@ -825,6 +920,25 @@ function heroFxActivate(side){
     }
     return {ok:true,lich:fx.lich};
   }
+  if(hero.id==="ash"){
+    dmgAll(0.55);
+    alive.forEach(function(e){
+      if(e.dead)return;
+      if(typeof applyPushback==="function"){
+        applyPushback(e,70,time,{guaranteed:true});
+        var p=side.enemyPos(e);e.x=p.x;e.y=p.y;
+      }
+      if(typeof applySlow==="function")applySlow(e,0.5,2.6,time);
+      if(fx.extra80&&typeof applyHardControl==="function")
+        applyHardControl(e,e.kind==="boss"?0.1:e.kind==="miniboss"?0.25:0.7,time,{hero:true});
+    });
+    var chargeBonus=(fx.ashCharges||0)*heroFxVal(fx,"pressure","chargeBonus")/100;
+    fx.ashBuffUntil=time+heroFxVal(fx,"pressure","duration",6);
+    fx.ashBuffDmg=heroFxVal(fx,"pressure","dmgBuff")/100+chargeBonus;
+    fx.ashBuffCrit=heroFxVal(fx,"pressure","critBuff")/100+chargeBonus/2;
+    side.floatAt(360,side.geo().BY+110,"📣 Pressão Total!","#ffd93c",17);
+    return {ok:true};
+  }
   return {ok:false};
 }
 /* Segundo Vento: chamado logo após ativar; devolve a fração da
@@ -898,6 +1012,7 @@ function heroFxExplodeBarrel(side){
 function heroFxStep(side,dt){
   var fx=side.fx;
   if(!fx)return;
+  if(fx.heroId==="ash")heroFxAshStep(side,dt);
   var time=side.time();
   fx.traps=(fx.traps||[]).filter(function(t){return time<t.until;});
   if(fx.barrel&&time>=fx.barrel.until)heroFxExplodeBarrel(side);
@@ -1031,6 +1146,32 @@ function heroFxStep(side,dt){
     }
   }
 }
+/* Companheira do Ash atacando ao lado dele. */
+function heroFxAshStep(side,dt){
+  var fx=side.fx;
+  if(!fx||fx.heroId!=="ash"||!fx.ashCompanion)return;
+  var alive=side.enemies().filter(function(e){
+    return !e.dead&&side.canTarget(e);});
+  if(!alive.length)return;
+  var comp=fx.ashCompanion;
+  comp.cool-=dt;
+  if(comp.cool>0)return;
+  var sp=SPECIES[comp.species];
+  var rate=speciesRate(comp.species,fx.level)*FUSION_RATE_MUL[comp.stage];
+  if(fx.invested>=60)rate*=1+heroFxVal(fx,"bond","companionRate")/100;
+  comp.cool=1/Math.max(0.3,rate);
+  var target=alive.slice().sort(function(a,b){return b.dist-a.dist;})[0];
+  if(!target)return;
+  var dmg=speciesCollectionDamage(comp.species,fx.level)*
+    FUSION_DMG_MUL[comp.stage]*
+    (1+heroFxVal(fx,"command","companionDmg")/100);
+  var crit=heroFxVal(fx,"command","crit")/100;
+  if((side.rng||Math.random)()<crit)
+    dmg*=2+heroFxVal(fx,"command","critDmg")/100;
+  side.damage(target,dmg,sp.type);
+  if(side.projectileFx)side.projectileFx(target,comp);
+}
+function heroFxStepAshHook(side,dt){heroFxAshStep(side,dt);}
 /* Resumo para espelho/snapshot (sem estado interno). */
 function heroFxSnapshot(fx,time){
   if(!fx)return null;
@@ -1046,6 +1187,10 @@ function heroFxSnapshot(fx,time){
       left:Math.max(0,fx.lich.until-time)}:null,
     lacaio:fx.lacaio?{species:fx.lacaio.species,
       stage:fx.lacaio.stage}:null,
+    ashCharges:fx.ashCharges||0,
+    ashCell:fx.ashCell?{c:fx.ashCell.c,r:fx.ashCell.r}:null,
+    ashCompanion:fx.ashCompanion?{species:fx.ashCompanion.species,
+      stage:fx.ashCompanion.stage}:null,
     holdIn:Math.max(0,(fx.holdUntil||0)-time)};
 }
 function heroFxView(fx,time,posAt,heroX,heroY){
@@ -1068,6 +1213,10 @@ function heroFxSnapshotView(snap,posAt,heroX,heroY){
     lacaio:snap.lacaio?{x:heroX-58,y:heroY-6,
       species:snap.lacaio.species,stage:snap.lacaio.stage,
       dex:fusionDex(snap.lacaio.species,snap.lacaio.stage)}:null,
+    ashCharges:snap.ashCharges||0,ashCell:snap.ashCell||null,
+    ashCompanion:snap.ashCompanion?{x:heroX-58,y:heroY-6,
+      species:snap.ashCompanion.species,stage:snap.ashCompanion.stage,
+      dex:fusionDex(snap.ashCompanion.species,snap.ashCompanion.stage)}:null,
     holdIn:snap.holdIn||0};
 }
 function heroSkillsText(hero){

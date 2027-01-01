@@ -550,12 +550,41 @@ function transformLacaioUnit(fromC,fromR){
   if(window.COOP)COOP.notifyLocalChange();
   return true;
 }
+function ashRetireUnit(fromC,fromR){
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest)
+    return COOP.sendAction({kind:"ashRetire",fromC:fromC,fromR:fromR});
+  var unit=G.board[key(fromC,fromR)];
+  if(!unit||!G.heroFx)return false;
+  var refund=heroFxAshRetire(playerHeroSide(),unit,baseSummonCost());
+  delete G.board[key(fromC,fromR)];
+  G.selected=null;burst(G.hero.x-58,G.hero.y,"#ffd93c",20);
+  sfx("merge");updateHUD();
+  if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
+  return refund>=0;
+}
+function ashSwapUnit(fromC,fromR){
+  if(G.mode==="coop"&&window.COOP&&COOP.onlineGuest)
+    return COOP.sendAction({kind:"ashSwap",fromC:fromC,fromR:fromR});
+  var unit=G.board[key(fromC,fromR)];
+  if(!unit||!G.heroFx)return false;
+  if(!heroFxAshSwap(playerHeroSide(),unit))return false;
+  delete G.board[key(fromC,fromR)];
+  G.selected=null;burst(G.hero.x-58,G.hero.y,"#ffd93c",20);
+  sfx("merge");updateHUD();
+  if(window.PVP)PVP.notifyLocalChange();
+  if(window.COOP)COOP.notifyLocalChange();
+  return true;
+}
 function dragHoverState(drag){
   if(!drag||!drag.active)return null;
   /* Dragonite: arrastar unidade até o retrato do herói vira lacaio. */
   var dragSource=G.board[key(drag.fromC,drag.fromR)];
   if(dragSource&&dragSource.iceFrozen)
     return {cell:null,kind:"invalid",label:"CONGELADO ❄️"};
+  if(G.heroFx&&G.heroFx.heroId==="ash"&&
+     Math.hypot(drag.x-G.hero.x,drag.y-G.hero.y)<76)
+    return {cell:null,kind:"ashRetire",label:"SOLTE P/ RETIRAR 🔄"};
   if(G.heroFx&&G.heroFx.heroId==="dragonite"&&
      Math.hypot(drag.x-G.hero.x,drag.y-G.hero.y)<76){
     if(G.time<G.heroFx.lacaioNext)
@@ -637,7 +666,13 @@ function dragHoverState(drag){
 canvas.addEventListener("pointerdown",function(ev){
   if(!G||G.over||G.paused)return;
   var pt=canvasPoint(ev), x=pt.x, y=pt.y;
-  if(Math.hypot(x-G.hero.x,y-G.hero.y)<62){useAbility();return;}
+  if(Math.hypot(x-G.hero.x,y-G.hero.y)<62){
+    if(G.heroFx&&G.heroFx.heroId==="ash"&&G.selected&&
+       G.board[key(G.selected.c,G.selected.r)]){
+      ashSwapUnit(G.selected.c,G.selected.r);return;
+    }
+    useAbility();return;
+  }
   var cell=cellAtPoint(x,y);
   if(!cell){G.selected=null;BoardDrag=null;return;}
   var clicked=G.board[key(cell.c,cell.r)];
@@ -701,7 +736,9 @@ function endBoardDrag(ev,cancelled){
   }
   var hover=dragHoverState(drag);
   var acted=true;
-  if(hover&&hover.kind==="lacaio"){
+  if(hover&&hover.kind==="ashRetire"){
+    acted=ashRetireUnit(drag.fromC,drag.fromR);
+  }else if(hover&&hover.kind==="lacaio"){
     acted=transformLacaioUnit(drag.fromC,drag.fromR);
   }else if(hover&&hover.kind==="bless"){
     acted=blessMergeUnits(drag.fromC,drag.fromR,hover.cell.c,hover.cell.r);
@@ -732,7 +769,7 @@ function endBoardDrag(ev,cancelled){
      ao anfitrião do cooperativo falhou): avisa em vez de parecer
      que "nada aconteceu". */
   if(hover&&hover.kind!=="invalid"&&hover.kind!=="origin"&&
-     hover.kind!=="lacaio"&&!acted){
+     hover.kind!=="lacaio"&&hover.kind!=="ashRetire"&&!acted){
     var fctr=cellCenter(drag.fromC,drag.fromR);
     addFloat(fctr.x,fctr.y-62,
       hover.kind==="copy"?"🃏 Cópia não foi — tente de novo!":

@@ -445,7 +445,7 @@ function drawHeroOn(c,hero,time){
   }
   var heroW=(hero.aura?124:112)*(1+(hero.pop||0)*0.25);
   var hAnim=attackAnimTransform(hero.atk||null);
-  drawPokemonOn(c,hero.x+hAnim.x,hero.y-10+hAnim.y,heroW*hAnim.scale,hero.dex,
+  drawPokemonOn(c,hero.x+hAnim.x,hero.y-10+hAnim.y,heroW*hAnim.scale,hero.dex===10001&&hero.atk&&hero.atk.p<0.6?10002:hero.dex,
     {front:true,state:"idle",time:time,seed:3,flash:hAnim.flash,
      tilt:hAnim.tilt,squashX:hAnim.squashX,squashY:hAnim.squashY,
      atk:hero.atk?hero.atk.p:null,fallback:"⭐",
@@ -568,7 +568,7 @@ function drawEngineerLinksOn(c,geo,view,time){
    acompanhando o primeiro monstro, lacaio ao lado do herói e
    contador de Almas. Vale jogador, oponente espelhado e os dois
    lotes do cooperativo. */
-function drawHeroFxOn(c,heroFx,heroX,heroY,time){
+function drawHeroFxOn(c,heroFx,heroX,heroY,time,geo){
   if(!heroFx)return;
   c.save();
   (heroFx.traps||[]).forEach(function(trap){
@@ -628,6 +628,31 @@ function drawHeroFxOn(c,heroFx,heroX,heroY,time){
     c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
     c.strokeText("🐉 lacaio",lac.x,lac.y-46);
     c.fillStyle="#e9e2ff";c.fillText("🐉 lacaio",lac.x,lac.y-46);
+  }
+  if(heroFx.ashCompanion){
+    var comp=heroFx.ashCompanion;
+    drawUnitPlatform(c,comp.x,comp.y+8,80,68,"heroi",comp.stage,time,
+      {noSeal:true,colorKey:String(comp.dex)});
+    drawPokemonOn(c,comp.x,comp.y-4,76,comp.dex,
+      {front:true,state:"idle",time:time,seed:7,fallback:"🤝",
+       rim:"rgba(255,201,60,.95)",facing:-Math.PI/2,
+       glow:"rgba(255,201,60,.8)"});
+  }
+  if(heroFx.heroId==="ash"){
+    if(heroFx.ashCell&&geo){
+      var actr=cellCenterGeo(geo,heroFx.ashCell.c,heroFx.ashCell.r);
+      c.strokeStyle="rgba(255,201,60,.95)";c.lineWidth=4;
+      c.beginPath();c.ellipse(actr.x,actr.y+26,44,15,0,0,6.29);c.stroke();
+      c.font="22px Nunito,sans-serif";c.textAlign="center";
+      c.fillText("🧢",actr.x+34,actr.y-34);
+    }
+    if((heroFx.ashCharges||0)>0){
+      c.font="900 14px Nunito,sans-serif";c.textAlign="center";
+      c.lineWidth=3.5;c.strokeStyle="rgba(0,0,0,.65)";
+      var atxt="🔥 "+heroFx.ashCharges+" Moral";
+      c.strokeText(atxt,heroX,heroY-72);
+      c.fillStyle="#ffe9a8";c.fillText(atxt,heroX,heroY-72);
+    }
   }
   if(heroFx.heroId==="dragonite"&&(heroFx.souls||0)>0){
     c.font="900 14px Nunito,sans-serif";c.textAlign="center";
@@ -864,7 +889,7 @@ function drawBoard(c,geo,view,renderScale){
   drawProfessorOn(c,view.zapdos,geo.heroX,geo.heroY,time);
   if(geo.coop)drawProfessorOn(c,view.partnerZapdos,
     geo.partnerHeroX,geo.partnerHeroY,time);
-  drawHeroFxOn(c,view.heroFx,geo.heroX,geo.heroY,time);
+  drawHeroFxOn(c,view.heroFx,geo.heroX,geo.heroY,time,geo);
   if(geo.coop)drawHeroFxOn(c,view.partnerHeroFx,
     geo.partnerHeroX,geo.partnerHeroY,time);
   /* Seleção (toque/clique): SEM faixa nem texto descritivo — só o

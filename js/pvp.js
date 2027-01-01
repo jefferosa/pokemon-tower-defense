@@ -529,6 +529,7 @@ BotSim.prototype.heroSide=function(scaleOverride){
         type:SPECIES[lacaio.species].type,speed:700,visualOnly:true});
     },
     cellCenter:function(c,r){return cellCenterGeo(geo,c,r);},
+    placeUnit:function(c,r,sp,st){return self.place(c,r,sp,st);},
     geo:function(){return {BX:geo.BX,BY:geo.BY,CW:geo.CW,CH:geo.CH,
       heroX:geo.heroX,heroY:geo.heroY,pathLen:geo.pathLen};},
     posAt:function(dist){
@@ -1603,6 +1604,12 @@ BotSim.prototype.think=function(){
           });
       }
     }
+  }
+  if(this.heroFx&&this.heroFx.heroId==="ash"&&units.length>=8&&
+     !this.heroFx.ashCompanion&&Math.random()<0.5){
+    var ashCand=units.slice().sort(function(x,y){return y.stage-x.stage;})[0];
+    if(ashCand&&heroFxAshSwap(this.heroSide(),ashCand))
+      delete this.board[ashCand.c+","+ashCand.r];
   }
 };
 BotSim.prototype.damage=function(e,amount,atkType,opts){

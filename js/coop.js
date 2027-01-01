@@ -2321,6 +2321,17 @@ var COOP={
       ok=!!(gUnit&&genesectSpendKey(sim.genesectSide(),gUnit));
     }else if(action.kind==="hero"){
       ok=sim.useHeroAbility(true);
+    }else if(action.kind==="ashRetire"||action.kind==="ashSwap"){
+      var ashC=action.fromC|0, ashR=2-(action.fromR|0);
+      var ashUnit=sim.board[ashC+","+ashR];
+      if(ashUnit&&sim.heroFx){
+        if(action.kind==="ashRetire"){
+          heroFxAshRetire(sim.heroSide(),ashUnit,100);
+          delete sim.board[ashC+","+ashR]; ok=true;
+        }else if(heroFxAshSwap(sim.heroSide(),ashUnit)){
+          delete sim.board[ashC+","+ashR]; ok=true;
+        }
+      }
     }else if(action.kind==="lacaio"){
       var lacC=action.fromC|0, lacR=2-(action.fromR|0);
       var lacUnit=sim.board[lacC+","+lacR];
@@ -2657,6 +2668,11 @@ var COOP={
       G.heroFx.lich=mine.heroFx.lich?{
         dist:mine.heroFx.lich.dist,
         until:G.time+(mine.heroFx.lich.left||0),cool:0.3,pop:1}:null;
+      G.heroFx.ashCharges=mine.heroFx.ashCharges||0;
+      G.heroFx.ashCell=mine.heroFx.ashCell||null;
+      G.heroFx.ashCompanion=mine.heroFx.ashCompanion?{
+        species:mine.heroFx.ashCompanion.species,
+        stage:mine.heroFx.ashCompanion.stage,cool:0.3,pop:1}:null;
       G.heroFx.lacaio=mine.heroFx.lacaio?{
         species:mine.heroFx.lacaio.species,
         stage:mine.heroFx.lacaio.stage,cool:0.3,pop:1}:null;

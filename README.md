@@ -4811,3 +4811,38 @@ tokens inválidos caem em pedir link novo com aviso, `?code=`
 abre nova senha e visita normal sem sessão segue para o
 login. Teste pendente dele: pedir um link novo e redefinir a
 senha de verdade (o link anterior pode já ter sido usado).
+
+## 2.62 — Herói lendário Ash Ketchum
+
+Pedido dele em 01/01/2027, após pesquisa dos heróis
+lendários da referência (relatório em
+`~/workspace/research_notes/rush-royale-herois-lendarios-20270101-0352/report.md`):
+Ash baseado na **Artio** (única que fica fisicamente no
+campo, troca de lugar com unidade, retira unidade
+mal posicionada devolvendo parte da mana, fortalece
+dano/crítico do time e ativa de pressão com urso no
+caminho). Adaptação: Ash presente ao lado do cristal
+comandando; selecionar unidade e tocar no Ash troca de
+lugar (unidade luta ao lado dele como companheira, casa
+marcada com 🧢 fortalece vizinhos; companheira anterior
+volta à casa marcada se livre); arrastar unidade até o
+Ash retira de campo devolvendo parte da mana (escala com
+fusão) e gera carga de Moral; ativa Pressão Total
+(recarga 36s) com dano/empurrão/lentidão em todos e bônus
+de dano/crítico do time escalando com Moral. Kit com 4
+habilidades investíveis (Pressão Total, Comando em Campo,
+Substituição, Vínculo com a Equipe) + Segundo Vento,
+mesmas regras de herói lendário: 100 peças de
+quebra-cabeça (entra no rodízio do herói em destaque do
+Passe, Arena 10 e Baú Mestre pelas fontes existentes),
+itens reaproveitáveis por deck. Sprite chibi cabeção/corpo
+pequeno própria (`assets/ash.png`, pose de comando em
+`assets/ash-attack.png`, fonte em
+`assets/sprites-chibi/ash-src/`). Bot de arena alta pode
+usar o Ash e troca de lugar sozinho; cooperativo
+hóspede envia troca/retirada ao anfitrião. Nada liberado
+na conta dele.
+
+Atualização obrigatória 2.62, contentVersion 163
+(35× ?v=163), sem APK novo e sem SQL novo. Arquivos novos:
+`assets/ash.png` e `assets/ash-attack.png` (publicar junto).

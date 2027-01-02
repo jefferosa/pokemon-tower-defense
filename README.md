@@ -4903,3 +4903,32 @@ Olhar de Aprovação limpando, aprimorada 2,5× com
 Exaustão mantendo penalidade normal e Olhar Eterno
 azul/vermelho no chefe. Teste no aparelho pendente após
 publicar.
+
+## 2.64 — Sprite do Ash limpa, cabeçalho e quebra-cabeça
+
+Bug relatado por Jefferson em 01/01/2027 com print do
+detalhe do Ash: sprite com falhas/recortes no boné, rosto
+e fragmentos ao lado; cabeçalho repetindo "Normal Normal";
+quebra-cabeça 100/100 sem mostrar a imagem completa.
+
+- **Sprite refeita:** nova arte chibi (cabeção/corpo
+  pequeno) gerada limpa, sem manchas nem fragmentos,
+  recortada com fundo transparente — `assets/ash.png`
+  (parado, Pikachu no ombro, apontando) e
+  `assets/ash-attack.png` (arremessando Pokébola).
+  Fonte em `assets/sprites-chibi/ash-src/`.
+- **Cabeçalho sem duplicar:** o detalhe mostrava tipo e
+  elemento, que são o mesmo valor (ex.: "⭐ Normal ·
+  ⭐ Normal"); agora mostra só uma vez, para heróis e
+  cartas.
+- **Quebra-cabeça completo:** com 100/100 a imagem inteira
+  vai no fundo da grade (células só com borda) sobre fundo
+  claro; antes as partes transparentes da sprite pareciam
+  peças faltando. Peças já reveladas também ganharam fundo
+  claro pelo mesmo motivo.
+
+Atualização obrigatória 2.64, contentVersion 165
+(35× ?v=165), sem APK novo e sem SQL novo. Verificação:
+sintaxe de todos os JS (`node --check`); imagens novas
+conferidas visualmente; grade completa e cabeçalho
+conferidos no código gerado.

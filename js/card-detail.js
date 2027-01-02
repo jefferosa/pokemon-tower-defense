@@ -360,19 +360,26 @@ var CardDetail={
     if(this.kind!=="hero"||d.hero.rarity!=="lendario")return "";
     var prog=heroPiecesProgress(d.hero);
     var src=imgSrc(d.hero.dex);
+    var complete=prog.pieces>=100;
     var cells="";
     for(var i=0;i<100;i++){
       var col=i%10,row=Math.floor(i/10);
       var filled=i<prog.pieces;
-      cells+='<span class="hero-puzzle-cell'+(filled?" filled":"")+
-        '" style="background-image:url('+src+');'+
-        'background-position:'+(col*100/9)+'% '+(row*100/9)+'%"></span>';
+      /* Completo (100/100): a imagem inteira vai no fundo da
+         grade e as células ficam só com a borda — antes, as
+         partes transparentes da sprite pareciam peças faltando. */
+      cells+=complete
+        ?'<span class="hero-puzzle-cell filled"></span>'
+        :'<span class="hero-puzzle-cell'+(filled?" filled":"")+
+          '" style="background-image:url('+src+');'+
+          'background-position:'+(col*100/9)+'% '+(row*100/9)+'%"></span>';
     }
     return '<section class="hero-puzzle" aria-label="Quebra-cabeça de '+
       d.hero.name+': '+prog.pieces+' de 100 peças">'+
       '<div class="hero-puzzle-head"><b>🧩 Quebra-cabeça do '+d.hero.name+'</b>'+
       '<span>'+prog.pieces+'/100 peças</span></div>'+
-      '<div class="hero-puzzle-grid">'+cells+'</div>'+
+      '<div class="hero-puzzle-grid'+(complete?" complete":"")+'"'+
+      (complete?' style="background-image:url('+src+')"':"")+'>'+cells+'</div>'+
       '<div class="level-track hero-puzzle-track"><div class="level-fill" style="width:'+
       prog.pieces+'%"></div></div>'+
       '<p>'+(prog.unlocked
@@ -394,8 +401,6 @@ var CardDetail={
         '<p class="detail-rarity">'+(d.rarity==="lendario"?"👑 ":"")+
           (this.kind==="hero"?d.rarityLabel:"Carta "+d.rarityLabel.toLowerCase())+
           " · "+d.category+" · "+typesLabel(d.types)+
-          " · "+(this.kind==="hero"?heroElement(d.hero):speciesElement(this.idx)).icon+" "+
-          (this.kind==="hero"?heroElement(d.hero):speciesElement(this.idx)).name+
           (this.kind==="species"?' · ⚔️ Arena '+speciesArena(this.idx):'')+
           (d.form?' · forma de talento':'')+'</p>'+
         '<img class="detail-img" src="'+d.img+'" alt="'+d.name+'">'+

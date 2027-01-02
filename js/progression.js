@@ -410,10 +410,21 @@ var LEGENDARY_HERO_PIECES_PER_COPY=20;
 function legendaryHeroes(){
   return HEROES.filter(function(h){return h.rarity==="lendario";});
 }
+/* 2.66 (Jefferson, 01/01/2027): no passe atual
+   (janeiro/2027), o Ash Ketchum entra no lugar do
+   Dragonite como herói lendário em destaque — as peças
+   dos níveis 5/10/15/20/25 passam a ser do Ash. Nos
+   demais meses segue o rodízio normal entre lendários. */
+var FEATURED_LEGENDARY_HERO_OVERRIDES={"2027-01":"ash"};
 function featuredLegendaryHero(monthKey){
   var pool=legendaryHeroes();
   if(!pool.length)return HEROES[HEROES.length-1];
   var key=monthKey||localMonthKey();
+  var overrideId=FEATURED_LEGENDARY_HERO_OVERRIDES[key];
+  if(overrideId){
+    var override=pool.filter(function(h){return h.id===overrideId;})[0];
+    if(override)return override;
+  }
   return pool[seedFromString("pass-hero:"+key)%pool.length];
 }
 function ensureHeroPieces(hero){

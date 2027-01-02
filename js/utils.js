@@ -62,7 +62,7 @@ function moltresFormChibiKey(supreme,fury,superior){
   return supreme?"146-supreme":null;
 }
 var ASSET_V=(typeof window!=="undefined"&&window.GAME_CONTENT_VERSION)?("?v="+window.GAME_CONTENT_VERSION):"";
-var ART_OVERRIDES={146:"assets/moltres.png"+ASSET_V,10001:"assets/ash.png"+ASSET_V,10002:"assets/ash-attack.png"+ASSET_V};
+var ART_OVERRIDES={146:"assets/moltres.png"+ASSET_V,10001:"assets/ash.png"+ASSET_V,10002:"assets/ash-attack.png"+ASSET_V,644:"assets/zekrom.png"+ASSET_V,10003:"assets/zekrom-attack.png"+ASSET_V};
 var ART_SCALE={146:1.12};
 function imgSrc(dex,chibiKey){
   var src=ART_OVERRIDES[dex]||

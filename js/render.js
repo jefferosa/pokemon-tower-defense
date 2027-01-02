@@ -445,7 +445,7 @@ function drawHeroOn(c,hero,time){
   }
   var heroW=(hero.aura?124:112)*(1+(hero.pop||0)*0.25);
   var hAnim=attackAnimTransform(hero.atk||null);
-  drawPokemonOn(c,hero.x+hAnim.x,hero.y-10+hAnim.y,heroW*hAnim.scale,hero.dex===10001&&hero.atk&&hero.atk.p<0.6?10002:hero.dex,
+  drawPokemonOn(c,hero.x+hAnim.x,hero.y-10+hAnim.y,heroW*hAnim.scale,hero.atk&&hero.atk.p<0.6?(hero.dex===10001?10002:hero.dex===644?10003:hero.dex):hero.dex,
     {front:true,state:"idle",time:time,seed:3,flash:hAnim.flash,
      tilt:hAnim.tilt,squashX:hAnim.squashX,squashY:hAnim.squashY,
      atk:hero.atk?hero.atk.p:null,fallback:"⭐",
@@ -637,6 +637,15 @@ function drawHeroFxOn(c,heroFx,heroX,heroY,time,geo){
       {front:true,state:"idle",time:time,seed:7,fallback:"🤝",
        rim:"rgba(255,201,60,.95)",facing:-Math.PI/2,
        glow:"rgba(255,201,60,.8)"});
+  }
+  if(heroFx.heroId==="zekrom"&&geo){
+    (heroFx.zekromCells||[]).forEach(function(cell){
+      var zctr=cellCenterGeo(geo,cell.c,cell.r);
+      c.strokeStyle="rgba(56,189,248,.95)";c.lineWidth=4;
+      c.beginPath();c.ellipse(zctr.x,zctr.y+26,46,16,0,0,6.29);c.stroke();
+      c.font="22px Nunito,sans-serif";c.textAlign="center";
+      c.fillText("⚡",zctr.x+36,zctr.y-34);
+    });
   }
   if(heroFx.heroId==="ash"){
     if(heroFx.ashCell&&geo){

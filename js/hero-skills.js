@@ -186,30 +186,56 @@ ash:[
  HS("pressure","📣","Pressão Total",
    "Ao ativar, o Ash dá a ordem de pressão: dano em todos os monstros, empurrão e lentidão, e a equipe ganha dano e chance de crítico por alguns segundos. Cada carga de Moral guardada aumenta o bônus.",
    "A Pressão Total também atordoa monstros pequenos por 0,7s (chefes resistem).",
-   [HP("dmgBuff","⚔️","Dano do time na pressão",14,1.4,15,"pct"),
-    HP("critBuff","🎯","Crítico do time na pressão",5,0.6,10,"pct"),
-    HP("duration","⏱️","Duração da pressão",6,0.5,10,"sec"),
-    HP("chargeBonus","🔥","Bônus por carga de Moral",0.6,0.15,10,"pct")]),
+   [HP("dmgBuff","⚔️","Dano do time na pressão",18,1.8,15,"pct"),
+    HP("critBuff","🎯","Crítico do time na pressão",7,0.8,10,"pct"),
+    HP("duration","⏱️","Duração da pressão",7,0.5,10,"sec"),
+    HP("chargeBonus","🔥","Bônus por carga de Moral",0.9,0.2,10,"pct")]),
  HS("command","🧢","Comando em Campo",
    "Passiva: o Ash em campo fortalece a equipe inteira com dano, chance de crítico e dano crítico. A unidade que trocou de lugar com ele e luta ao lado dele causa dano aumentado. Vizinhos da casa marcada pelo Ash ganham dano extra.",
    "O bônus dos vizinhos da casa marcada dobra.",
-   [HP("teamDmg","⚔️","Dano do time",5,0.7,15,"pct"),
-    HP("crit","🎯","Chance de crítico do time",2,0.4,10,"pct"),
-    HP("critDmg","💥","Dano crítico do time",8,1.5,10,"pct"),
-    HP("companionDmg","🤝","Dano da unidade ao lado",60,6,10,"pct"),
-    HP("neighborDmg","🏠","Dano dos vizinhos da casa",8,1,10,"pct")]),
+   [HP("teamDmg","⚔️","Dano do time",8,0.9,15,"pct"),
+    HP("crit","🎯","Chance de crítico do time",3,0.5,10,"pct"),
+    HP("critDmg","💥","Dano crítico do time",12,2,10,"pct"),
+    HP("companionDmg","🤝","Dano da unidade ao lado",85,8,10,"pct"),
+    HP("neighborDmg","🏠","Dano dos vizinhos da casa",12,1.5,10,"pct")]),
  HS("substitute","🔄","Substituição",
    "Arraste uma unidade até o Ash para retirá-la de campo: você recupera parte da mana dela (mais quanto maior o nível de fusão) e ganha 1 carga de Moral. Cada carga aumenta o dano da equipe.",
    "Retirar uma unidade também devolve 8% da recarga do herói.",
-   [HP("refundPct","🧪","Mana devolvida ao retirar",35,3,15,"pct"),
+   [HP("refundPct","🧪","Mana devolvida ao retirar",45,3,15,"pct"),
     HP("chargeCap","🔥","Limite de cargas de Moral",6,1,9),
-    HP("dmgPerCharge","⚔️","Dano do time por carga",1.2,0.25,10,"pct")]),
+    HP("dmgPerCharge","⚔️","Dano do time por carga",1.8,0.3,10,"pct")]),
  HS("bond","❤️","Vínculo com a Equipe",
    "Invocar e fundir unidades tem chance de gerar 1 carga de Moral. A unidade ao lado do Ash ataca mais rápido.",
    "Trocar de lugar tem chance de subir o nível de fusão da unidade que vai para o lado do Ash.",
-   [HP("summonChance","🎲","Chance de Moral ao invocar/fundir",18,2,15,"pct"),
-    HP("companionRate","💨","Velocidade da unidade ao lado",15,2,10,"pct"),
-    HP("swapPromote","✨","Chance de subir ao trocar",12,2,10,"pct")])
+   [HP("summonChance","🎲","Chance de Moral ao invocar/fundir",24,2,15,"pct"),
+    HP("companionRate","💨","Velocidade da unidade ao lado",22,2.5,10,"pct"),
+    HP("swapPromote","✨","Chance de subir ao trocar",16,2,10,"pct")])
+],
+zekrom:[
+ HS("storm","⛈️","Tempestade Voltaica",
+   "Ao ativar, relâmpagos atingem todos os monstros com empurrão e lentidão. Uma unidade numa casa sobrecarregada ⚡ tem chance de subir +1 nível de fusão; se não subir, parte da recarga volta.",
+   "A tempestade também atordoa monstros pequenos por 0,8s (chefes resistem).",
+   [HP("stormDmg","⚡","Força da tempestade",100,8,15,"pct"),
+    HP("slowDur","🐌","Duração da lentidão",2.8,0.25,10,"sec"),
+    HP("push","💨","Empurrão dos relâmpagos",60,8,10)]),
+ HS("overcharge","🔋","Casas Sobrecarregadas",
+   "Casas marcadas com ⚡ no seu campo: a unidade nelas ganha dano e velocidade de ataque o tempo todo.",
+   "Surge uma casa sobrecarregada extra.",
+   [HP("dmg","⚔️","Dano na casa sobrecarregada",20,2,15,"pct"),
+    HP("rate","💨","Velocidade na casa sobrecarregada",12,1.2,10,"pct"),
+    HP("cells","⚡","Casas sobrecarregadas",2,0.2,5)]),
+ HS("voltage","🎯","Voltagem Crítica",
+   "Unidades nas casas sobrecarregadas ganham chance de crítico e dano crítico; o time todo ganha dano crítico.",
+   "O dano crítico nas casas sobrecarregadas ganha +20% extra.",
+   [HP("crit","🎯","Crítico na casa sobrecarregada",6,0.8,10,"pct"),
+    HP("critDmg","💥","Dano crítico na casa sobrecarregada",25,3,15,"pct"),
+    HP("teamCritDmg","⚡","Dano crítico do time",5,1,10,"pct")]),
+ HS("divine","✨","Poder Divino",
+   "Ao ativar a tempestade, a chance de subir o nível de fusão de uma unidade numa casa sobrecarregada aumenta. Fundir unidades também tem chance de o resultado subir +1 nível de fusão.",
+   "Se nenhuma unidade subir na tempestade, metade da recarga volta.",
+   [HP("chance","🎲","Chance de subir na tempestade",13,1,14,"pct"),
+    HP("fusionChance","✨","Chance de subir ao fundir",6,0.8,10,"pct"),
+    HP("cdRefund","⭐","Recarga devolvida sem subir",20,2,10,"pct")])
 ]
 };
 function heroSkillDefs(hero){
@@ -379,7 +405,7 @@ function createHeroFx(hero,level,skillsState){
   var invested=heroSkillsInvested(clean);
   return {heroId:hero.id,level:level,skills:clean,invested:invested,
     extra80:invested>=80,values:heroSkillValues(hero,clean),
-    barrel:null,traps:[],lich:null,lacaio:null,souls:0,ashCharges:0,ashCell:null,ashCompanion:null,ashBuffUntil:0,ashBuffDmg:0,ashBuffCrit:0,
+    barrel:null,traps:[],lich:null,lacaio:null,souls:0,ashCharges:0,ashCell:null,ashCompanion:null,ashBuffUntil:0,ashBuffDmg:0,ashBuffCrit:0,zekromCells:null,
     manaSpent:0,secretReady:false,flaskAt:900,
     stealUntil:0,stealPct:0,copyUntil:0,copyPct:0,
     stolenUntil:0,stolenPct:0,
@@ -394,6 +420,11 @@ function createHeroFx(hero,level,skillsState){
 function heroFxVal(fx,skill,param,fallback){
   var v=fx&&fx.values&&fx.values[skill]&&fx.values[skill][param];
   return typeof v==="number"?v:(fallback||0);
+}
+function heroFxZekromCells(fx){
+  var all=[{c:1,r:0},{c:3,r:1},{c:1,r:2},{c:3,r:2},{c:2,r:1},{c:0,r:1},{c:4,r:1}];
+  var n=Math.max(2,Math.min(7,Math.floor(heroFxVal(fx,"overcharge","cells",2))+(fx&&fx.extra80?1:0)));
+  return all.slice(0,n);
 }
 /* Bônus de time vindos das habilidades (fração: 0,10 = +10%). */
 function heroFxTeamBonuses(fx,time){
@@ -420,6 +451,8 @@ function heroFxTeamBonuses(fx,time){
     if(fx.invested>=30)out.dmg+=(fx.ashCharges||0)*heroFxVal(fx,"substitute","dmgPerCharge")/100;
     if(time<fx.ashBuffUntil){out.dmg+=fx.ashBuffDmg||0;out.crit+=fx.ashBuffCrit||0;}
   }
+  if(fx.heroId==="zekrom"&&fx.invested>=30)
+    out.critDmg+=heroFxVal(fx,"voltage","teamCritDmg")/100;
   if(time<fx.secretBuffUntil){
     out.dmg+=fx.secretBuffDmg||0;
     out.rate+=fx.secretBuffRate||0;
@@ -433,6 +466,16 @@ function heroFxUnitMul(fx,u,time){
   if(fx&&fx.heroId==="ash"&&u&&fx.ashCell&&
      Math.abs(u.c-fx.ashCell.c)+Math.abs(u.r-fx.ashCell.r)===1){
     out.dmgMul=1+heroFxVal(fx,"command","neighborDmg")/100*(fx.extra80?2:1);
+    return out;
+  }
+  if(fx&&fx.heroId==="zekrom"&&u&&heroFxZekromCells(fx).some(function(cell){
+       return cell.c===u.c&&cell.r===u.r;})){
+    out.dmgMul=1+heroFxVal(fx,"overcharge","dmg",20)/100;
+    out.rateMul=1+heroFxVal(fx,"overcharge","rate",12)/100;
+    if(fx.invested>=30){
+      out.crit=heroFxVal(fx,"voltage","crit")/100;
+      out.critDmg=(heroFxVal(fx,"voltage","critDmg")+(fx.extra80?20:0))/100;
+    }
     return out;
   }
   if(!fx||!u||!(time<(u.heroBubbleUntil||0)))return out;
@@ -611,6 +654,13 @@ function heroFxOnFusion(side,cell,resultUnit,hadBubble){
     });
     if(!gave&&resultUnit)heroFxGiveBubble(side,resultUnit,0.7);
   }
+  if(fx.heroId==="zekrom"&&fx.invested>=60&&resultUnit&&
+     resultUnit.stage<FUSION_MAX-1&&
+     (side.rng||Math.random)()<heroFxVal(fx,"divine","fusionChance")/100){
+    resultUnit.stage++; resultUnit.pop=Math.max(resultUnit.pop||0,0.9);
+    var zctr=side.cellCenter?side.cellCenter(cell.c,cell.r):null;
+    if(zctr)side.floatAt(zctr.x,zctr.y-84,"✨ Poder Divino: fusão +1!","#7dd8f7",15);
+  }
   if(fx.heroId==="dragonite"){
     var cap=Math.round(heroFxVal(fx,"death","soulCap",20));
     if(fx.souls<cap){
@@ -778,7 +828,7 @@ function heroFxCanActivate(side){
       return board[k]&&time>=(board[k].heroBubbleUntil||0);
     });
   }
-  return ["pikachu","venusaur","blastoise","dragonite","ash"]
+  return ["pikachu","venusaur","blastoise","dragonite","ash","zekrom"]
     .indexOf(side.hero.id)>=0;
 }
 /* Ativável principal de cada herói. */
@@ -921,14 +971,14 @@ function heroFxActivate(side){
     return {ok:true,lich:fx.lich};
   }
   if(hero.id==="ash"){
-    dmgAll(0.55);
+    dmgAll(0.7);
     alive.forEach(function(e){
       if(e.dead)return;
       if(typeof applyPushback==="function"){
-        applyPushback(e,70,time,{guaranteed:true});
+        applyPushback(e,85,time,{guaranteed:true});
         var p=side.enemyPos(e);e.x=p.x;e.y=p.y;
       }
-      if(typeof applySlow==="function")applySlow(e,0.5,2.6,time);
+      if(typeof applySlow==="function")applySlow(e,0.45,3,time);
       if(fx.extra80&&typeof applyHardControl==="function")
         applyHardControl(e,e.kind==="boss"?0.1:e.kind==="miniboss"?0.25:0.7,time,{hero:true});
     });
@@ -938,6 +988,36 @@ function heroFxActivate(side){
     fx.ashBuffCrit=heroFxVal(fx,"pressure","critBuff")/100+chargeBonus/2;
     side.floatAt(360,side.geo().BY+110,"📣 Pressão Total!","#ffd93c",17);
     return {ok:true};
+  }
+  if(hero.id==="zekrom"){
+    dmgAll(0.85*heroFxVal(fx,"storm","stormDmg",100)/100);
+    alive.forEach(function(e){
+      if(e.dead)return;
+      if(typeof applyPushback==="function"){
+        applyPushback(e,heroFxVal(fx,"storm","push",60),time,{guaranteed:true});
+        var p=side.enemyPos(e);e.x=p.x;e.y=p.y;
+      }
+      if(typeof applySlow==="function")
+        applySlow(e,0.55,heroFxVal(fx,"storm","slowDur",2.8),time);
+      if(fx.extra80&&typeof applyHardControl==="function")
+        applyHardControl(e,e.kind==="boss"?0.1:e.kind==="miniboss"?0.3:0.8,time,{hero:true});
+    });
+    var board=side.board(), promoted=false;
+    var cands=heroFxZekromCells(fx).map(function(cell){
+      return board[cell.c+","+cell.r];
+    }).filter(function(u){return u&&u.stage<FUSION_MAX-1&&!u.iceFrozen;});
+    var chance=fx.invested>=60?heroFxVal(fx,"divine","chance",13)/100:0.08;
+    if(cands.length&&(side.rng||Math.random)()<chance){
+      var u=cands[Math.floor((side.rng||Math.random)()*cands.length)];
+      u.stage++; u.pop=Math.max(u.pop||0,0.9); promoted=true;
+      var ctr=side.cellCenter?side.cellCenter(u.c,u.r):null;
+      if(ctr)side.floatAt(ctr.x,ctr.y-84,"✨ Fusão +1!","#7dd8f7",16);
+    }
+    if(!promoted&&side.refundHeroCd)
+      side.refundHeroCd((fx.extra80?0.5:
+        fx.invested>=60?heroFxVal(fx,"divine","cdRefund",20)/100:0.15));
+    side.floatAt(360,side.geo().BY+110,"⛈️ Tempestade Voltaica!","#7dd8f7",17);
+    return {ok:true,promoted:promoted};
   }
   return {ok:false};
 }
@@ -1191,6 +1271,7 @@ function heroFxSnapshot(fx,time){
     ashCell:fx.ashCell?{c:fx.ashCell.c,r:fx.ashCell.r}:null,
     ashCompanion:fx.ashCompanion?{species:fx.ashCompanion.species,
       stage:fx.ashCompanion.stage}:null,
+    zekromCells:fx.heroId==="zekrom"?heroFxZekromCells(fx):null,
     holdIn:Math.max(0,(fx.holdUntil||0)-time)};
 }
 function heroFxView(fx,time,posAt,heroX,heroY){
@@ -1217,6 +1298,7 @@ function heroFxSnapshotView(snap,posAt,heroX,heroY){
     ashCompanion:snap.ashCompanion?{x:heroX-58,y:heroY-6,
       species:snap.ashCompanion.species,stage:snap.ashCompanion.stage,
       dex:fusionDex(snap.ashCompanion.species,snap.ashCompanion.stage)}:null,
+    zekromCells:snap.zekromCells||null,
     holdIn:snap.holdIn||0};
 }
 function heroSkillsText(hero){

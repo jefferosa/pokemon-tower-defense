@@ -4972,3 +4972,18 @@ Atualização obrigatória 2.65, contentVersion 166
 (35× ?v=166), sem APK novo e sem SQL novo. Arquivos
 novos: `assets/zekrom.png` e `assets/zekrom-attack.png`
 (publicar junto).
+
+## 2.66 — Ash no passe atual
+
+Pedido dele em 01/01/2027: no passe atual
+(janeiro/2027), colocar o **Ash Ketchum** no lugar do
+Dragonite como herói lendário em destaque. As peças do
+passe (3 nos níveis 5, 10, 15, 20 e 25; 15 no total)
+passam a ser do Ash, e a tela do passe mostra o Ash
+com o progresso dele. Nível já resgatado continua
+resgatado (sem prêmio duplicado); nos demais meses
+segue o rodízio normal entre os heróis lendários.
+Nada liberado na conta dele nesta versão.
+
+Atualização obrigatória 2.66, contentVersion 167
+(35× ?v=167), sem APK novo e sem SQL novo.

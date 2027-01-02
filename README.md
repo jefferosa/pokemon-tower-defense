@@ -4932,3 +4932,43 @@ Atualização obrigatória 2.64, contentVersion 165
 sintaxe de todos os JS (`node --check`); imagens novas
 conferidas visualmente; grade completa e cabeçalho
 conferidos no código gerado.
+
+
+## 2.65 — Ash mais forte e herói lendário Zekrom
+
+Pedido dele em 01/01/2027: Ash um pouco mais forte (ele
+achou fraco) e outro herói lendário baseado no **Zeus**
+da referência (pesquisa em
+`~/workspace/research_notes/rush-royale-herois-lendarios-20270101-0352/report.md`;
+nome da referência só aqui no README interno), podendo
+ser o Zekrom.
+
+**Ash fortalecido:** dano da ativa e bônus do time/
+companheira/vizinhos maiores, Moral valendo mais,
+retirada devolvendo mais mana, recarga 36s → 34s.
+
+**Zekrom, herói lendário novo** (adaptação do Zeus:
+tempestade de raios, casas sobrecarregadas com dano/
+velocidade, voltagem crítica e chance de subir classe
+de fusão — 13% base até 27% investido, como na
+pesquisa): casas ⚡ no campo fortalecem quem está nelas
+(dano/velocidade e, com Voltagem Crítica, crítico/dano
+crítico); ativa Tempestade Voltaica (recarga 42s) com
+relâmpagos em todos, empurrão/lentidão e chance de
+subir +1 fusão de unidade numa casa sobrecarregada (se
+não subir, parte da recarga volta); Poder Divino também
+dá chance de a fusão resultar +1 nível. Kit com 4
+habilidades investíveis + Segundo Vento, mesmas regras
+de lendário: 100 peças de quebra-cabeça (rodízio do
+Passe, Arena 10 e Baú Mestre pelas fontes existentes),
+itens reaproveitáveis por deck. Sprite chibi cabeção/
+corpo pequeno própria (`assets/zekrom.png`, pose de
+tempestade em `assets/zekrom-attack.png`, fonte em
+`assets/sprites-chibi/zekrom-src/`). Bot pode usar o
+Zekrom pelo sorteio de heróis existente. Nada liberado
+na conta dele.
+
+Atualização obrigatória 2.65, contentVersion 166
+(35× ?v=166), sem APK novo e sem SQL novo. Arquivos
+novos: `assets/zekrom.png` e `assets/zekrom-attack.png`
+(publicar junto).
